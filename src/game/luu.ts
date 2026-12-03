@@ -73,3 +73,26 @@ export function ghiNhan(cheDo: CheDo, dung: boolean, diemCong: number): TienDo {
   ghiTienDo(cheDo, td);
   return td;
 }
+
+// Tuỳ chọn "Dùng phím số 1–6" (WCAG 2.1.4: phím tắt một ký tự phải tắt được). Dùng chung mọi chế độ,
+// lưu riêng khoá để không lẫn với tiến độ. Mặc định bật.
+const KHOA_PHIM_SO = 'ngoc-pkd-phim-so';
+let phimSoPhien: boolean | null = null;
+
+export function docPhimSo(): boolean {
+  if (phimSoPhien !== null) return phimSoPhien;
+  try {
+    return localStorage.getItem(KHOA_PHIM_SO) !== 'tat';
+  } catch {
+    return true;
+  }
+}
+
+export function ghiPhimSo(bat: boolean) {
+  phimSoPhien = bat;
+  try {
+    localStorage.setItem(KHOA_PHIM_SO, bat ? 'bat' : 'tat');
+  } catch {
+    /* không ghi được: chỉ nhớ trong phiên */
+  }
+}

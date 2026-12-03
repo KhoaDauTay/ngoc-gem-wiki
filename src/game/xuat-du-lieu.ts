@@ -73,14 +73,15 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
       const doc = (truong: 'doCung' | 'chietSuat' | 'tyTrong') => {
         const r = docThongSo(t[truong]);
         if (r.canhBao) canhBao.push(`${e.id}: ${truong} ${r.canhBao}`);
-        else if (!r.giaTri) thieu.push(truong);
+        else if (!r.giaTri && !r.coY) thieu.push(truong);
         return r.giaTri;
       };
       const doCung = doc('doCung');
       const chietSuat = doc('chietSuat');
       const tyTrong = doc('tyTrong');
       const heTinhThe = t.heTinhThe || undefined;
-      if (!heTinhThe) thieu.push('heTinhThe');
+      // Có heTinhTheGhiChu (vô định hình hữu cơ, đá nhiều khoáng vật, chưa thống nhất…) là cố ý để trống.
+      if (!heTinhThe && !t.heTinhTheGhiChu) thieu.push('heTinhThe');
       const dangHuong = heTinhThe && !KHONG_DUNG_PHAN_CUC.includes(e.id) ? DANG_HUONG[heTinhThe] ?? null : null;
       if (thieu.length) canhBao.push(`${e.id}: thiếu ${thieu.join(', ')}`);
       const bang = docBangKiemDinh(e.body);

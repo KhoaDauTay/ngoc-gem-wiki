@@ -1,12 +1,14 @@
-// Tạo bản ảnh nhỏ (WebP 240px cho thẻ, 480px, 960px) cho mọi ảnh trong public/images, chạy trước astro dev/build.
+// Tạo bản ảnh nhỏ (WebP 240px cho thẻ, 480px, 960px, 1280px) cho mọi ảnh trong public/images, chạy trước astro dev/build.
+// Ảnh gốc rộng hơn 480 mà chưa tới 1280 → thêm một bản WebP đúng bề rộng gốc, để srcset không cần ảnh gốc JPG cỡ MB.
 // Ảnh designer tải lên qua Keystatic cũng được xử lý vì Vercel chạy lại script này mỗi lần build.
-// Kết quả: <ten>-240.webp, <ten>-480.webp, <ten>-960.webp cạnh ảnh gốc + src/anh-kich-thuoc.json (kích thước, bản có sẵn).
+// Kết quả: <ten>-<w>.webp cạnh ảnh gốc + src/anh-kich-thuoc.json (kích thước, bản có sẵn).
 import sharp from 'sharp';
 import { readdir, stat, writeFile } from 'node:fs/promises';
 import { join, relative, extname } from 'node:path';
 
 const GOC = 'public/images';
-const RONG = [240, 480, 960];
+const RONG = [240, 480, 960, 1280];
+const LON_NHAT = RONG[RONG.length - 1];
 const anhGoc = /\.(jpe?g|png)$/i;
 
 async function* duyet(dir) {
@@ -26,11 +28,13 @@ for await (const file of duyet(GOC)) {
   const url = '/' + relative('public', file).replaceAll('\\', '/');
   const coBan = [];
   const tGoc = await moiNhat(file);
-  for (const w of RONG) {
-    if (meta.width <= w) continue; // không phóng to ảnh nhỏ
+  // không phóng to ảnh nhỏ; ảnh 481–1280px thêm bản đúng bề rộng gốc
+  const bac = RONG.filter((w) => meta.width > w);
+  if (meta.width > 480 && meta.width <= LON_NHAT) bac.push(meta.width);
+  for (const w of bac) {
     const ra = file.slice(0, -extname(file).length) + `-${w}.webp`;
     if ((await moiNhat(ra)) < tGoc) {
-      await sharp(file).resize({ width: w }).webp({ quality: 78 }).toFile(ra);
+      await sharp(file).resize({ width: w }).webp({ quality: 78 }).toFile(ra); // cùng chất lượng cho mọi bậc
       taoMoi++;
     }
     coBan.push(w);

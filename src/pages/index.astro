@@ -112,7 +112,7 @@ const soChuDe = (await getCollection('chuDe')).length;
   .an { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .tim { display: flex; max-width: 32rem; }
   .tim input { flex: 1; min-width: 0; font: inherit; font-size: 1.05rem; padding: 0.65rem 0.9rem; border: 2px solid #788883; border-right: 0; border-radius: 6px 0 0 6px; background: white; color: var(--muc); }
-  .tim input:focus-visible { outline: none; border-color: var(--lien-ket); }
+  .tim input:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; border-color: var(--lien-ket); }
   .tim button { font: 600 1rem var(--sans); padding: 0 1.25rem; border: 0; border-radius: 0 6px 6px 0; background: var(--lien-ket); color: white; cursor: pointer; }
 
   /* Khay đá: khay nhung trưng bày, điểm nhấn duy nhất của trang. Mỗi ô là một hốc lõm có đèn rọi

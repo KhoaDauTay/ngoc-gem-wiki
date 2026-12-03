@@ -10,7 +10,9 @@ export function thongTinAnh(src: string | null | undefined, sizes = '(min-width:
   const t = ds[src];
   if (!t) return { src };
   const goc = src.replace(/\.(jpe?g|png)$/i, '');
-  const srcset = [...t.nho.map((w) => `${goc}-${w}.webp ${w}w`), `${src} ${t.w}w`].join(', ');
+  // Đã có bản WebP ≥ 1280 hoặc đúng bề rộng gốc → bỏ ảnh gốc (JPG cỡ MB) khỏi srcset; `src` vẫn là ảnh gốc cho trình duyệt cũ.
+  const duWebp = t.w > 480 && t.nho.some((w) => w >= Math.min(t.w, 1280));
+  const srcset = [...t.nho.map((w) => `${goc}-${w}.webp ${w}w`), ...(duWebp ? [] : [`${src} ${t.w}w`])].join(', ');
   return { src, srcset, sizes, width: t.w, height: t.h };
 }
 

@@ -27,8 +27,10 @@ const { anh, mau } = Astro.props;
   h2 { font-size: 1.6rem; margin-top: 2.5rem; }
   .bo-anh { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
   figure { margin: 0; }
-  .bo-anh a { display: block; border-radius: 6px; cursor: zoom-in; outline: 2px solid transparent; outline-offset: 3px; transition: outline-color 0.15s; }
-  .bo-anh a:hover { outline-color: var(--ke); }
+  .bo-anh a { display: block; border-radius: 6px; cursor: zoom-in; transition: box-shadow 0.15s; }
+  .bo-anh a:hover { box-shadow: 0 0 0 3px var(--nen), 0 0 0 5px var(--ke); }
+  .bo-anh a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .bo-anh a { transition: none; } }
   .bo-anh img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
   .ghi-cong { display: block; font-size: 0.75rem; }
   .bo-anh figcaption { font-size: 0.85rem; color: var(--phu); margin-top: 0.35rem; line-height: 1.4; }

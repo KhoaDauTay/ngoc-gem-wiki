@@ -1,12 +1,9 @@
 ---
 // Phòng kiểm định: gọi đúng tên một viên đá lạ bằng dụng cụ ảo (docs/game/thiet-ke-game.md).
 // Dụng cụ mở dần theo 7 bước của loạt bài Kiểm định; logic ở src/game/kiem-dinh.ts, giao diện ở src/game/tro-choi.ts.
-import { getCollection } from 'astro:content';
+// Icon mẫu đá: file tĩnh /icon-da/<slug>.svg (src/pages/icon-da/), tạo <img> khi mở ca, không nhúng sẵn 107 icon.
 import Base from '../../layouts/Base.astro';
-import GemSprite from '../../components/GemSprite.astro';
 import '../../game/phong-kiem-dinh.css';
-
-const da = await getCollection('da');
 ---
 <Base title="Ca kiểm định — Phòng kiểm định — Ngọc" description="Dùng kính lúp, khúc xạ kế, kính phân cực, kính lưỡng sắc, chất lỏng nặng và đèn UV để gọi đúng tên một viên đá lạ. Số liệu lấy từ các bài trên trang.">
   <div class="wrap pkd" data-pkd data-du-lieu="/phong-kiem-dinh/du-lieu.json">
@@ -20,11 +17,12 @@ const da = await getCollection('da');
       </p>
     </header>
 
-    <p class="pkd-bang-diem" data-bang-diem aria-label="Tiến độ phòng kiểm định"></p>
+    <p class="pkd-bang-diem" data-bang-diem></p>
     <fieldset class="pkd-tuy-chon">
       <legend class="visually-hidden">Tuỳ chọn</legend>
       <label><input type="checkbox" data-kho /> Ca khó: nghi vấn là những đá dễ nhầm với mẫu (+50 điểm)</label>
       <label><input type="checkbox" data-mo-het /> Mở mọi dụng cụ, không chờ mở khoá</label>
+      <label><input type="checkbox" data-phim-so checked /> Dùng phím số 1–6 để chuyển tới nghi vấn</label>
     </fieldset>
 
     <p data-dang-tai class="pkd-dang-tai">Đang chuẩn bị mẫu đá…</p>
@@ -47,7 +45,7 @@ const da = await getCollection('da');
 
       <section class="pkd-o" aria-labelledby="pkd-nv">
         <h2 id="pkd-nv">Nghi vấn</h2>
-        <p class="pkd-goi-y">Phím 1–6 chuyển tới nghi vấn. Nghi vấn không khớp kết quả đo sẽ mờ đi và bị gạch.</p>
+        <p class="pkd-goi-y"><span data-goi-y-phim>Phím 1–6 chuyển tới nghi vấn. </span>Nghi vấn không khớp kết quả đo sẽ bị gạch và ghi lý do.</p>
         <ol class="pkd-ds-nv" data-nghi-van></ol>
         <div class="pkd-phan-hoi" data-phan-hoi hidden></div>
       </section>
@@ -55,11 +53,6 @@ const da = await getCollection('da');
 
     <p class="visually-hidden" aria-live="polite" data-thong-bao></p>
 
-    {da.map((d) => (
-      <template data-sprite={d.id}>
-        <GemSprite mau={d.data.mau} kieu={d.data.kieu} size={128} />
-      </template>
-    ))}
   </div>
 </Base>
 

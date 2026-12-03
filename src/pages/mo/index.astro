@@ -122,6 +122,7 @@ const cssLoc = daCoNoi
       </fieldset>
       <p class="dem" aria-live="polite" data-dem>Đang hiện {diem.length} nơi.</p>
 
+      <a class="bo-qua-ban-do" href="#theo-nuoc">Bỏ qua bản đồ, đến danh sách theo quốc gia</a>
       <BanDoTheGioi diem={diem} tenDa={tenDa} cungTrang />
 
       <section class="ds" aria-labelledby="theo-nuoc">
@@ -253,6 +254,11 @@ const cssLoc = daCoNoi
   .trang-mo .chon input:checked + span small { color: #c9d3d6; }
   .trang-mo .chon input:focus-visible + span { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
   .trang-mo .dem { margin: 0 0 1rem; color: var(--phu); font-size: 0.95rem; }
+  /* Link bỏ qua bản đồ: chấm không vào thứ tự Tab, nhưng link này cho người dùng bàn phím biết danh sách
+     theo quốc gia là bản tương đương. Chỉ hiện khi được focus (giống .bo-qua của Base). */
+  .trang-mo .bo-qua-ban-do:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .trang-mo .bo-qua-ban-do:focus { display: inline-block; margin: 0 0 0.75rem; padding: 0.6rem 1rem; background: var(--muc); color: #fff; border-radius: 6px; }
+  .trang-mo #theo-nuoc { scroll-margin-top: 1rem; }
 
   .trang-mo .ds { margin-top: 2.5rem; }
   .trang-mo .goi-y { display: none; margin: -0.5rem 0 1rem; color: var(--phu); font-size: 0.95rem; }

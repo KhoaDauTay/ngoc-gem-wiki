@@ -34,6 +34,7 @@ export async function chonAnhMoDau(entry: CollectionEntry<'da'>): Promise<AnhMoD
 const TU_MAU = new Set(
   'đỏ hồng lục lam xanh vàng nâu cam tím đen trắng không màu crom mắt mèo sao lá cây dương nhạt đậm sẫm tươi'.split(' '),
 );
+const KHONG_NOI_NHOM = ['tổng hợp', 'nhuộm', 'chiếu xạ', 'phủ', 'giả', 'nhân tạo'];
 const chuan = (s: string) => s.normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g, ' ').trim();
 
 /**
@@ -57,6 +58,28 @@ export async function khopDeNham(entry: CollectionEntry<'da'>) {
     const du = k.slice(goc.length).trim().split(' ');
     return du.every((w) => TU_MAU.has(w)) ? theoTen.get(goc) : undefined;
   };
+  // Trang nhóm: trường `nhom` designer chọn, rồi tên đúng của nhóm (phần trước "(" của tên nhóm, vd. "Garnet"),
+  // rồi tên nhóm + chỉ toàn từ chỉ màu ("Thạch anh không màu", "Beryl lục"). Mục đá tổng hợp, nhuộm, chiếu xạ,
+  // phủ, giả, nhân tạo thì không nối, kể cả khi đã chọn nhóm.
+  const tatCaNhom = await getCollection('nhom');
+  const nhomTheoId = new Map(tatCaNhom.map((n) => [n.id, n]));
+  const nhomTheoTen = new Map<string, CollectionEntry<'nhom'>>();
+  for (const n of tatCaNhom) {
+    const t = chuan(n.data.ten.split('(')[0]);
+    if (t && !nhomTheoTen.has(t)) nhomTheoTen.set(t, n);
+  }
+  const tenNhomDai = [...nhomTheoTen.keys()].sort((x, y) => y.length - x.length);
+  const timNhom = (muc: { ten: string; nhom?: string | null }) => {
+    const tu = ` ${chuan(chuan(muc.ten).replace(/[^\p{L}\s]/gu, ' '))} `;
+    if (KHONG_NOI_NHOM.some((x) => tu.includes(` ${x} `))) return undefined;
+    if (muc.nhom) return nhomTheoId.get(muc.nhom);
+    const dau = chuan(muc.ten.split(/[(,]/)[0]);
+    const dung = nhomTheoTen.get(dau);
+    if (dung) return dung;
+    const goc = tenNhomDai.find((t) => dau.startsWith(t + ' '));
+    if (!goc) return undefined;
+    return dau.slice(goc.length).trim().split(' ').every((w) => TU_MAU.has(w)) ? nhomTheoTen.get(goc) : undefined;
+  };
   return entry.data.deNham.map((muc) => {
     let da = muc.da ? theoId.get(muc.da) : undefined;
     if (!da) da = theoTen.get(chuan(muc.ten.split(/[(,]/)[0])) ?? theoMau(chuan(muc.ten.split(/[(,]/)[0]));
@@ -76,16 +99,19 @@ export async function khopDeNham(entry: CollectionEntry<'da'>) {
       const hit = doan.length > 1 ? doan.find(([a, b]) => tenTrang.some((t) => chuan(muc.ten.slice(a, b)).includes(t))) : undefined;
       if (hit) {
         const a = hit[0] + (muc.ten.slice(hit[0], hit[1]).length - muc.ten.slice(hit[0], hit[1]).trimStart().length);
-        return { ...muc, trang: { id: da.id, ten: da.data.ten }, chuTruoc: muc.ten.slice(0, a), chuLink: muc.ten.slice(a, hit[1]), chuSau: muc.ten.slice(hit[1]) };
+        return { ...muc, trang: { id: da.id, ten: da.data.ten }, nhomLink: undefined, chuTruoc: muc.ten.slice(0, a), chuLink: muc.ten.slice(a, hit[1]), chuSau: muc.ten.slice(hit[1]) };
       }
-      return { ...muc, trang: { id: da.id, ten: da.data.ten }, chuTruoc: '', chuLink: muc.ten, chuSau: '' };
+      return { ...muc, trang: { id: da.id, ten: da.data.ten }, nhomLink: undefined, chuTruoc: '', chuLink: muc.ten, chuSau: '' };
     }
+    // Không nối được trang đá: thử trang nhóm (nhomLink, tách khỏi `trang` để game và so-sanh.ts không đổi).
+    const nhom = da ? undefined : timNhom(muc);
     // Mục liệt kê nhiều đá ("Hồng ngọc, sapphire"): chỉ tên đầu thành link, phần sau để chữ thường.
     const phay = muc.ten.indexOf(','), ngoac = muc.ten.indexOf('(');
-    const tach = da && phay > 0 && (ngoac < 0 || phay < ngoac);
+    const tach = (da || (nhom && !muc.nhom)) && phay > 0 && (ngoac < 0 || phay < ngoac);
     return {
       ...muc,
       trang: da ? { id: da.id, ten: da.data.ten } : undefined,
+      nhomLink: nhom ? { id: nhom.id, ten: nhom.data.ten } : undefined,
       chuTruoc: '',
       chuLink: tach ? muc.ten.slice(0, phay) : muc.ten,
       chuSau: tach ? muc.ten.slice(phay) : '',

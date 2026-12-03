@@ -1,7 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import GemSprite from '../../components/GemSprite.astro';
 
 const da = await getCollection('da');
 const tatCa = await getCollection('nhom');
@@ -24,7 +23,7 @@ const nhom = tatCa
             {n.data.congThuc && <span class="ct">{n.data.congThuc}</span>}
             {n.data.moTa && <span class="mo-ta">{n.data.moTa}</span>}
             {n.da.length > 0 && (
-              <span class="da">{n.da.map((d) => <span title={d.data.ten}><GemSprite mau={d.data.mau} kieu={d.data.kieu} size={36} /><span class="an">{d.data.ten}</span></span>)}<span class="dem">{n.da.length} loại đá</span></span>
+              <span class="da">{n.da.map((d) => <img src={`/icon-da/${d.id}-nho.svg`} width="36" height="36" alt="" loading="lazy" decoding="async" />)}<span class="dem">{n.da.length} loại đá</span></span>
             )}
           </a>
         </li>
@@ -44,6 +43,5 @@ const nhom = tatCa
   .quan-he { justify-self: start; font-size: 0.9rem; padding: 0.1rem 0.6rem; border: 1px solid var(--ke); border-radius: 999px; color: var(--phu); }
   .mo-ta { font-size: 0.95rem; }
   .da { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.75rem; }
-  .an { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .dem { margin-left: 0.5rem; font-size: 0.9rem; color: var(--phu); }
 </style>

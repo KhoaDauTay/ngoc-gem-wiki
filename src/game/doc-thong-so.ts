@@ -26,7 +26,8 @@ export type GiaTriSo = {
   co: CoThongSo[];
   ghiChu: string[];
 };
-export type KetQuaDoc = { giaTri: GiaTriSo | null; canhBao?: string };
+/** coY: giá trị cố ý không phải số (vd. "Không đo được bằng khúc xạ kế…"): null nhưng không phải thiếu dữ liệu. */
+export type KetQuaDoc = { giaTri: GiaTriSo | null; canhBao?: string; coY?: true };
 
 const SO = String.raw`\d+(?:,\d+)?`;
 const GACH = '[-–—−]';
@@ -39,10 +40,13 @@ const KHOANG_TRONG_CHU = new RegExp(`(${SO})(?:\\s*${GACH}\\s*(${SO}))?`, 'gu');
 const so = (s: string) => Number(s.replace(',', '.'));
 const tron = (x: number) => Math.round(x * 1e4) / 1e4;
 
-/** Đổi một chuỗi thông số thành khoảng số. Chuỗi trống → null, không cảnh báo (chỉ là thiếu dữ liệu). */
+/** Đổi một chuỗi thông số thành khoảng số. Chuỗi trống → null, không cảnh báo (chỉ là thiếu dữ liệu).
+ *  Chuỗi bắt đầu bằng "Không đo được" → null, coY, không cảnh báo. */
 export function docThongSo(dauVao: string | null | undefined): KetQuaDoc {
   const goc = (dauVao ?? '').normalize('NFC').trim();
   if (!goc) return { giaTri: null };
+  // Người viết ghi rõ là không đo được (đá đục, ánh kim…): cố ý, chỉ tắt dụng cụ, không cảnh báo.
+  if (/^không đo được/iu.test(goc)) return { giaTri: null, coY: true };
   const loi = (lyDo: string): KetQuaDoc => ({ giaTri: null, canhBao: `không đọc được "${goc}" (${lyDo})` });
 
   const doan: Doan[] = [];

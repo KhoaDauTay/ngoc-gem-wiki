@@ -1,7 +1,7 @@
 // Khung chạy chung cho ba chế độ trắc nghiệm (thật/giả, thuật ngữ, nguồn gốc).
 // Vanilla TS, dựng DOM bằng textContent (không innerHTML với dữ liệu).
 import { PHIEN_BAN, type DuLieuGame } from './kiem-dinh';
-import { ghiNhan, docTienDo, type CheDo, type TienDo } from './luu';
+import { ghiNhan, docTienDo, docPhimSo, ghiPhimSo, type CheDo, type TienDo } from './luu';
 import type { Cau } from './cau-hoi';
 
 export const $ = <T extends HTMLElement>(sel: string, goc: ParentNode = document) => goc.querySelector<T>(sel)!;
@@ -35,11 +35,55 @@ export const diemCau = (chuoiTruoc: number) => 10 + Math.min(chuoiTruoc, 10);
 
 export function veBangDiem(el: HTMLElement, td: TienDo) {
   el.replaceChildren(
+    tao('span', { class: 'visually-hidden' }, 'Tiến độ: '),
     tao('span', {}, `Điểm ${td.diem}`),
     tao('span', {}, `Đúng ${td.dung}/${td.tong}`),
     tao('span', {}, `Chuỗi đúng ${td.chuoi}`),
     tao('span', {}, `Kỷ lục chuỗi ${td.chuoiCao}`),
   );
+}
+
+// Một hộp đang mở (dialog, popover, định nghĩa thuật ngữ .tu): phím số thuộc về hộp đó, không chuyển nghi vấn.
+function dangMoHop(dich: EventTarget | null) {
+  if (dich instanceof Element && dich.closest('dialog, [role="dialog"], [popover], .tu')) return true;
+  if (document.querySelector('dialog[open]')) return true;
+  try {
+    return !!document.querySelector(':popover-open');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Phím số 1–toiDa: đưa tiêu điểm tới nút [data-so] tương ứng trong ds (không tự chọn, tránh bấm nhầm).
+ * Tắt được bằng ô [data-phim-so] (WCAG 2.1.4), có lưu. Nghe trên cả trang, KHÔNG thu hẹp về khu chơi:
+ * sau khi mở ca/câu mới, tiêu điểm có thể đang ở body. Bỏ qua khi đang gõ vào ô nhập hoặc đang mở hộp.
+ */
+export function ganPhimSo(goc: HTMLElement, khu: HTMLElement, ds: HTMLElement, toiDa: number) {
+  const o = goc.querySelector<HTMLInputElement>('[data-phim-so]');
+  const goiY = goc.querySelectorAll<HTMLElement>('[data-goi-y-phim]');
+  const ve = (bat: boolean) => goiY.forEach((g) => (g.hidden = !bat));
+  const bat = () => (o ? o.checked : docPhimSo());
+  if (o) {
+    o.checked = docPhimSo();
+    o.addEventListener('change', () => {
+      ghiPhimSo(o.checked);
+      ve(o.checked);
+    });
+  }
+  ve(bat());
+  const mau = new RegExp(`^[1-${toiDa}]$`);
+  document.addEventListener('keydown', (e) => {
+    if (!bat() || e.altKey || e.ctrlKey || e.metaKey || khu.hidden || !mau.test(e.key)) return;
+    const dich = e.target;
+    if (dich instanceof HTMLElement && dich.closest('input, textarea, select, [contenteditable]')) return;
+    if (dangMoHop(dich)) return;
+    const nut = ds.querySelector<HTMLElement>(`[data-so="${e.key}"]`);
+    if (nut) {
+      e.preventDefault();
+      nut.focus();
+    }
+  });
 }
 
 export type TuyChonDoVui = {
@@ -150,18 +194,7 @@ export async function khoiDongDoVui(goc: HTMLElement, tc: TuyChonDoVui) {
     bao(`${h.textContent} ${cau.giaiThich.dong.join(' ')}`);
   }
 
-  // Phím số 1–9: đưa tiêu điểm tới phương án tương ứng (không tự chọn, tránh bấm nhầm).
-  // Nghe trên cả trang (tiêu điểm có thể đang ở body), trừ khi đang gõ vào ô nhập.
-  document.addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || khu.hidden) return;
-    if (/^[1-9]$/.test(e.key) && !(e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]'))) {
-      const nut = dsEl.querySelector<HTMLElement>(`[data-so="${e.key}"]`);
-      if (nut) {
-        e.preventDefault();
-        nut.focus();
-      }
-    }
-  });
+  ganPhimSo(goc, khu, dsEl, 9);
 
   cauMoi();
 }

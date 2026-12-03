@@ -11,6 +11,7 @@ const goiY: Record<string, string> = { 'mat-ho': 'mat-meo', opal: 'opal', 'da-ma
 const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
 ---
 <Base title="Bảng icon đá quý — Ngọc">
+  <meta slot="head" name="robots" content="noindex" />
   <div class="wrap">
     <h1>Bảng icon đá quý</h1>
     <p>Chọn kiểu icon trong trang soạn bài, ở mục "Kiểu icon 2D". Màu lấy từ mục "Màu nhận diện". Mỗi kiểu được xem ở bốn cỡ trên nền sáng và trên khay tối.</p>

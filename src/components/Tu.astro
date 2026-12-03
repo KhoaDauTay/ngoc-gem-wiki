@@ -5,7 +5,13 @@ import { getEntry } from 'astro:content';
 interface Props { muc: string }
 const { muc } = Astro.props;
 const t = await getEntry('thuatNgu', muc);
-const id = `tu-${muc}-${Math.random().toString(36).slice(2, 7)}`;
+// Id cố định theo thứ tự xuất hiện trong trang (đếm riêng mỗi lần dựng trang), để hai lần build ra HTML giống nhau.
+const dem = ((globalThis as any).__demTu ??= new WeakMap<Request, Map<string, number>>()) as WeakMap<Request, Map<string, number>>;
+const theoTrang = dem.get(Astro.request) ?? new Map<string, number>();
+dem.set(Astro.request, theoTrang);
+const lan = (theoTrang.get(muc) ?? 0) + 1;
+theoTrang.set(muc, lan);
+const id = lan === 1 ? `tu-${muc}` : `tu-${muc}-${lan}`;
 ---
 {t ? (
   <span class="tu"><a href={`/thuat-ngu/#${muc}`} aria-describedby={id}><slot /></a><span class="giai" role="tooltip" id={id} data-pagefind-ignore><strong>{t.data.ten}</strong>{t.data.tenEn && <> ({t.data.tenEn})</>}: {t.data.dinhNghia}</span></span>

@@ -2,7 +2,7 @@
 // Lưới thẻ đá dùng ở /da/, /nhom/<slug>/ và /mo/<slug>/.
 // Thẻ có ảnh mở đầu của trang đá (chonAnhMoDau: designer đổi bằng trường "Ảnh mở đầu từ thư viện"),
 // đá chưa có ảnh giữ icon. boLoc = true (chỉ /da/) thì thêm thuộc tính data-* cho bộ lọc và ô sắp xếp.
-import type { CollectionEntry } from 'astro:content';
+import { getEntry, type CollectionEntry } from 'astro:content';
 import GemSprite from './GemSprite.astro';
 import { chonAnhMoDau } from '../trang-da';
 import { anhThe } from '../anh';
@@ -21,7 +21,17 @@ const chuNgan = (s?: string) => (s ?? '').split(/[(;]/)[0].trim();
 // phần bị cắt vốn đã bị che bởi line-clamp. Trang nhóm/mỏ ít thẻ nên giữ nguyên.
 const ngan = (s: string) => (s.length <= 115 ? s : s.slice(0, s.lastIndexOf(' ', 110)).replace(/[,;:.]$/, '') + '…');
 
-const anh = await Promise.all(ds.map(async (d) => anhThe((await chonAnhMoDau(d))?.src)));
+// Ảnh thẻ: trường anhThe (mã Thư viện ảnh, tuỳ chọn) nếu designer đã chọn, không thì ảnh mở đầu.
+// Đọc qua kiểu nới lỏng để chạy được cả khi schema chưa có trường này.
+// Ảnh anhThe chưa có bản 240 (vd. infographic 206px) thì cũng quay về ảnh mở đầu, không rơi xuống icon.
+const anhCua = async (d: CollectionEntry<'da'>) => {
+  const ma = (d.data as { anhThe?: string | null })?.anhThe;
+  const tv = ma ? await getEntry('thuVien', ma) : undefined;
+  return anhThe(tv?.data.anh) ?? anhThe((await chonAnhMoDau(d))?.src);
+};
+const anh = await Promise.all(ds.map(anhCua));
+// Ảnh lệch tỷ lệ (ngoài 0,7–1,5) mà cắt vuông dễ mất viên đá → hiện trọn ảnh (contain) trên nền pha màu đá.
+const lech = (a: (typeof anh)[number]) => !!a && (a.width / a.height < 0.7 || a.width / a.height > 1.5);
 ---
 <ul class="grid luoi-da">
   {ds.map(({ id, data }, i) => {
@@ -43,7 +53,7 @@ const anh = await Promise.all(ds.map(async (d) => anhThe((await chonAnhMoDau(d))
     return (
       <li style={`--gem:${data.mau}`} {...loc}>
         <a href={`/da/${id}/`}>
-          <span class="tam">
+          <span class={lech(a) ? 'tam vua' : 'tam'}>
             {a
               ? <img {...a} alt="" loading={i < 6 ? 'eager' : 'lazy'} decoding="async" />
               : <GemSprite mau={data.mau} kieu={data.kieu} size={64} />}
@@ -80,6 +90,7 @@ const anh = await Promise.all(ds.map(async (d) => anhThe((await chonAnhMoDau(d))
     border: 1px solid color-mix(in oklab, var(--gem) 30%, var(--ke)); border-radius: 3px;
   }
   .luoi-da .tam img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .luoi-da .tam.vua img { object-fit: contain; }
   .luoi-da .chu { display: grid; align-content: start; gap: 0.1rem; padding: 0.8rem 1rem 0.9rem 0.9rem; min-width: 0; }
   .luoi-da strong { font: 600 1.25rem/1.3 var(--serif); overflow-wrap: break-word; }
   .luoi-da .en { color: var(--phu); font-size: 0.95rem; }

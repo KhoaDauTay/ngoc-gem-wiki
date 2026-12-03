@@ -4,6 +4,21 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-04 — Phiên bản 8: truy cập và hiệu năng
+- **Bối cảnh:** Kế hoạch `docs/phien-ban/v8.md` (Product Design) cần chốt 8 điểm trước khi giao agent.
+- **Quyết định:**
+  1. Bản đồ `/mo/`: đường viền thành file SVG tĩnh trong `public/ban-do/`; chấm vẫn trong HTML (lọc được khi tắt JS) nhưng ra khỏi thứ tự Tab và ẩn với trình đọc màn hình; danh sách "Theo quốc gia" là bản tương đương, có link bỏ qua bản đồ.
+  2. Icon đá có file tĩnh `/icon-da/<id>.svg` và `<id>-nho.svg`, dùng ở `/nhom/`, `/so-sanh/`, game; bỏ 107 mảnh `/so-sanh/icon/<id>/`.
+  3. Font tự host bằng Fonts API của Astro, chỉ tập con latin và vietnamese, tải trước 2–4 file; không còn gọi Google Fonts.
+  4. Thêm bậc WebP 1280; `srcset` không chứa ảnh gốc khi đã có WebP; ảnh gốc chỉ mở trong hộp xem ảnh.
+  5. "Dễ nhầm với" nối được tới trang nhóm (trường `deNham[].nhom` hoặc tự khớp tên nhóm + từ chỉ màu); không nối mục tổng hợp, nhuộm, chiếu xạ, phủ, giả; trường `da` giữ nghĩa cũ để game không đổi.
+  6. Trường `anhThe` là mã Thư viện ảnh như `anhBia`; thẻ có ảnh lệch tỷ lệ tự dùng `contain`; chỉ điền `anhThe` cho đá vẫn xấu sau khi xem bằng trình duyệt.
+  7. Game: phím 1–6 tắt được bằng ô chọn (bật sẵn, có lưu); "Không đo được" và `heTinhTheGhiChu` là cố ý, không sinh cảnh báo.
+  8. Hàng lọc màu `/da/` có lựa chọn "Mọi màu" (sửa lỗi bàn phím không bỏ chọn được trong nhóm).
+- **Lý do:** WCAG 2.2 AA (Tab qua 248 chấm bản đồ, phím tắt một ký tự không tắt được — tiêu chí 2.1.4), trang nhẹ hơn, không phụ thuộc Google Fonts.
+- **Phương án bỏ:** Bản đồ chỉ vẽ bằng JS (mất lọc không JS); giữ latin-ext (thừa, tiếng Việt nằm ở tập vietnamese); giới hạn phím 1–6 trong khu chơi (focus hay nằm ở `body`).
+- **Đảo ngược:** Trung bình; mỗi điểm nằm trong một nhóm file ghi ở `v8.md`.
+
 ### 2026-12-04 — Phiên bản 7: chi tiết các agent tự chọn
 - **Bối cảnh:** Các agent V7 gặp lựa chọn nhỏ khi làm danh sách đá, so sánh, nhóm, mỏ, loạt bài, nội dung, ảnh.
 - **Quyết định:**

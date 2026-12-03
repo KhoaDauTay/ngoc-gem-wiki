@@ -60,7 +60,7 @@
 }
 .pkd-o { background: var(--pkd-o); border: 1px solid var(--ke); border-radius: 10px; padding: 1rem 1.1rem 1.25rem; min-width: 0; }
 .pkd-hinh { display: grid; place-items: center; min-height: 140px; background: var(--muc); border-radius: 8px; }
-.pkd-hinh svg { width: 128px; height: 128px; }
+.pkd-hinh img { display: block; width: 128px; height: 128px; }
 .pkd-dem { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; margin: 0.6rem 0 0; font-weight: 500; font-variant-numeric: tabular-nums; }
 .pkd-the-ca { display: inline-block; margin-top: 0.4rem; font-size: 0.85rem; color: var(--phu); }
 .pkd-ket-qua { margin: 0; padding-left: 1.2rem; font-size: 0.95rem; line-height: 1.6; }
@@ -95,8 +95,10 @@
   background: var(--muc); color: #fff; font-size: 0.8rem; flex: none;
 }
 .pkd-tt { font-size: 0.85rem; color: var(--phu); padding-left: 0.2rem; }
-/* Mờ đi bằng độ đậm + chữ trạng thái + gạch ngang, không chỉ bằng màu */
-.pkd-mo .pkd-chon { opacity: 0.55; text-decoration: line-through; text-decoration-thickness: 1px; }
+/* Bị loại: chữ trạng thái + gạch ngang + nền --nen, không chỉ bằng màu. Không dùng opacity:
+   chữ --phu trên --nen ≈ 5,5:1, số trắng trên --phu ≈ 6:1 (đạt 4,5:1). */
+.pkd-mo .pkd-chon { color: var(--phu); background: var(--nen); border-color: var(--ke); text-decoration: line-through; text-decoration-thickness: 1px; }
+.pkd-mo .pkd-chon:not([aria-disabled='true']):hover { background: color-mix(in oklab, var(--lien-ket) 8%, var(--nen)); }
 .pkd-mo .pkd-so { background: var(--phu); }
 .pkd-phan-hoi { margin-top: 1.25rem; padding-top: 0.25rem; border-top: 1px solid var(--ke); }
 .pkd-phan-hoi blockquote, .pkd-trich {
@@ -125,9 +127,10 @@
 
 /* Bản đồ chế độ nguồn gốc */
 .pkd-ban-do { margin: 1.25rem 0 0; }
-.pkd-ban-do svg { display: block; width: 100%; height: auto; }
-.pkd-ban-do .dat { fill: color-mix(in oklab, var(--ke) 60%, white); stroke: var(--nen); stroke-width: 0.5; }
-.pkd-ban-do .vn { fill: color-mix(in oklab, var(--lien-ket) 45%, white); }
+/* Đường viền là ảnh tĩnh /ban-do/the-gioi.svg; lớp chấm là <svg> cùng viewBox phủ đúng lên trên. */
+.pkd-ban-do-khung { position: relative; }
+.pkd-ban-do-khung img { display: block; width: 100%; height: auto; }
+.pkd-ban-do-khung svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .pkd-ban-do .cham { fill: var(--gem, #b3203a); stroke: var(--muc); stroke-width: 1; }
 .pkd-ban-do .cham-chinh { fill: var(--muc); stroke: #fff; stroke-width: 2; }
 @media (max-width: 40rem) { .pkd-ban-do .cham { r: 9; } .pkd-ban-do .cham-chinh { r: 12; } }

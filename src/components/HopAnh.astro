@@ -7,8 +7,10 @@ const { mau } = Astro.props;
 <dialog class="hop-anh" aria-label="Xem ảnh" style={mau ? `--gem:${mau}` : undefined}>
   <figure class="khung">
     <img class="lon" alt="" width="720" height="720" />
-    <figcaption><span class="chu-thich"></span><span class="dem" aria-live="polite"></span></figcaption>
+    <figcaption><span class="chu-thich"></span><span class="dem"></span></figcaption>
   </figure>
+  <!-- Chỉ đọc khi chuyển ảnh; lúc mở, tên dialog (chú thích) đã được đọc -->
+  <p class="an-mat thong-bao" aria-live="polite"></p>
   <button type="button" class="nut dong" aria-label="Đóng" autofocus>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
   </button>
@@ -30,8 +32,12 @@ const { mau } = Astro.props;
     const lon = dialog.querySelector<HTMLImageElement>('.lon')!;
     const chuThich = dialog.querySelector('.chu-thich')!;
     const dem = dialog.querySelector('.dem')!;
+    const thongBao = dialog.querySelector('.thong-bao')!;
     let i = 0;
     if (!links.length) continue;
+    // Tên dialog = chú thích ảnh đang xem; mỗi hộp một id riêng vì một trang có thể có nhiều hộp.
+    const idChuThich = `chu-thich-${Math.random().toString(36).slice(2, 8)}`;
+    chuThich.id = idChuThich;
     if (links.length < 2) dialog.querySelectorAll<HTMLElement>('.truoc, .sau').forEach((b) => (b.hidden = true));
 
     const thumb = (n: number) => links[n].querySelector('img')!;
@@ -40,11 +46,14 @@ const { mau } = Astro.props;
       const t = thumb(i);
       // thumbnail là bản nhỏ (srcset); hộp xem ảnh luôn mở ảnh gốc ở href của link
       lon.src = links[i].href;
-      lon.alt = t.alt;
+      // Có chú thích (đã là tên dialog, hiện ngay dưới ảnh) thì ảnh lớn để alt rỗng, tránh đọc hai lần.
+      lon.alt = t.alt ? '' : t.alt;
       // ảnh gốc lớn (≥1200px) được phóng to hơn; ảnh nhỏ giữ trần 720px cho đỡ vỡ
       lon.style.setProperty('--toi-da', Number(t.getAttribute('width')) >= 1200 ? '1100px' : '720px');
       const gc = links[i].dataset.ghiCong;
       chuThich.textContent = gc ? `${t.alt} (${gc})` : t.alt;
+      if (t.alt) { dialog.setAttribute('aria-labelledby', idChuThich); dialog.removeAttribute('aria-label'); }
+      else { dialog.removeAttribute('aria-labelledby'); dialog.setAttribute('aria-label', 'Xem ảnh'); }
       dem.textContent = links.length > 1 ? `${i + 1} / ${links.length}` : '';
       // tải trước ảnh bên cạnh để chuyển ảnh không bị trắng
       for (const k of [i - 1, i + 1]) new Image().src = links[(k + links.length) % links.length].href;
@@ -65,20 +74,24 @@ const { mau } = Astro.props;
     };
 
     // Đóng: ảnh thu về đúng thumbnail đang xem (có thể khác ảnh đã bấm mở).
+    // Đóng xong thì focus về đúng ảnh thu nhỏ đang xem (dialog tự trả về ảnh đã bấm mở, có thể khác).
     const dong = () => {
       if (!dialog.open) return;
-      if (!coVT()) { dialog.close(); return; }
+      thongBao.textContent = '';
+      if (!coVT()) { dialog.close(); links[i].focus(); return; }
       const t = thumb(i);
       lon.style.viewTransitionName = 'anh-mo';
       document.startViewTransition(() => {
         lon.style.viewTransitionName = '';
         t.style.viewTransitionName = 'anh-mo';
         dialog.close();
+        links[i].focus();
       }).finished.finally(() => { t.style.viewTransitionName = ''; dialog.classList.remove('vt'); });
     };
 
     const chuyen = (buoc: number) => {
       hien(i + buoc);
+      thongBao.textContent = `Ảnh ${i + 1}/${links.length}: ${chuThich.textContent}`;
       if (!giamChuyenDong()) {
         lon.animate(
           [{ opacity: 0, translate: `${buoc * 32}px 0` }, { opacity: 1, translate: '0 0' }],
@@ -163,6 +176,11 @@ const { mau } = Astro.props;
     .hop-anh:not(.vt) .khung { transition: scale 0.3s cubic-bezier(.2,.7,.2,1); }
     .hop-anh:not(.vt)[open] .khung { scale: 1; @starting-style { scale: 0.92; } }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hop-anh, .hop-anh:not(.vt), .hop-anh::backdrop, .hop-anh:not(.vt)::backdrop { transition: none; }
+  }
+  .an-mat { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   .khung { display: grid; gap: 0.9rem; justify-items: center; padding: 1rem; }
   .lon {

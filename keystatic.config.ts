@@ -211,6 +211,11 @@ export default config({
           collection: 'thuVien',
         }),
         anh: fields.image({ label: 'Hoặc tải ảnh mở đầu mới', directory: 'public/images/da', publicPath: '/images/da/' }),
+        anhThe: fields.relationship({
+          label: 'Ảnh trên thẻ danh sách (tuỳ chọn)',
+          description: 'Để trống thì dùng ảnh mở đầu. Chọn khi ảnh mở đầu bị cắt mất viên đá trên thẻ',
+          collection: 'thuVien',
+        }),
         thuVien,
         thongSo: fields.object(
           {
@@ -239,6 +244,11 @@ export default config({
               label: 'Trang đá (tuỳ chọn)',
               collection: 'da',
               description: 'Chọn để tên thành link và có nút So sánh. Để trống thì trang tự khớp theo tên.',
+            }),
+            nhom: fields.relationship({
+              label: 'Nhóm khoáng vật (tuỳ chọn)',
+              collection: 'nhom',
+              description: 'Khi đá dễ nhầm là cả một nhóm, vd. thạch anh không màu',
             }),
             cachPhanBiet: fields.text({ label: 'Cách phân biệt', multiline: true }),
           }),

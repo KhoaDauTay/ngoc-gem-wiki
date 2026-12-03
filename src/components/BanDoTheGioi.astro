@@ -1,11 +1,17 @@
 ---
-// Bản đồ thế giới các nơi có đá quý. Đường viền: Natural Earth 1:50m (phạm vi công cộng), rút gọn sẵn
-// trong src/ban-do-the-gioi.ts.
+// Bản đồ thế giới các nơi có đá quý. Hai lớp chồng nhau:
+//   - lớp dưới: <img> đường viền tĩnh public/ban-do/the-gioi.svg (và dong-nam-a.svg cho khung phóng to), sinh bằng
+//     scripts/ban-do/sinh-duong-vien.mjs từ Natural Earth 1:50m (phạm vi công cộng). Màu ghi thẳng trong file.
+//   - lớp trên: <svg> cùng viewBox, chỉ chứa chấm.
 // Phép chiếu: Equal Earth (Šavrič, Patterson, Jenny 2018), kinh tuyến giữa 0°, cắt từ 58° Nam đến 84° Bắc,
 // rộng 1000 đơn vị. Khung phóng to Đông Nam Á: equirectangular hệ số cos(15°), 94–118,5° Đ, 4,5–25,5° B.
-// Hoàng Sa và Trường Sa không có trong dữ liệu Natural Earth 1:50m nên được chấm tay, tô cùng màu Việt Nam.
-// Mỗi chấm là một link có tên (aria-label); thuộc tính data-da (mã đá, cách nhau dấu cách) để trang lọc theo đá.
-import { RONG, CAO, S, Y_TREN, O_DNA, DAT, VIET_NAM, DAT_DNA, VIET_NAM_DNA } from '../ban-do-the-gioi';
+// Hoàng Sa và Trường Sa không có trong dữ liệu Natural Earth 1:50m nên được chấm tay trong file SVG, tô cùng
+// màu Việt Nam.
+// Chấm không vào thứ tự Tab (tabindex="-1") và lớp chấm aria-hidden: trên hai trăm chấm sẽ chặn người dùng
+// bàn phím. Bản tương đương cho bàn phím và trình đọc màn hình là danh sách "Theo quốc gia" ở /mo/.
+// Mỗi chấm chỉ có <title> (tooltip khi rê chuột); data-da (mã đá, cách nhau dấu cách) để trang lọc theo đá.
+// Style toàn cục dưới .the-gioi: style scoped gắn data-astro-cid vào từng chấm (khoảng 270 lần).
+import { RONG, CAO, S, Y_TREN, O_DNA } from '../ban-do-the-gioi';
 import { duongDan, type Diem } from '../noi-xuat-hien';
 
 interface Props {
@@ -34,92 +40,54 @@ const nhan = (d: Diem) => {
   const da = d.da.map((x) => tenDa[x]).filter(Boolean).join(', ');
   return `${d.ten === d.quocGia ? d.ten : `${d.ten}, ${d.quocGia}`}${da ? `: ${da}` : ''}`;
 };
-// Ngoài trang /mo/ (vd. trang chủ), hơn trăm chấm sẽ chen vào thứ tự Tab giữa các mục: bỏ chấm khỏi
-// thứ tự Tab, người dùng bàn phím đi qua tiêu đề "Mỏ đá quý trên thế giới" sang /mo/ có danh sách đầy đủ.
-// Vẽ từ bắc xuống nam để chấm phía nam nằm trên, thứ tự Tab theo vĩ độ cũng dễ đoán.
+// Vẽ từ bắc xuống nam để chấm phía nam nằm trên.
 const ds = [...diem].sort((a, b) => b.viDo - a.viDo);
-
-// Quần đảo: vài đảo tiêu biểu (giống BanDoMo.astro), chỉ để thấy vị trí.
-const hoangSa = [[111.6, 16.5], [112.3, 16.8], [111.2, 16.0], [112.0, 16.2]];
-const truongSa = [[114.3, 10.4], [112.9, 9.9], [114.0, 8.9], [115.0, 10.9], [113.6, 11.4]];
-const [hsX, hsY] = theGioi(112.6, 16.5), [tsX, tsY] = theGioi(115.4, 10);
+// Một vòng tròn cho mỗi chấm: nét (stroke) rộng trong suốt làm vùng bấm, vẽ dưới phần tô (paint-order).
+// Viền tối mảnh của chấm là gradient tròn trên nét đó: bán kính gradient = 9/4 bán kính chấm, viền từ 4 tới 4,8.
+const vien = `${id}-vien`;
 ---
 <figure class="the-gioi">
-  <svg class="lon" viewBox={`0 0 ${RONG} ${CAO}`} role="group" aria-labelledby={`${id}-ten`}>
-    <title id={`${id}-ten`}>Bản đồ thế giới các nơi có đá quý, gồm {ds.length} điểm. Danh sách đầy đủ ở dưới bản đồ.</title>
-    <path class="dat" d={DAT} />
-    <path class="vn" d={VIET_NAM} />
-    {[...hoangSa, ...truongSa].map(([lo, la]) => { const [x, y] = theGioi(lo, la); return <circle class="dao" cx={r1(x)} cy={r1(y)} r="1.1" />; })}
-    <text class="ten-dao" x={r1(hsX + 4)} y={r1(hsY)} aria-hidden="true">Hoàng Sa</text>
-    <text class="ten-dao" x={r1(tsX + 3)} y={r1(tsY + 4)} aria-hidden="true">Trường Sa</text>
-    {ds.map((d) => {
-      const [x, y] = theGioi(d.kinhDo, d.viDo);
-      return (
-        <a class="diem" href={href(d)} aria-label={nhan(d)} data-da={d.da.join(' ')} tabindex={cungTrang ? undefined : -1}>
-          <title>{nhan(d)}</title>
-          <circle class="vung" cx={r1(x)} cy={r1(y)} r="9" />
-          <circle class="cham" cx={r1(x)} cy={r1(y)} r="4" />
-        </a>
-      );
-    })}
-  </svg>
-  <div class="duoi">
-    <svg class="dna" viewBox={`0 0 ${O_DNA.w} ${O_DNA.h}`} role="img" aria-labelledby={`${id}-dna`}>
-      <title id={`${id}-dna`}>Phóng to Đông Nam Á: lãnh thổ Việt Nam gồm quần đảo Hoàng Sa và quần đảo Trường Sa.</title>
-      <defs><clipPath id={`${id}-cat`}><rect width={O_DNA.w} height={O_DNA.h} /></clipPath></defs>
-      <g clip-path={`url(#${id}-cat)`}>
-        <rect class="bien" width={O_DNA.w} height={O_DNA.h} />
-        <path class="dat" d={DAT_DNA} />
-        <path class="vn" d={VIET_NAM_DNA} />
-        {[...hoangSa, ...truongSa].map(([lo, la]) => { const [x, y] = dna(lo, la); return <circle class="dao" cx={r1(x)} cy={r1(y)} r="2.2" />; })}
-        <text class="ten-dao" x={r1(dna(112.9, 16.3)[0])} y={r1(dna(112.9, 16.3)[1])}>Hoàng Sa</text>
-        <text class="ten-dao" x={r1(dna(112.2, 7.9)[0])} y={r1(dna(112.2, 7.9)[1])}>Trường Sa</text>
-        <text class="ten-nuoc" x={r1(dna(106.3, 15.6)[0])} y={r1(dna(106.3, 15.6)[1])}>Việt Nam</text>
-        {ds.filter(trongDNA).map((d) => {
-          const [x, y] = dna(d.kinhDo, d.viDo);
-          return (
-            <a class="diem" href={href(d)} tabindex="-1" data-da={d.da.join(' ')}>
-              <title>{nhan(d)}</title>
-              <circle class="vung" cx={r1(x)} cy={r1(y)} r="9" />
-              <circle class="cham" cx={r1(x)} cy={r1(y)} r="4" />
-            </a>
-          );
-        })}
-      </g>
-      <rect class="khung" x="0.5" y="0.5" width={O_DNA.w - 1} height={O_DNA.h - 1} />
+  <div class="lop lon">
+    <img src="/ban-do/the-gioi.svg" alt="" width={RONG} height={CAO} loading="lazy" decoding="async" />
+    <svg viewBox={`0 0 ${RONG} ${CAO}`} aria-hidden="true" style={`--vien:url(#${vien})`}>
+      <defs><radialGradient id={vien} r="1.125"><stop offset=".44" stop-color="#13212a" /><stop offset=".533" stop-color="#13212a" /><stop offset=".534" stop-color="#13212a" stop-opacity="0" /></radialGradient></defs>
+      {ds.map((d) => { const [x, y] = theGioi(d.kinhDo, d.viDo); return (
+        <a class="diem" href={href(d)} data-da={d.da.join(' ')} tabindex="-1"><title>{nhan(d)}</title><circle class="cham" cx={r1(x)} cy={r1(y)} r="4" /></a>
+      ); })}
     </svg>
+  </div>
+  <div class="duoi">
+    <div class="lop dna" aria-hidden="true">
+      <img src="/ban-do/dong-nam-a.svg" alt="" width={O_DNA.w} height={O_DNA.h} loading="lazy" decoding="async" />
+      <svg viewBox={`0 0 ${O_DNA.w} ${O_DNA.h}`} style={`--vien:url(#${vien})`}>
+        {ds.filter(trongDNA).map((d) => { const [x, y] = dna(d.kinhDo, d.viDo); return (
+          <a class="diem" href={href(d)} data-da={d.da.join(' ')} tabindex="-1"><circle class="cham" cx={r1(x)} cy={r1(y)} r="4" /></a>
+        ); })}
+      </svg>
+    </div>
     <figcaption>
+      <p>Bản đồ thế giới các nơi có đá quý, gồm {ds.length} điểm, kèm khung phóng to Đông Nam Á. {cungTrang ? 'Danh sách đầy đủ theo quốc gia, có mô tả và nguồn, nằm ngay dưới bản đồ.' : 'Danh sách đầy đủ theo quốc gia ở trang Mỏ đá quý.'}</p>
       <p>Mỗi chấm là vị trí <strong>gần đúng</strong> của một mỏ hay vùng mỏ, có chỗ chỉ tượng trưng cho cả vùng hoặc cả nước; không dùng để tìm đường. Bấm vào chấm để xem đá và nguồn.</p>
       <p>Quần đảo Hoàng Sa và Trường Sa là của Việt Nam, tô cùng màu lãnh thổ Việt Nam.</p>
       <p>Đường viền: Natural Earth, phép chiếu Equal Earth.</p>
     </figcaption>
   </div>
 </figure>
-<style>
+<style is:global>
   .the-gioi { margin: 0; }
-  svg { display: block; width: 100%; height: auto; }
-  .dat { fill: color-mix(in oklab, var(--ke) 60%, white); stroke: var(--nen); stroke-width: 0.5; stroke-linejoin: round; }
-  .vn, .dao { fill: color-mix(in oklab, var(--lien-ket) 45%, white); }
-  .vn { stroke: color-mix(in oklab, var(--lien-ket) 70%, white); stroke-width: 0.6; }
-  .ten-dao { font: italic 9px var(--sans); fill: var(--lien-ket); }
-  .dna .ten-dao { font-size: 13px; }
-  .ten-nuoc { font: 600 13px var(--sans); fill: var(--muc); opacity: 0.75; }
-  .bien { fill: var(--nhan); }
-  .khung { fill: none; stroke: var(--ke); }
-  .cham { fill: var(--c, #b3203a); stroke: var(--muc); stroke-width: 0.8; }
-  .vung { fill: transparent; }
-  .diem:hover .cham, .diem:focus-visible .cham { r: 6; stroke-width: 1.5; }
-  .diem:focus-visible { outline: none; }
-  .diem:focus-visible .vung { stroke: var(--lien-ket); stroke-width: 2; r: 10; }
-  /* Màn hẹp: bản đồ thu nhỏ, phóng chấm và vùng bấm lên để còn thấy và chạm được */
+  .the-gioi .lop { position: relative; }
+  .the-gioi .lop img { display: block; width: 100%; height: auto; }
+  .the-gioi .lop svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .the-gioi .cham { fill: var(--c, #b3203a); stroke: var(--vien); stroke-width: 10; paint-order: stroke; }
+  .the-gioi .diem:hover .cham, .the-gioi .diem:focus-visible .cham { r: 6; }
+  .the-gioi .diem:focus-visible { outline: none; }
+  /* Màn hẹp: bản đồ thu nhỏ, phóng chấm và vùng bấm lên để còn thấy và chạm được (vùng bấm bán kính 20) */
   @media (max-width: 40rem) {
-    .lon .cham { r: 8; stroke-width: 1.5; }
-    .lon .vung { r: 20; }
-    .lon .ten-dao { font-size: 22px; }
+    .the-gioi .lon .cham, .the-gioi .lon .diem:hover .cham { r: 8; stroke-width: 24; }
   }
-  .duoi { display: grid; gap: 0.75rem 1.5rem; margin-top: 0.75rem; }
-  .dna { max-width: 22rem; border-radius: 4px; }
-  @media (min-width: 44rem) { .duoi { grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); align-items: start; } }
-  figcaption { font-size: 0.85rem; line-height: 1.55; color: var(--phu); }
-  figcaption p { margin: 0 0 0.5rem; max-width: 60ch; }
+  .the-gioi .duoi { display: grid; gap: 0.75rem 1.5rem; margin-top: 0.75rem; }
+  .the-gioi .dna { max-width: 22rem; border-radius: 4px; overflow: hidden; }
+  @media (min-width: 44rem) { .the-gioi .duoi { grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); align-items: start; } }
+  .the-gioi figcaption { font-size: 0.85rem; line-height: 1.55; color: var(--phu); }
+  .the-gioi figcaption p { margin: 0 0 0.5rem; max-width: 60ch; }
 </style>

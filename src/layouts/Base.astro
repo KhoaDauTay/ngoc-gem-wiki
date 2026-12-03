@@ -1,4 +1,5 @@
 ---
+import { Font } from 'astro:assets';
 interface Props { title: string; description?: string }
 const { title, description = 'Kiến thức đá quý từ sách, kể bằng tiếng Việt.' } = Astro.props;
 const duong = Astro.url.pathname;
@@ -35,12 +36,9 @@ const loaiTrang = (
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Literata:ital,opsz,wght@0,7..72,500;0,7..72,600;1,7..72,400;1,7..72,500&display=swap"
-    />
+    <!-- Font tự host (khai báo trong astro.config.mjs). Chỉ tải trước chữ thân 400 và tiêu đề 600 latin. -->
+    <Font cssVariable="--font-be-vietnam-pro" preload={[{ weight: 400, style: 'normal' }]} />
+    <Font cssVariable="--font-literata" preload={[{ weight: 600, style: 'normal', subset: 'latin' }]} />
     <title>{title}</title>
     {loaiTrang && <meta data-pagefind-filter="Loại trang[content]" content={loaiTrang} />}
     <slot name="head" />
@@ -110,8 +108,9 @@ const loaiTrang = (
     --ke: #c5cfcb;
     --lien-ket: #0e6b5b;   /* ngọc bích */
     --vang: #f6f019;       /* vàng logo: chỉ dùng trên nền tối */
-    --serif: 'Literata', Georgia, serif;
-    --sans: 'Be Vietnam Pro', system-ui, sans-serif;
+    /* Biến --font-* do <Font> sinh ra; dự phòng khi biến chưa có */
+    --serif: var(--font-literata, Georgia, serif);
+    --sans: var(--font-be-vietnam-pro, system-ui, sans-serif);
     color-scheme: light;
   }
   * { box-sizing: border-box; }
@@ -138,7 +137,8 @@ const loaiTrang = (
   :where(.noi-dung, .dan) :where(p, li, td, dd, figcaption) > a:not([class]):hover {
     box-shadow: inset 0 -1.15em 0 color-mix(in oklab, var(--lien-ket) 14%, transparent);
   }
-  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+  ::placeholder { color: var(--phu); opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after, ::backdrop { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
   img { max-width: 100%; height: auto; }
   h2, h3 { scroll-margin-top: 1.5rem; }
   dd, td { font-variant-numeric: tabular-nums; }

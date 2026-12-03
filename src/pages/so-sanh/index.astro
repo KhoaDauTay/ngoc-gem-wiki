@@ -60,17 +60,21 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
   const [sa, sb, sc] = (['a', 'b', 'c'] as const).map((k) => form.querySelector<HTMLSelectElement>(`select[name="${k}"]`)!);
   const macDinh = bang.dataset.macDinh!.split(',');
 
-  // Icon 40px: hai đá mặc định lấy từ HTML sẵn có, đá khác tải mảnh /so-sanh/icon/<id>/ khi được chọn.
-  const icon = new Map<string, Promise<string>>();
+  // Icon 40px: hai đá mặc định giữ SVG nhúng sẵn trong HTML, đá khác dùng file tĩnh /icon-da/<id>.svg.
+  const iconSan = new Map<string, Element>();
   for (const th of bangTable.querySelectorAll<HTMLElement>('thead th[data-da]')) {
     const svg = th.querySelector('svg');
-    if (svg) icon.set(th.dataset.da!, Promise.resolve(svg.outerHTML));
+    if (svg) iconSan.set(th.dataset.da!, svg);
   }
-  const layIcon = (id: string) => {
-    if (!icon.has(id)) {
-      icon.set(id, fetch(`/so-sanh/icon/${encodeURIComponent(id)}/`).then((r) => (r.ok ? r.text() : '')).catch(() => ''));
-    }
-    return icon.get(id)!;
+  const taoIcon = (id: string): Element => {
+    const san = iconSan.get(id);
+    if (san) return san.cloneNode(true) as Element;
+    const img = new Image(40, 40);
+    img.src = `/icon-da/${encodeURIComponent(id)}.svg`;
+    img.alt = '';
+    img.decoding = 'async';
+    img.className = 'gem';
+    return img;
   };
 
   const noiTen = (t: string[]) => (t.length < 2 ? t.join('') : `${t.slice(0, -1).join(', ')} và ${t[t.length - 1]}`);
@@ -112,16 +116,7 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
             c.style.setProperty('--gem', d.mau);
             const a = c.querySelector('a')!;
             a.href = `/da/${d.id}/`;
-            const cho = document.createElement('span');
-            cho.style.cssText = 'display:block;width:40px;height:40px';
-            a.replaceChildren(cho, document.createTextNode(d.ten));
-            layIcon(d.id).then((svg) => {
-              if (c.dataset.da !== d.id || !svg) return;
-              const t = document.createElement('template');
-              t.innerHTML = svg.trim();
-              const moi = t.content.querySelector('svg');
-              if (moi) cho.replaceWith(moi);
-            });
+            a.replaceChildren(taoIcon(d.id), document.createTextNode(d.ten));
           }
         });
       }

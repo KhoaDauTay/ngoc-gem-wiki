@@ -146,8 +146,11 @@ const mucThem = [
           <dl class="de-nham">{deNham.map((d) => (
             <>
               <dt>
-                {d.trang ? <>{d.chuTruoc}<a href={`/da/${d.trang.id}/`}>{d.chuLink}</a>{d.chuSau}</> : d.ten}
+                {d.trang ? <>{d.chuTruoc}<a href={`/da/${d.trang.id}/`}>{d.chuLink}</a>{d.chuSau}</>
+                  : d.nhomLink ? <>{d.chuTruoc}<a href={`/nhom/${d.nhomLink.id}/`}>{d.chuLink}</a>{d.chuSau}</>
+                  : d.ten}
                 {d.trang && <a class="nut-so-sanh" href={`/so-sanh/?a=${entry.id}&b=${d.trang.id}`} aria-label={`So sánh ${data.ten} với ${d.trang.ten}`}>So sánh</a>}
+                {d.nhomLink && <small class="xem-nhom">Xem nhóm {d.nhomLink.ten}</small>}
               </dt>
               <dd>{d.cachPhanBiet}</dd>
             </>
@@ -282,6 +285,8 @@ const mucThem = [
   }
   .de-nham .nut-so-sanh:hover { border-color: color-mix(in oklab, var(--gem) 70%, var(--muc)); background: color-mix(in oklab, var(--gem) 10%, var(--nhan)); color: var(--muc); }
   .de-nham dd { font-weight: 400; }
+  /* Mục dẫn tới trang nhóm: chữ nhỏ thay cho nút So sánh (không so sánh đá với cả nhóm) */
+  .de-nham .xem-nhom { display: block; margin-top: 0.3rem; font-size: 0.8rem; font-weight: 400; color: var(--phu); }
   .thong-so :global(.muc-luc) { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--ke); }
   .thong-so h2 { font-size: 1.25rem; margin: 0 0 0.5rem; }
   dl { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 1rem; margin: 0; font-size: 0.95rem; }

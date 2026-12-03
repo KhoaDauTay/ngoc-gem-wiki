@@ -5,7 +5,7 @@ import {
   NGAN_SACH, BUOC_CUOI, CAC_BUOC, CA_MOI_BUOC, buocDaMo, cacPhepDo, dauHieu, doanPhanBiet, hopNhau, moTaKetQua, taoCa,
   type Ca, type DaGame, type MaPhepDo, type PhepDo,
 } from './kiem-dinh';
-import { $, tao, taiDuLieu, veBangDiem } from './do-vui';
+import { $, tao, taiDuLieu, veBangDiem, ganPhimSo } from './do-vui';
 import { docTienDo, ghiTienDo } from './luu';
 
 const SAI_TOI_DA = 2;
@@ -77,9 +77,10 @@ export async function khoiDong(goc: HTMLElement) {
     }
     soCa++;
     s = { ca, daDo: [], doanSai: [], xong: false };
-    hinh.replaceChildren();
-    const mau = goc.querySelector<HTMLTemplateElement>(`template[data-sprite="${ca.dapAn.slug}"]`);
-    if (mau) hinh.append(mau.content.cloneNode(true));
+    // Icon tĩnh /icon-da/<slug>.svg; alt rỗng vì tên mẫu là thứ người chơi phải tìm.
+    hinh.replaceChildren(tao('img', {
+      src: `/icon-da/${encodeURIComponent(ca.dapAn.slug)}.svg`, width: '128', height: '128', alt: '', decoding: 'async',
+    }));
     $('[data-so-ca]', goc).textContent = String(soCa);
     theCa.textContent = `${ca.kho ? 'Ca khó: có đá dễ nhầm' : 'Ca thường'}. Dùng được dụng cụ bước 1–${ca.buoc}.`;
     ketQuaEl.replaceChildren();
@@ -162,7 +163,8 @@ export async function khoiDong(goc: HTMLElement) {
         const lyDo = biLoai(d);
         const sai = s.doanSai.includes(d.slug);
         const li = tao('li', { class: 'pkd-nv' + (lyDo.length || sai ? ' pkd-mo' : '') });
-        const nut = tao('button', { type: 'button', class: 'pkd-nut pkd-chon', 'data-so': String(i + 1) },
+        const idTt = `pkd-tt-${i + 1}`;
+        const nut = tao('button', { type: 'button', class: 'pkd-nut pkd-chon', 'data-so': String(i + 1), 'aria-describedby': idTt },
           tao('span', { class: 'pkd-so', 'aria-hidden': 'true' }, String(i + 1)),
           tao('span', {}, `Kết luận: ${d.ten}`));
         if (s.xong || sai) nut.setAttribute('aria-disabled', 'true');
@@ -171,7 +173,7 @@ export async function khoiDong(goc: HTMLElement) {
         });
         li.append(nut);
         const trangThai = sai ? 'Đã đoán, không đúng.' : lyDo.length ? `Không khớp: ${lyDo.join(', ').toLocaleLowerCase('vi')}.` : 'Còn khả năng.';
-        li.append(tao('span', { class: 'pkd-tt' }, trangThai));
+        li.append(tao('span', { class: 'pkd-tt', id: idTt }, trangThai));
         return li;
       }),
     );
@@ -281,18 +283,8 @@ export async function khoiDong(goc: HTMLElement) {
     bao(`${tieuDe} ${dong}${buocMoi ? ` Đã mở bước ${buocMoi.so}.` : ''}`);
   }
 
-  // Phím số 1–6: đưa tiêu điểm tới nghi vấn tương ứng (không tự kết luận, tránh bấm nhầm).
-  // Nghe trên cả trang (tiêu điểm có thể đang ở body), trừ khi đang gõ vào ô nhập.
-  document.addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || khuVuc.hidden) return;
-    if (/^[1-6]$/.test(e.key) && !(e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]'))) {
-      const nut = nghiVanEl.querySelector<HTMLElement>(`[data-so="${e.key}"]`);
-      if (nut) {
-        e.preventDefault();
-        nut.focus();
-      }
-    }
-  });
+  // Phím 1–6 tới nghi vấn tương ứng, tắt được bằng ô "Dùng phím số 1–6" (xem ganPhimSo).
+  ganPhimSo(goc, khuVuc, nghiVanEl, 6);
 
   caMoi();
 }

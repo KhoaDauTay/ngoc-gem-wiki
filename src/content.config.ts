@@ -26,6 +26,8 @@ const da = defineCollection({
     // Ảnh mở đầu trên nhãn mẫu vật: mã ảnh Thư viện. Để trống thì trang tự lấy ảnh inline đầu tiên trước ## đầu tiên.
     anhBia: z.string().nullish(),
     anh: z.string().nullish(),
+    // Ảnh trên thẻ danh sách (LuoiDa): mã ảnh Thư viện. Để trống thì dùng ảnh mở đầu.
+    anhThe: z.string().nullish(),
     thuVien: z.array(z.string()).default([]),
     thongSo: z
       .object({
@@ -39,7 +41,7 @@ const da = defineCollection({
       })
       .default({}),
     mo: z.array(z.string()).default([]),
-    deNham: z.array(z.object({ ten: z.string(), da: z.string().nullish(), cachPhanBiet: z.string().optional() })).default([]),
+    deNham: z.array(z.object({ ten: z.string(), da: z.string().nullish(), nhom: z.string().nullish(), cachPhanBiet: z.string().optional() })).default([]),
     xuLy: z.string().optional(),
     tinNguong: z.string().optional(),
     nguon,

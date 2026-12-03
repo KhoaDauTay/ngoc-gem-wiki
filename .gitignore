@@ -29,7 +29,5 @@ pnpm-debug.log*
 .vercel/
 
 # ảnh nhỏ sinh lúc build (scripts/anh-nho.mjs)
-public/images/**/*-480.webp
-public/images/**/*-240.webp
-public/images/**/*-960.webp
+public/images/**/*-[0-9]*.webp
 src/anh-kich-thuoc.json
