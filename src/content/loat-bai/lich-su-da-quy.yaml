@@ -1,0 +1,11 @@
+ten: Đá quý qua lịch sử
+moTa: 'Bốn bài kể lịch sử đá quý bằng mốc năm có nguồn: thời cổ đại ở Lưỡng Hà, Ai Cập, La Mã; con đường đá quý châu Á; kỹ thuật mài và nguồn đá mới ở châu Âu; và lúc ngọc học thành khoa học.'
+bai:
+- discriminant: chuDe
+  value: da-quy-thoi-co-dai
+- discriminant: chuDe
+  value: con-duong-da-quy-chau-a
+- discriminant: chuDe
+  value: da-quy-chau-au-trung-co-den-hien-dai
+- discriminant: chuDe
+  value: ngoc-hoc-thanh-khoa-hoc

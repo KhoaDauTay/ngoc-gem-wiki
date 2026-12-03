@@ -4,6 +4,12 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-04 — Phiên bản 2 thành đợt nội dung, kế hoạch giao diện dời sang V3
+- **Bối cảnh:** ảnh và đá mới xong trước khi kế hoạch Product Design V2 viết xong; chờ thì dữ liệu nằm yên trên máy.
+- **Quyết định:** push ngay dữ liệu thành Phiên bản 2. Kế hoạch Product Design (trang chi tiết đá có ảnh mở đầu, gom Nhận biết + Dễ nhầm với) thành kế hoạch giao diện (file `docs/phien-ban/v3.md`, làm ở Phiên bản 4 vì đợt nội dung thứ hai xong trước và lên làm V3), cùng 4 loạt chủ đề mới và game. Chuẩn hoá tiêu đề trong bài đá (N2) chờ agent game xong vì game đọc bảng theo tiêu đề.
+- **Lý do:** nội dung lên web sớm, vòng giao diện vẫn có Product Design vạch trước.
+- **Đảo ngược:** không cần; chỉ là thứ tự.
+
 ### 2026-12-04 — Đá hiếm mới: giữ tên tiếng Anh, để trống nhóm khi không khớp
 - **Bối cảnh:** brazilianite, petalite và các đá hiếm đợt này không có tên tiếng Việt thông dụng, không thuộc 13 nhóm hiện có.
 - **Quyết định:** `ten` dùng tên tiếng Anh; `nhom` để trống; thêm nước mới khi có nguồn (Thuỵ Điển, Na Uy, Hy Lạp); toạ độ nơi xuất hiện ước lượng, ghi rõ trong `moTa`.

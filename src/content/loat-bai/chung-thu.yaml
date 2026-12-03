@@ -1,0 +1,11 @@
+ten: Đọc chứng thư kiểm định
+moTa: 'Bốn bài giúp đọc đúng tờ giấy đi kèm viên đá: chứng thư là gì và ai cấp, đọc báo cáo đá màu, đọc báo cáo kim cương, và những cái bẫy khi đọc giấy. Ví dụ theo tài liệu công khai của GIA.'
+bai:
+- discriminant: chuDe
+  value: chung-thu-kiem-dinh-la-gi
+- discriminant: chuDe
+  value: doc-bao-cao-da-mau
+- discriminant: chuDe
+  value: doc-bao-cao-kim-cuong
+- discriminant: chuDe
+  value: bay-khi-doc-chung-thu

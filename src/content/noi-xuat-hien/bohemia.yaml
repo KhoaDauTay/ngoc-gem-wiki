@@ -5,6 +5,8 @@ kinhDo: 14
 da:
   - ngoc-hong-luu
   - pyrope
+  - sphalerite
+  - cassiterite
 moTa: "Nguồn chính của garnet pyrope đỏ thời Victoria; các mỏ nổi tiếng từ khoảng năm 1500. Handbook of Mineralogy nêu vùng Měrunice (Meronitz) trong các nơi đã cho nhiều pyrope chất lượng đá quý. Chấm đặt giữa vùng Bohemia, chỉ để tượng trưng."
 nguon:
   - sach: "GIA – Garnet, the January birthstone (gia.edu/birthstones/january-birthstones)"
@@ -12,4 +14,8 @@ nguon:
   - sach: "GIA Gem Encyclopedia – Garnet history and lore (gia.edu/garnet-history-lore)"
     tacGia: "GIA"
   - sach: "Handbook of Mineralogy – Pyrope (Mineralogical Society of America)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Sphalerite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Cassiterite (Mineral Data Publishing)"
     tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."

@@ -5,6 +5,7 @@ kinhDo: -43.5
 da:
   - topaz
   - hematite
+  - euclase
 moTa: "Thị trấn gần những mỏ topaz năng suất nhất Brazil, ở bang Minas Gerais. Handbook of Mineralogy ghi hematit ở Miguel Burnier, Ouro Preto. Chấm đặt ở thị trấn, ước lượng."
 nguon:
   - sach: "GIA – Topaz and citrine, the November birthstones (gia.edu/birthstones/november-birthstones)"
@@ -12,4 +13,6 @@ nguon:
   - sach: "GIA Gem Encyclopedia – Topaz (gia.edu/topaz)"
     tacGia: "GIA"
   - sach: "Handbook of Mineralogy – Hematite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Euclase (Mineral Data Publishing)"
     tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."

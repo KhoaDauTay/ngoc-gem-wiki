@@ -6,6 +6,8 @@ da:
   - ma-nao
   - rhodochrosite
   - vesuvianite
+  - smithsonite
+  - sphalerite
 moTa: "Nơi cho mã não ren \"Crazy Lace\" với vân rất mảnh, tương phản mạnh (The Gemology Project). Handbook of Mineralogy nêu Santa Eulalia (Chihuahua) trong các nơi có mẫu rhodochrosite đẹp. Handbook of Mineralogy ghi vesuvianite ở hồ Jaco (Chihuahua). Chấm đặt ước lượng gần thành phố Chihuahua, chỉ để tượng trưng."
 nguon:
   - sach: "The Gemology Project – Agate (gemologyproject.com/wiki)"
@@ -13,4 +15,8 @@ nguon:
   - sach: "Handbook of Mineralogy – Rhodochrosite (Mineral Data Publishing)"
     tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
   - sach: "Handbook of Mineralogy – Vesuvianite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Smithsonite, Hemimorphite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Sphalerite (Mineral Data Publishing)"
     tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."

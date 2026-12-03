@@ -1,0 +1,11 @@
+ten: 'Bao thể: dấu vân tay của đá quý'
+moTa: 'Bốn bài đi sâu vào thế giới bên trong viên đá: bao thể là gì và phân loại ra sao, bao thể tách đá tự nhiên với đá tổng hợp, bao thể tố cáo đá đã xử lý, và bao thể theo loại đá, theo mỏ. Đọc tiếp sau bài Kiểm định 6.'
+bai:
+- discriminant: chuDe
+  value: bao-the-la-gi
+- discriminant: chuDe
+  value: bao-the-tu-nhien-va-tong-hop
+- discriminant: chuDe
+  value: bao-the-dau-hieu-xu-ly
+- discriminant: chuDe
+  value: bao-the-theo-da-va-theo-mo

@@ -11,6 +11,13 @@ da:
   - epidote
   - kunzite
   - heliodor
+  - staurolite
+  - cassiterite
+  - phenakite
+  - euclase
+  - brazilianite
+  - petalite
+  - dumortierite
 moTa: "IGS nêu Minas Gerais là nguồn thạch anh khói; một viên 1.695 carat từ Brazil nằm trong bộ sưu tập Smithsonian. Handbook of Mineralogy cũng ghi Minas Gerais trong các vùng cho thạch anh với số lượng lớn. IGS nêu Minas Gerais là một nguồn amazonite của Brazil. Handbook of Mineralogy còn ghi tinh thể rhodonite chất lượng đá quý ở Morro da Mina (Conselheiro Lafaiete), variscite ở mỏ pegmatit Sapucaia gần Governador Valadares, marialite (một đầu của dãy scapolite) ở Serra da Chibita (Rio Pardo), spodumene ở mỏ Urupuca và ở Resplendor, và các vùng beryl lớn quanh Teófilo Otoni, Governador Valadares, Conselheiro Pena, Itabira. GIA kể Brazil trong các nguồn kunzite. IGS ghi Minas Gerais cho tinh thể epidote lục vàng mài được; với heliodor, IGS chỉ ghi Brazil là nguồn đáng kể, còn tên Minas Gerais có trong chú thích ảnh một tinh thể heliodor. Chấm đặt giữa bang, chỉ để tượng trưng."
 nguon:
   - sach: "Smoky Quartz Value, Price, and Jewelry Information (gemsociety.org/article/smoky-quartz)"
@@ -28,4 +35,24 @@ nguon:
   - sach: "Epidote Value, Price, and Jewelry Information (gemsociety.org/article/epidote-group-of-jewelry-and-gemstone-information)"
     tacGia: "International Gem Society"
   - sach: "Heliodor Value, Price, and Jewelry Information (gemsociety.org/article/heliodor-golden-beryl-jewelry-gemstone-information)"
+    tacGia: "International Gem Society"
+  - sach: "Handbook of Mineralogy – Staurolite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Staurolite Value, Price, and Jewelry Information (gemsociety.org/article/staurolite-jewelry-and-gemstone-information)"
+    tacGia: "International Gem Society"
+  - sach: "Handbook of Mineralogy – Cassiterite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Phenakite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Euclase (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Brazilianite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "GIA Gem Database, Edward J. Gübelin Collection – Brazilianite số 33942, 33948, 34271 (gia.edu/gia-gem-project-various-gems-b-c)"
+    tacGia: "Gemological Institute of America"
+  - sach: "Handbook of Mineralogy – Petalite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "GIA Gem Database, Edward J. Gübelin Collection – Petalite số 34291, 35461, 35463, 35474 (gia.edu/gia-gem-project-various-gems-o-r)"
+    tacGia: "Gemological Institute of America"
+  - sach: "Dumortierite Value, Price, and Jewelry Information (gemsociety.org)"
     tacGia: "International Gem Society"

@@ -5,6 +5,7 @@ kinhDo: 70.3
 da:
   - tourmaline
   - kunzite
+  - pollucite
 moTa: "Handbook of Mineralogy nêu Korgal và Mawi (tỉnh Laghman) trong số các nơi có mẫu elbaite đặc biệt; GIA ghi Afghanistan từng cho rubellite đẹp. Handbook of Mineralogy ghi spodumene ở Mawi và Kantiva, tỉnh Laghman; GIA kể Afghanistan trong các nguồn kunzite. Chấm đặt ước lượng."
 nguon:
   - sach: "Handbook of Mineralogy – Elbaite (Mineral Data Publishing)"
@@ -15,3 +16,8 @@ nguon:
     tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
   - sach: "GIA Gem Encyclopedia – Kunzite description (gia.edu/kunzite-description)"
     tacGia: "GIA"
+  - sach: "Handbook of Mineralogy – Pollucite (Mineralogical Society of America, bản sửa 6/10/2021)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Gem News International: Colorless petalite and pollucite from Laghman, Afghanistan – Gems & Gemology 45(2), 2009"
+    tacGia: "Emerson E., Johnson P."
+    trang: "150–151"

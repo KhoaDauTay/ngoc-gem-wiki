@@ -6,6 +6,7 @@ da:
   - lapis-lazuli
   - scapolite
   - diopside
+  - clinohumite
 moTa: "GIA xếp vùng hồ Baikal (Siberia) vào nhóm nguồn lapis lớn; Handbook of Mineralogy ghi lazurit kết tinh tốt ở lưu vực sông Slyudyanka và Bystraya. Handbook of Mineralogy ghi marialite và meionite (hai đầu của dãy scapolite) ở vùng Slyudyanka, và diopside dọc sông Slyudyanka gần hồ Baikal; IGS ghi ở Slyudyanka có tinh thể diopside lục (baikalit) và diopside crom. Chấm đặt ước lượng."
 nguon:
   - sach: "GIA Gem Encyclopedia – Lapis lazuli description (gia.edu/lapis-lazuli-description-v1)"
@@ -15,4 +16,8 @@ nguon:
   - sach: "Handbook of Mineralogy – Marialite, Meionite, Diopside (Mineral Data Publishing)"
     tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
   - sach: "Diopside Value, Price, and Jewelry Information (gemsociety.org/article/diopside-jewelry-and-gemstone-information)"
+    tacGia: "International Gem Society"
+  - sach: "Handbook of Mineralogy – Clinohumite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Humite Value, Price, and Jewelry Information (gemsociety.org/article/humite-jewelry-and-gemstone-information)"
     tacGia: "International Gem Society"

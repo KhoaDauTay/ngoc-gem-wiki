@@ -16,6 +16,10 @@ da:
   - amazonite
   - kornerupine
   - danburite
+  - phenakite
+  - sapphirine
+  - dumortierite
+  - hambergite
 moTa: "Các nguồn chỉ nêu tên nước hoặc nêu nhiều điểm rải rác, nên gộp vào một chấm: viên apatite lục lam trong bộ sưu tập Gübelin của GIA đến từ Madagascar; mỏ morganite đầu tiên (1910–1911) ở Madagascar vẫn là chuẩn màu dù nay chỉ là nguồn nhỏ; năm 1994 phát hiện một mỏ iolite đáng kể; Madagascar cũng cho thạch anh hồng. Handbook of Mineralogy ghi spessartine ở Tsilaizina và Anjanabonoina, titanite ở Maevatanana và Ambalavaokely; Laurs và Knox (2001) xếp Madagascar vào nguồn spessartite lịch sử; The Gemology Project coi Madagascar là nguồn titanite mài giác chính. Fernandes và Choudhary (2009) kể Madagascar trong các nguồn andalusite. GIA nêu Madagascar là một trong ba nguồn chính của tsavorite trên thị trường và là nơi khai thác sardonyx (onyx nhiều lớp); IGS liệt kê Madagascar trong các nguồn thạch anh khói và amazonite. Handbook of Mineralogy ghi tinh thể kornerupine chất lượng đá quý ở Itrongahy gần Betroka, và danburite tinh thể rất lớn ở Anjanabonoina, cùng Imalo và Sahasonjo. Chấm chỉ để tượng trưng, toạ độ ước lượng."
 nguon:
   - sach: "GIA Gem Database, Edward J. Gübelin Collection – Apatite (mẫu số 34447, 35267, 35323)"
@@ -49,4 +53,18 @@ nguon:
   - sach: "Handbook of Mineralogy – Kornerupine (Mineralogical Society of America)"
     tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
   - sach: "Handbook of Mineralogy – Danburite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Phenakite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Sapphirine (Mineral Data Publishing, 2001)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Sapphirine Value, Price, and Jewelry Information (gemsociety.org)"
+    tacGia: "International Gem Society"
+  - sach: "Handbook of Mineralogy – Dumortierite (Mineral Data Publishing, 2001)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Dumortierite Value, Price, and Jewelry Information (gemsociety.org)"
+    tacGia: "International Gem Society"
+  - sach: "Gem News International – Unusual Faceted Gemstones – Gems & Gemology 55(1), 2019"
+    tacGia: "Muyal J."
+  - sach: "Handbook of Mineralogy – Hambergite (Mineral Data Publishing)"
     tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."

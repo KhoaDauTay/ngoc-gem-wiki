@@ -22,6 +22,7 @@ khu:
       - tinh-the-hoc
       - tong-hop-xu-ly
       - kiem-dinh-da-quy
+      - bao-the
     baiLe:
       - lo-trinh-hoc-kiem-dinh
     docThem:
@@ -30,11 +31,13 @@ khu:
     ma: mua-va-cham-soc
     tenLoiVao: Sắp mua đá
     danhCho: Dành cho người sắp mua hoặc đang đeo đá
-    moTa: Hỏi gì trước khi mua, chọn đá theo kiểu trang sức, làm sạch và bảo quản.
+    moTa: Hỏi gì trước khi mua, đọc chứng thư kiểm định, chọn kim loại và kiểu gắn đá, làm sạch và bảo quản.
     kieu: luoi
     loiVao: true
     loat:
       - cham-soc-da-quy
+      - chung-thu
+      - kim-hoan
     baiLe: []
     docThem:
       - kiem-dinh-7-tong-hop-va-xu-ly
@@ -63,15 +66,16 @@ khu:
       - da-quy-viet-nam
     baiLe: []
     docThem: []
-  - ten: Những viên đá nổi tiếng
+  - ten: Đá nổi tiếng và lịch sử
     ma: noi-tieng
     tenLoiVao: ''
     danhCho: Dành cho người thích chuyện
-    moTa: Những viên đá có tên riêng, kể bằng số liệu của bảo tàng và phòng thí nghiệm.
+    moTa: Những viên đá có tên riêng, đá quý qua các thời kỳ và chặng đường ngọc học thành khoa học.
     kieu: luoi
     loiVao: false
     loat:
       - da-quy-noi-tieng
+      - lich-su-da-quy
     baiLe: []
     docThem: []
   - ten: Văn hoá và tín ngưỡng
