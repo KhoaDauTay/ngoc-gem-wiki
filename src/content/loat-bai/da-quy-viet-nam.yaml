@@ -1,8 +1,10 @@
 ten: Đá quý Việt Nam
-moTa: 'Bốn bài về khoa học đá quý Việt Nam: các mốc phát hiện, hồng ngọc trong đá hoa Lục Yên, sapphire, zircon và peridot trong bazan miền Nam, và spinel nhiều màu của Lục Yên.'
+moTa: 'Năm bài về khoa học đá quý Việt Nam: các mốc phát hiện, những khối đá lớn của Việt Nam, hồng ngọc trong đá hoa Lục Yên, sapphire, zircon và peridot trong bazan miền Nam, và spinel nhiều màu của Lục Yên.'
 bai:
 - discriminant: chuDe
   value: lich-su-phat-hien-da-quy-viet-nam
+- discriminant: chuDe
+  value: da-quy-noi-tieng-viet-nam
 - discriminant: chuDe
   value: dia-chat-hong-ngoc-luc-yen
 - discriminant: chuDe

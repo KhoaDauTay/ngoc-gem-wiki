@@ -1,11 +1,28 @@
 ---
+// Danh sách nguồn ở cuối bài: thu gọn mặc định để không chiếm chỗ đọc; mở ra mới thấy đủ.
 interface Props { nguon: { sach: string; tacGia?: string; trang?: string }[] }
 const { nguon } = Astro.props;
 ---
 {nguon.length > 0 && (
-  <section class="nguon" aria-labelledby="ng">
-    <h2 id="ng">Nguồn</h2>
-    <ol>{nguon.map((n) => <li><cite>{n.sach}</cite>{n.tacGia && `, ${n.tacGia}`}{n.trang && `, tr. ${n.trang}`}</li>)}</ol>
-  </section>
+  <details class="nguon">
+    <summary><h2>Nguồn tham khảo</h2><span class="dem">{nguon.length} nguồn</span></summary>
+    <ol>{nguon.map((n) => (
+      <li><cite>{n.sach}</cite>{n.tacGia && <span class="tg">{n.tacGia}</span>}{n.trang && <span class="tg">tr. {n.trang}</span>}</li>
+    ))}</ol>
+  </details>
 )}
-<style>.nguon { margin-top: 2.5rem; font-size: 0.95rem; overflow-wrap: anywhere; }</style>
+<style>
+  .nguon { margin-top: 2.5rem; border-top: 1px solid var(--ke); padding-top: 0.75rem; font-size: 0.9rem; overflow-wrap: anywhere; }
+  summary { display: flex; align-items: baseline; gap: 0.75rem; cursor: pointer; list-style: none; padding: 0.25rem 0; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: ''; inline-size: 0.5rem; block-size: 0.5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.15s; align-self: center; }
+  .nguon[open] summary::before { transform: rotate(45deg); }
+  summary h2 { margin: 0; font-size: 1.05rem; }
+  .dem { color: var(--phu); }
+  summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; border-radius: 4px; }
+  ol { margin: 0.75rem 0 0; padding-left: 1.25rem; color: var(--phu); line-height: 1.5; }
+  li + li { margin-top: 0.4rem; }
+  cite { font-style: normal; color: var(--muc); }
+  .tg { display: block; font-size: 0.85rem; }
+  @media (prefers-reduced-motion: reduce) { summary::before { transition: none; } }
+</style>

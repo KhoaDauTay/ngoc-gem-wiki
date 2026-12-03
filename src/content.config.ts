@@ -118,7 +118,37 @@ const thuVien = defineCollection({
     nhom: z.string().optional(),
     loai: z.string().optional(),
     fileGoc: z.string().optional(),
+    // Ghi công cho ảnh có giấy phép mở (Wikimedia Commons): bắt buộc theo giấy phép CC BY / CC BY-SA.
+    tacGia: z.string().optional(),
+    giayPhep: z.string().optional(),
+    nguonAnh: z.string().optional(),
   }),
 });
 
-export const collections = { da, chuDe, nhom, mo, noiXuatHien, loatBai, thuatNgu, thuVien };
+// Singleton Keystatic "Trang Chủ đề": chia trang /chu-de/ thành các khu theo nhu cầu người đọc.
+// Một file duy nhất src/content/trang-chu-de.yaml (id "trang-chu-de"). Phải khớp keystatic.config.ts.
+const slugHoacRong = z.string().nullish();
+const trangChuDe = defineCollection({
+  loader: glob({ pattern: 'trang-chu-de.yaml', base: './src/content' }),
+  schema: z.object({
+    khu: z
+      .array(
+        z.object({
+          ten: z.string(),
+          ma: z.string().regex(/^[a-z0-9-]+$/),
+          tenLoiVao: z.string().nullish(),
+          danhCho: z.string().nullish(),
+          moTa: z.string().nullish(),
+          kieu: z.enum(['luoi', 'lo-trinh']).default('luoi'),
+          loiVao: z.boolean().default(false),
+          moDau: slugHoacRong,
+          loat: z.array(slugHoacRong).default([]),
+          baiLe: z.array(slugHoacRong).default([]),
+          docThem: z.array(slugHoacRong).default([]),
+        }),
+      )
+      .default([]),
+  }),
+});
+
+export const collections = { da, chuDe, nhom, mo, noiXuatHien, loatBai, thuatNgu, thuVien, trangChuDe };

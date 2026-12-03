@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro';
 import GemSprite from '../components/GemSprite.astro';
 import BanDoTheGioi from '../components/BanDoTheGioi.astro';
 import { layDiem } from '../noi-xuat-hien';
-import { LOAI_CHU_DE } from '../lua-chon';
+import { layKhu } from '../trang-chu-de';
 
 const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
 const nhom = (await getCollection('nhom'))
@@ -24,7 +24,7 @@ const khay = da.length > TOI_DA ? theoThuTu.slice(0, TOI_DA - 1) : theoThuTu;
 const diem = await layDiem();
 const tenDa = Object.fromEntries(da.map((d) => [d.id, d.data.ten]));
 const loat = await getCollection('loatBai');
-const chuDe = await getCollection('chuDe');
+const khuChuDe = await layKhu();
 const thuatNgu = await getCollection('thuatNgu');
 ---
 <Base title="Ngọc — Sổ tay đá quý tiếng Việt">
@@ -83,10 +83,7 @@ const thuatNgu = await getCollection('thuatNgu');
     <section aria-labelledby="cd-t">
       <h2 id="cd-t"><a href="/chu-de/">Chủ đề</a></h2>
       <ul class="ds">
-        {LOAI_CHU_DE.map((l) => {
-          const n = chuDe.filter((c) => c.data.loai === l.value).length;
-          return n > 0 && <li><a href={`/chu-de/#${l.value}`}><span class="ten">{l.label}</span><span class="dem">{n} bài</span></a></li>;
-        })}
+        {khuChuDe.map((k) => <li><a href={`/chu-de/#${k.ma}`}><span class="ten">{k.ten}</span><span class="dem">{k.soBai} bài</span></a></li>)}
         <li><a href="/thuat-ngu/"><span class="ten">Thuật ngữ</span><span class="dem">{thuatNgu.length} mục</span></a></li>
       </ul>
     </section>
@@ -143,7 +140,7 @@ const thuatNgu = await getCollection('thuatNgu');
   .ds a:hover .ten { color: var(--lien-ket); }
   .ten { display: grid; font-weight: 500; }
   .ten small { color: var(--phu); font-size: 0.85rem; font-weight: 400; }
-  .vien { display: flex; flex-shrink: 0; }
+  .vien { display: flex; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 1; min-width: 0; max-width: 50%; }
   .vien :global(svg) { margin-left: -6px; }
   .dem { flex-shrink: 0; padding: 0.1rem 0.6rem; font-size: 0.85rem; color: var(--phu); background: color-mix(in oklab, var(--ke) 45%, transparent); border-radius: 999px; }
 </style>

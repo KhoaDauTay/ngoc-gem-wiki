@@ -1,0 +1,58 @@
+---
+// Thanh lộ trình ở đầu bài chủ đề, chỉ cho bài thuộc khu kiểu "Lộ trình" (Keystatic > Sắp xếp > Trang Chủ đề).
+// Bài mở đầu và bài "Học tiếp" không nằm trong loạt nào, nên thanh này là lối điều hướng chính của chúng.
+import { lanCan, type ViTri } from '../trang-chu-de';
+interface Props { vt: ViTri }
+const { vt } = Astro.props;
+const { khu } = vt;
+const nC = khu.chang.length;
+const chang = vt.vai === 'chang' ? khu.chang[vt.chang!] : undefined;
+const { truoc } = lanCan(vt);
+const dauTien = khu.chang[0]?.bai[0];
+---
+<nav class="thanh" aria-label={`Vị trí trong lộ trình ${khu.ten}`}>
+  {chang && (
+    <>
+      <p class="dong">
+        Lộ trình <a href={`/chu-de/#${khu.ma}`}>{khu.ten}</a>: chặng {vt.chang! + 1} trên {nC}, bài {vt.bai! + 1} trên {chang.bai.length}
+      </p>
+      <div class="dai">
+        <ol class="o">
+          {chang.bai.map((b, i) => (
+            <li class:list={{ qua: i < vt.bai!, dang: i === vt.bai }}>
+              <a href={b.href} aria-label={`Bài ${i + 1}: ${b.ten}`} aria-current={i === vt.bai ? 'page' : undefined} title={b.ten}></a>
+            </li>
+          ))}
+        </ol>
+        <span class="ten-chang">{chang.ten}</span>
+      </div>
+    </>
+  )}
+  {vt.vai === 'mo-dau' && (
+    <p class="dong">
+      Lộ trình <a href={`/chu-de/#${khu.ma}`}>{khu.ten}</a>: bài mở đầu.
+      {dauTien && <> Tiếp theo: <a href={dauTien.href}>chặng 1, {dauTien.ten}</a>.</>}
+    </p>
+  )}
+  {vt.vai === 'bai-le' && (
+    <p class="dong">
+      Lộ trình <a href={`/chu-de/#${khu.ma}`}>{khu.ten}</a>: đã đi hết {nC} chặng.
+      {truoc && <> Bài cuối của chặng {nC}: <a href={truoc.bai.href}>{truoc.bai.ten}</a>.</>}
+    </p>
+  )}
+</nav>
+<style>
+  .thanh { margin: 0.75rem 0 0.25rem; padding: 0.7rem 0.9rem; max-width: 42rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 6px; font-size: 0.95rem; }
+  .dong { margin: 0; color: var(--phu); line-height: 1.55; }
+  .dong a { font-weight: 500; box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--lien-ket) 18%, transparent); }
+  .dai { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.9rem; margin-top: 0.35rem; }
+  .o { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.25rem; }
+  .o a { display: grid; align-items: center; width: 2rem; height: 1.5rem; border-radius: 3px; }
+  .o a::before { content: ''; display: block; height: 0.45rem; border-radius: 2px; background: var(--ke); }
+  .qua a::before { background: color-mix(in oklab, var(--lien-ket) 55%, var(--ke)); }
+  .dang a::before { background: var(--lien-ket); height: 0.6rem; }
+  .o a:hover::before { background: var(--lien-ket); }
+  .o a:focus-visible { outline-offset: 1px; }
+  .ten-chang { color: var(--muc); font-weight: 500; }
+  @media (max-width: 24rem) { .o { display: none; } }
+</style>

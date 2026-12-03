@@ -43,7 +43,8 @@ const { mau } = Astro.props;
       lon.alt = t.alt;
       // ảnh gốc lớn (≥1200px) được phóng to hơn; ảnh nhỏ giữ trần 720px cho đỡ vỡ
       lon.style.setProperty('--toi-da', Number(t.getAttribute('width')) >= 1200 ? '1100px' : '720px');
-      chuThich.textContent = t.alt;
+      const gc = links[i].dataset.ghiCong;
+      chuThich.textContent = gc ? `${t.alt} (${gc})` : t.alt;
       dem.textContent = links.length > 1 ? `${i + 1} / ${links.length}` : '';
       // tải trước ảnh bên cạnh để chuyển ảnh không bị trắng
       for (const k of [i - 1, i + 1]) new Image().src = links[(k + links.length) % links.length].href;

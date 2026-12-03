@@ -7,6 +7,8 @@ import BoAnh from '../../components/BoAnh.astro';
 import HopAnh from '../../components/HopAnh.astro';
 import MucLuc from '../../components/MucLuc.astro';
 import LoatBai from '../../components/LoatBai.astro';
+import ThanhLoTrinh from '../../components/ThanhLoTrinh.astro';
+import { layKhu, timViTri } from '../../trang-chu-de';
 import { LOAI_CHU_DE } from '../../lua-chon';
 import { layAnhThuVien } from '../../thu-vien';
 import { thongTinAnh } from '../../anh';
@@ -24,12 +26,16 @@ const boAnh = [
 ];
 const bia = (data.anhBia && (await layAnhThuVien([data.anhBia]))[0]?.src) || data.anh;
 const loai = LOAI_CHU_DE.find((l) => l.value === data.loai)?.label;
+// Đường dẫn vị trí theo khu của trang /chu-de/ (Keystatic > Sắp xếp > Trang Chủ đề); bài chưa xếp khu thì dùng loại.
+const vt = timViTri(await layKhu(), entry.id);
+const khu = vt && !vt.khu.tuDong ? vt.khu : undefined;
 ---
 <Base title={`${data.ten} — Ngọc`} description={data.moTa}>
   <article class="wrap">
     <header class:list={['dau', { 'co-bia': bia }]}>
       <div>
-        <p class="loai"><a href="/chu-de/">Chủ đề</a> / {loai}</p>
+        <p class="loai"><a href="/chu-de/">Chủ đề</a> / {khu ? <a href={`/chu-de/#${khu.ma}`}>{khu.ten}</a> : loai}</p>
+        {vt && khu?.kieu === 'lo-trinh' && <ThanhLoTrinh vt={vt} />}
         <h1>{data.ten}</h1>
         {data.moTa && <p class="mo-ta">{data.moTa}</p>}
         {data.loai === 'tin-nguong' && <p class="luu-y">Phần này ghi lại quan niệm dân gian, không phải kết luận khoa học.</p>}
@@ -39,7 +45,7 @@ const loai = LOAI_CHU_DE.find((l) => l.value === data.loai)?.label;
 
     <div class="than">
       <aside class="ben"><MucLuc headings={headings} /></aside>
-      <div class="noi-dung"><div data-bo-anh data-pagefind-body><Content /><HopAnh /></div><LoatBai loai="chuDe" id={entry.id} /></div>
+      <div class="noi-dung"><div data-bo-anh data-pagefind-body><Content /><HopAnh /></div><LoatBai loai="chuDe" id={entry.id} viTri={khu?.kieu === 'lo-trinh' ? vt : undefined} /></div>
     </div>
 
     <BoAnh anh={boAnh} />

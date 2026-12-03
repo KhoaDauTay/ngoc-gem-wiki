@@ -2,7 +2,7 @@
 import HopAnh from './HopAnh.astro';
 import { thongTinAnh } from '../anh';
 // Lưới ảnh của bài + hộp xem ảnh (lightbox): ảnh phóng ra từ thumbnail, nền pha màu viên đá.
-interface Props { anh: { src: string; alt: string }[]; mau?: string }
+interface Props { anh: { src: string; alt: string; ghiCong?: string }[]; mau?: string }
 const { anh, mau } = Astro.props;
 ---
 {anh.length > 0 && (
@@ -11,10 +11,10 @@ const { anh, mau } = Astro.props;
     <ul class="bo-anh">
       {anh.map((a, i) => (
         <li><figure>
-          <a href={a.src} data-i={i} aria-label={`Phóng to: ${a.alt}`}>
+          <a href={a.src} data-i={i} data-ghi-cong={a.ghiCong} aria-label={`Phóng to: ${a.alt}`}>
             <img {...thongTinAnh(a.src, '(min-width: 48rem) 12rem, 45vw')} alt={a.alt} loading="lazy" decoding="async" />
           </a>
-          <figcaption>{a.alt}</figcaption>
+          <figcaption>{a.alt}{a.ghiCong && <small class="ghi-cong">{a.ghiCong}</small>}</figcaption>
         </figure></li>
       ))}
     </ul>
@@ -30,6 +30,7 @@ const { anh, mau } = Astro.props;
   .bo-anh a { display: block; border-radius: 6px; cursor: zoom-in; outline: 2px solid transparent; outline-offset: 3px; transition: outline-color 0.15s; }
   .bo-anh a:hover { outline-color: var(--ke); }
   .bo-anh img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
+  .ghi-cong { display: block; font-size: 0.75rem; }
   .bo-anh figcaption { font-size: 0.85rem; color: var(--phu); margin-top: 0.35rem; line-height: 1.4; }
 
 </style>

@@ -1,5 +1,5 @@
 ten: Đá tổng hợp, xử lý và đá giả
-moTa: 'Năm bài về những viên đá không hoàn toàn như vẻ ngoài: đá tổng hợp được làm ra thế nào, kim cương nhân tạo, đá mô phỏng, các phương pháp xử lý và đá ghép.'
+moTa: 'Năm bài về những viên đá không hoàn toàn như vẻ ngoài: đá tổng hợp được làm ra thế nào, kim cương nhân tạo, đá mô phỏng, đá ghép và các phương pháp xử lý. Chặng 2 của lộ trình Học kiểm định: biết mình đang tìm gì trước khi cầm dụng cụ.'
 bai:
 - discriminant: chuDe
   value: phuong-phap-tong-hop-da-quy
@@ -8,6 +8,6 @@ bai:
 - discriminant: chuDe
   value: da-mo-phong
 - discriminant: chuDe
-  value: cac-phuong-phap-xu-ly
-- discriminant: chuDe
   value: da-ghep
+- discriminant: chuDe
+  value: cac-phuong-phap-xu-ly

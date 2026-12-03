@@ -1,13 +1,27 @@
 ---
 // Ảnh chèn trong thân bài Markdoc: figure + chú thích (lấy từ alt), bấm mở HopAnh.
+// Ảnh có giấy phép mở (thư viện ảnh có tacGia/giayPhep) hiện dòng ghi công dưới chú thích.
 import { thongTinAnh } from '../anh';
+import { layGhiCong, chuGhiCong } from '../ghi-cong-anh';
 interface Props { src: string; alt?: string; title?: string }
 const { src, alt = '', title } = Astro.props;
 const anh = thongTinAnh(src);
+const gc = await layGhiCong(src);
+const chuGc = gc ? chuGhiCong(gc) : undefined;
 ---
 <figure class="anh-bai">
-  <a href={src} data-i aria-label={`Phóng to: ${alt}`}>
+  <a href={src} data-i data-ghi-cong={chuGc} aria-label={`Phóng to: ${alt}`}>
     <img {...anh} alt={alt} loading="lazy" decoding="async" />
   </a>
-  {(title || alt) && <figcaption>{title || alt}</figcaption>}
+  {(title || alt || chuGc) && (
+    <figcaption>
+      {title || alt}
+      {chuGc && <small class="ghi-cong">{gc?.nguonAnh ? <a href={gc.nguonAnh} rel="noopener" target="_blank">{chuGc}</a> : chuGc}</small>}
+    </figcaption>
+  )}
 </figure>
+<style>
+  .ghi-cong { display: block; margin-top: 0.2rem; font-size: 0.78rem; color: var(--phu); }
+  .ghi-cong a { color: inherit; background: none; }
+  .ghi-cong a:hover { text-decoration: underline; }
+</style>

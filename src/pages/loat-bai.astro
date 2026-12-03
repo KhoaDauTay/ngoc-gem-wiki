@@ -3,10 +3,15 @@ import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { loatChua } from '../loat-bai';
 import GemSprite from '../components/GemSprite.astro';
+import { layKhu } from '../trang-chu-de';
 
+// Sắp loạt theo thứ tự khu ở Trang Chủ đề (Keystatic > Sắp xếp > Trang Chủ đề); loạt không thuộc khu nào
+// (loạt chỉ có trang đá, nhóm) xếp cuối, theo tên file.
+const thuTu = (await layKhu()).filter((k) => !k.tuDong).flatMap((k) => k.chang.map((c) => c.id));
+const hang = (id: string) => { const i = thuTu.indexOf(id); return i < 0 ? thuTu.length : i; };
 // Lấy danh sách bài (tên + đường dẫn) qua bài đầu tiên của mỗi loạt.
 const loat = await Promise.all(
-  (await getCollection('loatBai')).filter((l) => l.data.bai.length).map(async (l) => {
+  (await getCollection('loatBai')).filter((l) => l.data.bai.length).sort((a, b) => hang(a.id) - hang(b.id)).map(async (l) => {
     const b = l.data.bai[0];
     const [kq] = (await loatChua(b.discriminant, b.value)).filter((x) => x.id === l.id);
     return { ...l, bai: kq.bai };

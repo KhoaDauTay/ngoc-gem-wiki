@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-import { config, fields, collection } from '@keystatic/core';
+import { config, fields, collection, singleton } from '@keystatic/core';
 import { wrapper, block, mark } from '@keystatic/core/content-components';
 import { KIEU_CAT, LOAI_CHU_DE, LOAI_ANH, HE_TINH_THE, MAU_SAC, LOAI_CHU_THICH, LOAI_BAI } from './src/lua-chon';
 
@@ -74,9 +74,62 @@ export default config({
     navigation: {
       'Bài viết': ['da', 'chuDe', 'nhom'],
       'Bản đồ': ['noiXuatHien', 'mo'],
-      'Sắp xếp': ['loatBai', 'thuatNgu'],
+      'Sắp xếp': ['trangChuDe', 'loatBai', 'thuatNgu'],
       'Tài nguyên': ['thuVien'],
     },
+  },
+  // Trang /chu-de/: các khu theo nhu cầu người đọc. Đổi trường ở đây thì sửa cả trangChuDe trong src/content.config.ts.
+  singletons: {
+    trangChuDe: singleton({
+      label: 'Trang Chủ đề',
+      path: 'src/content/trang-chu-de',
+      format: 'yaml',
+      schema: {
+        khu: fields.array(
+          fields.object({
+            ten: fields.text({ label: 'Tên khu', description: 'Ví dụ: Học kiểm định', validation: { length: { min: 1 } } }),
+            ma: fields.text({
+              label: 'Mã neo (không đổi sau khi đăng)',
+              description: 'Chữ thường không dấu, số và gạch ngang, ví dụ kiem-dinh. Dùng cho đường dẫn /chu-de/#kiem-dinh, trang chủ và đường dẫn vị trí trên trang bài.',
+              validation: { length: { min: 1 }, pattern: { regex: /^[a-z0-9-]+$/, message: 'Chỉ dùng chữ thường không dấu, số và gạch ngang' } },
+            }),
+            tenLoiVao: fields.text({ label: 'Tên trên thẻ lối vào (tuỳ chọn)', description: 'Tên ngắn ở hàng thẻ đầu trang, ví dụ "Sắp mua đá". Bỏ trống thì dùng tên khu.' }),
+            danhCho: fields.text({ label: 'Dành cho ai', description: 'Ví dụ: Dành cho người học ngọc học, muốn tự soi và đo đá' }),
+            moTa: fields.text({ label: 'Mô tả ngắn', multiline: true, description: '1 câu, hiện dưới tên khu và trên thẻ lối vào' }),
+            kieu: fields.select({
+              label: 'Cách hiện',
+              options: [
+                { label: 'Lưới bài', value: 'luoi' },
+                { label: 'Lộ trình (mỗi loạt bài là một chặng, có thanh lộ trình trên từng bài)', value: 'lo-trinh' },
+              ],
+              defaultValue: 'luoi',
+            }),
+            loiVao: fields.checkbox({ label: 'Hiện ở hàng lối vào đầu trang', defaultValue: false }),
+            moDau: fields.relationship({ label: 'Bài mở đầu (tuỳ chọn)', collection: 'chuDe', description: 'Hiện thành thẻ lớn ở đầu khu' }),
+            loat: fields.array(fields.relationship({ label: 'Loạt bài', collection: 'loatBai' }), {
+              label: 'Các loạt bài, theo thứ tự',
+              description: 'Kéo để đổi thứ tự. Với kiểu Lộ trình, loạt thứ nhất là Chặng 1, loạt thứ hai là Chặng 2…',
+              itemLabel: (p) => p.value ?? 'Chọn loạt bài',
+            }),
+            baiLe: fields.array(fields.relationship({ label: 'Bài', collection: 'chuDe' }), {
+              label: 'Bài lẻ (cuối khu)',
+              description: 'Bài không thuộc loạt nào. Với kiểu Lộ trình, các bài này hiện dưới nhãn "Học tiếp".',
+              itemLabel: (p) => p.value ?? 'Chọn bài',
+            }),
+            docThem: fields.array(fields.relationship({ label: 'Bài', collection: 'chuDe' }), {
+              label: 'Đọc thêm ở khu khác',
+              description: 'Chỉ hiện thành một dòng chữ có link, không lặp thẻ bài.',
+              itemLabel: (p) => p.value ?? 'Chọn bài',
+            }),
+          }),
+          {
+            label: 'Các khu trên trang Chủ đề',
+            description: 'Kéo để đổi thứ tự khu. Bài hay loạt bài chưa được xếp vào khu nào sẽ tự hiện ở khu "Khác" cuối trang.',
+            itemLabel: (p) => p.fields.ten.value || 'Khu mới',
+          }
+        ),
+      },
+    }),
   },
   collections: {
     da: collection({
@@ -281,6 +334,9 @@ export default config({
         nhom: fields.text({ label: 'Đá / chủ đề', description: 'Ví dụ: Thạch anh tím, Luân xa, Hiệu ứng quang học' }),
         loai: fields.select({ label: 'Loại ảnh', options: opts(LOAI_ANH), defaultValue: 'the-thong-tin' }),
         fileGoc: fields.text({ label: 'Tên file gốc', description: 'Chỉ để tra cứu, không cần sửa' }),
+        tacGia: fields.text({ label: 'Tác giả ảnh', description: 'Bỏ trống nếu là ảnh của bạn. Ảnh lấy từ Wikimedia Commons phải ghi tác giả.' }),
+        giayPhep: fields.text({ label: 'Giấy phép', description: 'Ví dụ: CC BY-SA 4.0, CC0, Public domain' }),
+        nguonAnh: fields.url({ label: 'Trang gốc của ảnh', description: 'Đường dẫn tới trang ảnh trên Wikimedia Commons' }),
       },
     }),
   },

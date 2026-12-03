@@ -1,6 +1,8 @@
-ten: Chăm sóc và sử dụng đá quý
-moTa: 'Năm bài thực hành: làm sạch đúng cách, chọn đá theo kiểu trang sức, những loại đá nhạy cảm, bảo quản trang sức và chăm sóc đá đã xử lý.'
+ten: Mua, đeo và chăm sóc đá quý
+moTa: 'Sáu bài: hỏi gì trước khi mua, làm sạch đúng cách, chọn đá theo kiểu trang sức, những loại đá nhạy cảm, bảo quản trang sức và chăm sóc đá đã xử lý.'
 bai:
+- discriminant: chuDe
+  value: mua-da-quy-an-toan
 - discriminant: chuDe
   value: cach-lam-sach-da-quy
 - discriminant: chuDe
