@@ -6,6 +6,8 @@ import NguonSach from '../../components/NguonSach.astro';
 import HopAnh from '../../components/HopAnh.astro';
 import MucLuc from '../../components/MucLuc.astro';
 import LoatBai from '../../components/LoatBai.astro';
+import BangSoSanh from '../../components/BangSoSanh.astro';
+import GemSprite from '../../components/GemSprite.astro';
 
 export async function getStaticPaths() {
   return (await getCollection('nhom')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
@@ -13,21 +15,59 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const { data } = entry;
 const { Content, headings } = await render(entry);
-const da = (await getCollection('da', (d) => d.data.nhom === entry.id)).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
+const tatCaNhom = await getCollection('nhom');
+const tatCaDa = await getCollection('da');
+const theoTen = <T extends { data: { ten: string } }>(a: T, b: T) => a.data.ten.localeCompare(b.data.ten, 'vi');
+const daCua = (id: string) => tatCaDa.filter((d) => d.data.nhom === id).sort(theoTen);
+const da = daCua(entry.id);
+const nhomCha = data.nhomCha ? tatCaNhom.find((n) => n.id === data.nhomCha) : undefined;
+const nhomCon = tatCaNhom.filter((n) => n.data.nhomCha === entry.id).sort(theoTen).map((n) => ({ ...n, da: daCua(n.id) }));
+// Bảng "Đặt cạnh nhau": chỉ đá trực thuộc nhóm, tối đa 6 cột. Bỏ hàng "Nhóm" (đã biết) bằng cách xoá trường nhom ở bản sao.
+const TOI_DA = 6;
+const bang = da.slice(0, TOI_DA).map((d) => ({ ...d, data: { ...d.data, nhom: undefined } }));
+const conLai = da.slice(TOI_DA);
+const linkConLai = conLai.length >= 2 ? `/so-sanh/?a=${conLai[0].id}&b=${conLai[1].id}` : conLai.length === 1 ? `/so-sanh/?a=${conLai[0].id}&b=${da[0].id}` : undefined;
+const motDa = da.length === 1 ? da[0] : undefined;
 ---
 <Base title={`Nhóm ${data.ten} — Ngọc`} description={data.moTa}>
   <article class="wrap">
     <header class="dau">
       <p class="loai"><a href="/nhom/">Nhóm khoáng vật</a></p>
       <h1>{data.ten}</h1>
+      {nhomCha && <p class="cha">Thuộc nhóm <a href={`/nhom/${nhomCha.id}/`}>{nhomCha.data.ten}</a></p>}
       {data.congThuc && <p class="ct">Công thức <span>{data.congThuc}</span></p>}
       {data.moTa && <p class="mo-ta">{data.moTa}</p>}
+      {motDa && (
+        <div class="mot-da">
+          <span class="nhan-mot">Trang đá trong nhóm:</span>
+          <a class="the-ngang" href={`/da/${motDa.id}/`} style={`--gem:${motDa.data.mau}`}>
+            <span class="tam"><GemSprite mau={motDa.data.mau} kieu={motDa.data.kieu} size={40} /></span>
+            <span class="chu"><strong>{motDa.data.ten}</strong>{motDa.data.tenEn && motDa.data.tenEn !== motDa.data.ten && <span class="ten-kh" lang="en">{motDa.data.tenEn}</span>}</span>
+          </a>
+        </div>
+      )}
     </header>
 
-    {da.length > 0 && (
+    {da.length > 1 && (
       <section aria-labelledby="dt" class="da">
         <h2 id="dt">Đá trong nhóm</h2>
         <LuoiDa ds={da} />
+      </section>
+    )}
+
+    {nhomCon.map((n) => (
+      <section aria-labelledby={`con-${n.id}`} class="da con">
+        <h2 id={`con-${n.id}`}>Nhóm con: <a href={`/nhom/${n.id}/`}>{n.data.ten}</a></h2>
+        {n.data.moTa && <p class="mo-ta-con">{n.data.moTa}</p>}
+        {n.da.length > 0 && <LuoiDa ds={n.da} />}
+      </section>
+    ))}
+
+    {da.length > 1 && (
+      <section aria-labelledby="dcn" class="da dat-canh">
+        <h2 id="dcn">Đặt cạnh nhau</h2>
+        {conLai.length > 0 && <p class="ghi">Bảng hiện {TOI_DA} trong {da.length} loại đá, xếp theo tên. <a href={linkConLai}>So sánh đá khác trong nhóm</a></p>}
+        <BangSoSanh ds={bang} chuThich={`Thông số các loại đá trong nhóm ${data.ten}`} />
       </section>
     )}
 
@@ -42,11 +82,25 @@ const da = (await getCollection('da', (d) => d.data.nhom === entry.id)).sort((a,
 <style>
   .dau { padding: 1.5rem 0 1rem; border-bottom: 1px solid var(--ke); }
   .loai { margin: 0; font-size: 0.95rem; color: var(--phu); }
-  h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 0.25rem 0 0.5rem; }
+  h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 0.25rem 0 0.5rem; overflow-wrap: anywhere; }
+  .cha { margin: 0 0 0.5rem; color: var(--phu); }
   .ct { margin: 0 0 0.5rem; color: var(--phu); }
   .ct span { color: var(--muc); font-weight: 600; font-size: 1.2rem; margin-left: 0.4rem; overflow-wrap: anywhere; }
   .mo-ta { max-width: 42rem; font-size: 1.15rem; margin: 0; }
+  .mot-da { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 1rem; }
+  .nhan-mot { color: var(--phu); }
+  .the-ngang { display: inline-grid; grid-template-columns: auto minmax(0, 1fr); max-width: 100%; min-width: 0; color: inherit; text-decoration: none; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
+  .the-ngang:hover, .the-ngang:focus-visible { border-color: color-mix(in oklab, var(--gem) 70%, var(--muc)); }
+  .the-ngang .tam { display: grid; place-items: center; padding: 0.35rem 0.6rem; background: color-mix(in oklab, var(--gem) 16%, var(--nhan)); border-right: 1px solid color-mix(in oklab, var(--gem) 30%, var(--ke)); border-radius: 3px 0 0 3px; }
+  .the-ngang .chu { display: grid; align-content: center; padding: 0.4rem 0.9rem; min-width: 0; overflow-wrap: anywhere; }
+  .the-ngang strong { font: 600 1.1rem/1.3 var(--serif); }
+  .the-ngang .ten-kh { font-size: 0.9rem; color: var(--phu); }
   .da h2, .noi-dung :global(h2) { font-size: 1.6rem; margin-top: 2.5rem; }
+  .mo-ta-con { max-width: 42rem; color: var(--phu); margin: -0.25rem 0 1rem; }
+  .ghi { color: var(--phu); margin: 0; }
+  /* Cột tên hàng dính trái khi bảng cuộn ngang trong khung */
+  .dat-canh :global(.cuon) { margin-top: 1rem; }
+  .dat-canh :global(.so-sanh tr > :first-child) { position: sticky; left: 0; z-index: 1; background: var(--nhan); box-shadow: inset -1px 0 0 var(--ke); }
   .noi-dung { max-width: 42rem; min-width: 0; }
   .than { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr); }
   .ben { padding-top: 1.5rem; }

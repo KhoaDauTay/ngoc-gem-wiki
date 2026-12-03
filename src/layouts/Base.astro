@@ -86,7 +86,8 @@ const loaiTrang = (
           khung.removeAttribute('aria-label');
         }
       };
-      const theoDoi = new ResizeObserver((ds) => ds.forEach((d) => kiem(d.target as HTMLElement)));
+      // Theo dõi cả bảng: bảng có thể nở ra sau khi font web tải xong mà khung không đổi cỡ.
+      const theoDoi = new ResizeObserver((ds) => ds.forEach((d) => kiem((d.target as HTMLElement).closest('.cuon-bang') as HTMLElement)));
       for (const bang of document.querySelectorAll<HTMLTableElement>('.noi-dung table')) {
         if (bang.closest('.cuon, .cuon-bang')) continue;
         const khung = document.createElement('div');
@@ -94,6 +95,7 @@ const loaiTrang = (
         bang.before(khung);
         khung.append(bang);
         theoDoi.observe(khung);
+        theoDoi.observe(bang);
       }
     </script>
   </body>

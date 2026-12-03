@@ -5,48 +5,62 @@ import { loatChua } from '../loat-bai';
 import GemSprite from '../components/GemSprite.astro';
 import { layKhu } from '../trang-chu-de';
 
-// Sắp loạt theo thứ tự khu ở Trang Chủ đề (Keystatic > Sắp xếp > Trang Chủ đề); loạt không thuộc khu nào
-// (loạt chỉ có trang đá, nhóm) xếp cuối, theo tên file.
-const thuTu = (await layKhu()).filter((k) => !k.tuDong).flatMap((k) => k.chang.map((c) => c.id));
-const hang = (id: string) => { const i = thuTu.indexOf(id); return i < 0 ? thuTu.length : i; };
+// Chia loạt theo khu ở Trang Chủ đề (Keystatic > Sắp xếp > Trang Chủ đề), giữ thứ tự khu và thứ tự loạt trong
+// khu. Loạt không thuộc khu nào (loạt chỉ có trang đá, nhóm) vào phần cuối "Theo loại đá", theo tên file.
+const khu = await layKhu();
+const tatCa = (await getCollection('loatBai')).filter((l) => l.data.bai.length);
 // Lấy danh sách bài (tên + đường dẫn) qua bài đầu tiên của mỗi loạt.
-const loat = await Promise.all(
-  (await getCollection('loatBai')).filter((l) => l.data.bai.length).sort((a, b) => hang(a.id) - hang(b.id)).map(async (l) => {
-    const b = l.data.bai[0];
-    const [kq] = (await loatChua(b.discriminant, b.value)).filter((x) => x.id === l.id);
-    return { ...l, bai: kq.bai };
-  }),
-);
+const dung = async (l: (typeof tatCa)[number]) => {
+  const b = l.data.bai[0];
+  const [kq] = (await loatChua(b.discriminant, b.value)).filter((x) => x.id === l.id);
+  return { ...l, bai: kq.bai };
+};
+const daXep = new Set<string>();
+const phan: { ma: string; ten: string; loat: Awaited<ReturnType<typeof dung>>[] }[] = [];
+for (const k of khu) {
+  const ds = k.chang.flatMap((c) => tatCa.find((l) => l.id === c.id && !daXep.has(l.id)) ?? []);
+  ds.forEach((l) => daXep.add(l.id));
+  if (ds.length) phan.push({ ma: `khu-${k.ma}`, ten: k.ten, loat: await Promise.all(ds.map(dung)) });
+}
+const conLai = tatCa.filter((l) => !daXep.has(l.id));
+if (conLai.length) phan.push({ ma: 'khu-theo-loai-da', ten: 'Theo loại đá', loat: await Promise.all(conLai.map(dung)) });
 ---
-<Base title="Loạt bài — Ngọc" description="Các loạt bài đọc theo thứ tự trên fanpage Đang chơi Đá.">
+<Base title="Loạt bài — Ngọc" description="Những bài viết nối tiếp nhau, nên đọc theo thứ tự.">
   <div class="wrap">
     <h1>Loạt bài</h1>
     <p class="dan">Những bài viết nối tiếp nhau, nên đọc theo thứ tự.</p>
-    <div class="cac-loat">
-      {loat.map((l) => (
-        <section id={l.id} aria-labelledby={`t-${l.id}`}>
-          <h2 id={`t-${l.id}`}>{l.data.ten}<span class="dem">{l.bai.length} bài</span></h2>
-          {l.data.moTa && <p>{l.data.moTa}</p>}
-          <ol>{l.bai.map((b) => (
-            <li><a href={b.href}>
-              {b.mau && <GemSprite mau={b.mau} kieu={b.kieu} size={28} />}
-              <span>{b.ten}</span>
-            </a></li>
-          ))}</ol>
-        </section>
-      ))}
-    </div>
+    {phan.map((p) => (
+      <section class="khu" aria-labelledby={p.ma}>
+        <h2 id={p.ma}>{p.ten}</h2>
+        <div class="cac-loat">
+          {p.loat.map((l) => (
+            <section class="loat" id={l.id} aria-labelledby={`t-${l.id}`}>
+              <h3 id={`t-${l.id}`}>{l.data.ten}<span class="dem">{l.bai.length} bài</span></h3>
+              {l.data.moTa && <p>{l.data.moTa}</p>}
+              <ol>{l.bai.map((b) => (
+                <li><a href={b.href}>
+                  {b.mau && <GemSprite mau={b.mau} kieu={b.kieu} size={28} />}
+                  <span>{b.ten}</span>
+                </a></li>
+              ))}</ol>
+            </section>
+          ))}
+        </div>
+      </section>
+    ))}
   </div>
 </Base>
 <style>
   h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 0.5rem; }
-  .dan { color: var(--phu); font-size: 1.15rem; margin-bottom: 2rem; }
+  .dan { color: var(--phu); font-size: 1.15rem; margin-bottom: 0; }
+  .khu { margin-top: 2.5rem; }
+  .khu > h2 { font-size: 1.6rem; margin: 0 0 1rem; }
   .cac-loat { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); align-items: start; }
-  section { padding: 1.5rem 1.5rem 1.25rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 10px; scroll-margin-top: 1.5rem; }
-  section:target { border-color: var(--lien-ket); box-shadow: 0 0 0 3px color-mix(in oklab, var(--lien-ket) 20%, transparent); }
-  h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 1.45rem; margin: 0 0 0.35rem; }
+  .loat { padding: 1.5rem 1.5rem 1.25rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 10px; scroll-margin-top: 1.5rem; }
+  .loat:target { border-color: var(--lien-ket); box-shadow: 0 0 0 3px color-mix(in oklab, var(--lien-ket) 20%, transparent); }
+  h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 1.45rem; margin: 0 0 0.35rem; }
   .dem { flex-shrink: 0; font: 400 0.85rem var(--sans); color: var(--phu); padding: 0.1rem 0.6rem; background: color-mix(in oklab, var(--ke) 45%, transparent); border-radius: 999px; }
-  section p { margin: 0 0 1rem; color: var(--phu); font-size: 0.95rem; }
+  .loat p { margin: 0 0 1rem; color: var(--phu); font-size: 0.95rem; }
   /* Đường ray đánh số: nội dung là chuỗi có thứ tự đọc */
   ol { list-style: none; margin: 0; padding: 0; counter-reset: b; }
   li { counter-increment: b; position: relative; padding-left: 2.5rem; }

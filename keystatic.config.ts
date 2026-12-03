@@ -219,9 +219,13 @@ export default config({
             chietSuat: fields.text({ label: 'Chiết suất (RI)', description: 'Ví dụ: 1,762–1,770' }),
             tyTrong: fields.text({ label: 'Tỷ trọng (SG)' }),
             heTinhThe: fields.select({ label: 'Hệ tinh thể', defaultValue: '', options: opts(HE_TINH_THE) }),
+            heTinhTheGhiChu: fields.text({
+              label: 'Ghi chú hệ tinh thể (khi không có một hệ duy nhất)',
+              description: 'Chỉ điền khi để trống ô Hệ tinh thể, ví dụ đá gồm nhiều khoáng vật hay vật liệu hữu cơ',
+            }),
             anh: fields.text({ label: 'Ánh', description: 'Ví dụ: ánh thuỷ tinh' }),
           },
-          { label: 'Thông số ngọc học (có nguồn)', layout: [6, 6, 4, 4, 4, 12] }
+          { label: 'Thông số ngọc học (có nguồn)', layout: [6, 6, 4, 4, 4, 12, 12] }
         ),
         mo: fields.multiRelationship({
           label: 'Mỏ ở Việt Nam',
@@ -292,6 +296,7 @@ export default config({
         ten: ten('Tên nhóm', 'corundum'),
         tenEn: fields.text({ label: 'Tên tiếng Anh' }),
         congThuc: fields.text({ label: 'Công thức chung' }),
+        nhomCha: fields.relationship({ label: 'Thuộc nhóm lớn hơn', collection: 'nhom', description: 'Để trống nếu nhóm không nằm trong nhóm nào khác (ví dụ spodumene thuộc pyroxen)' }),
         moTa,
         anh: fields.image({ label: 'Ảnh bìa', directory: 'public/images/nhom', publicPath: '/images/nhom/' }),
         noiDung: noiDung('nhom'),

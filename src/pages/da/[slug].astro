@@ -42,7 +42,7 @@ const deNham = await khopDeNham(entry);
 const t = data.thongSo;
 const thongSo = [
   ['Công thức', t.congThuc], ['Độ cứng Mohs', t.doCung], ['Chiết suất', t.chietSuat],
-  ['Tỷ trọng', t.tyTrong], ['Hệ tinh thể', t.heTinhThe], ['Ánh', t.anh],
+  ['Tỷ trọng', t.tyTrong], ['Hệ tinh thể', t.heTinhThe || t.heTinhTheGhiChu], ['Ánh', t.anh],
 ].filter(([, v]) => v);
 const tinNguong = data.tinNguong?.split(/\n+/).filter(Boolean) ?? [];
 // Ba dữ kiện trên nhãn (công thức dài làm vỡ nhãn ở 320px, đã có ở cột Thông số); độ cứng lặp có chủ đích.
@@ -119,7 +119,7 @@ const mucThem = [
         <>
           <!-- Điện thoại: mỏ đã có (kèm link) trên nhãn, khối này chỉ hiện ở cột bên màn rộng -->
           <h3 class="mo-rong">Mỏ ở Việt Nam</h3>
-          <ul class="mo mo-rong">{mo.map((m) => <li><a href={`/mo/${m.id}/`}>{m.data.ten}</a>{m.data.tinh && `, ${m.data.tinh}`}</li>)}</ul>
+          <ul class="mo mo-rong">{mo.map((m) => <li><a href={`/mo/${m.id}/`}>{m.data.ten}</a>{m.data.tinh && m.data.tinh !== m.data.ten && `, ${m.data.tinh}`}</li>)}</ul>
         </>
       )}
       {noi.length > 0 && (

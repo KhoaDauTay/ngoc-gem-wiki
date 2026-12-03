@@ -4,6 +4,28 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-04 — Phiên bản 7: chi tiết các agent tự chọn
+- **Bối cảnh:** Các agent V7 gặp lựa chọn nhỏ khi làm danh sách đá, so sánh, nhóm, mỏ, loạt bài, nội dung, ảnh.
+- **Quyết định:**
+  - `/da/`: mức "Từ 7 trở lên" gồm cả đá từ 8; link cũ `cung=6`/`cung=9` vẫn mở được. Mô tả thẻ cắt ở máy chủ khoảng 110 ký tự (chỉ ở `/da/`). Đá không có hệ tinh thể vào "Không xếp một hệ". Sắp xếp theo tỷ trọng/chiết suất thì dòng nhỏ trên thẻ đổi theo; đá không có số xuống cuối.
+  - `/so-sanh/`: đầu cột dùng icon vẽ 40px tải theo đá đang chọn; 8 chip "Cặp hay nhầm" chọn theo cặp được nhắc từ hai phía rồi theo đá hay nhầm nhất; dữ liệu ở `/so-sanh/du-lieu.json`, dòng định nghĩa dùng chung ở `src/so-sanh.ts`.
+  - Trang nhóm: bảng "Đặt cạnh nhau" chỉ gồm đá thuộc thẳng nhóm, tối đa 6 cột; nhóm con hiện mục riêng; link "So sánh đá khác" mở sẵn đá thứ 7 và 8.
+  - `/mo/`: nguồn là một danh sách chung đánh số (gom theo nước vẫn quá 420 KB vì một tài liệu lặp ở nhiều nước); thẻ mỏ Việt Nam dùng ảnh 240px hoặc chấm màu, không dùng icon SVG; tên tỉnh chỉ hiện khi khác tên mỏ (cả trang chủ, trang đá).
+  - `/loat-bai/`: chia theo 7 khu của trang Chủ đề, mô tả trang không nói "fanpage".
+  - Nội dung: almandine gắn mỏ Bảo Yên (G&G 61(4) 2025 gọi là pyrope–almandine, bài almandine ghi rõ pyrope trội hơn); chrysocolla dùng ghi chú hệ tinh thể vì nguồn mâu thuẫn; aquamarine thêm câu và nguồn về Phú Thọ.
+  - Ảnh: 7/7 đá thiếu ảnh đã có ảnh mở đầu. Howlite dùng ảnh mẫu thật Tick Canyon có nhãn bảo tàng thay cho infographic (theo tiền lệ V5: không dùng infographic làm ảnh mở đầu). Onyx không dùng ảnh "onyx" canxit hay onyx đen nhuộm.
+  - Bảng trong thân bài: script bọc bảng trong `Base.astro` theo dõi cả kích thước bảng, vì bảng nở ra sau khi font tải làm trang tràn ngang ở 320px.
+- **Lý do:** Theo kế hoạch `docs/phien-ban/v7.md`, ưu tiên đúng nguồn, dễ đọc, trang nhẹ.
+- **Phương án bỏ:** Ghi trong `v7.md` và báo cáo agent; chính là gom nguồn theo nước, icon SVG trên thẻ mỏ, bốn mức độ cứng loại trừ nhau.
+- **Đảo ngược:** Dễ, mỗi điểm nằm trong một file trang tương ứng.
+
+### 2026-12-04 — Phiên bản 7: thẻ đá có ảnh, lọc độ cứng theo cận dưới, ghi chú hệ tinh thể, /mo/ tách hai bản
+- **Bối cảnh:** Kế hoạch `docs/phien-ban/v7.md` (Product Design) cần chốt 4 điểm trước khi giao agent.
+- **Quyết định:** (1) Ảnh thẻ `/da/` lấy từ ảnh mở đầu (`chonAnhMoDau`), cỡ 240px; ghi công ảnh chỉ hiện ở trang đá, không lặp trên thẻ. (2) Bộ lọc độ cứng chỉ đọc số trước dấu ngoặc và xét cận dưới, mỗi đá rơi vào đúng một mức. (3) Không thêm giá trị vào danh sách hệ tinh thể (game đọc danh sách này); đá không có một hệ dùng trường chữ `heTinhTheGhiChu`. (4) `/mo/` ở V7 sửa danh sách và khối mỏ Việt Nam; bản đồ nhẹ hơn để V8.
+- **Lý do:** Ảnh thật giúp nhận ra đá nhanh hơn icon; lỗi "độ cứng 1982" của tugtupite do đọc nhầm năm trong nguồn; giữ game ổn định; phần nặng nhất của `/mo/` là danh sách 248 nơi chứ không phải bản đồ.
+- **Phương án bỏ:** Ghi công trên từng thẻ (rối); thêm giá trị "Nhiều hệ"/"Hữu cơ" vào danh sách (phải sửa game); làm bản đồ và danh sách cùng lúc (quá nhiều việc trong một bản).
+- **Đảo ngược:** Dễ; mỗi điểm nằm trong một file (`LuoiDa.astro`, `src/pages/da/index.astro`, hai file config, `src/pages/mo/index.astro`).
+
 ### 2026-12-04 — Tìm kiếm: chỉ mục cả bài đá, bỏ phần lặp lại
 - **Bối cảnh:** Pagefind chỉ lấy thân bài trong khối ảnh; định nghĩa thuật ngữ, bộ ảnh, chip và nguồn làm nhiễu kết quả.
 - **Quyết định:** `data-pagefind-body` đặt trên `<article>` trang đá; bộ ảnh, chip chủ đề, loạt bài, nguồn sách gắn `data-pagefind-ignore`. Bộ lọc "Loại trang" khai báo bằng meta trong `Base.astro`.

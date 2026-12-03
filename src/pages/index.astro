@@ -96,7 +96,7 @@ const soChuDe = (await getCollection('chuDe')).length;
       {moTieuBieu.length > 0 && (
         <ul class="ds">
           {moTieuBieu.map((m) => (
-            <li><a href={`/mo/${m.id}/`}><span class="ten">{m.data.ten}</span>{m.data.tinh && <span class="dem">{m.data.tinh}</span>}</a></li>
+            <li><a href={`/mo/${m.id}/`}><span class="ten">{m.data.ten}</span>{m.data.tinh && m.data.tinh !== m.data.ten && <span class="dem">{m.data.tinh}</span>}</a></li>
           ))}
         </ul>
       )}

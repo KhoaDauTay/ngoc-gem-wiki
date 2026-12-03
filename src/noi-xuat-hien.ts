@@ -26,7 +26,8 @@ export async function layDiem(): Promise<Diem[]> {
     m.data.viDo != null && m.data.kinhDo != null
       ? [{
           id: `mo-${m.id}`,
-          ten: m.data.tinh ? `${m.data.ten} (${m.data.tinh})` : m.data.ten,
+          // Chỉ thêm "(tỉnh)" khi khác tên mỏ, tránh "Bình Thuận (Bình Thuận)".
+          ten: m.data.tinh && m.data.tinh !== m.data.ten ? `${m.data.ten} (${m.data.tinh})` : m.data.ten,
           quocGia: VIET_NAM,
           viDo: m.data.viDo,
           kinhDo: m.data.kinhDo,

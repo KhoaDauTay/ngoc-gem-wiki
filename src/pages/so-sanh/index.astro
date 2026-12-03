@@ -1,47 +1,190 @@
 ---
+// /so-sanh/: HTML chỉ dựng cặp mặc định (hồng ngọc, topaz) để trang nhẹ; dữ liệu mọi loại đá nằm ở
+// /so-sanh/du-lieu.json, script tải khi trang mở rồi điền lại cột. Không JS vẫn có một bảng 2 cột đúng.
+// URL ?a=&b= (cũ) và ?a=&b=&c= (thêm đá thứ ba) đều chạy.
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import BangSoSanh from '../../components/BangSoSanh.astro';
+import { layCapNham, chonCapHayNham } from '../../so-sanh';
 
 const ds = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
-const [a, b] = [ds.find((d) => d.id === 'hong-ngoc') ?? ds[0], ds.find((d) => d.id === 'topaz') ?? ds[1]];
+const a = ds.find((d) => d.id === 'hong-ngoc') ?? ds[0];
+const b = ds.find((d) => d.id === 'topaz') ?? ds[1];
+const cap = await layCapNham(ds);
+const chip = chonCapHayNham(cap, ds);
+const tenTheoId = new Map(ds.map((d) => [d.id, d.data.ten]));
+const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu === b.id && c.toi === a.id));
 ---
-<Base title="So sánh hai loại đá — Ngọc" description="Đặt hai loại đá quý cạnh nhau: độ cứng, chiết suất, tỷ trọng, hệ tinh thể, màu.">
+<Base title="So sánh các loại đá — Ngọc" description="Đặt hai hoặc ba loại đá quý cạnh nhau: độ cứng, chiết suất, tỷ trọng, hệ tinh thể, màu, và cách phân biệt các cặp hay nhầm.">
   <div class="wrap">
-    <h1>So sánh hai loại đá</h1>
-    <p class="dan">Chọn hai loại đá để đặt thông số cạnh nhau. Ô trống nghĩa là chưa có số liệu từ sách.</p>
+    <h1>So sánh các loại đá</h1>
+    <p class="dan">Chọn hai hoặc ba loại đá để đặt thông số cạnh nhau. Dấu — là chưa có số liệu từ sách.</p>
+    {chip.length > 0 && (
+      <section class="hay-nham" aria-labelledby="tieu-de-hay-nham">
+        <h2 id="tieu-de-hay-nham">Cặp hay nhầm</h2>
+        <ul class="chip">{chip.map((c) => <li><a href={`/so-sanh/?a=${c.a}&b=${c.b}`}>{c.tenA} và {c.tenB}</a></li>)}</ul>
+      </section>
+    )}
     <form class="chon" id="chon" hidden>
-      <label>Đá thứ nhất <select name="a">{ds.map((d) => <option value={d.id} selected={d.id === a.id}>{d.data.ten}</option>)}</select></label>
-      <label>Đá thứ hai <select name="b">{ds.map((d) => <option value={d.id} selected={d.id === b.id}>{d.data.ten}</option>)}</select></label>
+      <label>Đá thứ nhất <select name="a"></select></label>
+      <label>Đá thứ hai <select name="b"></select></label>
+      <label>Thêm đá thứ ba <select name="c"><option value="">Không chọn</option></select></label>
     </form>
-    <div id="bang" data-mac-dinh={`${a.id},${b.id}`}><BangSoSanh ds={ds} /></div>
+    <div id="bang" data-mac-dinh={`${a.id},${b.id}`}>
+      <BangSoSanh ds={[a, b]} chuThich={`Thông số ${a.data.ten} và ${b.data.ten}`} duHang />
+    </div>
+    <section class="phan-biet" id="phan-biet" aria-labelledby="tieu-de-phan-biet" hidden={phanBiet.length === 0}>
+      <h2 id="tieu-de-phan-biet">Cách phân biệt</h2>
+      <div id="phan-biet-ds">
+        {phanBiet.map((c) => (
+          <div class="muc">
+            <p class="theo">Theo trang <a href={`/da/${c.tu}/`}>{tenTheoId.get(c.tu)}</a>, mục “{c.ten}”</p>
+            <p>{c.cachPhanBiet}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   </div>
 </Base>
 <script>
+  type O = [string] | [string, 1];
+  type Da = { id: string; ten: string; mau: string; o: Record<string, O> };
+  type Cap = { tu: string; toi: string; ten: string; cachPhanBiet: string };
+  type DuLieu = { hang: { khoa: string; nhan: string }[]; da: Da[]; cap: Cap[] };
+
   const form = document.querySelector<HTMLFormElement>('#chon')!;
   const bang = document.querySelector<HTMLElement>('#bang')!;
-  const q = new URLSearchParams(location.search);
-  for (const k of ['a', 'b']) { const v = q.get(k); if (v && form[k].querySelector(`option[value="${CSS.escape(v)}"]`)) form[k].value = v; }
-  const ap = () => {
-    const chon = [form.a.value, form.b.value];
-    // Đưa hai cột được chọn lên đầu theo đúng thứ tự, ẩn các cột còn lại.
-    for (const tr of bang.querySelectorAll('tr')) {
-      const o = [...tr.querySelectorAll<HTMLElement>('[data-da]')];
-      o.forEach((c) => (c.hidden = !chon.includes(c.dataset.da!)));
-      for (const id of chon) { const c = o.find((x) => x.dataset.da === id); if (c) tr.append(c); }
+  const bangTable = bang.querySelector('table')!;
+  const phanBiet = document.querySelector<HTMLElement>('#phan-biet')!;
+  const phanBietDs = document.querySelector<HTMLElement>('#phan-biet-ds')!;
+  const [sa, sb, sc] = (['a', 'b', 'c'] as const).map((k) => form.querySelector<HTMLSelectElement>(`select[name="${k}"]`)!);
+  const macDinh = bang.dataset.macDinh!.split(',');
+
+  // Icon 40px: hai đá mặc định lấy từ HTML sẵn có, đá khác tải mảnh /so-sanh/icon/<id>/ khi được chọn.
+  const icon = new Map<string, Promise<string>>();
+  for (const th of bangTable.querySelectorAll<HTMLElement>('thead th[data-da]')) {
+    const svg = th.querySelector('svg');
+    if (svg) icon.set(th.dataset.da!, Promise.resolve(svg.outerHTML));
+  }
+  const layIcon = (id: string) => {
+    if (!icon.has(id)) {
+      icon.set(id, fetch(`/so-sanh/icon/${encodeURIComponent(id)}/`).then((r) => (r.ok ? r.text() : '')).catch(() => ''));
     }
-    history.replaceState(null, '', `?a=${chon[0]}&b=${chon[1]}`);
+    return icon.get(id)!;
   };
-  form.hidden = false;
-  form.addEventListener('change', ap);
-  ap();
+
+  const noiTen = (t: string[]) => (t.length < 2 ? t.join('') : `${t.slice(0, -1).join(', ')} và ${t[t.length - 1]}`);
+
+  const tai = async () => {
+    const r = await fetch('/so-sanh/du-lieu.json');
+    if (!r.ok) return;
+    const dl: DuLieu = await r.json();
+    const theoId = new Map(dl.da.map((d) => [d.id, d]));
+    for (const s of [sa, sb, sc]) s.append(...dl.da.map((d) => new Option(d.ten, d.id)));
+
+    // Đọc URL: id lạ thì về mặc định, trùng thì bỏ (c trùng a/b coi như không chọn).
+    const q = new URLSearchParams(location.search);
+    const hop = (v: string | null) => (v && theoId.has(v) ? v : '');
+    let va = hop(q.get('a')) || macDinh[0];
+    let vb = hop(q.get('b')) || macDinh[1];
+    if (vb === va) vb = macDinh.find((x) => x !== va) ?? dl.da.find((d) => d.id !== va)!.id;
+    let vc = hop(q.get('c'));
+    if (vc === va || vc === vb) vc = '';
+    sa.value = va; sb.value = vb; sc.value = vc;
+
+    const ap = (ghiUrl: boolean) => {
+      const chon = [...new Set([sa.value, sb.value, sc.value].filter(Boolean))].map((id) => theoId.get(id)!).filter(Boolean);
+      // Cột: giữ ô sẵn có (mang thuộc tính style của BangSoSanh), thiếu thì nhân bản ô cuối, thừa thì bỏ.
+      for (const tr of bangTable.querySelectorAll('tr')) {
+        const o = [...tr.querySelectorAll<HTMLElement>('[data-da]')];
+        while (o.length < chon.length) { const m = o[o.length - 1].cloneNode(true) as HTMLElement; tr.append(m); o.push(m); }
+        while (o.length > chon.length) o.pop()!.remove();
+        const khoa = tr.dataset.hang;
+        o.forEach((c, i) => {
+          const d = chon[i];
+          if (c.dataset.da === d.id) return;
+          c.dataset.da = d.id;
+          if (khoa) {
+            const v = d.o[khoa];
+            c.textContent = v ? v[0] : '—';
+            c.classList.toggle('ghi-chu', v?.[1] === 1);
+          } else {
+            c.style.setProperty('--gem', d.mau);
+            const a = c.querySelector('a')!;
+            a.href = `/da/${d.id}/`;
+            const cho = document.createElement('span');
+            cho.style.cssText = 'display:block;width:40px;height:40px';
+            a.replaceChildren(cho, document.createTextNode(d.ten));
+            layIcon(d.id).then((svg) => {
+              if (c.dataset.da !== d.id || !svg) return;
+              const t = document.createElement('template');
+              t.innerHTML = svg.trim();
+              const moi = t.content.querySelector('svg');
+              if (moi) cho.replaceWith(moi);
+            });
+          }
+        });
+      }
+      bangTable.caption!.textContent = `Thông số ${noiTen(chon.map((d) => d.ten))}`;
+
+      // Cách phân biệt: mục deNham nối giữa hai đá bất kỳ đang chọn, cả hai chiều.
+      const ids = new Set(chon.map((d) => d.id));
+      const muc = dl.cap.filter((c) => ids.has(c.tu) && ids.has(c.toi));
+      phanBietDs.replaceChildren(...muc.map((c) => {
+        const div = document.createElement('div');
+        div.className = 'muc';
+        const theo = document.createElement('p');
+        theo.className = 'theo';
+        const a = document.createElement('a');
+        a.href = `/da/${c.tu}/`;
+        a.textContent = theoId.get(c.tu)?.ten ?? c.tu;
+        theo.append('Theo trang ', a, `, mục “${c.ten}”`);
+        const p = document.createElement('p');
+        p.textContent = c.cachPhanBiet;
+        div.append(theo, p);
+        return div;
+      }));
+      phanBiet.hidden = muc.length === 0;
+
+      if (ghiUrl || location.search) {
+        const u = new URLSearchParams({ a: sa.value, b: sb.value });
+        if (sc.value && !chon.slice(0, 2).some((d) => d.id === sc.value)) u.set('c', sc.value);
+        history.replaceState(null, '', `?${u}`);
+      }
+    };
+
+    form.addEventListener('change', (e) => {
+      // Hai ô chọn cùng một đá: đổi ô kia sang đá vừa bị thay, giữ đủ hai cột khác nhau.
+      const t = e.target as HTMLSelectElement;
+      if (t === sa && sa.value === sb.value) sb.value = va;
+      else if (t === sb && sb.value === sa.value) sa.value = vb;
+      if (sc.value && (sc.value === sa.value || sc.value === sb.value)) sc.value = '';
+      va = sa.value; vb = sb.value;
+      ap(true);
+    });
+    form.hidden = false;
+    ap(false);
+  };
+  tai();
 </script>
 <style>
   h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 0.5rem; }
   .dan { max-width: 42rem; color: var(--phu); font-size: 1.15rem; }
+  h2 { font-size: 1.15rem; margin: 0 0 0.6rem; }
+  .hay-nham { margin: 1.5rem 0 0.5rem; }
+  .chip { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chip a { box-shadow: none; display: inline-block; padding: 0.4rem 0.95rem; color: var(--muc); font-weight: 500; font-size: 0.95rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 1.25rem; }
+  .chip a:hover { border-color: var(--lien-ket); background: color-mix(in oklab, var(--lien-ket) 8%, var(--nhan)); }
+  .chip a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
   .chon { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; margin: 1.5rem 0 0.5rem; }
-  .chon label { display: grid; gap: 0.2rem; font-size: 0.9rem; color: var(--phu); }
-  .chon select { font: inherit; font-size: 1rem; color: var(--muc); padding: 0.4rem 0.6rem; min-height: 2.5rem; border: 1px solid #788883; border-radius: 4px; background: white; }
-  #bang { max-width: 44rem; }
-  #bang :global([hidden]) { display: none; }
+  .chon label { display: grid; gap: 0.2rem; font-size: 0.9rem; color: var(--phu); min-width: 0; }
+  .chon select { font: inherit; font-size: 1rem; color: var(--muc); padding: 0.4rem 0.6rem; min-height: 2.5rem; max-width: 100%; border: 1px solid #788883; border-radius: 4px; background: white; }
+  #bang { max-width: 52rem; }
+  #bang :global(.cuon) { margin-bottom: 1.25rem; }
+  [hidden] { display: none !important; }
+  .phan-biet { max-width: 42rem; margin: 0 0 2rem; }
+  .phan-biet :global(.muc) { padding: 0.9rem 1rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
+  .phan-biet :global(.muc + .muc) { margin-top: 0.75rem; }
+  .phan-biet :global(p) { margin: 0; line-height: 1.65; }
+  .phan-biet :global(.theo) { margin-bottom: 0.35rem; color: var(--phu); font-size: 0.92rem; }
 </style>

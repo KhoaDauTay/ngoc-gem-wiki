@@ -1,31 +1,24 @@
 ---
-// Bảng so sánh thông số nhiều loại đá; dùng cho khối chèn {% soSanh %} và trang /so-sanh/.
-import { getCollection, type CollectionEntry } from 'astro:content';
+// Bảng so sánh thông số nhiều loại đá; dùng cho khối chèn {% soSanh %}, trang nhóm và trang /so-sanh/.
+// Các hàng định nghĩa ở src/so-sanh.ts (dùng chung với /so-sanh/du-lieu.json).
+import type { CollectionEntry } from 'astro:content';
 import GemSprite from './GemSprite.astro';
-import { MAU_SAC } from '../lua-chon';
+import { layHang } from '../so-sanh';
 // chuThich: tên bảng cho trình đọc màn hình (<caption>, ẩn khỏi mắt vì khối chèn đã có tiêu đề hiện).
-interface Props { ds: CollectionEntry<'da'>[]; chuThich?: string }
-const { ds } = Astro.props;
+// boHang: khoá hàng bỏ đi (vd. ['nhom'] trên trang nhóm). duHang: giữ cả hàng không đá nào có số liệu
+// (trang /so-sanh/ cần đủ ô để script điền khi đổi đá).
+interface Props { ds: CollectionEntry<'da'>[]; chuThich?: string; boHang?: string[]; duHang?: boolean }
+const { ds, boHang = [], duHang = false } = Astro.props;
 const chuThich = Astro.props.chuThich ?? 'Bảng so sánh thông số các loại đá';
-const tenNhom = new Map((await getCollection('nhom')).map((n) => [n.id, n.data.ten]));
-const hang: [string, (d: CollectionEntry<'da'>) => string | undefined][] = [
-  ['Nhóm', (d) => (d.data.nhom ? tenNhom.get(d.data.nhom) : undefined)],
-  ['Công thức', (d) => d.data.thongSo.congThuc],
-  ['Độ cứng Mohs', (d) => d.data.thongSo.doCung],
-  ['Chiết suất', (d) => d.data.thongSo.chietSuat],
-  ['Tỷ trọng', (d) => d.data.thongSo.tyTrong],
-  ['Hệ tinh thể', (d) => d.data.thongSo.heTinhThe],
-  ['Ánh', (d) => d.data.thongSo.anh],
-  ['Màu thường gặp', (d) => MAU_SAC.filter((m) => d.data.mauSac.includes(m.value)).map((m) => m.label).join(', ') || undefined],
-];
-const coDuLieu = hang.filter(([, f]) => ds.some((d) => f(d)));
+const hang = (await layHang()).filter((h) => !boHang.includes(h.khoa));
+const coDuLieu = duHang ? hang : hang.filter((h) => ds.some((d) => h.lay(d)));
 ---
 {ds.length > 0 && (
   <div class="cuon">
     <table class="so-sanh">
       <caption class="an-mat">{chuThich}</caption>
       <thead><tr><td></td>{ds.map((d) => <th scope="col" data-da={d.id} style={`--gem:${d.data.mau}`}><a href={`/da/${d.id}/`}><GemSprite mau={d.data.mau} kieu={d.data.kieu} size={40} />{d.data.ten}</a></th>)}</tr></thead>
-      <tbody>{coDuLieu.map(([k, f]) => <tr><th scope="row">{k}</th>{ds.map((d) => <td data-da={d.id}>{f(d) ?? "—"}</td>)}</tr>)}</tbody>
+      <tbody>{coDuLieu.map((h) => <tr data-hang={h.khoa}><th scope="row">{h.nhan}</th>{ds.map((d) => { const o = h.lay(d); return <td data-da={d.id} class={o?.ghiChu ? 'ghi-chu' : undefined}>{o?.chu ?? '—'}</td>; })}</tr>)}</tbody>
     </table>
   </div>
 )}
@@ -43,4 +36,15 @@ const coDuLieu = hang.filter(([, f]) => ds.some((d) => f(d)));
   thead tr > :last-child { border-top-right-radius: 9px; }
   thead th a { display: grid; justify-items: start; gap: 0.3rem; font: 600 1.1rem/1.3 var(--serif); color: var(--muc); }
   thead th a:hover { color: var(--lien-ket); }
+  /* Ô "không áp dụng": chữ ghi chú (vd. đá không có một hệ tinh thể), khác ô "—" chưa có số liệu */
+  td.ghi-chu { color: var(--phu); font-style: italic; }
+  /* Cột đầu dính trái khi bảng cuộn ngang; nền đặc để chữ các cột khác không lộ qua */
+  tbody th, thead td { position: sticky; left: 0; z-index: 1; background: var(--nhan); box-shadow: inset -1px 0 0 var(--ke); }
+  /* Màn hẹp: cột đầu dính được xuống dòng để chừa chỗ cho cột số liệu, cột số liệu không bóp còn một chữ mỗi dòng */
+  @media (max-width: 30rem) {
+    tbody th { white-space: normal; width: 5.75rem; min-width: 5.75rem; padding-inline: 0.6rem; }
+    td, thead th { padding-inline: 0.6rem; overflow-wrap: anywhere; }
+    /* Hai đá vừa khung, không đặt bề rộng tối thiểu; từ ba đá trở lên mới cuộn ngang */
+    .so-sanh:has(thead th:nth-of-type(3)) :is(td, thead th) { min-width: 8.5rem; }
+  }
 </style>

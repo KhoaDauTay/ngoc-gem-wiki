@@ -1,12 +1,12 @@
-// Tạo bản ảnh nhỏ (WebP 480px, 960px) cho mọi ảnh trong public/images, chạy trước astro dev/build.
+// Tạo bản ảnh nhỏ (WebP 240px cho thẻ, 480px, 960px) cho mọi ảnh trong public/images, chạy trước astro dev/build.
 // Ảnh designer tải lên qua Keystatic cũng được xử lý vì Vercel chạy lại script này mỗi lần build.
-// Kết quả: <ten>-480.webp, <ten>-960.webp cạnh ảnh gốc + src/anh-kich-thuoc.json (kích thước, bản có sẵn).
+// Kết quả: <ten>-240.webp, <ten>-480.webp, <ten>-960.webp cạnh ảnh gốc + src/anh-kich-thuoc.json (kích thước, bản có sẵn).
 import sharp from 'sharp';
 import { readdir, stat, writeFile } from 'node:fs/promises';
 import { join, relative, extname } from 'node:path';
 
 const GOC = 'public/images';
-const RONG = [480, 960];
+const RONG = [240, 480, 960];
 const anhGoc = /\.(jpe?g|png)$/i;
 
 async function* duyet(dir) {

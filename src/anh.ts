@@ -13,3 +13,15 @@ export function thongTinAnh(src: string | null | undefined, sizes = '(min-width:
   const srcset = [...t.nho.map((w) => `${goc}-${w}.webp ${w}w`), `${src} ${t.w}w`].join(', ');
   return { src, srcset, sizes, width: t.w, height: t.h };
 }
+
+/**
+ * Ảnh thu nhỏ trên thẻ đá (tấm vuông 5.5rem): chỉ bản 240/480 để HTML gọn, `src` = bản 240.
+ * Ảnh chưa có bản 240 (chưa chạy anh-nho, hoặc ảnh gốc ≤ 240px) → undefined, thẻ giữ icon.
+ */
+export function anhThe(src: string | null | undefined) {
+  const t = src ? ds[src] : undefined;
+  if (!src || !t?.nho.includes(240)) return undefined;
+  const goc = src.replace(/\.(jpe?g|png)$/i, '');
+  const srcset = [240, 480].filter((w) => t.nho.includes(w)).map((w) => `${goc}-${w}.webp ${w}w`).join(', ');
+  return { src: `${goc}-240.webp`, srcset, sizes: '5.5rem', width: t.w, height: t.h };
+}

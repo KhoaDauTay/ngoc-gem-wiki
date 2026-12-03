@@ -17,8 +17,8 @@ Chủ đề dự kiến (Product Design được đổi, ghi lý do trong `decis
 | V3 | (đã lên) 4 loạt chủ đề mới (bao thể, chứng thư, kim hoàn, lịch sử), sửa 55 chỗ sau kiểm chứng, 35 thuật ngữ mới, gắn đá mới vào bản đồ |
 | V4 | (đã lên) Game "Phòng kiểm định" 4 chế độ, vào menu chính |
 | V5 | Trang chi tiết đá (ảnh mở đầu, Nhận biết + Dễ nhầm với, kế hoạch ở `v5.md`); ảnh cho đá còn thiếu |
-| V6 (xong) | Trang chủ, điều hướng, tìm kiếm; thuật ngữ và liên kết chéo; chuẩn hoá bài đá; ảnh cho mọi đá trừ taaffeite. Kế hoạch và nhận xét: `v6.md` |
-| V7 | Danh sách đá: bộ lọc, so sánh |
+| V6 (đã lên) | Trang chủ, điều hướng, tìm kiếm; thuật ngữ và liên kết chéo; chuẩn hoá bài đá; ảnh cho mọi đá trừ taaffeite. Kế hoạch và nhận xét: `v6.md` |
+| V7 | Danh sách đá: bộ lọc, so sánh; nhóm, mỏ, loạt bài. Kế hoạch: `v7.md` |
 | V8 | Kiểm tra truy cập (a11y) và hiệu năng |
 | V9 | Đào sâu nội dung Việt Nam |
 | V10 | Rà soát toàn site, dọn dẹp, cập nhật CLAUDE.md |

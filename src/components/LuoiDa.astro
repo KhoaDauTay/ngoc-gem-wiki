@@ -1,44 +1,89 @@
 ---
-// Lưới thẻ đá dùng ở trang chủ và trang /da/.
+// Lưới thẻ đá dùng ở /da/, /nhom/<slug>/ và /mo/<slug>/.
+// Thẻ có ảnh mở đầu của trang đá (chonAnhMoDau: designer đổi bằng trường "Ảnh mở đầu từ thư viện"),
+// đá chưa có ảnh giữ icon. boLoc = true (chỉ /da/) thì thêm thuộc tính data-* cho bộ lọc và ô sắp xếp.
 import type { CollectionEntry } from 'astro:content';
 import GemSprite from './GemSprite.astro';
-interface Props { ds: CollectionEntry<'da'>[] }
-const { ds } = Astro.props;
-// Độ cứng nhập dạng chữ ("7,5–8", "6 – 7,5"): lấy số lớn nhất để lọc "cứng ít nhất N".
-const cungMax = (s?: string) => Math.max(...(s?.replace(/,/g, '.').match(/\d+(\.\d+)?/g)?.map(Number) ?? [0]));
-// Tên không dấu, chữ thường (cả tên tiếng Anh) để ô "Tìm theo tên" ở /da/ khớp khi gõ không dấu.
-const khongDau = (s: string) => s.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+import { chonAnhMoDau } from '../trang-da';
+import { anhThe } from '../anh';
+interface Props { ds: CollectionEntry<'da'>[]; boLoc?: boolean }
+const { ds, boLoc = false } = Astro.props;
+
+// Thông số nhập dạng chữ ("6,5–7,5 (cả nhóm garnet)", "khoảng 4 (G&G 1982 ghi 6,5)").
+// Chỉ đọc phần trước dấu ngoặc đầu tiên, để số năm hay ghi chú trong ngoặc không lọt vào bộ lọc.
+const truocNgoac = (s?: string) => (s ?? '').split('(')[0];
+// Giữ nguyên cách viết của số ("4.00") để JS hiện lại "Tỷ trọng 4,00" mà không cần thêm thuộc tính chữ.
+const soChu = (s?: string) => truocNgoac(s).replace(/,/g, '.').match(/\d+(\.\d+)?/g) ?? [];
+const cacSo = (s?: string) => soChu(s).map(Number);
+// Chữ ngắn hiện trên thẻ: bỏ phần trong ngoặc và phần sau dấu ";".
+const chuNgan = (s?: string) => (s ?? '').split(/[(;]/)[0].trim();
+// Mô tả trên thẻ chỉ hiện 2 dòng. Ở /da/ (107 thẻ) cắt sẵn ở ranh giới từ gần 110 ký tự để HTML nhẹ;
+// phần bị cắt vốn đã bị che bởi line-clamp. Trang nhóm/mỏ ít thẻ nên giữ nguyên.
+const ngan = (s: string) => (s.length <= 115 ? s : s.slice(0, s.lastIndexOf(' ', 110)).replace(/[,;:.]$/, '') + '…');
+
+const anh = await Promise.all(ds.map(async (d) => anhThe((await chonAnhMoDau(d))?.src)));
 ---
-<ul class="grid">
-  {ds.map(({ id, data }) => (
-    <li style={`--gem:${data.mau}`} data-mau={data.mauSac.join(' ')} data-nhom={data.nhom ?? ''} data-he={data.thongSo.heTinhThe ?? ''} data-cung={cungMax(data.thongSo.doCung)} data-ten={khongDau(`${data.ten} ${data.tenEn ?? ''}`)}>
-      <a href={`/da/${id}/`}>
-        <span class="tam"><GemSprite mau={data.mau} kieu={data.kieu} size={64} /></span>
-        <span class="chu">
-          <strong>{data.ten}</strong>
-          {data.tenEn && data.tenEn !== data.ten && <span class="en ten-kh" lang="en">{data.tenEn}</span>}
-          {data.moTa && <span class="mo-ta">{data.moTa}</span>}
-        </span>
-      </a>
-    </li>
-  ))}
+<ul class="grid luoi-da">
+  {ds.map(({ id, data }, i) => {
+    const ts = data.thongSo;
+    const cung = cacSo(ts.doCung);
+    const loc = boLoc ? {
+      'data-mau': data.mauSac.join(' '),
+      'data-nhom': data.nhom ?? '',
+      // Đá không xếp được vào một hệ (thiếu heTinhThe, thường có heTinhTheGhiChu) → nhóm "khac".
+      'data-he': ts.heTinhThe || 'khac',
+      'data-cung-min': cung.length ? Math.min(...cung) : '',
+      'data-cung-max': cung.length ? Math.max(...cung) : '',
+      // Số đầu tiên trước ngoặc, để sắp xếp; rỗng khi không có số (vd. chiết suất pyrite).
+      'data-ty-trong': soChu(ts.tyTrong)[0] ?? '',
+      'data-chiet-suat': soChu(ts.chietSuat)[0] ?? '',
+    } : {};
+    const a = anh[i];
+    const mohs = chuNgan(ts.doCung);
+    return (
+      <li style={`--gem:${data.mau}`} {...loc}>
+        <a href={`/da/${id}/`}>
+          <span class="tam">
+            {a
+              ? <img {...a} alt="" loading={i < 6 ? 'eager' : 'lazy'} decoding="async" />
+              : <GemSprite mau={data.mau} kieu={data.kieu} size={64} />}
+          </span>
+          <span class="chu">
+            <strong>{data.ten}</strong>
+            {data.tenEn && data.tenEn !== data.ten && <span class="en ten-kh" lang="en">{data.tenEn}</span>}
+            {data.moTa && <span class="mo-ta">{boLoc ? ngan(data.moTa) : data.moTa}</span>}
+            {(mohs || boLoc) && <span class="so" hidden={!mohs}>{mohs && `Mohs ${mohs}`}</span>}
+          </span>
+        </a>
+      </li>
+    );
+  })}
 </ul>
-<style>
-  .grid {
+<style is:global>
+  /* Style toàn cục có tiền tố .luoi-da: tránh thuộc tính data-astro-cid trên từng phần tử của 107 thẻ (HTML nhẹ hơn). */
+  .luoi-da {
     list-style: none; padding: 0; margin: 0;
     display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   }
-  /* Thẻ nhãn mẫu vật thu nhỏ: tấm màu đá bên trái, chữ trên nền giấy nhãn */
-  .grid a {
-    display: grid; grid-template-columns: auto 1fr; height: 100%;
+  .luoi-da > li[hidden] { display: none; }
+  /* Thẻ nhãn mẫu vật thu nhỏ: tấm vuông màu đá bên trái (ảnh hoặc icon), chữ trên nền giấy nhãn */
+  .luoi-da a {
+    display: grid; grid-template-columns: 6.1rem 1fr; align-items: start; height: 100%;
     color: inherit; text-decoration: none; background: var(--nhan);
     border: 1px solid var(--ke); border-radius: 4px;
   }
-  .grid a:hover { border-color: color-mix(in oklab, var(--gem) 70%, var(--muc)); }
-  .grid a:hover strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
-  .tam { display: grid; place-items: center; padding: 0 0.9rem; background: color-mix(in oklab, var(--gem) 16%, var(--nhan)); border-right: 1px solid color-mix(in oklab, var(--gem) 30%, var(--ke)); border-radius: 3px 0 0 3px; }
-  .chu { display: grid; align-content: start; gap: 0.1rem; padding: 0.9rem 1rem 1rem; min-width: 0; }
-  strong { font: 600 1.25rem/1.3 var(--serif); }
-  .en { color: var(--phu); font-size: 0.95rem; }
-  .mo-ta { margin-top: 0.4rem; font-size: 0.92rem; color: var(--phu); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .luoi-da a:hover { border-color: color-mix(in oklab, var(--gem) 70%, var(--muc)); }
+  .luoi-da a:hover strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  .luoi-da .tam {
+    display: grid; place-items: center; width: 5.5rem; aspect-ratio: 1; margin: 0.6rem 0 0.6rem 0.6rem; overflow: hidden;
+    background: color-mix(in oklab, var(--gem) 16%, var(--nhan));
+    border: 1px solid color-mix(in oklab, var(--gem) 30%, var(--ke)); border-radius: 3px;
+  }
+  .luoi-da .tam img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .luoi-da .chu { display: grid; align-content: start; gap: 0.1rem; padding: 0.8rem 1rem 0.9rem 0.9rem; min-width: 0; }
+  .luoi-da strong { font: 600 1.25rem/1.3 var(--serif); overflow-wrap: break-word; }
+  .luoi-da .en { color: var(--phu); font-size: 0.95rem; }
+  .luoi-da .mo-ta { margin-top: 0.35rem; font-size: 0.92rem; color: var(--phu); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .luoi-da .so { margin-top: 0.35rem; font-size: 0.85rem; color: var(--muc); font-variant-numeric: tabular-nums; }
+  .luoi-da .so[hidden] { display: none; }
 </style>

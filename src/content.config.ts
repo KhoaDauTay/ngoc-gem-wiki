@@ -34,6 +34,7 @@ const da = defineCollection({
         chietSuat: z.string().optional(),
         tyTrong: z.string().optional(),
         heTinhThe: enumTu(HE_TINH_THE).optional(),
+        heTinhTheGhiChu: z.string().optional(),
         anh: z.string().optional(),
       })
       .default({}),
@@ -66,6 +67,7 @@ const nhom = defineCollection({
     ten: z.string(),
     tenEn: z.string().optional(),
     congThuc: z.string().optional(),
+    nhomCha: z.string().nullish(),
     moTa: z.string().optional(),
     anh: z.string().nullish(),
     nguon,

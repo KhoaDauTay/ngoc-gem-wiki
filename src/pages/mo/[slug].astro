@@ -20,7 +20,7 @@ const da = await getCollection('da', (d) => d.data.mo.includes(entry.id));
     <header class="dau">
       <p class="loai"><a href="/mo/">Mỏ đá quý</a> / Việt Nam</p>
       <h1>{data.ten}</h1>
-      {data.tinh && <p class="tinh">{data.tinh}</p>}
+      {data.tinh && data.tinh !== data.ten && <p class="tinh">{data.tinh}</p>}
       {data.moTa && <p class="mo-ta">{data.moTa}</p>}
     </header>
     <div class="than">

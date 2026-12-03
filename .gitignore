@@ -30,5 +30,6 @@ pnpm-debug.log*
 
 # ảnh nhỏ sinh lúc build (scripts/anh-nho.mjs)
 public/images/**/*-480.webp
+public/images/**/*-240.webp
 public/images/**/*-960.webp
 src/anh-kich-thuoc.json

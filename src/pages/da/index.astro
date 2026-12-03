@@ -6,11 +6,34 @@ import { MAU_SAC, HE_TINH_THE } from '../../lua-chon';
 
 const ds = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
 const nhom = (await getCollection('nhom')).filter((n) => ds.some((d) => d.data.nhom === n.id));
-// Chỉ hiện lựa chọn có ít nhất một viên đá, để bộ lọc không dẫn tới trang trống.
-const mau = MAU_SAC.filter((m) => ds.some((d) => d.data.mauSac.includes(m.value)));
-const he = HE_TINH_THE.filter((h) => h.value && ds.some((d) => d.data.thongSo.heTinhThe === h.value));
-// Số đá của mỗi lựa chọn, hiện trong ô chọn để biết trước lọc ra bao nhiêu.
 const dem = (f: (d: (typeof ds)[number]) => boolean) => ds.filter(f).length;
+
+// Màu: đủ 11 ô (ô ra 0 đá thì khoá). Chữ dưới ô là tên ngắn; tên đầy đủ ở aria-label.
+// `cum` là cụm chữ dùng trong câu "Không có đá nào vừa …" và trên chip.
+const mau = MAU_SAC.map((m) => ({
+  ...m,
+  ngan: m.value === 'nhieu-mau' ? 'Nhiều' : m.label.split(',')[0],
+  cum: m.value === 'nhieu-mau' ? 'nhiều màu' : m.value === 'trang' ? 'màu trắng hoặc không màu' : `màu ${m.label.toLocaleLowerCase('vi')}`,
+  so: dem((d) => d.data.mauSac.includes(m.value)),
+}));
+
+// Độ cứng: mọi mức xét cận dưới (số nhỏ nhất trước ngoặc). "Từ 7 trở lên" gồm cả mức từ 8;
+// ba mức "Từ 7 trở lên", "Từ 5 đến dưới 7", "Dưới 5" không chồng nhau và cộng lại đủ mọi đá.
+const so = (s?: string) => (s ?? '').split('(')[0].replace(/,/g, '.').match(/\d+(\.\d+)?/g)?.map(Number) ?? [];
+const cungMin = (d: (typeof ds)[number]) => Math.min(...so(d.data.thongSo.doCung));
+const MUC_CUNG = [
+  { value: '8', label: 'Từ 8 trở lên', cum: 'độ cứng từ 8 trở lên', khop: (c: number) => c >= 8 },
+  { value: '7', label: 'Từ 7 trở lên', cum: 'độ cứng từ 7 trở lên', khop: (c: number) => c >= 7 },
+  { value: '5', label: 'Từ 5 đến dưới 7', cum: 'độ cứng từ 5 đến dưới 7', khop: (c: number) => c >= 5 && c < 7 },
+  { value: 'duoi-5', label: 'Dưới 5 (dễ trầy)', cum: 'độ cứng dưới 5', khop: (c: number) => c < 5 },
+];
+
+// Hệ tinh thể: đá không xếp được vào một hệ (thiếu heTinhThe, có thể có ghi chú heTinhTheGhiChu) gom vào "khac".
+const heCua = (d: (typeof ds)[number]) => d.data.thongSo.heTinhThe || 'khac';
+const he = [
+  ...HE_TINH_THE.filter((h) => h.value && ds.some((d) => heCua(d) === h.value)).map((h) => ({ value: h.value as string, label: h.label as string, cum: `hệ ${h.label.toLocaleLowerCase('vi')}` })),
+  ...(ds.some((d) => heCua(d) === 'khac') ? [{ value: 'khac', label: 'Không xếp một hệ', cum: 'không xếp một hệ tinh thể' }] : []),
+];
 ---
 <Base title="Đá quý — Ngọc" description="Danh sách các loại đá quý: thông số ngọc học, nhận biết, nguồn gốc.">
   <div class="wrap">
@@ -18,86 +41,274 @@ const dem = (f: (d: (typeof ds)[number]) => boolean) => ds.filter(f).length;
     <p class="dan">Mỗi trang đá gồm thông số ngọc học có nguồn, cách nhận biết và những viên dễ nhầm. Muốn đặt hai viên cạnh nhau? <a href="/so-sanh/">So sánh hai loại đá</a>. Hoặc <a href="/nhom/">xem theo 13 nhóm khoáng vật</a>.</p>
 
     <form class="loc" id="loc" hidden aria-label="Lọc đá quý">
+      <fieldset class="mau">
+        <legend>Màu</legend>
+        <div class="o-mau">
+          {mau.map((m) => (
+            <label title={m.label}>
+              <input type="radio" name="mau" value={m.value} aria-label={m.label} data-cum={m.cum} disabled={m.so === 0} />
+              <span class="tron" style={`--o:${m.hex}`}></span>
+              <span class="ten-mau" aria-hidden="true">{m.ngan}</span>
+              <span class="so-mau" aria-hidden="true">{m.so}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <label class="tim-ten">Tên
         <input type="search" name="ten" placeholder="Vd. hồng ngọc, ruby…" autocomplete="off" spellcheck="false" />
       </label>
-      <label>Màu
-        <select name="mau"><option value="">Mọi màu</option>{mau.map((m) => <option value={m.value}>{m.label} ({dem((d) => d.data.mauSac.includes(m.value))})</option>)}</select>
-      </label>
       <label>Độ cứng Mohs
-        <select name="cung"><option value="">Bất kỳ</option>{[6, 7, 8, 9].map((n) => <option value={n}>Từ {n} trở lên</option>)}</select>
+        <select name="cung"><option value="">Bất kỳ</option>{MUC_CUNG.map((c) => <option value={c.value} data-nhan={c.label} data-cum={c.cum}>{c.label} ({dem((d) => c.khop(cungMin(d)))})</option>)}</select>
       </label>
       <label>Nhóm
-        <select name="nhom"><option value="">Mọi nhóm</option>{nhom.map((n) => <option value={n.id}>{n.data.ten} ({dem((d) => d.data.nhom === n.id)})</option>)}</select>
+        <select name="nhom"><option value="">Mọi nhóm</option>{nhom.map((n) => <option value={n.id} data-nhan={n.data.ten} data-cum={`nhóm ${n.data.ten}`}>{n.data.ten} ({dem((d) => d.data.nhom === n.id)})</option>)}</select>
       </label>
       <label>Hệ tinh thể
-        <select name="he"><option value="">Mọi hệ</option>{he.map((h) => <option value={h.value}>{h.label} ({dem((d) => d.data.thongSo.heTinhThe === h.value)})</option>)}</select>
+        <select name="he"><option value="">Mọi hệ</option>{he.map((h) => <option value={h.value} data-nhan={h.label} data-cum={h.cum}>{h.label} ({dem((d) => heCua(d) === h.value)})</option>)}</select>
+      </label>
+      <label>Sắp xếp
+        <select name="sap">
+          <option value="">Tên (A–Z)</option>
+          <option value="cung-giam">Độ cứng: cao xuống thấp</option>
+          <option value="cung-tang">Độ cứng: thấp lên cao</option>
+          <option value="ty-trong-giam">Tỷ trọng: nặng xuống nhẹ</option>
+          <option value="chiet-suat-giam">Chiết suất: cao xuống thấp</option>
+        </select>
       </label>
       <button type="reset">Bỏ lọc</button>
       <p class="dem" aria-live="polite"></p>
     </form>
 
-    <LuoiDa ds={ds} />
-    <p class="trong" hidden>Không có viên đá nào khớp. Thử bỏ bớt một điều kiện lọc.</p>
+    <div class="dang-loc" hidden><span>Đang lọc</span><div class="chip-loc"></div></div>
+    <div class="trong" role="status" hidden>
+      <p class="trong-cau"></p>
+      <div class="chip-loc"></div>
+      <button type="button" class="bo-het">Bỏ hết lọc</button>
+    </div>
+
+    <LuoiDa ds={ds} boLoc />
   </div>
 </Base>
 
 <script>
+  type Dk = { mau: string; cung: string; nhom: string; he: string; ten: string };
+  const DIEU_KIEN = ['mau', 'cung', 'nhom', 'he', 'ten'] as const;
   const form = document.querySelector<HTMLFormElement>('#loc')!;
-  const the = [...document.querySelectorAll<HTMLElement>('.grid > li')];
-  const dem = form.querySelector('.dem')!;
+  const ul = document.querySelector<HTMLUListElement>('.luoi-da')!;
+  const demEl = form.querySelector('.dem')!;
+  const dangLoc = document.querySelector<HTMLElement>('.dang-loc')!;
   const trong = document.querySelector<HTMLElement>('.trong')!;
+  const radios = [...form.querySelectorAll<HTMLInputElement>('input[name="mau"]')];
+  const chon = (n: string) => form.elements.namedItem(n) as HTMLSelectElement;
+  const oTen = form.elements.namedItem('ten') as HTMLInputElement;
   const khongDau = (s: string) => s.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
-  const loc = () => {
-    const f = new FormData(form);
-    const mau = f.get('mau'), nhom = f.get('nhom'), he = f.get('he'), cung = Number(f.get('cung') || 0);
-    const ten = khongDau(String(f.get('ten') ?? '').trim());
-    let n = 0;
-    for (const li of the) {
-      const d = li.dataset;
-      const khop = (!mau || d.mau!.split(' ').includes(mau as string)) && (!nhom || d.nhom === nhom)
-        && (!he || d.he === he) && Number(d.cung) >= cung && (!ten || d.ten!.includes(ten));
-      li.hidden = !khop;
-      if (khop) n++;
+  const so = (s?: string) => (s ? Number(s) : NaN);
+
+  // Đọc dữ liệu thẻ một lần.
+  const the = [...ul.children].map((el, i) => {
+    const li = el as HTMLElement, d = li.dataset;
+    return {
+      li, i, mau: (d.mau ?? '').split(' '), nhom: d.nhom ?? '', he: d.he ?? '',
+      // Tên không dấu (cả tên tiếng Anh) để ô "Tên" khớp khi gõ không dấu.
+      ten: khongDau(li.querySelector('strong')!.textContent + ' ' + (li.querySelector('.en')?.textContent ?? '')),
+      cung: so(d.cungMin), tt: so(d.tyTrong), cs: so(d.chietSuat),
+      ttChu: (d.tyTrong ?? '').replace('.', ','), csChu: (d.chietSuat ?? '').replace('.', ','),
+      dong: li.querySelector<HTMLElement>('.so')!, mohs: li.querySelector('.so')!.textContent ?? '',
+    };
+  });
+  type The = (typeof the)[number];
+
+  const KHOP_CUNG: Record<string, (c: number) => boolean> = {
+    '8': (c) => c >= 8, '7': (c) => c >= 7, '5': (c) => c >= 5 && c < 7, 'duoi-5': (c) => c < 5,
+  };
+  // Khớp mọi điều kiện, trừ điều kiện `bo` (để đếm "nếu chọn/bỏ điều kiện này thì còn bao nhiêu").
+  const khop = (t: The, s: Dk, bo?: keyof Dk) =>
+    (bo === 'mau' || !s.mau || t.mau.includes(s.mau))
+    && (bo === 'cung' || !s.cung || (KHOP_CUNG[s.cung]?.(t.cung) ?? true))
+    && (bo === 'nhom' || !s.nhom || t.nhom === s.nhom)
+    && (bo === 'he' || !s.he || t.he === s.he)
+    && (bo === 'ten' || !s.ten || t.ten.includes(khongDau(s.ten)));
+  const dem = (s: Dk, bo?: keyof Dk) => the.reduce((n, t) => n + (khop(t, s, bo) ? 1 : 0), 0);
+
+  const docDk = (): Dk => ({
+    mau: radios.find((r) => r.checked)?.value ?? '',
+    cung: chon('cung').value, nhom: chon('nhom').value, he: chon('he').value, ten: oTen.value.trim(),
+  });
+
+  // Cụm chữ mô tả một điều kiện đang áp, dùng trong câu trạng thái trống và trên chip.
+  const cum = (k: keyof Dk, s: Dk) => {
+    if (k === 'ten') return `tên có “${s.ten}”`;
+    if (k === 'mau') return radios.find((r) => r.checked)?.dataset.cum ?? '';
+    return chon(k).selectedOptions[0]?.dataset.cum ?? '';
+  };
+  const noi = (ds: string[]) => (ds.length < 2 ? ds.join('') : `${ds.slice(0, -1).join(', ')} và ${ds[ds.length - 1]}`);
+
+  const boDk = (k: keyof Dk) => {
+    if (k === 'mau') radios.forEach((r) => (r.checked = false));
+    else if (k === 'ten') oTen.value = '';
+    else chon(k).value = '';
+  };
+
+  // Số đếm sống: mỗi lựa chọn = số đá nếu chọn nó, giữ nguyên các điều kiện khác.
+  // Lựa chọn ra 0 đá thì khoá, trừ lựa chọn đang được chọn (khoá nó thì FormData bỏ mất và bộ lọc tự huỷ).
+  const capNhatSo = (s: Dk) => {
+    for (const r of radios) {
+      const n = dem({ ...s, mau: r.value });
+      r.disabled = n === 0 && !r.checked;
+      r.closest('label')!.querySelector('.so-mau')!.textContent = String(n);
     }
-    dem.textContent = n === the.length ? `${n} loại đá` : `${n} / ${the.length} loại đá`;
+    for (const k of ['cung', 'nhom', 'he'] as const) {
+      for (const o of chon(k).options) {
+        if (!o.value) continue;
+        const n = dem({ ...s, [k]: o.value });
+        o.textContent = `${o.dataset.nhan} (${n})`;
+        o.disabled = n === 0 && !o.selected;
+      }
+    }
+  };
+
+  const veChip = (hop: HTMLElement, s: Dk, coSo: boolean) => {
+    const dk = DIEU_KIEN.filter((k) => s[k]);
+    hop.replaceChildren(...dk.map((k) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = coSo ? `Bỏ ${cum(k, s)}: ${dem(s, k)} đá` : `Bỏ ${cum(k, s)}`;
+      b.addEventListener('click', () => {
+        boDk(k);
+        loc();
+        // Chip vừa bấm đã mất: chuyển focus sang chip còn lại đầu tiên, hết chip thì về ô Tên.
+        (document.querySelector<HTMLElement>('.dang-loc:not([hidden]) .chip, .trong:not([hidden]) .chip') ?? oTen).focus();
+      });
+      return b;
+    }));
+    return dk;
+  };
+
+  // Sắp xếp: chuyển nút DOM (không dùng CSS order) để thứ tự Tab trùng thứ tự hiển thị. Đá không có số xuống cuối.
+  const SAP: Record<string, { lay: (t: The) => number; huong: 1 | -1; dong?: (t: The) => string }> = {
+    'cung-giam': { lay: (t) => t.cung, huong: -1 },
+    'cung-tang': { lay: (t) => t.cung, huong: 1 },
+    'ty-trong-giam': { lay: (t) => t.tt, huong: -1, dong: (t) => (t.ttChu ? `Tỷ trọng ${t.ttChu}` : '') },
+    'chiet-suat-giam': { lay: (t) => t.cs, huong: -1, dong: (t) => (t.csChu ? `Chiết suất ${t.csChu}` : '') },
+  };
+  let sapTruoc = '';
+  const sap = (k: string) => {
+    if (k === sapTruoc) return;
+    sapTruoc = k;
+    const c = SAP[k];
+    const thuTu = [...the].sort((a, b) => {
+      if (!c) return a.i - b.i;
+      const x = c.lay(a), y = c.lay(b);
+      if (Number.isNaN(x) !== Number.isNaN(y)) return Number.isNaN(x) ? 1 : -1;
+      return (Number.isNaN(x) ? 0 : (x - y) * c.huong) || a.i - b.i;
+    });
+    ul.append(...thuTu.map((t) => t.li));
+    for (const t of the) {
+      const chu = c?.dong ? c.dong(t) : t.mohs;
+      t.dong.textContent = chu;
+      t.dong.hidden = !chu;
+    }
+  };
+
+  const loc = () => {
+    const s = docDk();
+    let n = 0;
+    for (const t of the) {
+      const k = khop(t, s);
+      t.li.hidden = !k;
+      if (k) n++;
+    }
+    const sapVal = chon('sap').value;
+    sap(sapVal);
+    capNhatSo(s);
+    demEl.textContent = n === the.length ? `${n} loại đá` : `${n} / ${the.length} loại đá`;
+    const dk = DIEU_KIEN.filter((k) => s[k]);
     trong.hidden = n > 0;
+    dangLoc.hidden = n === 0 || dk.length === 0;
+    if (n === 0) {
+      const cums = dk.map((k) => cum(k, s));
+      trong.querySelector('.trong-cau')!.textContent = cums.length > 1
+        ? `Không có đá nào vừa ${noi(cums)}. Bỏ bớt một điều kiện:`
+        : `Không có đá nào ${cums[0] ?? 'khớp'}.`;
+      veChip(trong.querySelector('.chip-loc')!, s, true);
+    } else if (dk.length) veChip(dangLoc.querySelector('.chip-loc')!, s, false);
     // Giữ bộ lọc trên URL để chia sẻ được và nút Back không mất lựa chọn.
-    const q = new URLSearchParams([...f].filter(([, v]) => v) as [string, string][]).toString();
+    const q = new URLSearchParams([...DIEU_KIEN.map((k) => [k, s[k]]), ['sap', sapVal]].filter(([, v]) => v)).toString();
     history.replaceState(null, '', q ? `?${q}` : location.pathname);
   };
-  for (const [k, v] of new URLSearchParams(location.search)) {
+
+  // Khôi phục từ URL. Tham số cũ: cung=6 (từ 6 trở lên) → mức "Từ 7 trở lên", cung=9 → "Từ 8 trở lên".
+  for (const [k, v0] of new URLSearchParams(location.search)) {
+    const v = k === 'cung' ? ({ '6': '7', '9': '8' } as Record<string, string>)[v0] ?? v0 : v0;
     const o = form.elements.namedItem(k);
-    if (o instanceof HTMLSelectElement && [...o.options].some((x) => x.value === v)) o.value = v;
+    if (o instanceof RadioNodeList) { const r = radios.find((x) => x.value === v); if (r) r.checked = true; }
+    else if (o instanceof HTMLSelectElement) { if ([...o.options].some((x) => x.value === v)) o.value = v; }
     else if (o instanceof HTMLInputElement) o.value = v;
   }
+
+  // Bấm lại ô màu đang chọn để bỏ chọn (radio thường không bỏ chọn được). Ngoài ra còn chip "Bỏ màu …" và "Bỏ lọc".
+  let daChon: HTMLInputElement | null = null;
+  form.querySelector('.o-mau')!.addEventListener('pointerdown', (e) => {
+    const r = (e.target as Element).closest('label')?.querySelector('input');
+    daChon = r?.checked ? r : null;
+  });
+  for (const r of radios) r.addEventListener('click', () => {
+    if (daChon === r) { r.checked = false; daChon = null; loc(); }
+  });
+
   form.hidden = false;
   loc();
   form.addEventListener('change', loc);
   form.addEventListener('input', loc);
   form.addEventListener('submit', (e) => e.preventDefault());
   form.addEventListener('reset', () => setTimeout(loc));
+  trong.querySelector('.bo-het')!.addEventListener('click', () => { form.reset(); setTimeout(() => { oTen.focus(); }); });
 </script>
 
 <style>
   h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 0.5rem; }
   .dan { max-width: 42rem; color: var(--phu); font-size: 1.15rem; margin-bottom: 1.5rem; }
-  .loc { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1.25rem; margin-bottom: 1.5rem; padding: 1rem 1.25rem; background: white; border: 1px solid var(--ke); border-radius: 6px; }
+  .loc { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1.25rem; margin-bottom: 1rem; padding: 1rem 1.25rem; background: white; border: 1px solid var(--ke); border-radius: 6px; }
   .loc label { display: grid; gap: 0.2rem; font-size: 0.9rem; color: var(--phu); }
   .tim-ten { flex: 1 1 14rem; }
+
+  /* Hàng ô tròn màu: dòng đầu bộ lọc. fieldset mặc định min-width: min-content, đặt 0 để không tràn ở 320px. */
+  .mau { flex: 1 1 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .mau legend { padding: 0; margin-bottom: 0.3rem; font-size: 0.9rem; color: var(--phu); }
+  .o-mau { display: flex; flex-wrap: wrap; gap: 0.35rem 0.2rem; }
+  .o-mau label { display: grid; justify-items: center; gap: 0.1rem; width: 2.4rem; padding-block: 0.15rem; cursor: pointer; font-size: 0.75rem; line-height: 1.2; color: var(--muc); }
+  .o-mau input { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .tron { width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--o); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
+  .o-mau input:checked + .tron { outline: 2px solid var(--muc); outline-offset: 2px; }
+  .o-mau input:focus-visible + .tron { outline: 2px solid var(--lien-ket); outline-offset: 3px; }
+  .o-mau label:has(input:disabled) { cursor: not-allowed; color: var(--phu); }
+  .o-mau input:disabled + .tron { opacity: 0.3; }
+  .o-mau label:hover .tron { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18), 0 0 0 2px var(--ke); }
+  .so-mau { color: var(--phu); font-variant-numeric: tabular-nums; }
+
   /* Điện thoại: ô chọn xếp hai cột để bộ lọc không chiếm trọn màn hình đầu */
   @media (max-width: 40rem) {
     .loc { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 0.75rem; padding: 0.9rem; }
-    .loc .tim-ten { grid-column: 1 / -1; }
+    .loc .tim-ten, .loc .mau { grid-column: 1 / -1; }
     .loc label { min-width: 0; }
     .loc select { width: 100%; min-width: 0; }
   }
-  .loc input { font: inherit; font-size: 1rem; color: var(--muc); padding: 0.4rem 0.6rem; border: 1px solid #788883; border-radius: 4px; background: var(--nen); min-height: 2.5rem; width: 100%; }
-  .loc :is(input, select):focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 1px; }
+  .loc input[type='search'] { font: inherit; font-size: 1rem; color: var(--muc); padding: 0.4rem 0.6rem; border: 1px solid #788883; border-radius: 4px; background: var(--nen); min-height: 2.5rem; width: 100%; }
+  .loc :is(input[type='search'], select):focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 1px; }
   .loc select, .loc button { font: inherit; font-size: 1rem; color: var(--muc); padding: 0.4rem 0.6rem; border: 1px solid #788883; border-radius: 4px; background: var(--nen); min-height: 2.5rem; }
-  .loc button { cursor: pointer; background: none; color: var(--lien-ket); font-weight: 500; border-color: var(--ke); border-radius: 999px; padding-inline: 1rem; }
-  .loc button:hover { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }
+  .loc button, .bo-het { cursor: pointer; background: none; color: var(--lien-ket); font-weight: 500; border-color: var(--ke); border-radius: 999px; padding-inline: 1rem; }
+  .loc button:hover, .bo-het:hover { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }
   .dem { margin: 0; font-size: 0.95rem; align-self: center; }
-  :global(.grid > li[hidden]) { display: none; }
-  .trong { color: var(--phu); }
+
+  /* Chip điều kiện đang áp (trên lưới) và trong khối trống. Kiểu chip chung: bo tròn, viền --ke. */
+  .dang-loc { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; font-size: 0.9rem; color: var(--phu); }
+  .chip-loc { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chip-loc :global(.chip) { font: inherit; font-size: 0.92rem; font-weight: 500; color: var(--muc); padding: 0.35rem 0.9rem; min-height: 2.25rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 1.25rem; cursor: pointer; text-align: start; }
+  .chip-loc :global(.chip:hover) { border-color: var(--lien-ket); background: color-mix(in oklab, var(--lien-ket) 6%, var(--nhan)); }
+  .chip-loc :global(.chip:focus-visible), .bo-het:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .trong { display: grid; gap: 0.75rem; justify-items: start; margin-bottom: 1.5rem; padding: 1.25rem; background: var(--nhan); border: 1px dashed var(--ke); border-radius: 6px; }
+  .trong[hidden], .dang-loc[hidden] { display: none; }
+  .trong-cau { margin: 0; font-size: 1.05rem; }
+  .bo-het { font: inherit; font-size: 1rem; min-height: 2.5rem; border: 1px solid var(--ke); }
 </style>

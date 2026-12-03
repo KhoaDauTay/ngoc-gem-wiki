@@ -1,0 +1,12 @@
+---
+// Mảnh HTML chỉ chứa icon 40px của một loại đá. Trang /so-sanh/ tải mảnh này khi người đọc chọn đá
+// khác cặp mặc định, để không phải nhét icon của cả trăm loại đá vào HTML hay vào du-lieu.json.
+import { getCollection, type CollectionEntry } from 'astro:content';
+import GemSprite from '../../../components/GemSprite.astro';
+export const partial = true;
+export async function getStaticPaths() {
+  return (await getCollection('da')).map((d) => ({ params: { id: d.id }, props: { d } }));
+}
+const { d } = Astro.props as { d: CollectionEntry<'da'> };
+---
+<GemSprite mau={d.data.mau} kieu={d.data.kieu} size={40} />
