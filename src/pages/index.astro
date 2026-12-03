@@ -6,7 +6,12 @@ import BanDoMo from '../components/BanDoMo.astro';
 import { LOAI_CHU_DE } from '../lua-chon';
 
 const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
-const nhom = (await getCollection('nhom')).map((n) => ({ ...n, so: da.filter((d) => d.data.nhom === n.id).length }));
+const nhom = (await getCollection('nhom'))
+  .map((n) => ({ ...n, da: da.filter((d) => d.data.nhom === n.id) }))
+  .sort((a, b) => b.da.length - a.da.length || a.data.ten.localeCompare(b.data.ten, 'vi'));
+// Khay chỉ bày tối đa 12 ô; nhiều đá hơn thì ô cuối dẫn sang trang danh sách.
+const TOI_DA = 12;
+const khay = da.length > TOI_DA ? da.slice(0, TOI_DA - 1) : da;
 const mo = await getCollection('mo');
 const loat = await getCollection('loatBai');
 const chuDe = await getCollection('chuDe');
@@ -27,11 +32,12 @@ const thuatNgu = await getCollection('thuatNgu');
     <div class="wrap">
       <h2 id="khay-t"><a href="/da/">{da.length} loại đá</a></h2>
       <ul>
-        {da.map((d) => (
+        {khay.map((d) => (
           <li style={`--gem:${d.data.mau}`}>
-            <a href={`/da/${d.id}/`}><GemSprite mau={d.data.mau} kieu={d.data.kieu} size={76} /><span>{d.data.ten}</span></a>
+            <a href={`/da/${d.id}/`}><GemSprite mau={d.data.mau} kieu={d.data.kieu} size={72} /><span>{d.data.ten}</span></a>
           </li>
         ))}
+        {khay.length < da.length && <li class="them"><a href="/da/"><span>Xem cả {da.length} loại</span></a></li>}
       </ul>
       <p><a href="/da/">Lọc theo màu, độ cứng, nhóm</a> hoặc <a href="/so-sanh/">so sánh hai loại đá</a>.</p>
     </div>
@@ -40,9 +46,14 @@ const thuatNgu = await getCollection('thuatNgu');
   <div class="wrap luoi">
     <section aria-labelledby="nhom-t">
       <h2 id="nhom-t"><a href="/nhom/">Nhóm khoáng vật</a></h2>
-      <p>Hồng ngọc và sapphire là cùng một khoáng vật. Bắt đầu từ nhóm để hiểu vì sao.</p>
+      <p class="dan-nho">Hồng ngọc và sapphire là cùng một khoáng vật. Bắt đầu từ nhóm để hiểu vì sao.</p>
       <ul class="ds">
-        {nhom.map((n) => <li><a href={`/nhom/${n.id}/`}>{n.data.ten}</a>{n.data.congThuc && <span>{n.data.congThuc}</span>}</li>)}
+        {nhom.map((n) => (
+          <li><a href={`/nhom/${n.id}/`}>
+            <span class="ten">{n.data.ten}{n.data.congThuc && <small>{n.data.congThuc}</small>}</span>
+            <span class="vien" aria-hidden="true">{n.da.map((d) => <GemSprite mau={d.data.mau} kieu={d.data.kieu} size={26} />)}</span>
+          </a></li>
+        ))}
       </ul>
     </section>
 
@@ -54,7 +65,7 @@ const thuatNgu = await getCollection('thuatNgu');
     <section aria-labelledby="loat-t">
       <h2 id="loat-t"><a href="/loat-bai/">Loạt bài</a></h2>
       <ul class="ds">
-        {loat.map((l) => <li><a href={`/loat-bai/#${l.id}`}>{l.data.ten}</a><span>{l.data.bai.length} bài</span></li>)}
+        {loat.map((l) => <li><a href={`/loat-bai/#${l.id}`}><span class="ten">{l.data.ten}</span><span class="dem">{l.data.bai.length} bài</span></a></li>)}
       </ul>
     </section>
 
@@ -63,9 +74,9 @@ const thuatNgu = await getCollection('thuatNgu');
       <ul class="ds">
         {LOAI_CHU_DE.map((l) => {
           const n = chuDe.filter((c) => c.data.loai === l.value).length;
-          return n > 0 && <li><a href={`/chu-de/#${l.value}`}>{l.label}</a><span>{n} bài</span></li>;
+          return n > 0 && <li><a href={`/chu-de/#${l.value}`}><span class="ten">{l.label}</span><span class="dem">{n} bài</span></a></li>;
         })}
-        <li><a href="/thuat-ngu/">Thuật ngữ</a><span>{thuatNgu.length} mục</span></li>
+        <li><a href="/thuat-ngu/"><span class="ten">Thuật ngữ</span><span class="dem">{thuatNgu.length} mục</span></a></li>
       </ul>
     </section>
   </div>
@@ -81,24 +92,47 @@ const thuatNgu = await getCollection('thuatNgu');
   .tim input:focus-visible { outline: none; border-color: var(--lien-ket); }
   .tim button { font: 600 1rem var(--sans); padding: 0 1.25rem; border: 0; border-radius: 0 6px 6px 0; background: var(--lien-ket); color: white; cursor: pointer; }
 
-  /* Khay đá: hàng tiêu bản, điểm nhấn duy nhất của trang. */
-  .khay { background: var(--muc); color: white; padding: 2rem 0 1.5rem; margin: 1rem 0 3rem; }
-  .khay h2 { margin: 0 0 1rem; font-size: 1.5rem; }
-  .khay h2 a, .khay p a { color: inherit; }
-  .khay ul { list-style: none; padding: 0 0 0.5rem; margin: 0; display: flex; gap: 0.5rem; overflow-x: auto; scroll-snap-type: x proximity; }
-  .khay li { flex: 0 0 auto; scroll-snap-align: start; }
-  .khay li a { display: grid; justify-items: center; gap: 0.4rem; width: 7.5rem; padding: 1rem 0.5rem 0.75rem; color: white; text-decoration: none; border-radius: 6px; background: color-mix(in oklab, var(--gem) 14%, var(--muc)); border: 1px solid color-mix(in oklab, var(--gem) 30%, var(--muc)); }
-  .khay li a:hover, .khay li a:focus-visible { border-color: var(--gem); background: color-mix(in oklab, var(--gem) 26%, var(--muc)); }
+  /* Khay đá: khay nhung trưng bày, điểm nhấn duy nhất của trang. Mỗi ô là một hốc lõm có đèn rọi
+     pha màu viên đá; lưới tự xuống dòng, không còn thanh cuộn ngang. */
+  .khay { background: var(--muc); color: #fff; padding: 2.25rem 0 2rem; margin: 1rem 0 3.5rem; }
+  .khay h2 { margin: 0 0 1.25rem; font-size: 1.6rem; }
+  .khay h2 a { color: inherit; }
+  .khay ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr)); }
+  .khay li a {
+    display: grid; justify-items: center; align-content: center; gap: 0.5rem; height: 100%; min-height: 9rem; padding: 1rem 0.5rem 0.85rem;
+    color: #fff; border-radius: 10px;
+    background: radial-gradient(circle at 50% 36%, color-mix(in oklab, var(--gem) 34%, #22323b) 0, #1a2830 68%);
+    box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.5), inset 0 -1px 0 rgb(255 255 255 / 0.06);
+    transition: background 0.2s;
+  }
+  .khay li a:hover, .khay li a:focus-visible { color: #fff; background: radial-gradient(circle at 50% 36%, color-mix(in oklab, var(--gem) 55%, #22323b) 0, #1a2830 75%); }
   .khay li span { font-size: 0.95rem; text-align: center; line-height: 1.3; }
-  .khay p { margin: 1rem 0 0; color: #c9d3d6; }
-  .khay a:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+  @media (max-width: 30rem) {
+    .khay ul { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+    .khay li a { min-height: 7rem; padding: 0.75rem 0.25rem 0.6rem; gap: 0.35rem; }
+    .khay li a :global(svg) { width: 48px; height: 48px; }
+    .khay li span { font-size: 0.82rem; }
+  }
+  .khay .them a { background: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25); font-weight: 600; }
+  .khay p { margin: 1.25rem 0 0; color: #c9d3d6; }
+  .khay p a { color: #fff; font-weight: 500; box-shadow: inset 0 -0.32em 0 rgb(246 240 25 / 0.35); }
+  .khay a:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }
 
-  .luoi { display: grid; gap: 2.5rem 3rem; }
+  .luoi { display: grid; gap: 3rem 3.5rem; }
   @media (min-width: 52rem) { .luoi { grid-template-columns: 1fr 1fr; } .mo { grid-row: span 2; } }
   .luoi h2 { font-size: 1.6rem; margin: 0 0 0.5rem; }
-  .luoi h2 a { color: inherit; text-decoration-thickness: 1px; }
-  .luoi p { color: var(--phu); margin: 0 0 0.75rem; }
-  .ds { list-style: none; padding: 0; margin: 0; }
-  .ds li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid var(--ke); }
-  .ds li span { color: var(--phu); font-size: 0.95rem; }
+  .luoi h2 a { color: inherit; }
+  .luoi h2 a:hover { color: var(--lien-ket); }
+  .dan-nho { color: var(--phu); margin: 0 0 0.75rem; }
+  /* Danh sách dạng hàng: cả hàng bấm được, rê chuột thì hàng sáng lên */
+  .ds { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--ke); }
+  .ds li { border-bottom: 1px solid var(--ke); }
+  .ds a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 0.6rem; margin-inline: -0.6rem; color: var(--muc); border-radius: 6px; }
+  .ds a:hover { background: var(--nhan); color: var(--muc); }
+  .ds a:hover .ten { color: var(--lien-ket); }
+  .ten { display: grid; font-weight: 500; }
+  .ten small { color: var(--phu); font-size: 0.85rem; font-weight: 400; }
+  .vien { display: flex; flex-shrink: 0; }
+  .vien :global(svg) { margin-left: -6px; }
+  .dem { flex-shrink: 0; padding: 0.1rem 0.6rem; font-size: 0.85rem; color: var(--phu); background: color-mix(in oklab, var(--ke) 45%, transparent); border-radius: 999px; }
 </style>

@@ -75,7 +75,8 @@ const he = HE_TINH_THE.filter((h) => h.value && ds.some((d) => d.data.thongSo.he
   .loc { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1.25rem; margin-bottom: 1.5rem; padding: 1rem 1.25rem; background: white; border: 1px solid var(--ke); border-radius: 6px; }
   .loc label { display: grid; gap: 0.2rem; font-size: 0.9rem; color: var(--phu); }
   .loc select, .loc button { font: inherit; font-size: 1rem; color: var(--muc); padding: 0.4rem 0.6rem; border: 1px solid #8a9a95; border-radius: 4px; background: var(--nen); min-height: 2.5rem; }
-  .loc button { cursor: pointer; background: none; color: var(--lien-ket); border-color: transparent; text-decoration: underline; text-underline-offset: 0.2em; }
+  .loc button { cursor: pointer; background: none; color: var(--lien-ket); font-weight: 500; border-color: var(--ke); border-radius: 999px; padding-inline: 1rem; }
+  .loc button:hover { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }
   .dem { margin: 0; font-size: 0.95rem; align-self: center; }
   :global(.grid > li[hidden]) { display: none; }
   .trong { color: var(--phu); }

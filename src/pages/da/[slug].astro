@@ -115,7 +115,7 @@ const nhanMau = [
       {chuDe.length > 0 && (
         <section class="chu-de" aria-labelledby="cd">
           <h2 id="cd">Chủ đề liên quan</h2>
-          <ul>{chuDe.map((c) => <li><a href={`/chu-de/${c.id}/`}>{c.data.ten}</a></li>)}</ul>
+          <ul class="chip">{chuDe.map((c) => <li><a class="the-chip" href={`/chu-de/${c.id}/`}>{c.data.ten}</a></li>)}</ul>
         </section>
       )}
 
@@ -155,6 +155,7 @@ const nhanMau = [
   .anh-chinh { display: block; cursor: zoom-in; margin-bottom: 1rem; }
   .anh-chinh img { border-radius: 6px; }
   .thong-so h3 { font: 600 0.95rem/1.4 var(--sans); color: var(--phu); margin: 1.25rem 0 0.4rem; }
+  .mo a { font-weight: 500; }
   .mau, .mo { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.95rem; }
   .mau li { display: inline-flex; align-items: center; gap: 0.35rem; }
   .mau span { width: 0.9rem; height: 0.9rem; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
@@ -169,8 +170,11 @@ const nhanMau = [
   .trong { color: var(--phu); font-size: 0.95rem; }
   .noi-dung :global(h2) { font-size: 1.6rem; margin-top: 2.5rem; }
   .noi-dung :global(p) { max-width: 68ch; }
-  .tin-nguong { margin-top: 3rem; padding: 1.5rem; border: 2px dashed var(--ke); border-radius: 6px; }
+  .tin-nguong { margin-top: 3rem; padding: 1.5rem 1.75rem; background: #f7f3ea; border-left: 3px dashed #b39a62; border-radius: 0 8px 8px 0; }
   .tin-nguong h2 { margin-top: 0; }
   .luu-y { color: var(--phu); font-style: italic; }
   .chu-de { margin-top: 2.5rem; }
+  .chip { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chip a { box-shadow: none; display: inline-block; padding: 0.4rem 0.95rem; color: var(--muc); font-weight: 500; font-size: 0.95rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 1.25rem; }
+  .chip a:hover { color: var(--muc); border-color: color-mix(in oklab, var(--gem) 70%, var(--muc)); background: color-mix(in oklab, var(--gem) 10%, var(--nhan)); }
 </style>
