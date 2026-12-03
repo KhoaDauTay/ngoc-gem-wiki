@@ -37,7 +37,15 @@ const menu = [
     </header>
     <main id="noi-dung" tabindex="-1"><slot /></main>
     <footer class="site-footer">
-      <p>Nội dung tổng hợp từ sách ngọc học. Phần tín ngưỡng ghi lại quan niệm dân gian, không phải kết luận khoa học.</p>
+      <div class="chan-trai">
+        <a class="logo logo-nho" href="/"><img src="/logo.svg" alt="" width="40" height="33" />Ngọc</a>
+        <p>Sổ tay đá quý tiếng Việt. Số liệu lấy từ sách ngọc học và tài liệu GIA, có ghi nguồn ở cuối mỗi bài. Phần tín ngưỡng ghi lại quan niệm dân gian, không phải kết luận khoa học.</p>
+      </div>
+      <nav aria-label="Chân trang">
+        {menu.map((m) => <a href={m.href}>{m.ten}</a>)}
+        <a href="/loat-bai/">Loạt bài</a>
+        <a href="/so-sanh/">So sánh đá</a>
+      </nav>
     </footer>
   </body>
 </html>
@@ -107,7 +115,13 @@ const menu = [
   .logo { display: inline-flex; align-items: center; gap: 0.6rem; font: 600 1.6rem/1 var(--serif); color: var(--muc); text-decoration: none; }
   .site-header nav { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-inline: -0.85rem 0; }
   .site-footer {
-    width: min(72rem, 100% - 2rem); margin: 4rem auto 0; padding: 1.5rem 0 3rem;
+    display: grid; gap: 1.5rem 4rem; width: min(72rem, 100% - 2rem); margin: 5rem auto 0; padding: 2rem 0 3rem;
     border-top: 1px solid var(--ke); color: var(--phu); font-size: 0.9rem;
   }
+  @media (min-width: 48rem) { .site-footer { grid-template-columns: minmax(0, 28rem) auto; justify-content: space-between; } }
+  .site-footer p { margin: 0.75rem 0 0; max-width: 60ch; }
+  .logo-nho { font-size: 1.25rem; }
+  .site-footer nav { display: grid; grid-template-columns: repeat(2, auto); gap: 0.4rem 2.5rem; align-content: start; }
+  .site-footer nav a { color: var(--muc); font-weight: 500; }
+  .site-footer nav a:hover { color: var(--lien-ket); }
 </style>

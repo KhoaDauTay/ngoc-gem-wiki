@@ -15,7 +15,8 @@ export async function loatChua(loai: Loai, id: string) {
     const bai = await Promise.all(
       l.data.bai.map(async (b) => {
         const e = await getEntry(b.discriminant as any, b.value);
-        return { href: duongDan(b.discriminant, b.value), ten: (e?.data as { ten?: string })?.ten ?? b.value };
+        const d = e?.data as { ten?: string; mau?: string; kieu?: string } | undefined;
+        return { href: duongDan(b.discriminant, b.value), ten: d?.ten ?? b.value, mau: d?.mau, kieu: d?.kieu };
       }),
     );
     ket.push({ id: l.id, ten: l.data.ten, bai, vt });

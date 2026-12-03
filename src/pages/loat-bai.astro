@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { loatChua } from '../loat-bai';
+import GemSprite from '../components/GemSprite.astro';
 
 // Lấy danh sách bài (tên + đường dẫn) qua bài đầu tiên của mỗi loạt.
 const loat = await Promise.all(
@@ -16,19 +17,36 @@ const loat = await Promise.all(
   <div class="wrap">
     <h1>Loạt bài</h1>
     <p class="dan">Những bài viết nối tiếp nhau, nên đọc theo thứ tự.</p>
-    {loat.map((l) => (
-      <section id={l.id} aria-labelledby={`t-${l.id}`}>
-        <h2 id={`t-${l.id}`}>{l.data.ten}</h2>
-        {l.data.moTa && <p>{l.data.moTa}</p>}
-        <ol>{l.bai.map((b) => <li><a href={b.href}>{b.ten}</a></li>)}</ol>
-      </section>
-    ))}
+    <div class="cac-loat">
+      {loat.map((l) => (
+        <section id={l.id} aria-labelledby={`t-${l.id}`}>
+          <h2 id={`t-${l.id}`}>{l.data.ten}<span class="dem">{l.bai.length} bài</span></h2>
+          {l.data.moTa && <p>{l.data.moTa}</p>}
+          <ol>{l.bai.map((b) => (
+            <li><a href={b.href}>
+              {b.mau && <GemSprite mau={b.mau} kieu={b.kieu} size={28} />}
+              <span>{b.ten}</span>
+            </a></li>
+          ))}</ol>
+        </section>
+      ))}
+    </div>
   </div>
 </Base>
 <style>
   h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 0.5rem; }
-  .dan { color: var(--phu); font-size: 1.15rem; }
-  section { max-width: 42rem; margin-top: 2.5rem; scroll-margin-top: 1.5rem; }
-  h2 { font-size: 1.6rem; margin-bottom: 0.25rem; }
-  section p { margin: 0 0 0.5rem; color: var(--phu); }
+  .dan { color: var(--phu); font-size: 1.15rem; margin-bottom: 2rem; }
+  .cac-loat { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); align-items: start; }
+  section { padding: 1.5rem 1.5rem 1.25rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 10px; scroll-margin-top: 1.5rem; }
+  section:target { border-color: var(--lien-ket); box-shadow: 0 0 0 3px color-mix(in oklab, var(--lien-ket) 20%, transparent); }
+  h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 1.45rem; margin: 0 0 0.35rem; }
+  .dem { flex-shrink: 0; font: 400 0.85rem var(--sans); color: var(--phu); padding: 0.1rem 0.6rem; background: color-mix(in oklab, var(--ke) 45%, transparent); border-radius: 999px; }
+  section p { margin: 0 0 1rem; color: var(--phu); font-size: 0.95rem; }
+  /* Đường ray đánh số: nội dung là chuỗi có thứ tự đọc */
+  ol { list-style: none; margin: 0; padding: 0; counter-reset: b; }
+  li { counter-increment: b; position: relative; padding-left: 2.5rem; }
+  li::before { content: counter(b); position: absolute; left: 0; top: 0.55rem; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; font: 600 0.8rem/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--phu); background: var(--nen); border: 1px solid var(--ke); border-radius: 50%; z-index: 1; }
+  li:not(:last-child)::after { content: ''; position: absolute; left: calc(0.8rem - 0.5px); top: 2.15rem; bottom: -0.55rem; border-left: 1px solid var(--ke); }
+  li a { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem; margin-left: -0.6rem; color: var(--muc); font-weight: 500; border-radius: 6px; }
+  li a:hover { background: var(--nen); color: var(--lien-ket); }
 </style>

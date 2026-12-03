@@ -9,6 +9,7 @@ import MucLuc from '../../components/MucLuc.astro';
 import LoatBai from '../../components/LoatBai.astro';
 import { LOAI_CHU_DE } from '../../lua-chon';
 import { layAnhThuVien } from '../../thu-vien';
+import { thongTinAnh } from '../../anh';
 
 export async function getStaticPaths() {
   return (await getCollection('chuDe')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
@@ -21,15 +22,19 @@ const boAnh = [
   ...(await layAnhThuVien(data.thuVien)),
   ...data.boAnh.flatMap((a) => (a.anh ? [{ src: a.anh, alt: a.chuThich || data.ten }] : [])),
 ];
+const bia = (data.anhBia && (await layAnhThuVien([data.anhBia]))[0]?.src) || data.anh;
 const loai = LOAI_CHU_DE.find((l) => l.value === data.loai)?.label;
 ---
 <Base title={`${data.ten} — Ngọc`} description={data.moTa}>
   <article class="wrap">
-    <header class="dau">
-      <p class="loai"><a href="/chu-de/">Chủ đề</a> / {loai}</p>
-      <h1>{data.ten}</h1>
-      {data.moTa && <p class="mo-ta">{data.moTa}</p>}
-      {data.loai === 'tin-nguong' && <p class="luu-y">Phần này ghi lại quan niệm dân gian, không phải kết luận khoa học.</p>}
+    <header class:list={['dau', { 'co-bia': bia }]}>
+      <div>
+        <p class="loai"><a href="/chu-de/">Chủ đề</a> / {loai}</p>
+        <h1>{data.ten}</h1>
+        {data.moTa && <p class="mo-ta">{data.moTa}</p>}
+        {data.loai === 'tin-nguong' && <p class="luu-y">Phần này ghi lại quan niệm dân gian, không phải kết luận khoa học.</p>}
+      </div>
+      {bia && <img class="bia" {...thongTinAnh(bia, '(min-width: 52rem) 16rem, 0px')} alt="" loading="lazy" />}
     </header>
 
     <div class="than">
@@ -54,7 +59,12 @@ const loai = LOAI_CHU_DE.find((l) => l.value === data.loai)?.label;
   </article>
 </Base>
 <style>
-  .dau { padding: 1.5rem 0 1rem; border-bottom: 1px solid var(--ke); }
+  .dau { padding: 1.5rem 0 1.5rem; border-bottom: 1px solid var(--ke); }
+  .bia { display: none; }
+  @media (min-width: 52rem) {
+    .co-bia { display: grid; grid-template-columns: 1fr 15rem; gap: 3rem; align-items: center; }
+    .bia { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: 10px; border: 1px solid var(--ke); box-shadow: 0 10px 30px -12px rgb(19 33 42 / 0.35); }
+  }
   .loai { margin: 0; font-size: 0.95rem; color: var(--phu); }
   h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 0.25rem 0 0.5rem; }
   .mo-ta { max-width: 42rem; font-size: 1.15rem; margin: 0; }

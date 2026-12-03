@@ -58,7 +58,7 @@ Người đăng bài là **designer, không viết code** → mọi nội dung p
 - Chữ: **Literata** (tiêu đề, 500/600, nghiêng cho tên tiếng Anh/tên loài qua class `.ten-kh`) + **Be Vietnam Pro** (thân), đều có subset tiếng Việt. Không dùng đậm 700.
 - Motif: **nhãn mẫu vật bảo tàng** — đầu trang đá là thẻ trắng viền kép (viền 2px + outline 1px lùi vào), tấm nền pha màu `--gem` đặt icon đá, hàng thông số (Nhóm, Công thức, Độ cứng, Mỏ ở Việt Nam). Thẻ danh sách: nền `--nhan`, viền 1px `--ke`, bo 4px.
 - Link: **không gạch chân**. Menu là nút bo tròn (trang đang xem = nền tối); link giữa đoạn văn (trong `.noi-dung`, `.dan`) có dải màu nhạt ở chân chữ — giữ dải này vì màu link so với chữ chỉ 2,6:1. Thẻ, danh sách hàng, mục lục, chip dùng nền/viền khi rê chuột thay cho gạch chân.
-- Khối theo vai trò, không cùng một hộp trắng: khay nhung tối có đèn rọi theo màu đá (trang chủ, lưới tự xuống dòng, tối đa 12 ô — **không** dùng thanh cuộn ngang); loạt bài = khối tối, số thứ tự trong vòng tròn; tín ngưỡng = nền giấy ấm + dải trái nét đứt; chủ đề liên quan = chip; mục lục = đường ray dọc.
+- Khối theo vai trò, không cùng một hộp trắng: khay nhung tối có đèn rọi theo màu đá (trang chủ, lưới tự xuống dòng, tối đa 12 ô — **không** dùng thanh cuộn ngang); loạt bài = khối tối, số thứ tự trong vòng tròn; tín ngưỡng = nền giấy ấm + dải trái nét đứt; chủ đề liên quan = chip; mục lục = đường ray dọc; trang `/loat-bai/` = thẻ có đường ray đánh số + icon đá; bảng so sánh = mỗi cột một dải màu đá; trang chủ đề có ảnh bìa cạnh tiêu đề (≥52rem); chân trang có logo + điều hướng.
 - Tránh: nhãn IN HOA trên tiêu đề, chuỗi "A · B · C", mũi tên "→" sau link, hiệu ứng trượt vào từng section.
 
 ## Ràng buộc bắt buộc
