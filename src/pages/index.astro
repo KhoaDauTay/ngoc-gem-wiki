@@ -11,8 +11,16 @@ const nhom = (await getCollection('nhom'))
   .map((n) => ({ ...n, da: da.filter((d) => d.data.nhom === n.id) }))
   .sort((a, b) => b.da.length - a.da.length || a.data.ten.localeCompare(b.data.ten, 'vi'));
 // Khay chỉ bày tối đa 12 ô; nhiều đá hơn thì ô cuối dẫn sang trang danh sách.
+// Thứ tự: những viên người đọc hay tìm nhất (theo mã bài, không theo tên vì "sapphire" hiện là "Lam ngọc"),
+// sau đó các viên còn lại theo ABC. Mã chưa có bài thì tự bỏ qua.
+const NOI_BAT = [
+  'kim-cuong', 'hong-ngoc', 'sapphire', 'ngoc-luc-bao', 'ngoc-trai', 'ngoc-bich-jadeite',
+  'thach-anh-tim', 'spinel', 'aquamarine', 'opal', 'topaz', 'tourmaline',
+];
+const hang = (id: string) => { const i = NOI_BAT.indexOf(id); return i < 0 ? NOI_BAT.length : i; };
 const TOI_DA = 12;
-const khay = da.length > TOI_DA ? da.slice(0, TOI_DA - 1) : da;
+const theoThuTu = [...da].sort((a, b) => hang(a.id) - hang(b.id));
+const khay = da.length > TOI_DA ? theoThuTu.slice(0, TOI_DA - 1) : theoThuTu;
 const diem = await layDiem();
 const tenDa = Object.fromEntries(da.map((d) => [d.id, d.data.ten]));
 const loat = await getCollection('loatBai');
@@ -91,7 +99,7 @@ const thuatNgu = await getCollection('thuatNgu');
   .dan { max-width: 38rem; font-size: 1.2rem; color: var(--phu); margin: 0 0 1.5rem; }
   .an { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .tim { display: flex; max-width: 32rem; }
-  .tim input { flex: 1; min-width: 0; font: inherit; font-size: 1.05rem; padding: 0.65rem 0.9rem; border: 2px solid #8a9a95; border-right: 0; border-radius: 6px 0 0 6px; background: white; color: var(--muc); }
+  .tim input { flex: 1; min-width: 0; font: inherit; font-size: 1.05rem; padding: 0.65rem 0.9rem; border: 2px solid #788883; border-right: 0; border-radius: 6px 0 0 6px; background: white; color: var(--muc); }
   .tim input:focus-visible { outline: none; border-color: var(--lien-ket); }
   .tim button { font: 600 1rem var(--sans); padding: 0 1.25rem; border: 0; border-radius: 0 6px 6px 0; background: var(--lien-ket); color: white; cursor: pointer; }
 

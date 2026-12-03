@@ -47,6 +47,34 @@ const menu = [
         <a href="/so-sanh/">So sánh đá</a>
       </nav>
     </footer>
+    <script>
+      // Bảng trong thân bài (Markdoc) không có khung bọc: bọc vào khung để bảng rộng không đẩy cả trang
+      // tràn ngang trên điện thoại. Khung chỉ cuộn (và nhận Tab) khi bảng thật sự rộng hơn cột chữ;
+      // bảng vừa khung thì không bật overflow để hộp định nghĩa thuật ngữ (.tu) trong ô không bị cắt.
+      const kiem = (khung: HTMLElement) => {
+        const bang = khung.firstElementChild as HTMLElement;
+        const tran = bang.scrollWidth > khung.clientWidth + 1;
+        khung.classList.toggle('tran', tran);
+        if (tran) {
+          khung.tabIndex = 0;
+          khung.setAttribute('role', 'region');
+          khung.setAttribute('aria-label', 'Bảng, vuốt ngang để xem hết');
+        } else {
+          khung.removeAttribute('tabindex');
+          khung.removeAttribute('role');
+          khung.removeAttribute('aria-label');
+        }
+      };
+      const theoDoi = new ResizeObserver((ds) => ds.forEach((d) => kiem(d.target as HTMLElement)));
+      for (const bang of document.querySelectorAll<HTMLTableElement>('.noi-dung table')) {
+        if (bang.closest('.cuon, .cuon-bang')) continue;
+        const khung = document.createElement('div');
+        khung.className = 'cuon-bang';
+        bang.before(khung);
+        khung.append(bang);
+        theoDoi.observe(khung);
+      }
+    </script>
   </body>
 </html>
 
@@ -71,7 +99,7 @@ const menu = [
     font: 1.0625rem/1.7 var(--sans);
     -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3 { font-family: var(--serif); line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+  h1, h2, h3 { font-family: var(--serif); line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: break-word; }
   /* Tên tiếng Anh / tên loài in nghiêng như trên nhãn mẫu vật */
   .ten-kh { font-family: var(--serif); font-style: italic; font-weight: 400; }
   /* Link mặc định không gạch chân. Riêng link nằm giữa đoạn văn có dải màu nhạt ở chân chữ
@@ -87,7 +115,7 @@ const menu = [
   :where(.noi-dung, .dan) :where(p, li, td, dd, figcaption) > a:not([class]):hover {
     box-shadow: inset 0 -1.15em 0 color-mix(in oklab, var(--lien-ket) 14%, transparent);
   }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
   img { max-width: 100%; height: auto; }
   h2, h3 { scroll-margin-top: 1.5rem; }
   dd, td { font-variant-numeric: tabular-nums; }
@@ -102,6 +130,10 @@ const menu = [
   .anh-bai a { display: block; cursor: zoom-in; border-radius: 6px; }
   .anh-bai img { display: block; width: 100%; border-radius: 6px; background: #fff; }
   .anh-bai figcaption { margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.5; color: var(--phu); max-width: 60ch; }
+  .cuon-bang { margin: 1.5rem 0; border-radius: 2px; }
+  .cuon-bang.tran { overflow-x: auto; scrollbar-width: thin; }
+  .cuon-bang:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .cuon-bang > table { margin: 0; }
   .noi-dung table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.95rem; }
   .noi-dung th, .noi-dung td { overflow-wrap: break-word; text-align: left; vertical-align: top; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--ke); }
   @media (max-width: 40rem) { .noi-dung th, .noi-dung td { padding: 0.5rem 0.4rem; } }

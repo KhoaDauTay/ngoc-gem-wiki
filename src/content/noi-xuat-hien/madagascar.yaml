@@ -1,0 +1,22 @@
+ten: "Madagascar"
+quocGia: "Madagascar"
+viDo: -18.5
+kinhDo: 46.0
+da:
+  - apatite
+  - morganite
+  - iolite
+  - thach-anh-hong
+  - spessartite
+  - titanite
+  - andalusite
+moTa: "Các nguồn chỉ nêu tên nước, không nêu mỏ: viên apatite lục lam trong bộ sưu tập Gübelin của GIA đến từ Madagascar; mỏ morganite đầu tiên (1910–1911) ở Madagascar vẫn là chuẩn màu dù nay chỉ là nguồn nhỏ; năm 1994 phát hiện một mỏ iolite đáng kể; Madagascar cũng cho thạch anh hồng. Chấm chỉ để tượng trưng."
+nguon:
+  - sach: "GIA Gem Database, Edward J. Gübelin Collection – Apatite (mẫu số 34447, 35267, 35323)"
+    tacGia: "GIA"
+  - sach: "GIA Gem Encyclopedia – Morganite (gia.edu/morganite-description, /morganite-history-lore)"
+    tacGia: "GIA"
+  - sach: "GIA Gem Encyclopedia – Iolite description (gia.edu/iolite-description)"
+    tacGia: "GIA"
+  - sach: "GIA Gem Encyclopedia – Rose Quartz description (gia.edu/rose-quartz-description)"
+    tacGia: "GIA"

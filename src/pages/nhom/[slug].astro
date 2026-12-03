@@ -44,11 +44,11 @@ const da = (await getCollection('da', (d) => d.data.nhom === entry.id)).sort((a,
   .loai { margin: 0; font-size: 0.95rem; color: var(--phu); }
   h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 0.25rem 0 0.5rem; }
   .ct { margin: 0 0 0.5rem; color: var(--phu); }
-  .ct span { color: var(--muc); font-weight: 600; font-size: 1.2rem; margin-left: 0.4rem; }
+  .ct span { color: var(--muc); font-weight: 600; font-size: 1.2rem; margin-left: 0.4rem; overflow-wrap: anywhere; }
   .mo-ta { max-width: 42rem; font-size: 1.15rem; margin: 0; }
   .da h2, .noi-dung :global(h2) { font-size: 1.6rem; margin-top: 2.5rem; }
   .noi-dung { max-width: 42rem; min-width: 0; }
-  .than { display: grid; gap: 2rem; }
+  .than { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr); }
   .ben { padding-top: 1.5rem; }
   @media (min-width: 66rem) {
     .than { grid-template-columns: minmax(0, 42rem) 15rem; justify-content: space-between; }

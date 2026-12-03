@@ -85,7 +85,12 @@ ${chon} .diem { --c: ${d.data.mau}; }`;
     };
     const tuDiaChi = new URLSearchParams(location.search).get('da');
     const o = tuDiaChi ? document.getElementById(`loc-${tuDiaChi}`) : null;
-    if (o instanceof HTMLInputElement) o.checked = true;
+    if (o instanceof HTMLInputElement) {
+      o.checked = true;
+      // Hàng nút cuộn ngang (điện thoại): đưa nút đang chọn vào tầm nhìn, không cuộn cả trang.
+      const hang = o.closest<HTMLElement>('.chon'), nut = o.closest('label');
+      if (hang && nut) hang.scrollLeft += nut.getBoundingClientRect().left - hang.getBoundingClientRect().left - 8;
+    }
     khung.addEventListener('change', (e) => {
       const t = e.target as HTMLInputElement;
       if (t.name !== 'da') return;
@@ -106,6 +111,13 @@ ${chon} .diem { --c: ${d.data.mau}; }`;
   .loc { border: 0; padding: 0; margin: 0 0 0.5rem; min-width: 0; }
   legend { font-weight: 600; padding: 0; margin-bottom: 0.5rem; }
   .chon { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  /* Điện thoại: hơn 30 nút lọc xếp nhiều dòng sẽ đẩy bản đồ xuống dưới màn hình đầu tiên, nên gom thành
+     một hàng cuộn ngang (chủ ý). Tab hay phím mũi tên tới nút nào thì trình duyệt tự cuộn tới nút đó. */
+  @media (max-width: 40rem) {
+    .chon { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding: 4px 4px 0.6rem; margin-inline: -4px; overscroll-behavior-x: contain; }
+    .chon label { flex-shrink: 0; }
+    .chon span { white-space: nowrap; }
+  }
   .chon label { position: relative; }
   .chon input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
   .chon span {

@@ -88,8 +88,11 @@ const nhanMau = [
       )}
       {noi.length > 0 && (
         <>
-          <h3>Nơi xuất hiện trên thế giới</h3>
-          <ul class="noi">{noi.map((n) => <li><a href={`/mo/?da=${entry.id}#${neo(n.id)}`}>{n.data.ten}</a>{n.data.ten !== n.data.quocGia && `, ${n.data.quocGia}`}</li>)}</ul>
+          <!-- Danh sách dài (hồng ngọc 9+ nơi) đẩy thân bài xuống quá xa trên điện thoại: quá 4 nơi thì thu gọn -->
+          <details class="noi-gon" open={noi.length <= 4}>
+            <summary><h3>Nơi xuất hiện trên thế giới <span class="so">{noi.length}</span></h3></summary>
+            <ul class="noi">{noi.map((n) => <li><a href={`/mo/?da=${entry.id}#${neo(n.id)}`}>{n.data.ten}</a>{n.data.ten !== n.data.quocGia && `, ${n.data.quocGia}`}</li>)}</ul>
+          </details>
           <p class="xem-ban-do"><a href={`/mo/?da=${entry.id}`}>Xem trên bản đồ thế giới</a></p>
         </>
       )}
@@ -149,7 +152,8 @@ const nhanMau = [
   }
   .tam { display: grid; place-items: center; padding: 1.75rem 2rem; margin: 7px 0 7px 7px; background: color-mix(in oklab, var(--gem) 18%, var(--nhan)); border-right: 1px solid color-mix(in oklab, var(--gem) 35%, var(--ke)); }
   .chu { padding: 1.75rem 2rem 1.5rem; min-width: 0; }
-  h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); margin: 0; line-height: 1.05; }
+  /* Tên một từ dài (Rhodochrosite, Chrysoberyl) phải vừa khung nhãn ở 320px */
+  h1 { font-size: clamp(2rem, 6vw, 4.25rem); margin: 0; line-height: 1.05; }
   .en { margin: 0.2rem 0 0; color: var(--phu); font-size: 1.35rem; }
   .du-kien { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem 1.5rem; margin: 1.25rem 0 0; padding-top: 1rem; border-top: 1px solid var(--ke); }
   .du-kien div { display: grid; gap: 0.1rem; }
@@ -161,18 +165,25 @@ const nhanMau = [
     .tam { margin: 7px 7px 0; border-right: 0; border-bottom: 1px solid color-mix(in oklab, var(--gem) 35%, var(--ke)); padding: 1.25rem; }
     .chu { padding: 1.25rem; }
   }
-  .bai { display: grid; gap: 3rem; grid-template-columns: 1fr; padding-top: 2.5rem; }
+  .bai { display: grid; gap: 3rem; grid-template-columns: minmax(0, 1fr); padding-top: 2.5rem; }
   @media (min-width: 60rem) { .bai { grid-template-columns: 17rem minmax(0, 42rem); } .thong-so { position: sticky; top: 1.5rem; align-self: start; max-height: calc(100dvh - 3rem); overflow-y: auto; overscroll-behavior: contain; } }
   .anh-chinh { display: block; cursor: zoom-in; margin-bottom: 1rem; }
   .anh-chinh img { border-radius: 6px; }
   .thong-so h3 { font: 600 0.95rem/1.4 var(--sans); color: var(--phu); margin: 1.25rem 0 0.4rem; }
   .mo a { font-weight: 500; }
+  .noi-gon summary { cursor: pointer; margin: 1.25rem 0 0.4rem; color: var(--phu); border-radius: 2px; }
+  .noi-gon summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .noi-gon summary h3 { display: inline; margin: 0; }
+  .noi-gon .so { margin-left: 0.25rem; padding: 0 0.45rem; font-size: 0.8rem; font-weight: 500; background: color-mix(in oklab, var(--ke) 45%, transparent); border-radius: 999px; }
   .noi { list-style: none; padding: 0; margin: 0; font-size: 0.95rem; display: grid; gap: 0.15rem; }
   .xem-ban-do { margin: 0.5rem 0 0; font-size: 0.95rem; }
   .mau, .mo { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.95rem; }
   .mau li { display: inline-flex; align-items: center; gap: 0.35rem; }
   .mau span { width: 0.9rem; height: 0.9rem; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
-  .de-nham { grid-template-columns: minmax(7rem, auto) 1fr; font-size: 1rem; }
+  /* Tên đá nhầm dài ("Ngọc lục bảo tổng hợp (thuỷ nhiệt, trợ dung)") không được chiếm hết cột cách phân biệt;
+     màn hẹp thì xếp tên trên, cách phân biệt dưới. */
+  .de-nham { grid-template-columns: fit-content(12rem) minmax(0, 1fr); font-size: 1rem; }
+  @media (max-width: 40rem) { .de-nham { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; } .de-nham dd { margin-bottom: 0.9rem; } }
   .de-nham dt { font-weight: 600; color: inherit; }
   .de-nham dd { font-weight: 400; }
   .thong-so :global(.muc-luc) { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--ke); }
@@ -180,6 +191,8 @@ const nhanMau = [
   dl { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 1rem; margin: 0; font-size: 0.95rem; }
   dt { color: var(--phu); }
   dd { margin: 0; font-weight: 500; }
+  /* Công thức hoá học dài (tourmaline, nephrite) không có chỗ ngắt: cho ngắt giữa chừng thay vì tràn ngang */
+  .thong-so dd, .du-kien dd { overflow-wrap: anywhere; }
   .trong { color: var(--phu); font-size: 0.95rem; }
   .noi-dung :global(h2) { font-size: 1.6rem; margin-top: 2.5rem; }
   .noi-dung :global(p) { max-width: 68ch; }

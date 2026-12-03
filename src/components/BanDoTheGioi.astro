@@ -34,6 +34,8 @@ const nhan = (d: Diem) => {
   const da = d.da.map((x) => tenDa[x]).filter(Boolean).join(', ');
   return `${d.ten === d.quocGia ? d.ten : `${d.ten}, ${d.quocGia}`}${da ? `: ${da}` : ''}`;
 };
+// Ngoài trang /mo/ (vd. trang chủ), hơn trăm chấm sẽ chen vào thứ tự Tab giữa các mục: bỏ chấm khỏi
+// thứ tự Tab, người dùng bàn phím đi qua tiêu đề "Mỏ đá quý trên thế giới" sang /mo/ có danh sách đầy đủ.
 // Vẽ từ bắc xuống nam để chấm phía nam nằm trên, thứ tự Tab theo vĩ độ cũng dễ đoán.
 const ds = [...diem].sort((a, b) => b.viDo - a.viDo);
 
@@ -53,7 +55,7 @@ const [hsX, hsY] = theGioi(112.6, 16.5), [tsX, tsY] = theGioi(115.4, 10);
     {ds.map((d) => {
       const [x, y] = theGioi(d.kinhDo, d.viDo);
       return (
-        <a class="diem" href={href(d)} aria-label={nhan(d)} data-da={d.da.join(' ')}>
+        <a class="diem" href={href(d)} aria-label={nhan(d)} data-da={d.da.join(' ')} tabindex={cungTrang ? undefined : -1}>
           <title>{nhan(d)}</title>
           <circle class="vung" cx={r1(x)} cy={r1(y)} r="9" />
           <circle class="cham" cx={r1(x)} cy={r1(y)} r="4" />

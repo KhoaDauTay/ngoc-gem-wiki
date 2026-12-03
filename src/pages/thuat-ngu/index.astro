@@ -30,13 +30,17 @@ const nhom = Map.groupBy(ds, (d) => chu(d.data.ten));
 <style>
   h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 0.5rem; }
   .dan { max-width: 42rem; color: var(--phu); font-size: 1.15rem; }
-  .chu { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 1.5rem 0; }
+  /* Thanh chữ cái dính ở đầu màn hình khi cuộn qua hàng chục mục. Luôn là một hàng (cuộn ngang khi hẹp)
+     để chiều cao cố định, khớp với scroll-margin-top của tiêu đề và mục được nhắm tới. */
+  .chu { position: sticky; top: 0; z-index: 2; display: flex; gap: 0.25rem; margin: 1.5rem -3px; padding: 0.5rem 3px; overflow-x: auto; scrollbar-width: thin; background: var(--nen); border-bottom: 1px solid var(--ke); }
+  .chu a { flex-shrink: 0; }
   .chu a { display: grid; place-items: center; min-width: 2.5rem; height: 2.5rem; font: 600 1.1rem var(--serif); text-decoration: none; border: 1px solid var(--ke); border-radius: 4px; background: white; }
   .chu a:hover { border-color: var(--lien-ket); }
+  .chu a:focus-visible { outline-offset: -3px; }
   section { max-width: 44rem; }
-  h2 { font-size: 2rem; margin: 2rem 0 0.5rem; color: var(--lien-ket); }
+  h2 { font-size: 2rem; margin: 2rem 0 0.5rem; color: var(--lien-ket); scroll-margin-top: 4.5rem; }
   dl { margin: 0; }
-  dl > div { padding: 0.9rem 0; border-top: 1px solid var(--ke); scroll-margin-top: 1rem; }
+  dl > div { padding: 0.9rem 0; border-top: 1px solid var(--ke); scroll-margin-top: 4.5rem; }
   dl > div:target { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }
   dt { font: 600 1.2rem/1.4 var(--serif); }
   dt span { font: 400 0.95rem var(--sans); color: var(--phu); }

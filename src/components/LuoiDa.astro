@@ -6,10 +6,12 @@ interface Props { ds: CollectionEntry<'da'>[] }
 const { ds } = Astro.props;
 // Độ cứng nhập dạng chữ ("7,5–8", "6 – 7,5"): lấy số lớn nhất để lọc "cứng ít nhất N".
 const cungMax = (s?: string) => Math.max(...(s?.replace(/,/g, '.').match(/\d+(\.\d+)?/g)?.map(Number) ?? [0]));
+// Tên không dấu, chữ thường (cả tên tiếng Anh) để ô "Tìm theo tên" ở /da/ khớp khi gõ không dấu.
+const khongDau = (s: string) => s.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
 ---
 <ul class="grid">
   {ds.map(({ id, data }) => (
-    <li style={`--gem:${data.mau}`} data-mau={data.mauSac.join(' ')} data-nhom={data.nhom ?? ''} data-he={data.thongSo.heTinhThe ?? ''} data-cung={cungMax(data.thongSo.doCung)}>
+    <li style={`--gem:${data.mau}`} data-mau={data.mauSac.join(' ')} data-nhom={data.nhom ?? ''} data-he={data.thongSo.heTinhThe ?? ''} data-cung={cungMax(data.thongSo.doCung)} data-ten={khongDau(`${data.ten} ${data.tenEn ?? ''}`)}>
       <a href={`/da/${id}/`}>
         <span class="tam"><GemSprite mau={data.mau} kieu={data.kieu} size={64} /></span>
         <span class="chu">
@@ -24,7 +26,7 @@ const cungMax = (s?: string) => Math.max(...(s?.replace(/,/g, '.').match(/\d+(\.
 <style>
   .grid {
     list-style: none; padding: 0; margin: 0;
-    display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   }
   /* Thẻ nhãn mẫu vật thu nhỏ: tấm màu đá bên trái, chữ trên nền giấy nhãn */
   .grid a {

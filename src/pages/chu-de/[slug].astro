@@ -70,7 +70,7 @@ const loai = LOAI_CHU_DE.find((l) => l.value === data.loai)?.label;
   .mo-ta { max-width: 42rem; font-size: 1.15rem; margin: 0; }
   .luu-y { color: var(--phu); font-style: italic; }
   .noi-dung { max-width: 42rem; min-width: 0; }
-  .than { display: grid; gap: 2rem; }
+  .than { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr); }
   .ben { padding-top: 1.5rem; }
   @media (min-width: 66rem) {
     .than { grid-template-columns: minmax(0, 42rem) 15rem; justify-content: space-between; }

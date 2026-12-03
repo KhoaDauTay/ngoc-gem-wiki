@@ -1,0 +1,15 @@
+ten: Kiến thức nền về đá quý
+moTa: 'Sáu bài cho người mới: đá quý là gì, hình thành ra sao, độ cứng và độ bền, các kiểu cắt mài, cách đánh giá chất lượng đá màu và cách mua cho an toàn.'
+bai:
+- discriminant: chuDe
+  value: da-quy-la-gi
+- discriminant: chuDe
+  value: da-quy-hinh-thanh-the-nao
+- discriminant: chuDe
+  value: thang-do-cung-mohs
+- discriminant: chuDe
+  value: kieu-cat-da-quy
+- discriminant: chuDe
+  value: danh-gia-chat-luong-da-mau
+- discriminant: chuDe
+  value: mua-da-quy-an-toan
