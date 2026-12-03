@@ -1,0 +1,11 @@
+ten: Ý nghĩa biểu tượng
+moTa: 'Phần 1 trên fanpage: đá quý trong vai trò bùa hộ mệnh, theo cung hoàng đạo, tháng sinh và ngũ hành.'
+bai:
+- discriminant: chuDe
+  value: bieu-tuong-va-ho-menh
+- discriminant: chuDe
+  value: da-quy-theo-cung-hoang-dao
+- discriminant: chuDe
+  value: da-quy-theo-thang-sinh
+- discriminant: chuDe
+  value: da-quy-theo-ngu-hanh

@@ -6,6 +6,7 @@ import NguonSach from '../../components/NguonSach.astro';
 import BoAnh from '../../components/BoAnh.astro';
 import HopAnh from '../../components/HopAnh.astro';
 import MucLuc from '../../components/MucLuc.astro';
+import LoatBai from '../../components/LoatBai.astro';
 import { LOAI_CHU_DE } from '../../lua-chon';
 import { layAnhThuVien } from '../../thu-vien';
 
@@ -32,8 +33,8 @@ const loai = LOAI_CHU_DE.find((l) => l.value === data.loai)?.label;
     </header>
 
     <div class="than">
-      <div class="noi-dung" data-bo-anh><Content /><HopAnh /></div>
       <aside class="ben"><MucLuc headings={headings} /></aside>
+      <div class="noi-dung"><div data-bo-anh data-pagefind-body><Content /><HopAnh /></div><LoatBai loai="chuDe" id={entry.id} /></div>
     </div>
 
     <BoAnh anh={boAnh} />
@@ -60,10 +61,10 @@ const loai = LOAI_CHU_DE.find((l) => l.value === data.loai)?.label;
   .luu-y { color: var(--phu); font-style: italic; }
   .noi-dung { max-width: 42rem; min-width: 0; }
   .than { display: grid; gap: 2rem; }
-  .ben { order: -1; padding-top: 1.5rem; }
+  .ben { padding-top: 1.5rem; }
   @media (min-width: 66rem) {
     .than { grid-template-columns: minmax(0, 42rem) 15rem; justify-content: space-between; }
-    .ben { order: 0; position: sticky; top: 1.5rem; align-self: start; padding-top: 2.5rem; }
+    .ben { grid-column: 2; grid-row: 1; position: sticky; top: 1.5rem; align-self: start; padding-top: 2.5rem; max-height: calc(100dvh - 3rem); overflow-y: auto; overscroll-behavior: contain; }
   }
   .noi-dung :global(h2), h2 { font-size: 1.6rem; margin-top: 2.5rem; }
   .da { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }

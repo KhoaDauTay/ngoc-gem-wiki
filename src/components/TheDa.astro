@@ -1,0 +1,28 @@
+---
+import { getEntry } from 'astro:content';
+import GemSprite from './GemSprite.astro';
+import { MAU_SAC } from '../lua-chon';
+interface Props { da: string }
+const d = await getEntry('da', Astro.props.da);
+const mau = d ? MAU_SAC.filter((m) => d.data.mauSac.includes(m.value)).map((m) => m.label.toLowerCase()) : [];
+---
+{d && (
+  <a class="the-da" href={`/da/${d.id}/`} style={`--gem:${d.data.mau}`}>
+    <GemSprite mau={d.data.mau} kieu={d.data.kieu} size={64} />
+    <span>
+      <strong>{d.data.ten}</strong>{d.data.tenEn && d.data.tenEn !== d.data.ten && <span class="en"> {d.data.tenEn}</span>}
+      <span class="ts">
+        {d.data.thongSo.doCung && <span>Độ cứng {d.data.thongSo.doCung}</span>}
+        {d.data.thongSo.heTinhThe && <span>{d.data.thongSo.heTinhThe}</span>}
+        {mau.length > 0 && <span>Màu {mau.join(', ')}</span>}
+      </span>
+    </span>
+  </a>
+)}
+<style>
+  .the-da { display: flex; gap: 1rem; align-items: center; margin: 1.75rem 0; padding: 1rem 1.25rem; color: inherit; text-decoration: none; background: color-mix(in oklab, var(--gem) 9%, white); border: 2px solid color-mix(in oklab, var(--gem) 35%, white); border-radius: 6px; max-width: 34rem; }
+  .the-da:hover, .the-da:focus-visible { border-color: var(--gem); }
+  strong { font: 700 1.3rem/1.3 var(--serif); }
+  .en { color: var(--phu); }
+  .ts { display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: 0.92rem; color: var(--phu); }
+</style>

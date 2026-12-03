@@ -5,24 +5,27 @@ description: Use when writing, editing, or reviewing a Vietnamese article about 
 
 # Viết bài đá quý (tiếng Việt)
 
-Mỗi bài = một file `src/content/da/<slug>.mdoc` (Markdoc). Designer soạn qua trang **/keystatic** (`npm run dev`); khi Claude viết bài thì tạo đúng file đó với frontmatter khớp `keystatic.config.ts` và `src/content.config.ts`. Nội dung lấy **từ sách**, viết lại bằng lời mình, có văn hoá Việt.
+Mỗi bài = một file `src/content/da/<slug>.mdoc` (Markdoc). Designer soạn qua trang **/keystatic** (`npm run dev`); khi Claude viết bài thì tạo đúng file đó với frontmatter khớp `keystatic.config.ts` và `src/content.config.ts`. Nội dung lấy **từ sách** (ngọc học quốc tế: GIA, Gems & Gemology…), viết lại bằng lời mình. Nhóm khoáng vật viết ở `src/content/nhom/`, mỏ Việt Nam ở `src/content/mo/` — cùng quy tắc nguồn.
 
 ## Quy trình
 1. Xác định **nguồn sách** (tên sách, tác giả, trang); danh sách gợi ý ở [sach-tham-khao.md](sach-tham-khao.md). Không có nguồn thì hỏi, không viết từ trí nhớ.
 2. Số liệu ngọc học (công thức, độ cứng Mohs, chiết suất RI, tỷ trọng SG, hệ tinh thể) **chỉ** lấy từ nguồn. Thiếu thì để trống trường đó, không đoán.
-3. Viết phần thân theo khung bên dưới; mục "Trong văn hoá Việt" có dẫn chứng cụ thể, chưa kiểm chứng thì bỏ ra và báo lại cho chủ dự án (Markdoc không có comment ẩn kiểu HTML).
-4. Ảnh: chọn từ Thư viện ảnh — ghi mã ảnh (tên file trong `src/content/thu-vien/`, bỏ `.yaml`) vào trường `thuVien`. Ảnh mới thì thêm một mục vào thư viện trước.
-5. Chạy `npm run build` để chắc schema hợp lệ, rồi rà checklist cuối file.
+3. Viết phần thân theo khung bên dưới; chi tiết chưa kiểm chứng thì bỏ ra và báo lại cho chủ dự án (Markdoc không có comment ẩn kiểu HTML).
+4. Ảnh: chèn inline theo thứ tự đọc `![chú thích](/images/thu-vien/<ma>/anh.jpg)` (tự thành `<figure>` bấm phóng to) và để `thuVien: []`; hoặc ghi mã ảnh (tên file trong `src/content/thu-vien/`, bỏ `.yaml`) vào `thuVien` để hiện ở "Bộ ảnh". Ảnh mới thì thêm một mục vào thư viện trước.
+5. Bài thuộc loạt: **không** gõ tay mục "Trong loạt bài" — thêm bài vào loạt ở Keystatic > Sắp xếp > Loạt bài (file `src/content/loat-bai/<loat>.yaml`, mục `{discriminant: da|chuDe|nhom, value: <slug>}` đúng vị trí). Trang tự hiện danh sách đánh số + bài trước/sau. Cuối thân bài giữ dòng `Bài gốc: [..](link fanpage)` nếu có.
+6. Chạy `npm run build` để chắc schema hợp lệ, rồi rà checklist cuối file.
 
 ## Frontmatter (khớp schema — đổi schema thì sửa cả hai file config)
 ```yaml
 ---
 ten: Thạch anh tím
 tenEn: Amethyst
-nhom: Thạch anh
+nhom: thach-anh                # slug trong src/content/nhom/ (bỏ trống nếu là loài riêng)
 moTa: 1–2 câu hiện ở thẻ danh sách.
 mau: '#7B4FA0'                 # màu nhận diện lấy từ viên đá
-anh: /images/da/thach-anh-tim/anh.jpg
+kieu: tinh-the                 # kiểu icon, xem KIEU_CAT trong src/lua-chon.ts
+mauSac: [tim]                  # giá trị trong MAU_SAC (src/lua-chon.ts), dùng cho bộ lọc màu
+thuVien: []
 thongSo:                       # khối KHOA HỌC — chỉ số liệu từ sách
   congThuc: SiO₂
   doCung: '7'
@@ -30,6 +33,11 @@ thongSo:                       # khối KHOA HỌC — chỉ số liệu từ s�
   tyTrong: '2,65'
   heTinhThe: Ba phương         # một trong các lựa chọn trong keystatic.config.ts
   anh: ánh thuỷ tinh
+mo: [luc-yen]                  # slug trong src/content/mo/
+deNham:                        # đá dễ nhầm + cách phân biệt (có nguồn)
+  - ten: Fluorite tím
+    cachPhanBiet: Mềm hơn nhiều (Mohs 4), chiết suất thấp hơn.
+xuLy: Nung nhiệt phổ biến; có thạch anh tím tổng hợp.
 tinNguong: |-                  # khối TÍN NGƯỠNG — hiện trong khung riêng có lời lưu ý
   Theo quan niệm phong thủy…
 nguon:
@@ -38,21 +46,28 @@ nguon:
     trang: '12–15'
 ---
 ```
-(Số trên chỉ minh hoạ định dạng — luôn thay bằng số trong sách.)
+(Số trên chỉ minh hoạ định dạng — luôn thay bằng số trong sách.) `deNham` và `xuLy` đã là trường riêng thì thân bài chỉ viết thêm chi tiết, không lặp lại.
 
 ## Khung phần thân (giữ thứ tự, dùng `##` cho từng mục)
 Thông số, tín ngưỡng và nguồn đã là trường riêng, **không** viết lại trong thân bài.
-1. **Mở đầu** — 2–3 câu, không cần tiêu đề: viên đá này là gì, vì sao đáng biết, một chi tiết gần gũi với người Việt.
+1. **Mở đầu** — 2–3 câu, không cần tiêu đề: viên đá này là gì, vì sao đáng biết.
 2. **Màu sắc** — nguyên tố gây màu, xử lý nhiệt/nhân tạo thường gặp.
-3. **Hình thành & nguồn gốc** — magma / biến chất / trầm tích; mỏ thế giới; **mỏ ở Việt Nam** nếu có (Lục Yên, Quỳ Châu, Tân Hương…).
-4. **Nhận biết & phân biệt** — đá giả, đá tổng hợp, đá dễ nhầm; bao thể đặc trưng.
-5. **Trong văn hoá Việt** — ca dao, tục ngữ, cổ vật, triều đình, tên gọi dân gian, trang sức truyền thống.
+3. **Hình thành & nguồn gốc** — magma / biến chất / trầm tích; mỏ thế giới; mỏ ở Việt Nam nếu có (chọn ở trường `mo`).
+4. **Nhận biết & phân biệt** — bao thể đặc trưng, đá tổng hợp (tóm ý ở `deNham`, `xuLy`).
+5. **Lịch sử** (tuỳ chọn) — viên nổi tiếng, chuyện thú vị; chi tiết Việt Nam chỉ khi có nguồn, không bắt buộc.
 6. **Chăm sóc** — vệ sinh, tránh nhiệt/hoá chất, cách cất giữ.
+
+## Khối chèn trong thân bài (nút "+" hoặc "/" trong Keystatic)
+Tên thẻ ở `markdoc.config.mjs` phải trùng `keystatic.config.ts` (`khoiChen`).
+- **Thuật ngữ** (mark inline): `{% tu muc="bao-the" %}bao thể{% /tu %}` — `muc` là slug trong `src/content/thuat-ngu/`; thuật ngữ chưa có thì thêm file yaml (ten, tenEn, dinhNghia, nguon) trước. Đánh dấu lần đầu xuất hiện.
+- **Chú thích**: `{% chuThich loai="meo" %}…{% /chuThich %}`, `loai` = `luu-y` | `meo` | `canh-bao` (cảnh báo khi mua).
+- **Thẻ đá**: `{% theDa da="opal" /%}` — thẻ tóm tắt, link sang trang đá.
+- **So sánh đá**: `{% soSanh da=["thach-anh-tim", "thach-anh-vang"] /%}` — bảng thông số 2–3 đá, tự lấy từ trang đá.
 
 Trường `tinNguong`: mệnh ngũ hành, luân xa, cung hoàng đạo. Không viết "chữa bệnh", "trị mất ngủ" như sự thật — dùng "theo quan niệm…". Trang tự thêm câu lưu ý "không phải kết luận khoa học".
 
 ## Bài chủ đề (`src/content/chu-de/<slug>.mdoc`)
-Dùng khi nội dung chung cho nhiều loại đá (hiệu ứng quang học, luân xa, ngũ hành, đá tháng sinh…).
+Dùng khi nội dung chung cho nhiều loại đá (hiệu ứng quang học, luân xa, đá tháng sinh…). Bài về một nhóm khoáng vật (garnet, beryl…) viết ở `src/content/nhom/`, không phải chủ đề.
 - `loai`: `khoa-hoc` | `van-hoa` | `tin-nguong`. Chủ đề phong thủy/luân xa/cung hoàng đạo **luôn** là `tin-nguong`.
 - `thuVien`: mã ảnh trong Thư viện ảnh (ưu tiên). `boAnh` chỉ dùng cho ảnh tải riêng cho bài; chú thích đặt trong ngoặc kép.
 - `daLienQuan`: slug các bài trong `src/content/da/`; trang đá sẽ tự hiện link ngược.
@@ -84,7 +99,8 @@ Dùng khi nội dung chung cho nhiều loại đá (hiệu ứng quang học, lu
 
 ## Checklist trước khi xong
 - [ ] Có nguồn sách cho mọi số liệu; không còn số "từ trí nhớ".
-- [ ] Mục văn hoá Việt có ít nhất một chi tiết cụ thể (địa danh, câu ca dao, cổ vật…).
+- [ ] Đã điền `nhom`, `mauSac`, `mo` (nếu có); thuật ngữ khó đã gắn mark Thuật ngữ.
+- [ ] Bài thuộc loạt đã được thêm vào Loạt bài (không gõ tay danh sách).
 - [ ] Khoa học và tín ngưỡng nằm ở hai khối tách biệt.
 - [ ] Dấu tiếng Việt đầy đủ, không lỗi chính tả.
 - [ ] Không chép nguyên văn từ GIA / gemologyproject / sách — viết lại bằng lời mình, trích dẫn ngắn có ghi nguồn.

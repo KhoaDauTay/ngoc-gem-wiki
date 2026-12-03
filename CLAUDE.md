@@ -1,8 +1,8 @@
 # Ngọc — website phổ biến kiến thức đá quý (tiếng Việt)
 
 ## Mục tiêu
-Đưa kiến thức đá quý **từ sách** lên web bằng **tiếng Việt**, dễ đọc, hiện đại, gắn với **văn hoá Việt Nam**
-(địa danh mỏ đá như Lục Yên – Yên Bái, Quỳ Châu – Nghệ An; ca dao, tục ngữ, phong tục, cổ vật, ngũ hành).
+Đưa kiến thức **ngọc học quốc tế** (GIA, sách chuyên ngành) lên web bằng **tiếng Việt**, dễ đọc, hiện đại, chuẩn khoa học.
+Gắn với Việt Nam qua **mỏ đá** (Lục Yên – Yên Bái, Quỳ Châu – Nghệ An, Thường Xuân – Thanh Hoá). Không làm khung "văn hoá Việt", không lọc theo ngũ hành/tháng sinh.
 Người đọc: người yêu đá, người mới học ngọc học, người mua trang sức. Việc chính của trang: **đọc và tra cứu**.
 Người đăng bài là **designer, không viết code** → mọi nội dung phải soạn được qua trang quản trị, không bắt sửa file.
 
@@ -13,20 +13,27 @@ Người đăng bài là **designer, không viết code** → mọi nội dung p
 - Bản chạy thật: https://ngoc-gem-wiki.vercel.app — soạn bài online ở https://ngoc-gem-wiki.vercel.app/keystatic. GitHub App phải có callback `https://ngoc-gem-wiki.vercel.app/api/keystatic/github/oauth/callback` (giữ cả callback `127.0.0.1:4321` cho máy local).
 - Cần 4 biến môi trường (trong `.env` local, đã gitignore, và trên Vercel): `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET`, `KEYSTATIC_SECRET`, `PUBLIC_KEYSTATIC_GITHUB_APP_SLUG`. Không bao giờ commit `.env`.
 - `npm run dev` → site http://localhost:4321, soạn bài http://127.0.0.1:4321/keystatic (đăng nhập GitHub).
-- `npm run build` → `.vercel/output`. Docs: https://docs.astro.build · https://keystatic.com/docs
+- `npm run dev`/`build` chạy trước `scripts/anh-nho.mjs`: sinh `-480.webp`/`-960.webp` cạnh ảnh + `src/anh-kich-thuoc.json` (đều gitignore); `src/anh.ts` `thongTinAnh` trả srcset/width/height.
+- `npm run build` → `.vercel/output`, rồi Pagefind tạo chỉ mục vào `.vercel/output/static/pagefind` (chỉ phần tử có `data-pagefind-body`). `/tim-kiem/` **không chạy** trong `npm run dev`. Docs: https://docs.astro.build · https://keystatic.com/docs
 
 ## Cấu trúc
 | Đường dẫn | Vai trò |
 |---|---|
-| `keystatic.config.ts` | Form soạn bài (nhãn tiếng Việt). Đổi trường ở đây thì **sửa cả** `src/content.config.ts` |
-| `src/content.config.ts` | Schema Zod cho 2 collection `da` và `chuDe` |
-| `src/content/da/*.mdoc` | Mỗi loại đá một file |
-| `src/content/chu-de/*.mdoc` | Chủ đề chung nhiều loại đá (hiệu ứng quang học, luân xa, ngũ hành…), có `loai` = khoa-hoc / van-hoa / tin-nguong, bộ ảnh và danh sách đá liên quan |
+| `keystatic.config.ts` | Form soạn bài (nhãn tiếng Việt). Đổi trường ở đây thì **sửa cả** `src/content.config.ts`; đổi khối chèn (`khoiChen`) thì sửa cả `markdoc.config.mjs` (tên thẻ phải trùng) |
+| `src/content.config.ts` | Schema Zod: `da`, `chuDe`, `nhom`, `mo`, `loatBai`, `thuatNgu`, `thuVien` |
+| `markdoc.config.mjs` | Thẻ khối chèn `chuThich` (loai luu-y/meo/canh-bao), `theDa`, `soSanh`, inline `tu` (thuật ngữ: `{% tu muc="slug" %}từ{% /tu %}`); ảnh thân bài → `AnhBai.astro` (`<figure>` + hộp xem ảnh `HopAnh.astro` trong `[data-bo-anh]`) |
+| `src/content/da/*.mdoc` | Mỗi loại đá một file. `nhom` = quan hệ tới nhóm, `mo` = nhiều mỏ, `mauSac` (lọc màu), `deNham` (ten + cachPhanBiet), `xuLy` |
+| `src/content/nhom/*.mdoc` | Nhóm khoáng vật (corundum, beryl, garnet…) |
+| `src/content/mo/*.mdoc` | Mỏ Việt Nam, `viDo`/`kinhDo` để chấm lên bản đồ `BanDoMo.astro` (Natural Earth 1:50m, có Hoàng Sa, Trường Sa) |
+| `src/content/loat-bai/*.yaml` | Loạt bài: danh sách có thứ tự `{discriminant: da\|chuDe\|nhom, value: slug}`. `LoatBai.astro` + `src/loat-bai.ts` tự hiện danh sách đánh số + bài trước/sau |
+| `src/content/thuat-ngu/*.yaml` | Thuật ngữ (ten, tenEn, dinhNghia), dùng cho mark Thuật ngữ và trang `/thuat-ngu/` |
+| `src/content/chu-de/*.mdoc` | Chủ đề chung nhiều loại đá (hiệu ứng quang học, luân xa…), có `loai` = khoa-hoc / van-hoa / tin-nguong, bộ ảnh và danh sách đá liên quan |
 | `src/content/thu-vien/*.yaml` + `public/images/thu-vien/<ma>/anh.jpg` | **Thư viện ảnh** dùng chung: 72 post đã nạp sẵn. Bài đá/chủ đề chọn ảnh qua trường `thuVien` (danh sách mã ảnh); `src/thu-vien.ts` đổi mã → ảnh, `BoAnh.astro` hiển thị lưới + hộp xem ảnh (`<dialog>` + View Transitions, nền pha màu đá, ←/→/vuốt/Esc) |
-| `src/lua-chon.ts` | Danh sách lựa chọn dùng chung (kiểu icon, loại chủ đề) |
+| `src/lua-chon.ts` | Danh sách lựa chọn dùng chung (kiểu icon, loại chủ đề, hệ tinh thể, màu, loại chú thích, loại bài) |
 | `src/pages/index.astro` | Trang chủ + lưới bộ sưu tập |
-| `src/pages/da/[slug].astro` | Trang chi tiết đá (tự hiện "Chủ đề liên quan") |
+| `src/pages/da/` | Danh sách đá có bộ lọc (màu, độ cứng tách số từ chữ, nhóm, hệ tinh thể) + trang chi tiết (tự hiện "Chủ đề liên quan") |
 | `src/pages/chu-de/` | Danh sách chủ đề (nhóm theo loại) + trang chi tiết |
+| `src/pages/{nhom,mo,loat-bai,thuat-ngu,so-sanh,tim-kiem}` | Nhóm khoáng vật, mỏ + bản đồ, loạt bài, thuật ngữ, so sánh đá, tìm kiếm (Pagefind) |
 | `src/components/GemSprite.astro` | Icon đá 2D **tự vẽ** bằng SVG, 6 kiểu cắt (`src/lua-chon.ts`), tô theo màu nhận diện. Xem trước ở `/icon` |
 | `public/logo.svg`, `public/favicon.svg` | Logo (bầu dục đen `#000`, sao 6 cánh vàng `#F6F019`), đồ lại SVG từ `images/logo.jpg` |
 | `public/images/da/<slug>/`, `public/images/chu-de/<slug>/` | Ảnh của từng bài |
@@ -56,7 +63,7 @@ Người đăng bài là **designer, không viết code** → mọi nội dung p
 - Font mới phải hỗ trợ đủ dấu tiếng Việt — thử `ữ ặ ễ ỹ ở Ộ Ữ`; thân bài `line-height` ≥ 1.6.
 - Tách rõ **khoa học** (`thongSo`) với **tín ngưỡng** (`tinNguong`, hiện trong khung riêng có lời lưu ý). Chủ đề `loai: tin-nguong` tự hiện lời lưu ý.
 - Giá trị YAML có dấu `:` phải đặt trong ngoặc kép (vd. chú thích ảnh).
-- **Ảnh chèn inline** trong thân bài theo thứ tự đọc: `![chú thích](/images/thu-vien/<ma>/anh.jpg)`; để `thuVien: []` để khỏi lặp lại ở "Bộ ảnh" cuối trang. Bài thuộc loạt kết thúc bằng mục "## Trong loạt bài …" (danh sách đánh số, bài hiện tại in đậm) và dòng "Bài gốc: [..](link fanpage)".
+- **Ảnh chèn inline** trong thân bài theo thứ tự đọc: `![chú thích](/images/thu-vien/<ma>/anh.jpg)`; để `thuVien: []` để khỏi lặp lại ở "Bộ ảnh" cuối trang. Bài thuộc loạt: **không** gõ tay mục "Trong loạt bài" — thêm bài vào Keystatic > Sắp xếp > Loạt bài (trang tự hiện); cuối bài vẫn giữ dòng "Bài gốc: [..](link fanpage)".
 - Ảnh dùng lại nhiều bài → thêm vào Thư viện ảnh, không chép file trùng vào từng bài. `images/` + `images/DANH-MUC.md` là bản gốc để tra cứu. Không trình bày công dụng chữa bệnh như sự thật.
 - Mọi số liệu ngọc học phải có nguồn sách (`nguon`); không bịa.
-- Bài thật hiện có: đá `hong-ngoc`, `ngoc-luc-bao`, `thach-anh-tim`, `topaz`; 21 chủ đề, **mỗi chủ đề = một bài (hoặc một phần của loạt bài) trên fanpage**, không gom nhiều bài vào một trang. Loạt bài: Ý nghĩa biểu tượng (`bieu-tuong-va-ho-menh`, `da-quy-theo-cung-hoang-dao`, `da-quy-theo-thang-sinh`, `da-quy-theo-ngu-hanh`), Những loại đá phổ biến (`nhom-spodumene`, đá `topaz`), Hiệu ứng quang học (`hieu-ung-quang-hoc`, `hieu-ung-phan-xa`, `hieu-ung-khuc-xa`), Viên đá của… (9 bài `vien-da-*`); bài lẻ `luan-xa`, `mau-sac-da-quy`, `garnet`, `ngoc-collection`; `nhom-khoang-vat` là bài tổng hợp từ GIA. Nguồn chủ yếu là GIA Gem Encyclopedia, Gems & Gemology và bài trên fanpage của chủ dự án — khi có sách, bổ sung số trang.
+- Bài thật hiện có — đá (11): `hong-ngoc`, `ngoc-luc-bao`, `thach-anh-tim`, `topaz`, `opal`, `ngoc-hong-luu`, `da-mat-trang`, `thach-anh-vang`, `howlite`, `ngoc-lam`, `mat-ho`; nhóm: `garnet`, `spodumene`, `corundum`, `beryl`, `thach-anh`, `feldspar`; mỏ: `luc-yen`, `quy-chau`, `thuong-xuan`; 11 chủ đề. **Mỗi bài = một bài (hoặc một phần của loạt bài) trên fanpage**, không gom nhiều bài vào một trang. 4 loạt bài: Ý nghĩa biểu tượng (4 chủ đề `bieu-tuong-va-ho-menh`, `da-quy-theo-*`), Những loại đá phổ biến (nhóm `spodumene`, đá `topaz`), Hiệu ứng quang học (`hieu-ung-quang-hoc`, `-phan-xa`, `-khuc-xa`), Viên đá của… (9 trang đá). Chủ đề lẻ `luan-xa`, `mau-sac-da-quy`, `ngoc-collection`; `nhom-khoang-vat` tổng hợp từ GIA. URL cũ `/chu-de/vien-da-*`, `/chu-de/garnet`, `/chu-de/nhom-spodumene` chuyển hướng qua `redirects` trong `astro.config.mjs`. Nguồn chủ yếu là GIA Gem Encyclopedia, Gems & Gemology và bài trên fanpage của chủ dự án — khi có sách, bổ sung số trang.

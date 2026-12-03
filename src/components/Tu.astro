@@ -1,0 +1,29 @@
+---
+// Thuật ngữ trong thân bài ({% tu muc="..." %}…{% /tu %}): rê chuột hoặc tab tới để xem định nghĩa,
+// bấm để sang trang Thuật ngữ.
+import { getEntry } from 'astro:content';
+interface Props { muc: string }
+const { muc } = Astro.props;
+const t = await getEntry('thuatNgu', muc);
+const id = `tu-${muc}-${Math.random().toString(36).slice(2, 7)}`;
+---
+{t ? (
+  <span class="tu"><a href={`/thuat-ngu/#${muc}`} aria-describedby={id}><slot /></a><span class="giai" role="tooltip" id={id}><strong>{t.data.ten}</strong>{t.data.tenEn && <> ({t.data.tenEn})</>}: {t.data.dinhNghia}</span></span>
+) : <slot />}
+<script>
+  // Esc ẩn định nghĩa đang mở (WCAG 1.4.13); rời chuột/tiêu điểm thì cho hiện lại.
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.tu:hover, .tu:focus-within').forEach((t) => t.classList.add('an')); });
+  for (const t of document.querySelectorAll('.tu')) for (const ev of ['mouseleave', 'focusout']) t.addEventListener(ev, () => t.classList.remove('an'));
+</script>
+<style>
+  .tu { position: relative; }
+  .tu a { color: inherit; text-decoration: underline dotted color-mix(in oklab, var(--lien-ket) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+  .giai {
+    position: absolute; left: 0; top: calc(100% + 0.4rem); z-index: 5; width: min(20rem, 80vw);
+    padding: 0.6rem 0.8rem; font-size: 0.9rem; line-height: 1.55; font-weight: 400; font-style: normal;
+    background: var(--muc); color: white; border-radius: 6px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+    display: none;
+  }
+  .tu:is(:hover, :focus-within):not(.an) .giai { display: block; }
+  @media (hover: none) { .giai { display: none; } }
+</style>

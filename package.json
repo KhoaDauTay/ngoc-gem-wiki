@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "node scripts/anh-nho.mjs && astro dev",
-    "build": "node scripts/anh-nho.mjs && astro build",
+    "build": "node scripts/anh-nho.mjs && astro build && pagefind --site .vercel/output/static",
     "preview": "astro preview",
     "astro": "astro"
   },
@@ -22,5 +22,8 @@
     "astro": "^7.4.14",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "pagefind": "^1.6.0"
   }
 }

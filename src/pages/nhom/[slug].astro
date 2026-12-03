@@ -1,0 +1,57 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import LuoiDa from '../../components/LuoiDa.astro';
+import NguonSach from '../../components/NguonSach.astro';
+import HopAnh from '../../components/HopAnh.astro';
+import MucLuc from '../../components/MucLuc.astro';
+import LoatBai from '../../components/LoatBai.astro';
+
+export async function getStaticPaths() {
+  return (await getCollection('nhom')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const { data } = entry;
+const { Content, headings } = await render(entry);
+const da = (await getCollection('da', (d) => d.data.nhom === entry.id)).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
+---
+<Base title={`Nhóm ${data.ten} — Ngọc`} description={data.moTa}>
+  <article class="wrap">
+    <header class="dau">
+      <p class="loai"><a href="/nhom/">Nhóm khoáng vật</a></p>
+      <h1>{data.ten}</h1>
+      {data.congThuc && <p class="ct">Công thức <span>{data.congThuc}</span></p>}
+      {data.moTa && <p class="mo-ta">{data.moTa}</p>}
+    </header>
+
+    {da.length > 0 && (
+      <section aria-labelledby="dt" class="da">
+        <h2 id="dt">Đá trong nhóm</h2>
+        <LuoiDa ds={da} />
+      </section>
+    )}
+
+    <div class="than">
+      <aside class="ben"><MucLuc headings={headings} /></aside>
+      <div class="noi-dung"><div data-bo-anh data-pagefind-body><Content /><HopAnh /></div><LoatBai loai="nhom" id={entry.id} /></div>
+    </div>
+
+    <NguonSach nguon={data.nguon} />
+  </article>
+</Base>
+<style>
+  .dau { padding: 1.5rem 0 1rem; border-bottom: 1px solid var(--ke); }
+  .loai { margin: 0; font-size: 0.95rem; color: var(--phu); }
+  h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 0.25rem 0 0.5rem; }
+  .ct { margin: 0 0 0.5rem; color: var(--phu); }
+  .ct span { color: var(--muc); font-weight: 600; font-size: 1.2rem; margin-left: 0.4rem; }
+  .mo-ta { max-width: 42rem; font-size: 1.15rem; margin: 0; }
+  .da h2, .noi-dung :global(h2) { font-size: 1.6rem; margin-top: 2.5rem; }
+  .noi-dung { max-width: 42rem; min-width: 0; }
+  .than { display: grid; gap: 2rem; }
+  .ben { padding-top: 1.5rem; }
+  @media (min-width: 66rem) {
+    .than { grid-template-columns: minmax(0, 42rem) 15rem; justify-content: space-between; }
+    .ben { grid-column: 2; grid-row: 1; position: sticky; top: 1.5rem; align-self: start; padding-top: 2.5rem; max-height: calc(100dvh - 3rem); overflow-y: auto; overscroll-behavior: contain; }
+  }
+</style>

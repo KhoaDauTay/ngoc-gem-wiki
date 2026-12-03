@@ -1,0 +1,14 @@
+---
+import { LOAI_CHU_THICH } from '../lua-chon';
+interface Props { loai?: string }
+const { loai = 'luu-y' } = Astro.props;
+const nhan = LOAI_CHU_THICH.find((l) => l.value === loai)?.label ?? 'Lưu ý';
+---
+<div role="note" class={`chu-thich ${loai}`}><p class="nhan">{nhan}</p><slot /></div>
+<style>
+  .chu-thich { --c: var(--lien-ket); margin: 1.75rem 0; padding: 1rem 1.25rem; border-left: 4px solid var(--c); background: color-mix(in oklab, var(--c) 8%, white); border-radius: 0 6px 6px 0; }
+  .meo { --c: #845b00; }
+  .canh-bao { --c: #b3203a; }
+  .nhan { margin: 0 0 0.25rem; font-weight: 600; color: var(--c); }
+  .chu-thich :global(> :last-child) { margin-bottom: 0; }
+</style>

@@ -3,8 +3,12 @@ interface Props { title: string; description?: string }
 const { title, description = 'Kiến thức đá quý từ sách, kể bằng tiếng Việt.' } = Astro.props;
 const duong = Astro.url.pathname;
 const menu = [
-  { href: '/da/', ten: 'Đá quý', khop: ['/da/'] },
-  { href: '/chu-de/', ten: 'Chủ đề', khop: ['/chu-de/'] },
+  { href: '/da/', ten: 'Đá quý', khop: ['/da/', '/so-sanh/'] },
+  { href: '/nhom/', ten: 'Nhóm', khop: ['/nhom/'] },
+  { href: '/chu-de/', ten: 'Chủ đề', khop: ['/chu-de/', '/loat-bai'] },
+  { href: '/mo/', ten: 'Mỏ', khop: ['/mo/'] },
+  { href: '/thuat-ngu/', ten: 'Thuật ngữ', khop: ['/thuat-ngu/'] },
+  { href: '/tim-kiem/', ten: 'Tìm kiếm', khop: ['/tim-kiem/'] },
 ];
 ---
 <!doctype html>
@@ -21,6 +25,7 @@ const menu = [
       href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap"
     />
     <title>{title}</title>
+    <slot name="head" />
   </head>
   <body>
     <a class="bo-qua" href="#noi-dung">Bỏ qua, đến nội dung</a>
@@ -78,11 +83,11 @@ const menu = [
   main { min-height: 70vh; }
   .wrap { width: min(72rem, 100% - 2rem); margin-inline: auto; }
   .site-header {
-    display: flex; justify-content: space-between; align-items: baseline;
+    display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; justify-content: space-between; align-items: baseline;
     width: min(72rem, 100% - 2rem); margin: 0 auto; padding: 1.25rem 0;
   }
   .logo { display: inline-flex; align-items: center; gap: 0.6rem; font: 700 1.6rem/1 var(--serif); color: var(--muc); text-decoration: none; }
-  .site-header nav { display: flex; gap: 1.25rem; }
+  .site-header nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
   .site-footer {
     width: min(72rem, 100% - 2rem); margin: 4rem auto 0; padding: 1.5rem 0 3rem;
     border-top: 1px solid var(--ke); color: var(--phu); font-size: 0.9rem;

@@ -4,14 +4,16 @@ import type { CollectionEntry } from 'astro:content';
 import GemSprite from './GemSprite.astro';
 interface Props { ds: CollectionEntry<'da'>[] }
 const { ds } = Astro.props;
+// Độ cứng nhập dạng chữ ("7,5–8", "6 – 7,5"): lấy số lớn nhất để lọc "cứng ít nhất N".
+const cungMax = (s?: string) => Math.max(...(s?.replace(/,/g, '.').match(/\d+(\.\d+)?/g)?.map(Number) ?? [0]));
 ---
 <ul class="grid">
   {ds.map(({ id, data }) => (
-    <li style={`--gem:${data.mau}`}>
+    <li style={`--gem:${data.mau}`} data-mau={data.mauSac.join(' ')} data-nhom={data.nhom ?? ''} data-he={data.thongSo.heTinhThe ?? ''} data-cung={cungMax(data.thongSo.doCung)}>
       <a href={`/da/${id}/`}>
         <span class="o"><GemSprite mau={data.mau} kieu={data.kieu} size={72} /></span>
         <strong>{data.ten}</strong>
-        {data.tenEn && <span class="en">{data.tenEn}</span>}
+        {data.tenEn && data.tenEn !== data.ten && <span class="en">{data.tenEn}</span>}
         {data.moTa && <span class="mo-ta">{data.moTa}</span>}
       </a>
     </li>

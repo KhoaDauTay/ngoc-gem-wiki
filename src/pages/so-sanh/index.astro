@@ -1,0 +1,47 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import BangSoSanh from '../../components/BangSoSanh.astro';
+
+const ds = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
+const [a, b] = [ds.find((d) => d.id === 'hong-ngoc') ?? ds[0], ds.find((d) => d.id === 'topaz') ?? ds[1]];
+---
+<Base title="So sánh hai loại đá — Ngọc" description="Đặt hai loại đá quý cạnh nhau: độ cứng, chiết suất, tỷ trọng, hệ tinh thể, màu.">
+  <div class="wrap">
+    <h1>So sánh hai loại đá</h1>
+    <p class="dan">Chọn hai loại đá để đặt thông số cạnh nhau. Ô trống nghĩa là chưa có số liệu từ sách.</p>
+    <form class="chon" id="chon" hidden>
+      <label>Đá thứ nhất <select name="a">{ds.map((d) => <option value={d.id} selected={d.id === a.id}>{d.data.ten}</option>)}</select></label>
+      <label>Đá thứ hai <select name="b">{ds.map((d) => <option value={d.id} selected={d.id === b.id}>{d.data.ten}</option>)}</select></label>
+    </form>
+    <div id="bang" data-mac-dinh={`${a.id},${b.id}`}><BangSoSanh ds={ds} /></div>
+  </div>
+</Base>
+<script>
+  const form = document.querySelector<HTMLFormElement>('#chon')!;
+  const bang = document.querySelector<HTMLElement>('#bang')!;
+  const q = new URLSearchParams(location.search);
+  for (const k of ['a', 'b']) { const v = q.get(k); if (v && form[k].querySelector(`option[value="${CSS.escape(v)}"]`)) form[k].value = v; }
+  const ap = () => {
+    const chon = [form.a.value, form.b.value];
+    // Đưa hai cột được chọn lên đầu theo đúng thứ tự, ẩn các cột còn lại.
+    for (const tr of bang.querySelectorAll('tr')) {
+      const o = [...tr.querySelectorAll<HTMLElement>('[data-da]')];
+      o.forEach((c) => (c.hidden = !chon.includes(c.dataset.da!)));
+      for (const id of chon) { const c = o.find((x) => x.dataset.da === id); if (c) tr.append(c); }
+    }
+    history.replaceState(null, '', `?a=${chon[0]}&b=${chon[1]}`);
+  };
+  form.hidden = false;
+  form.addEventListener('change', ap);
+  ap();
+</script>
+<style>
+  h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 0.5rem; }
+  .dan { max-width: 42rem; color: var(--phu); font-size: 1.15rem; }
+  .chon { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; margin: 1.5rem 0 0.5rem; }
+  .chon label { display: grid; gap: 0.2rem; font-size: 0.9rem; color: var(--phu); }
+  .chon select { font: inherit; font-size: 1rem; color: var(--muc); padding: 0.4rem 0.6rem; min-height: 2.5rem; border: 1px solid #8a9a95; border-radius: 4px; background: white; }
+  #bang { max-width: 44rem; }
+  #bang :global([hidden]) { display: none; }
+</style>

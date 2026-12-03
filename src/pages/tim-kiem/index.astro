@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Tìm kiếm — Ngọc" description="Tìm trong các bài về đá quý, nhóm khoáng vật, mỏ và chủ đề ngọc học.">
+  <link slot="head" rel="stylesheet" href="/pagefind/pagefind-ui.css" />
+  <div class="wrap">
+    <h1>Tìm kiếm</h1>
+    <div id="tim"></div>
+    <p class="chua" hidden>Chưa tải được công cụ tìm kiếm. Thử tải lại trang, hoặc duyệt theo <a href="/da/">Đá quý</a> và <a href="/chu-de/">Chủ đề</a>.</p>
+    <!-- Chỉ mục Pagefind chỉ có sau npm run build, nên ở npm run dev trang này luôn báo lỗi trên. -->
+  </div>
+</Base>
+<script is:inline>
+  // Pagefind tự sinh vào /pagefind/ sau khi build; giao diện tự dịch theo <html lang="vi">.
+  const s = document.createElement('script');
+  s.src = '/pagefind/pagefind-ui.js';
+  s.onload = () => {
+    const q = new URLSearchParams(location.search).get('q');
+    const ui = new PagefindUI({ element: '#tim', showSubResults: true, showImages: false, resetStyles: false, autofocus: !q });
+    if (q) ui.triggerSearch(q);
+  };
+  s.onerror = () => { document.querySelector('.chua').hidden = false; };
+  document.head.append(s);
+</script>
+<style>
+  h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 1rem; }
+  #tim { max-width: 44rem; --pagefind-ui-primary: var(--lien-ket); --pagefind-ui-text: var(--muc); --pagefind-ui-background: white; --pagefind-ui-border: var(--ke); --pagefind-ui-border-radius: 6px; --pagefind-ui-font: var(--sans); }
+  .chua { color: var(--phu); }
+</style>

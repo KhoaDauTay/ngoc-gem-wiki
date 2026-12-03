@@ -24,3 +24,46 @@ export const LOAI_ANH = [
   { label: 'Ảnh đá thật', value: 'anh-da' },
   { label: 'Khác', value: 'khac' },
 ] as const;
+
+// Hệ tinh thể (thông số đá). Giá trị phải khớp đúng một trong các mục này.
+export const HE_TINH_THE = [
+  { label: '— Chưa rõ —', value: '' },
+  { label: 'Lập phương', value: 'Lập phương' },
+  { label: 'Bốn phương', value: 'Bốn phương' },
+  { label: 'Sáu phương', value: 'Sáu phương' },
+  { label: 'Ba phương', value: 'Ba phương' },
+  { label: 'Trực thoi', value: 'Trực thoi' },
+  { label: 'Một nghiêng', value: 'Một nghiêng' },
+  { label: 'Ba nghiêng', value: 'Ba nghiêng' },
+  { label: 'Vô định hình', value: 'Vô định hình' },
+] as const;
+
+// Màu thường gặp của đá (để lọc ở trang Đá quý).
+export const MAU_SAC = [
+  { label: 'Đỏ', value: 'do', hex: '#B3203A' },
+  { label: 'Hồng', value: 'hong', hex: '#E58BB0' },
+  { label: 'Cam', value: 'cam', hex: '#E0702A' },
+  { label: 'Vàng', value: 'vang', hex: '#E3B21A' },
+  { label: 'Lục', value: 'luc', hex: '#2E8B57' },
+  { label: 'Lam', value: 'lam', hex: '#2F6FBF' },
+  { label: 'Tím', value: 'tim', hex: '#7B4FA0' },
+  { label: 'Nâu', value: 'nau', hex: '#8A5A2B' },
+  { label: 'Đen', value: 'den', hex: '#222222' },
+  { label: 'Trắng, không màu', value: 'trang', hex: '#F4F4F2' },
+  { label: 'Nhiều màu', value: 'nhieu-mau', hex: 'conic-gradient(#B3203A, #E3B21A, #2E8B57, #2F6FBF, #7B4FA0, #B3203A)' },
+] as const;
+
+// Khối "Chú thích" chèn trong bài.
+export const LOAI_CHU_THICH = [
+  { label: 'Lưu ý', value: 'luu-y' },
+  { label: 'Mẹo', value: 'meo' },
+  { label: 'Cảnh báo khi mua', value: 'canh-bao' },
+] as const;
+
+// Bài trong loạt bài có thể là trang đá, chủ đề hoặc nhóm khoáng vật.
+export const LOAI_BAI = [
+  { label: 'Đá quý', value: 'da' },
+  { label: 'Chủ đề', value: 'chuDe' },
+  { label: 'Nhóm khoáng vật', value: 'nhom' },
+] as const;
+export const DUONG_DAN = { da: '/da/', chuDe: '/chu-de/', nhom: '/nhom/' } as const;

@@ -2,17 +2,81 @@
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import LuoiDa from '../../components/LuoiDa.astro';
+import { MAU_SAC, HE_TINH_THE } from '../../lua-chon';
 
 const ds = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
+const nhom = (await getCollection('nhom')).filter((n) => ds.some((d) => d.data.nhom === n.id));
+// Chỉ hiện lựa chọn có ít nhất một viên đá, để bộ lọc không dẫn tới trang trống.
+const mau = MAU_SAC.filter((m) => ds.some((d) => d.data.mauSac.includes(m.value)));
+const he = HE_TINH_THE.filter((h) => h.value && ds.some((d) => d.data.thongSo.heTinhThe === h.value));
 ---
 <Base title="Đá quý — Ngọc" description="Danh sách các loại đá quý: thông số ngọc học, nhận biết, nguồn gốc.">
   <div class="wrap">
     <h1>Đá quý</h1>
-    <p class="dan">Mỗi trang đá gồm thông số ngọc học có nguồn, cách nhận biết và những viên dễ nhầm.</p>
+    <p class="dan">Mỗi trang đá gồm thông số ngọc học có nguồn, cách nhận biết và những viên dễ nhầm. Muốn đặt hai viên cạnh nhau? <a href="/so-sanh/">So sánh hai loại đá</a>.</p>
+
+    <form class="loc" id="loc" hidden aria-label="Lọc đá quý">
+      <label>Màu
+        <select name="mau"><option value="">Mọi màu</option>{mau.map((m) => <option value={m.value}>{m.label}</option>)}</select>
+      </label>
+      <label>Độ cứng Mohs
+        <select name="cung"><option value="">Bất kỳ</option>{[6, 7, 8, 9].map((n) => <option value={n}>Từ {n} trở lên</option>)}</select>
+      </label>
+      <label>Nhóm
+        <select name="nhom"><option value="">Mọi nhóm</option>{nhom.map((n) => <option value={n.id}>{n.data.ten}</option>)}</select>
+      </label>
+      <label>Hệ tinh thể
+        <select name="he"><option value="">Mọi hệ</option>{he.map((h) => <option value={h.value}>{h.label}</option>)}</select>
+      </label>
+      <button type="reset">Bỏ lọc</button>
+      <p class="dem" aria-live="polite"></p>
+    </form>
+
     <LuoiDa ds={ds} />
+    <p class="trong" hidden>Không có viên đá nào khớp. Thử bỏ bớt một điều kiện lọc.</p>
   </div>
 </Base>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('#loc')!;
+  const the = [...document.querySelectorAll<HTMLElement>('.grid > li')];
+  const dem = form.querySelector('.dem')!;
+  const trong = document.querySelector<HTMLElement>('.trong')!;
+  const loc = () => {
+    const f = new FormData(form);
+    const mau = f.get('mau'), nhom = f.get('nhom'), he = f.get('he'), cung = Number(f.get('cung') || 0);
+    let n = 0;
+    for (const li of the) {
+      const d = li.dataset;
+      const khop = (!mau || d.mau!.split(' ').includes(mau as string)) && (!nhom || d.nhom === nhom)
+        && (!he || d.he === he) && Number(d.cung) >= cung;
+      li.hidden = !khop;
+      if (khop) n++;
+    }
+    dem.textContent = n === the.length ? '' : `${n} / ${the.length} loại đá`;
+    trong.hidden = n > 0;
+    // Giữ bộ lọc trên URL để chia sẻ được và nút Back không mất lựa chọn.
+    const q = new URLSearchParams([...f].filter(([, v]) => v) as [string, string][]).toString();
+    history.replaceState(null, '', q ? `?${q}` : location.pathname);
+  };
+  for (const [k, v] of new URLSearchParams(location.search)) {
+    const o = form.elements.namedItem(k);
+    if (o instanceof HTMLSelectElement && [...o.options].some((x) => x.value === v)) o.value = v;
+  }
+  form.hidden = false;
+  loc();
+  form.addEventListener('change', loc);
+  form.addEventListener('reset', () => setTimeout(loc));
+</script>
+
 <style>
   h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 0.5rem; }
-  .dan { max-width: 40rem; color: var(--phu); font-size: 1.15rem; margin-bottom: 2rem; }
+  .dan { max-width: 42rem; color: var(--phu); font-size: 1.15rem; margin-bottom: 1.5rem; }
+  .loc { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1.25rem; margin-bottom: 1.5rem; padding: 1rem 1.25rem; background: white; border: 1px solid var(--ke); border-radius: 6px; }
+  .loc label { display: grid; gap: 0.2rem; font-size: 0.9rem; color: var(--phu); }
+  .loc select, .loc button { font: inherit; font-size: 1rem; color: var(--muc); padding: 0.4rem 0.6rem; border: 1px solid #8a9a95; border-radius: 4px; background: var(--nen); min-height: 2.5rem; }
+  .loc button { cursor: pointer; background: none; color: var(--lien-ket); border-color: transparent; text-decoration: underline; text-underline-offset: 0.2em; }
+  .dem { margin: 0; font-size: 0.95rem; align-self: center; }
+  :global(.grid > li[hidden]) { display: none; }
+  .trong { color: var(--phu); }
 </style>

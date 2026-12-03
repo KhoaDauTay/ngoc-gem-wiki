@@ -13,7 +13,7 @@ const nhom = LOAI_CHU_DE.map((l) => ({ ...l, bai: ds.filter((c) => c.data.loai =
     <p class="dan">Những câu chuyện chung cho nhiều loại đá: hiện tượng quang học, đá trong văn hoá Việt, và các quan niệm dân gian.</p>
     {nhom.length === 0 && <p>Chưa có chủ đề nào. Thêm ở mục "Chủ đề" trong <a href="/keystatic">trang soạn bài</a>.</p>}
     {nhom.map((n) => (
-      <section class={`nhom ${n.value}`}>
+      <section class={`nhom ${n.value}`} id={n.value}>
         <h2>{n.label}</h2>
         {n.value === 'tin-nguong' && <p class="luu-y">Ghi lại quan niệm dân gian, không phải kết luận khoa học.</p>}
         <ul class="luoi">

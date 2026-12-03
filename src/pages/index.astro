@@ -1,29 +1,104 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import LuoiDa from '../components/LuoiDa.astro';
+import GemSprite from '../components/GemSprite.astro';
+import BanDoMo from '../components/BanDoMo.astro';
+import { LOAI_CHU_DE } from '../lua-chon';
 
-const ds = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
+const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
+const nhom = (await getCollection('nhom')).map((n) => ({ ...n, so: da.filter((d) => d.data.nhom === n.id).length }));
+const mo = await getCollection('mo');
+const loat = await getCollection('loatBai');
+const chuDe = await getCollection('chuDe');
+const thuatNgu = await getCollection('thuatNgu');
 ---
 <Base title="Ngọc — Sổ tay đá quý tiếng Việt">
   <section class="hero wrap">
     <h1>Sổ tay đá quý</h1>
-    <p>Kiến thức ngọc học từ sách, kể bằng tiếng Việt: viên đá hình thành ra sao, nhận biết thế nào, và chỗ đứng của nó trong đời sống người Việt.</p>
+    <p class="dan">Kiến thức ngọc học từ sách và tài liệu GIA, viết bằng tiếng Việt: viên đá là khoáng vật gì, nhận biết ra sao, dễ nhầm với gì, khai thác ở đâu.</p>
+    <form class="tim" action="/tim-kiem/" role="search">
+      <label for="q" class="an">Tìm trong sổ tay</label>
+      <input id="q" name="q" type="search" placeholder="Tìm đá, hiệu ứng, thuật ngữ…" autocomplete="off" />
+      <button type="submit">Tìm</button>
+    </form>
   </section>
 
-  <section id="bo-suu-tap" class="wrap">
-    <h2>Bộ sưu tập</h2>
-    {ds.length === 0 ? (
-      <p>Chưa có bài nào. Chạy <code>npm run dev</code> rồi mở <a href="/keystatic">trang soạn bài</a> để viết bài đầu tiên.</p>
-    ) : (
-      <LuoiDa ds={ds} />
-    )}
+  <section class="khay" aria-labelledby="khay-t">
+    <div class="wrap">
+      <h2 id="khay-t"><a href="/da/">{da.length} loại đá</a></h2>
+      <ul>
+        {da.map((d) => (
+          <li style={`--gem:${d.data.mau}`}>
+            <a href={`/da/${d.id}/`}><GemSprite mau={d.data.mau} kieu={d.data.kieu} size={76} /><span>{d.data.ten}</span></a>
+          </li>
+        ))}
+      </ul>
+      <p><a href="/da/">Lọc theo màu, độ cứng, nhóm</a> hoặc <a href="/so-sanh/">so sánh hai loại đá</a>.</p>
+    </div>
   </section>
+
+  <div class="wrap luoi">
+    <section aria-labelledby="nhom-t">
+      <h2 id="nhom-t"><a href="/nhom/">Nhóm khoáng vật</a></h2>
+      <p>Hồng ngọc và sapphire là cùng một khoáng vật. Bắt đầu từ nhóm để hiểu vì sao.</p>
+      <ul class="ds">
+        {nhom.map((n) => <li><a href={`/nhom/${n.id}/`}>{n.data.ten}</a>{n.data.congThuc && <span>{n.data.congThuc}</span>}</li>)}
+      </ul>
+    </section>
+
+    <section aria-labelledby="mo-t" class="mo">
+      <h2 id="mo-t"><a href="/mo/">Mỏ đá quý Việt Nam</a></h2>
+      <BanDoMo mo={mo} />
+    </section>
+
+    <section aria-labelledby="loat-t">
+      <h2 id="loat-t"><a href="/loat-bai/">Loạt bài</a></h2>
+      <ul class="ds">
+        {loat.map((l) => <li><a href={`/loat-bai/#${l.id}`}>{l.data.ten}</a><span>{l.data.bai.length} bài</span></li>)}
+      </ul>
+    </section>
+
+    <section aria-labelledby="cd-t">
+      <h2 id="cd-t"><a href="/chu-de/">Chủ đề</a></h2>
+      <ul class="ds">
+        {LOAI_CHU_DE.map((l) => {
+          const n = chuDe.filter((c) => c.data.loai === l.value).length;
+          return n > 0 && <li><a href={`/chu-de/#${l.value}`}>{l.label}</a><span>{n} bài</span></li>;
+        })}
+        <li><a href="/thuat-ngu/">Thuật ngữ</a><span>{thuatNgu.length} mục</span></li>
+      </ul>
+    </section>
+  </div>
 </Base>
 
 <style>
-  .hero { padding: 3rem 0 2.5rem; }
+  .hero { padding: 3rem 0 2rem; }
   .hero h1 { font-size: clamp(2.75rem, 8vw, 5.5rem); margin: 0 0 1rem; letter-spacing: -0.02em; }
-  .hero p { max-width: 38rem; font-size: 1.2rem; color: var(--phu); margin: 0; }
-  h2 { font-size: 1.75rem; }
+  .dan { max-width: 38rem; font-size: 1.2rem; color: var(--phu); margin: 0 0 1.5rem; }
+  .an { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tim { display: flex; max-width: 32rem; }
+  .tim input { flex: 1; min-width: 0; font: inherit; font-size: 1.05rem; padding: 0.65rem 0.9rem; border: 2px solid #8a9a95; border-right: 0; border-radius: 6px 0 0 6px; background: white; color: var(--muc); }
+  .tim input:focus-visible { outline: none; border-color: var(--lien-ket); }
+  .tim button { font: 600 1rem var(--sans); padding: 0 1.25rem; border: 0; border-radius: 0 6px 6px 0; background: var(--lien-ket); color: white; cursor: pointer; }
+
+  /* Khay đá: hàng tiêu bản, điểm nhấn duy nhất của trang. */
+  .khay { background: var(--muc); color: white; padding: 2rem 0 1.5rem; margin: 1rem 0 3rem; }
+  .khay h2 { margin: 0 0 1rem; font-size: 1.5rem; }
+  .khay h2 a, .khay p a { color: inherit; }
+  .khay ul { list-style: none; padding: 0 0 0.5rem; margin: 0; display: flex; gap: 0.5rem; overflow-x: auto; scroll-snap-type: x proximity; }
+  .khay li { flex: 0 0 auto; scroll-snap-align: start; }
+  .khay li a { display: grid; justify-items: center; gap: 0.4rem; width: 7.5rem; padding: 1rem 0.5rem 0.75rem; color: white; text-decoration: none; border-radius: 6px; background: color-mix(in oklab, var(--gem) 14%, var(--muc)); border: 1px solid color-mix(in oklab, var(--gem) 30%, var(--muc)); }
+  .khay li a:hover, .khay li a:focus-visible { border-color: var(--gem); background: color-mix(in oklab, var(--gem) 26%, var(--muc)); }
+  .khay li span { font-size: 0.95rem; text-align: center; line-height: 1.3; }
+  .khay p { margin: 1rem 0 0; color: #c9d3d6; }
+  .khay a:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+
+  .luoi { display: grid; gap: 2.5rem 3rem; }
+  @media (min-width: 52rem) { .luoi { grid-template-columns: 1fr 1fr; } .mo { grid-row: span 2; } }
+  .luoi h2 { font-size: 1.6rem; margin: 0 0 0.5rem; }
+  .luoi h2 a { color: inherit; text-decoration-thickness: 1px; }
+  .luoi p { color: var(--phu); margin: 0 0 0.75rem; }
+  .ds { list-style: none; padding: 0; margin: 0; }
+  .ds li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid var(--ke); }
+  .ds li span { color: var(--phu); font-size: 0.95rem; }
 </style>

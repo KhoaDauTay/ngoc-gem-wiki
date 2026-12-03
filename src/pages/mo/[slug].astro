@@ -1,0 +1,48 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import BanDoMo from '../../components/BanDoMo.astro';
+import LuoiDa from '../../components/LuoiDa.astro';
+import NguonSach from '../../components/NguonSach.astro';
+import HopAnh from '../../components/HopAnh.astro';
+
+export async function getStaticPaths() {
+  const mo = await getCollection('mo');
+  return mo.map((entry) => ({ params: { slug: entry.id }, props: { entry, mo } }));
+}
+const { entry, mo } = Astro.props;
+const { data } = entry;
+const { Content } = await render(entry);
+const da = await getCollection('da', (d) => d.data.mo.includes(entry.id));
+---
+<Base title={`Mỏ ${data.ten} — Ngọc`} description={data.moTa}>
+  <article class="wrap">
+    <header class="dau">
+      <p class="loai"><a href="/mo/">Mỏ đá quý Việt Nam</a></p>
+      <h1>{data.ten}</h1>
+      {data.tinh && <p class="tinh">{data.tinh}</p>}
+      {data.moTa && <p class="mo-ta">{data.moTa}</p>}
+    </header>
+    <div class="than">
+      <div class="noi-dung" data-bo-anh data-pagefind-body><Content /><HopAnh /></div>
+      <aside><BanDoMo mo={mo} dangXem={entry.id} /></aside>
+    </div>
+    {da.length > 0 && (
+      <section aria-labelledby="dk">
+        <h2 id="dk">Đá khai thác ở đây</h2>
+        <LuoiDa ds={da} />
+      </section>
+    )}
+    <NguonSach nguon={data.nguon} />
+  </article>
+</Base>
+<style>
+  .dau { padding: 1.5rem 0 1rem; border-bottom: 1px solid var(--ke); }
+  .loai { margin: 0; font-size: 0.95rem; color: var(--phu); }
+  h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 0.25rem 0 0; }
+  .tinh { margin: 0 0 0.5rem; color: var(--phu); font-size: 1.1rem; }
+  .mo-ta { max-width: 42rem; font-size: 1.15rem; margin: 0; }
+  .than { display: grid; gap: 2rem; }
+  @media (min-width: 60rem) { .than { grid-template-columns: minmax(0, 42rem) 18rem; justify-content: space-between; } aside { position: sticky; top: 1.5rem; align-self: start; padding-top: 2rem; } }
+  .noi-dung :global(h2), h2 { font-size: 1.6rem; margin-top: 2.5rem; }
+</style>

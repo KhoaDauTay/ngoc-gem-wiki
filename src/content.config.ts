@@ -1,21 +1,28 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { HE_TINH_THE, MAU_SAC, LOAI_CHU_DE, KIEU_CAT, LOAI_BAI } from './lua-chon';
+
+// Phải khớp schema trong keystatic.config.ts. Ô chọn dùng enum từ src/lua-chon.ts:
+// giá trị lệch (ví dụ "Lục phương" thay vì "Sáu phương") làm build lỗi thay vì làm hỏng form soạn bài.
+const enumTu = <T extends readonly { value: string }[]>(ds: T) =>
+  z.enum(ds.map((d) => d.value) as [T[number]['value'], ...T[number]['value'][]]);
 
 const nguon = z
   .array(z.object({ sach: z.string(), tacGia: z.string().optional(), trang: z.string().optional() }))
   .default([]);
+const mdoc = (thuMuc: string) => glob({ pattern: '*.mdoc', base: `./src/content/${thuMuc}` });
 
-// Phải khớp schema trong keystatic.config.ts.
 const da = defineCollection({
-  loader: glob({ pattern: '*.mdoc', base: './src/content/da' }),
+  loader: mdoc('da'),
   schema: z.object({
     ten: z.string(),
     tenEn: z.string().optional(),
-    nhom: z.string().optional(),
+    nhom: z.string().nullish(),
     moTa: z.string().optional(),
     mau: z.string().default('#7B8C8A'),
-    kieu: z.string().default('tron'),
+    kieu: enumTu(KIEU_CAT).default('tron'),
+    mauSac: z.array(enumTu(MAU_SAC)).default([]),
     anh: z.string().nullish(),
     thuVien: z.array(z.string()).default([]),
     thongSo: z
@@ -24,20 +31,23 @@ const da = defineCollection({
         doCung: z.string().optional(),
         chietSuat: z.string().optional(),
         tyTrong: z.string().optional(),
-        heTinhThe: z.string().optional(),
+        heTinhThe: enumTu(HE_TINH_THE).optional(),
         anh: z.string().optional(),
       })
       .default({}),
+    mo: z.array(z.string()).default([]),
+    deNham: z.array(z.object({ ten: z.string(), cachPhanBiet: z.string().optional() })).default([]),
+    xuLy: z.string().optional(),
     tinNguong: z.string().optional(),
     nguon,
   }),
 });
 
 const chuDe = defineCollection({
-  loader: glob({ pattern: '*.mdoc', base: './src/content/chu-de' }),
+  loader: mdoc('chu-de'),
   schema: z.object({
     ten: z.string(),
-    loai: z.enum(['khoa-hoc', 'van-hoa', 'tin-nguong']).default('khoa-hoc'),
+    loai: enumTu(LOAI_CHU_DE).default('khoa-hoc'),
     moTa: z.string().optional(),
     anh: z.string().nullish(),
     thuVien: z.array(z.string()).default([]),
@@ -45,6 +55,44 @@ const chuDe = defineCollection({
     daLienQuan: z.array(z.string()).default([]),
     nguon,
   }),
+});
+
+const nhom = defineCollection({
+  loader: mdoc('nhom'),
+  schema: z.object({
+    ten: z.string(),
+    tenEn: z.string().optional(),
+    congThuc: z.string().optional(),
+    moTa: z.string().optional(),
+    anh: z.string().nullish(),
+    nguon,
+  }),
+});
+
+const mo = defineCollection({
+  loader: mdoc('mo'),
+  schema: z.object({
+    ten: z.string(),
+    tinh: z.string().optional(),
+    viDo: z.number().nullish(),
+    kinhDo: z.number().nullish(),
+    moTa: z.string().optional(),
+    nguon,
+  }),
+});
+
+const loatBai = defineCollection({
+  loader: glob({ pattern: '*.yaml', base: './src/content/loat-bai' }),
+  schema: z.object({
+    ten: z.string(),
+    moTa: z.string().optional(),
+    bai: z.array(z.object({ discriminant: enumTu(LOAI_BAI), value: z.string() })).default([]),
+  }),
+});
+
+const thuatNgu = defineCollection({
+  loader: glob({ pattern: '*.yaml', base: './src/content/thuat-ngu' }),
+  schema: z.object({ ten: z.string(), tenEn: z.string().optional(), dinhNghia: z.string(), nguon }),
 });
 
 const thuVien = defineCollection({
@@ -58,4 +106,4 @@ const thuVien = defineCollection({
   }),
 });
 
-export const collections = { da, chuDe, thuVien };
+export const collections = { da, chuDe, nhom, mo, loatBai, thuatNgu, thuVien };

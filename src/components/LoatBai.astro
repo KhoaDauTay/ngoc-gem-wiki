@@ -1,0 +1,39 @@
+---
+// "Trong loạt bài …" tự sinh từ collection loatBai: danh sách đánh số + bài trước / bài sau.
+import { loatChua } from '../loat-bai';
+interface Props { loai: 'da' | 'chuDe' | 'nhom'; id: string }
+const { loai, id } = Astro.props;
+const loat = await loatChua(loai, id);
+---
+{loat.map((l) => {
+  const truoc = l.bai[l.vt - 1];
+  const sau = l.bai[l.vt + 1];
+  return (
+    <nav class="loat" aria-label={`Loạt bài ${l.ten}`}>
+      <h2>Trong loạt bài <a href={`/loat-bai/#${l.id}`}>{l.ten}</a></h2>
+      <ol>
+        {l.bai.map((b, i) => (
+          <li>{i === l.vt ? <strong aria-current="page">{b.ten}</strong> : <a href={b.href}>{b.ten}</a>}</li>
+        ))}
+      </ol>
+      {(truoc || sau) && (
+        <div class="chuyen">
+          {truoc ? <a href={truoc.href} rel="prev"><span>Bài trước</span>{truoc.ten}</a> : <span />}
+          {sau && <a href={sau.href} rel="next" class="sau"><span>Bài sau</span>{sau.ten}</a>}
+        </div>
+      )}
+    </nav>
+  );
+})}
+<style>
+  .loat { margin-top: 3rem; padding: 1.25rem 1.5rem; background: color-mix(in oklab, var(--gem, var(--lien-ket)) 7%, white); border-radius: 6px; border-left: 4px solid var(--gem, var(--lien-ket)); }
+  h2 { font-size: 1.25rem; margin: 0 0 0.5rem; }
+  h2 a { color: inherit; }
+  ol { margin: 0; padding-left: 1.5rem; }
+  li { padding: 0.1rem 0; }
+  .chuyen { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--ke); }
+  .chuyen a { display: grid; text-decoration: none; font-weight: 600; }
+  .chuyen a span { font-weight: 400; font-size: 0.9rem; color: var(--phu); }
+  .chuyen .sau { text-align: right; }
+  .chuyen a:hover { text-decoration: underline; }
+</style>

@@ -3,6 +3,13 @@ import Markdoc from '@markdoc/markdoc';
 
 // Ảnh trong thân bài → <figure> có chú thích, bấm để phóng to (xem src/components/AnhBai.astro).
 export default defineMarkdocConfig({
+  // Khối chèn trong Keystatic (keystatic.config.ts > khoiChen) — tên thẻ phải trùng.
+  tags: {
+    chuThich: { render: component('./src/components/ChuThich.astro'), attributes: { loai: { type: String } } },
+    theDa: { render: component('./src/components/TheDa.astro'), selfClosing: true, attributes: { da: { type: String, required: true } } },
+    soSanh: { render: component('./src/components/SoSanh.astro'), selfClosing: true, attributes: { da: { type: Array } } },
+    tu: { render: component('./src/components/Tu.astro'), inline: true, attributes: { muc: { type: String, required: true } } },
+  },
   nodes: {
     image: { ...nodes.image, render: component('./src/components/AnhBai.astro') },
     // Đoạn chỉ chứa một ảnh thì bỏ <p> bọc ngoài: <figure> không được nằm trong <p>.

@@ -1,0 +1,7 @@
+---
+import { getEntry } from 'astro:content';
+import BangSoSanh from './BangSoSanh.astro';
+interface Props { da?: string[] }
+const ds = (await Promise.all((Astro.props.da ?? []).map((id) => getEntry('da', id)))).filter((d) => d !== undefined);
+---
+<BangSoSanh ds={ds} />

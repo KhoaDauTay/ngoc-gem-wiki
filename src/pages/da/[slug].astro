@@ -6,7 +6,10 @@ import NguonSach from '../../components/NguonSach.astro';
 import BoAnh from '../../components/BoAnh.astro';
 import HopAnh from '../../components/HopAnh.astro';
 import MucLuc from '../../components/MucLuc.astro';
+import LoatBai from '../../components/LoatBai.astro';
 import { thongTinAnh } from '../../anh';
+import { getEntry } from 'astro:content';
+import { MAU_SAC } from '../../lua-chon';
 import { layAnhThuVien } from '../../thu-vien';
 
 export async function getStaticPaths() {
@@ -15,8 +18,15 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const { data } = entry;
 const { Content, headings } = await render(entry);
-const boAnh = await layAnhThuVien(data.thuVien);
-const anhChinh = data.anh ?? boAnh[0]?.src;
+// Tên tiếng Anh chỉ hiện khi khác tên chính (tránh "Opal (Opal)").
+const tenEn = data.tenEn && data.tenEn !== data.ten ? data.tenEn : undefined;
+const tatCaAnh = await layAnhThuVien(data.thuVien);
+// Ảnh chính: trường anh, không có thì lấy ảnh đầu của thư viện (và bỏ nó khỏi Bộ ảnh cuối trang).
+const anhChinh = data.anh ? { src: data.anh, alt: `Ảnh ${data.ten}` } : tatCaAnh[0];
+const boAnh = data.anh ? tatCaAnh : tatCaAnh.slice(1);
+const nhom = data.nhom ? await getEntry('nhom', data.nhom) : undefined;
+const mo = (await Promise.all(data.mo.map((m) => getEntry('mo', m)))).filter((m) => m !== undefined);
+const mauSac = MAU_SAC.filter((m) => data.mauSac.includes(m.value));
 const chuDe = (await getCollection('chuDe')).filter((c) => c.data.daLienQuan.includes(entry.id));
 
 const t = data.thongSo;
@@ -26,13 +36,15 @@ const thongSo = [
 ].filter(([, v]) => v);
 const tinNguong = data.tinNguong?.split(/\n+/).filter(Boolean) ?? [];
 ---
-<Base title={`${data.ten}${data.tenEn ? ` (${data.tenEn})` : ''} — Ngọc`} description={data.moTa}>
+<Base title={`${data.ten}${tenEn ? ` (${tenEn})` : ''} — Ngọc`} description={data.moTa}>
   <header class="dau" style={`--gem:${data.mau}`}>
     <div class="wrap dau-trong">
       <GemSprite mau={data.mau} kieu={data.kieu} size={140} />
       <div>
         <h1>{data.ten}</h1>
-        {data.tenEn && <p class="en" lang="en">{data.tenEn}{data.nhom && `, họ ${data.nhom}`}</p>}
+        {(tenEn || nhom) && (
+          <p class="en">{tenEn && <span lang="en">{tenEn}</span>}{tenEn && nhom && ', '}{nhom && <>nhóm <a href={`/nhom/${nhom.id}/`}>{nhom.data.ten}</a></>}</p>
+        )}
         {data.moTa && <p class="mo-ta">{data.moTa}</p>}
       </div>
     </div>
@@ -40,16 +52,49 @@ const tinNguong = data.tinNguong?.split(/\n+/).filter(Boolean) ?? [];
 
   <div class="wrap bai">
     <aside class="thong-so" aria-labelledby="ts">
-      {anhChinh && <img {...thongTinAnh(anhChinh, '(min-width: 60rem) 17rem, 100vw')} alt={`Ảnh ${data.ten}`} fetchpriority="high" />}
+      {anhChinh && (
+        <div data-bo-anh>
+          <a class="anh-chinh" href={anhChinh.src} data-i="0" aria-label={`Phóng to: ${anhChinh.alt}`}>
+            <img {...thongTinAnh(anhChinh.src, '(min-width: 60rem) 17rem, 100vw')} alt={anhChinh.alt} fetchpriority="high" />
+          </a>
+          <HopAnh mau={data.mau} />
+        </div>
+      )}
       <h2 id="ts">Thông số</h2>
       {thongSo.length ? (
         <dl>{thongSo.map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}</dl>
       ) : <p class="trong">Chưa có số liệu từ sách.</p>}
+      {mauSac.length > 0 && (
+        <>
+          <h3>Màu thường gặp</h3>
+          <ul class="mau">{mauSac.map((m) => <li><span style={`background:${m.hex}`} aria-hidden="true" />{m.label}</li>)}</ul>
+        </>
+      )}
+      {mo.length > 0 && (
+        <>
+          <h3>Mỏ ở Việt Nam</h3>
+          <ul class="mo">{mo.map((m) => <li><a href={`/mo/${m.id}/`}>{m.data.ten}</a>{m.data.tinh && `, ${m.data.tinh}`}</li>)}</ul>
+        </>
+      )}
       <MucLuc headings={headings} />
     </aside>
 
     <article class="noi-dung">
-      <div data-bo-anh><Content /><HopAnh mau={data.mau} /></div>
+      <div data-bo-anh data-pagefind-body><Content /><HopAnh mau={data.mau} /></div>
+
+      {data.deNham.length > 0 && (
+        <section aria-labelledby="dn">
+          <h2 id="dn">Dễ nhầm với</h2>
+          <dl class="de-nham">{data.deNham.map((d) => <><dt>{d.ten}</dt><dd>{d.cachPhanBiet}</dd></>)}</dl>
+        </section>
+      )}
+
+      {data.xuLy && (
+        <section aria-labelledby="xl">
+          <h2 id="xl">Xử lý & hàng giả</h2>
+          {data.xuLy.split(/\n+/).filter(Boolean).map((p) => <p>{p}</p>)}
+        </section>
+      )}
 
       {tinNguong.length > 0 && (
         <section class="tin-nguong" aria-labelledby="tn">
@@ -68,6 +113,8 @@ const tinNguong = data.tinNguong?.split(/\n+/).filter(Boolean) ?? [];
         </section>
       )}
 
+      <LoatBai loai="da" id={entry.id} />
+
       <NguonSach nguon={data.nguon} />
     </article>
   </div>
@@ -81,7 +128,15 @@ const tinNguong = data.tinNguong?.split(/\n+/).filter(Boolean) ?? [];
   .mo-ta { max-width: 40rem; margin: 0.75rem 0 0; }
   .bai { display: grid; gap: 3rem; grid-template-columns: 1fr; padding-top: 2.5rem; }
   @media (min-width: 60rem) { .bai { grid-template-columns: 17rem minmax(0, 42rem); } .thong-so { position: sticky; top: 1.5rem; align-self: start; max-height: calc(100dvh - 3rem); overflow-y: auto; overscroll-behavior: contain; } }
-  .thong-so img { border-radius: 6px; margin-bottom: 1rem; }
+  .anh-chinh { display: block; cursor: zoom-in; margin-bottom: 1rem; }
+  .anh-chinh img { border-radius: 6px; }
+  .thong-so h3 { font: 600 0.95rem/1.4 var(--sans); color: var(--phu); margin: 1.25rem 0 0.4rem; }
+  .mau, .mo { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.95rem; }
+  .mau li { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .mau span { width: 0.9rem; height: 0.9rem; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
+  .de-nham { grid-template-columns: minmax(7rem, auto) 1fr; font-size: 1rem; }
+  .de-nham dt { font-weight: 600; color: inherit; }
+  .de-nham dd { font-weight: 400; }
   .thong-so :global(.muc-luc) { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--ke); }
   .thong-so h2 { font-size: 1.25rem; margin: 0 0 0.5rem; }
   dl { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 1rem; margin: 0; font-size: 0.95rem; }
