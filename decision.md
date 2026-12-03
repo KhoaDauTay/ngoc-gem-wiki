@@ -4,6 +4,23 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-04 — Phiên bản 8: chi tiết các agent tự chọn
+- **Bối cảnh:** Các agent V8 gặp lựa chọn nhỏ khi làm bản đồ, icon, font, ảnh, hộp xem ảnh, bộ lọc, game, "Dễ nhầm với".
+- **Quyết định:**
+  - Bản đồ: giản lược 0,9 đơn vị (Việt Nam 0,45), làm tròn 1 đơn vị (Việt Nam và khung Đông Nam Á 0,1); bỏ đảo dưới 2 đơn vị² trừ nơi có chấm; nhãn trong SVG dùng font hệ thống (ảnh `<img>` không tải được font web).
+  - Icon và hộp thuật ngữ: id cố định theo thứ tự trong trang (băm màu + kiểu cắt cho icon), để hai lần build ra HTML giống nhau.
+  - Font: tải qua nhà cung cấp Google lúc build rồi phục vụ từ site; chỉ giữ kiểu đang dùng (bỏ Literata nghiêng 500); không thêm tập chữ Hy Lạp.
+  - Ảnh: mọi file WebP sinh ra (`*-<số>.webp`) đều không vào git; ảnh gốc 481–1280px có thêm bản WebP đúng bề rộng.
+  - Hộp xem ảnh: id chú thích tạo trong trình duyệt; chuyển ảnh thì đọc "Ảnh i/n: chú thích"; đóng thì focus về đúng ảnh đang xem.
+  - `/da/`: trạng thái trống đọc qua một vùng thông báo ẩn duy nhất; viền ô màu nhạt tính theo tương phản < 3:1.
+  - Game: một cài đặt phím số chung cho mọi chế độ; ba chế độ trắc nghiệm ghi "Dùng phím số để chuyển tới phương án"; phím số không chạy khi đang mở hộp thoại hay hộp thuật ngữ; nghi phạm đã loại dùng chữ gạch và ghi lý do thay vì làm mờ.
+  - "Dễ nhầm với": thêm "nhân tạo" vào danh sách không nối nhóm; trang đá luôn ưu tiên hơn trang nhóm; chỉ 2 mục được gắn nhóm bằng tay (hiddenite → spodumene, ngọc hồng lựu → garnet).
+  - Ảnh thẻ `anhThe` cho 7 đá (variscite, tanzanite, kim cương, epidote, moldavite, benitoite, topaz), lấy từ ảnh đã có trong bài; petalite giữ ảnh cũ vì đẹp hơn.
+  - Chữ thay thế 10 infographic: sửa trong thân bài, không chép số liệu khi trang không có thông số có nguồn.
+- **Lý do:** Theo kế hoạch `docs/phien-ban/v8.md`; ưu tiên truy cập bằng bàn phím và trình đọc màn hình, trang nhẹ.
+- **Phương án bỏ:** Ghi trong báo cáo agent và `v8.md`.
+- **Đảo ngược:** Dễ, mỗi điểm nằm trong một file tương ứng.
+
 ### 2026-12-04 — Phiên bản 8: truy cập và hiệu năng
 - **Bối cảnh:** Kế hoạch `docs/phien-ban/v8.md` (Product Design) cần chốt 8 điểm trước khi giao agent.
 - **Quyết định:**
