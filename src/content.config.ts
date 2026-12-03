@@ -49,6 +49,7 @@ const chuDe = defineCollection({
     ten: z.string(),
     loai: enumTu(LOAI_CHU_DE).default('khoa-hoc'),
     moTa: z.string().optional(),
+    anhBia: z.string().nullish(),
     anh: z.string().nullish(),
     thuVien: z.array(z.string()).default([]),
     boAnh: z.array(z.object({ anh: z.string().nullish(), chuThich: z.string().optional() })).default([]),

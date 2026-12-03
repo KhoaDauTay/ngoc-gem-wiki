@@ -5,12 +5,15 @@ import { LOAI_CHU_DE } from '../../lua-chon';
 import { thongTinAnh } from '../../anh';
 
 const ds = (await getCollection('chuDe')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
+// Ảnh bìa: ảnh chọn từ thư viện, không có thì ảnh tải lên riêng.
+const tv = new Map((await getCollection('thuVien')).map((e) => [e.id, e.data.anh]));
+const bia = (d: (typeof ds)[number]['data']) => (d.anhBia && tv.get(d.anhBia)) || d.anh;
 const nhom = LOAI_CHU_DE.map((l) => ({ ...l, bai: ds.filter((c) => c.data.loai === l.value) })).filter((n) => n.bai.length);
 ---
-<Base title="Chủ đề — Ngọc" description="Các chủ đề ngọc học, văn hoá và tín ngưỡng quanh đá quý.">
+<Base title="Chủ đề — Ngọc" description="Các chủ đề ngọc học chung cho nhiều loại đá: hiệu ứng quang học, phân loại khoáng vật, màu sắc, và các quan niệm dân gian.">
   <div class="wrap">
     <h1>Chủ đề</h1>
-    <p class="dan">Những câu chuyện chung cho nhiều loại đá: hiện tượng quang học, đá trong văn hoá Việt, và các quan niệm dân gian.</p>
+    <p class="dan">Những câu chuyện chung cho nhiều loại đá: hiện tượng quang học, phân loại khoáng vật, màu sắc, và các quan niệm dân gian.</p>
     {nhom.length === 0 && <p>Chưa có chủ đề nào. Thêm ở mục "Chủ đề" trong <a href="/keystatic">trang soạn bài</a>.</p>}
     {nhom.map((n) => (
       <section class={`nhom ${n.value}`} id={n.value}>
@@ -20,7 +23,7 @@ const nhom = LOAI_CHU_DE.map((l) => ({ ...l, bai: ds.filter((c) => c.data.loai =
           {n.bai.map(({ id, data }) => (
             <li>
               <a href={`/chu-de/${id}/`}>
-                {data.anh && <img {...thongTinAnh(data.anh, '(min-width: 48rem) 16rem, 92vw')} alt="" loading="lazy" decoding="async" />}
+                {bia(data) && <img {...thongTinAnh(bia(data)!, '(min-width: 48rem) 16rem, 92vw')} alt="" loading="lazy" decoding="async" />}
                 <strong>{data.ten}</strong>
                 {data.moTa && <span>{data.moTa}</span>}
               </a>

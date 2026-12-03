@@ -145,7 +145,8 @@ export default config({
           options: opts(LOAI_CHU_DE),
         }),
         moTa,
-        anh: fields.image({ label: 'Ảnh bìa', directory: 'public/images/chu-de', publicPath: '/images/chu-de/' }),
+        anhBia: fields.relationship({ label: 'Ảnh bìa từ thư viện', description: 'Ảnh trên thẻ ở trang Chủ đề. Gõ tên để tìm.', collection: 'thuVien' }),
+        anh: fields.image({ label: 'Hoặc tải ảnh bìa mới', directory: 'public/images/chu-de', publicPath: '/images/chu-de/' }),
         thuVien,
         noiDung: noiDung('chu-de'),
         boAnh: fields.array(
