@@ -4,6 +4,19 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-04 — Đá hiếm mới: giữ tên tiếng Anh, để trống nhóm khi không khớp
+- **Bối cảnh:** brazilianite, petalite và các đá hiếm đợt này không có tên tiếng Việt thông dụng, không thuộc 13 nhóm hiện có.
+- **Quyết định:** `ten` dùng tên tiếng Anh; `nhom` để trống; thêm nước mới khi có nguồn (Thuỵ Điển, Na Uy, Hy Lạp); toạ độ nơi xuất hiện ước lượng, ghi rõ trong `moTa`.
+- **Lý do:** đặt tên Việt tự chế sẽ khó tra; gán sai nhóm tệ hơn để trống.
+- **Phương án bỏ:** phiên âm tên Việt; tạo nhóm mới cho một đá.
+- **Đảo ngược:** dễ, sửa trường trong Keystatic.
+
+### 2026-12-04 — Ảnh trang mỏ: dùng ảnh phong cảnh vùng khi không có ảnh mỏ
+- **Bối cảnh:** Commons gần như không có ảnh mỏ đá quý Việt Nam có giấy phép mở.
+- **Quyết định:** 5/12 trang mỏ có ảnh; ảnh phong cảnh ghi rõ "cảnh vùng, không phải ảnh mỏ" và gắn loại "Khác" trong Thư viện ảnh. Giữ ảnh núi lửa Hàm Rồng (mỏ peridot mang tên núi này). 7 trang để trống thay vì dùng ảnh không chắc đúng nơi.
+- **Lý do:** đúng nguồn hơn có ảnh.
+- **Đảo ngược:** dễ, xoá dòng ảnh trong bài mỏ.
+
 ### 2026-12-04 — Làm qua đêm theo 10 phiên bản, mỗi bản tự push
 - **Bối cảnh:** chủ dự án muốn sáng 2026-12-05 site sạch, nhiều nội dung, qua ít nhất 10 phiên bản, mỗi bản có Product Design vạch trước và UI/UX review.
 - **Quyết định:** vòng mỗi bản: Product Design viết `docs/phien-ban/vN.md` → UI/UX dựng + agent nội dung/ảnh lấy dữ liệu → kiểm chứng + build → commit "Phiên bản N" và push ngay → UI/UX review ghi nhận xét cho bản sau. Lộ trình dự kiến ở `docs/phien-ban/README.md`. Đợt đang chạy là V1.
