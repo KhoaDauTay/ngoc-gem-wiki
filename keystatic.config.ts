@@ -12,8 +12,8 @@ const nguon = fields.array(
 
 // Trang soạn bài cho người không viết code: mở /keystatic khi chạy `npm run dev`.
 export default config({
-  // ponytail: local = chỉ sửa trên máy đang chạy dev. Đổi sang { kind: 'github', repo: 'owner/ten-repo' } khi cần sửa online.
-  storage: { kind: 'local' },
+  // Mỗi lần designer bấm Lưu, Keystatic commit thẳng vào repo này; Vercel tự build lại site.
+  storage: { kind: 'github', repo: 'KhoaDauTay/ngoc-gem-wiki' },
   ui: { brand: { name: 'Ngọc — Soạn bài' } },
   collections: {
     chuDe: collection({

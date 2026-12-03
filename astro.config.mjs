@@ -3,11 +3,10 @@ import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import markdoc from '@astrojs/markdoc';
 import keystatic from '@keystatic/astro';
+import vercel from '@astrojs/vercel';
 
-// ponytail: trang soạn bài /keystatic chỉ bật khi `npm run dev` (storage local) để bản build là site tĩnh.
-// Khi chuyển Keystatic sang storage github: thêm adapter (vd. @astrojs/netlify) và luôn bật keystatic().
-const isDev = process.argv.includes('dev');
-
+// Trang web là site tĩnh; riêng /keystatic và /api/keystatic chạy server trên Vercel.
 export default defineConfig({
-  integrations: [react(), markdoc(), ...(isDev ? [keystatic()] : [])],
+  integrations: [react(), markdoc(), keystatic()],
+  adapter: vercel(),
 });
