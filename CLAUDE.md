@@ -10,6 +10,7 @@ Người đăng bài là **designer, không viết code** → mọi nội dung p
 - **Astro 7** + **Keystatic** (trang soạn bài) + **Markdoc** cho thân bài, deploy **Vercel** (`@astrojs/vercel`).
 - Repo: https://github.com/KhoaDauTay/ngoc-gem-wiki — commit bằng tài khoản cá nhân (`user.name/email` đặt ở git config **local** của repo), **không** dùng tài khoản công ty.
 - Keystatic `storage: github`: designer bấm Lưu → Keystatic commit thẳng vào `main` → Vercel tự build lại.
+- Bản chạy thật: https://ngoc-gem-wiki.vercel.app — soạn bài online ở https://ngoc-gem-wiki.vercel.app/keystatic. GitHub App phải có callback `https://ngoc-gem-wiki.vercel.app/api/keystatic/github/oauth/callback` (giữ cả callback `127.0.0.1:4321` cho máy local).
 - Cần 4 biến môi trường (trong `.env` local, đã gitignore, và trên Vercel): `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET`, `KEYSTATIC_SECRET`, `PUBLIC_KEYSTATIC_GITHUB_APP_SLUG`. Không bao giờ commit `.env`.
 - `npm run dev` → site http://localhost:4321, soạn bài http://127.0.0.1:4321/keystatic (đăng nhập GitHub).
 - `npm run build` → `.vercel/output`. Docs: https://docs.astro.build · https://keystatic.com/docs
