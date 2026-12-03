@@ -3,6 +3,8 @@ import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import GemSprite from '../../components/GemSprite.astro';
 import NguonSach from '../../components/NguonSach.astro';
+import BoAnh from '../../components/BoAnh.astro';
+import { layAnhThuVien } from '../../thu-vien';
 
 export async function getStaticPaths() {
   return (await getCollection('da')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
@@ -10,6 +12,8 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const { data } = entry;
 const { Content } = await render(entry);
+const boAnh = await layAnhThuVien(data.thuVien);
+const anhChinh = data.anh ?? boAnh[0]?.src;
 const chuDe = (await getCollection('chuDe')).filter((c) => c.data.daLienQuan.includes(entry.id));
 
 const t = data.thongSo;
@@ -33,7 +37,7 @@ const tinNguong = data.tinNguong?.split(/\n\s*\n/).filter(Boolean) ?? [];
 
   <div class="wrap bai">
     <aside class="thong-so" aria-labelledby="ts">
-      {data.anh && <img src={data.anh} alt={`Ảnh ${data.ten}`} loading="lazy" />}
+      {anhChinh && <img src={anhChinh} alt={`Ảnh ${data.ten}`} loading="lazy" />}
       <h2 id="ts">Thông số</h2>
       {thongSo.length ? (
         <dl>{thongSo.map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}</dl>
@@ -50,6 +54,8 @@ const tinNguong = data.tinNguong?.split(/\n\s*\n/).filter(Boolean) ?? [];
           {tinNguong.map((p) => <p>{p}</p>)}
         </section>
       )}
+
+      <BoAnh anh={boAnh} />
 
       {chuDe.length > 0 && (
         <section class="chu-de" aria-labelledby="cd">

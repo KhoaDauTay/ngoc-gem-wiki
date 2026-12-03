@@ -1,0 +1,22 @@
+---
+// Lưới ảnh của bài: ảnh chọn từ Thư viện ảnh + ảnh tải lên riêng cho bài.
+interface Props { anh: { src: string; alt: string }[] }
+const { anh } = Astro.props;
+---
+{anh.length > 0 && (
+  <section aria-labelledby="bo-anh">
+    <h2 id="bo-anh">Bộ ảnh</h2>
+    <ul class="bo-anh">
+      {anh.map((a) => (
+        <li><figure><a href={a.src}><img src={a.src} alt={a.alt} width="206" height="206" loading="lazy" /></a><figcaption>{a.alt}</figcaption></figure></li>
+      ))}
+    </ul>
+  </section>
+)}
+<style>
+  h2 { font-size: 1.6rem; margin-top: 2.5rem; }
+  .bo-anh { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+  figure { margin: 0; }
+  img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+  figcaption { font-size: 0.85rem; color: var(--phu); margin-top: 0.35rem; line-height: 1.4; }
+</style>

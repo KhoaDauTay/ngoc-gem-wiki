@@ -14,3 +14,13 @@ export const LOAI_CHU_DE = [
   { label: 'Văn hoá & lịch sử', value: 'van-hoa' },
   { label: 'Tín ngưỡng & phong thủy', value: 'tin-nguong' },
 ] as const;
+
+// Loại ảnh trong Thư viện ảnh.
+export const LOAI_ANH = [
+  { label: 'Thẻ thông tin đá', value: 'the-thong-tin' },
+  { label: 'Ảnh bao thể', value: 'bao-the' },
+  { label: 'Hiệu ứng quang học', value: 'quang-hoc' },
+  { label: 'Luân xa / phong thủy', value: 'tin-nguong' },
+  { label: 'Ảnh đá thật', value: 'anh-da' },
+  { label: 'Khác', value: 'khac' },
+] as const;

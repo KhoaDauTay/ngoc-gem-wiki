@@ -7,11 +7,12 @@ Người đọc: người yêu đá, người mới học ngọc học, người
 Người đăng bài là **designer, không viết code** → mọi nội dung phải soạn được qua trang quản trị, không bắt sửa file.
 
 ## Stack
-- **Astro 7** (site tĩnh) + **Keystatic** (trang soạn bài, lưu nội dung thành file trong repo) + **Markdoc** cho thân bài.
-- `npm run dev` → site tại http://localhost:4321, trang soạn bài tại http://localhost:4321/keystatic
-- `npm run build` → site tĩnh trong `dist/`. Keystatic chỉ bật khi dev (xem `astro.config.mjs`).
-- Keystatic đang ở `storage: local`. Muốn designer sửa online: đẩy repo lên GitHub, đổi sang `storage: github`, thêm adapter Astro (Netlify/Vercel), luôn bật `keystatic()`.
-- Docs: https://docs.astro.build · https://keystatic.com/docs
+- **Astro 7** + **Keystatic** (trang soạn bài) + **Markdoc** cho thân bài, deploy **Vercel** (`@astrojs/vercel`).
+- Repo: https://github.com/KhoaDauTay/ngoc-gem-wiki — commit bằng tài khoản cá nhân (`user.name/email` đặt ở git config **local** của repo), **không** dùng tài khoản công ty.
+- Keystatic `storage: github`: designer bấm Lưu → Keystatic commit thẳng vào `main` → Vercel tự build lại.
+- Cần 4 biến môi trường (trong `.env` local, đã gitignore, và trên Vercel): `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET`, `KEYSTATIC_SECRET`, `PUBLIC_KEYSTATIC_GITHUB_APP_SLUG`. Không bao giờ commit `.env`.
+- `npm run dev` → site http://localhost:4321, soạn bài http://127.0.0.1:4321/keystatic (đăng nhập GitHub).
+- `npm run build` → `.vercel/output`. Docs: https://docs.astro.build · https://keystatic.com/docs
 
 ## Cấu trúc
 | Đường dẫn | Vai trò |
@@ -20,6 +21,7 @@ Người đăng bài là **designer, không viết code** → mọi nội dung p
 | `src/content.config.ts` | Schema Zod cho 2 collection `da` và `chuDe` |
 | `src/content/da/*.mdoc` | Mỗi loại đá một file |
 | `src/content/chu-de/*.mdoc` | Chủ đề chung nhiều loại đá (hiệu ứng quang học, luân xa, ngũ hành…), có `loai` = khoa-hoc / van-hoa / tin-nguong, bộ ảnh và danh sách đá liên quan |
+| `src/content/thu-vien/*.yaml` + `public/images/thu-vien/<ma>/anh.jpg` | **Thư viện ảnh** dùng chung: 72 post đã nạp sẵn. Bài đá/chủ đề chọn ảnh qua trường `thuVien` (danh sách mã ảnh); `src/thu-vien.ts` đổi mã → ảnh, `BoAnh.astro` hiển thị |
 | `src/lua-chon.ts` | Danh sách lựa chọn dùng chung (kiểu icon, loại chủ đề) |
 | `src/pages/index.astro` | Trang chủ + lưới bộ sưu tập |
 | `src/pages/da/[slug].astro` | Trang chi tiết đá (tự hiện "Chủ đề liên quan") |
@@ -53,6 +55,6 @@ Người đăng bài là **designer, không viết code** → mọi nội dung p
 - Font mới phải hỗ trợ đủ dấu tiếng Việt — thử `ữ ặ ễ ỹ ở Ộ Ữ`; thân bài `line-height` ≥ 1.6.
 - Tách rõ **khoa học** (`thongSo`) với **tín ngưỡng** (`tinNguong`, hiện trong khung riêng có lời lưu ý). Chủ đề `loai: tin-nguong` tự hiện lời lưu ý.
 - Giá trị YAML có dấu `:` phải đặt trong ngoặc kép (vd. chú thích ảnh).
-- Danh mục 72 post đã thiết kế: `images/DANH-MUC.md` — tra ở đây trước khi chọn ảnh cho bài. Không trình bày công dụng chữa bệnh như sự thật.
+- Ảnh dùng lại nhiều bài → thêm vào Thư viện ảnh, không chép file trùng vào từng bài. `images/` + `images/DANH-MUC.md` là bản gốc để tra cứu. Không trình bày công dụng chữa bệnh như sự thật.
 - Mọi số liệu ngọc học phải có nguồn sách (`nguon`); không bịa.
 - 3 bài trong `src/content/da/` và 2 chủ đề trong `src/content/chu-de/` hiện là **bài mẫu** chưa có nội dung thật — thay hoặc xoá khi có bài thật.

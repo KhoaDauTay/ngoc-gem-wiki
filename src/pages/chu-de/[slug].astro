@@ -3,7 +3,9 @@ import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import GemSprite from '../../components/GemSprite.astro';
 import NguonSach from '../../components/NguonSach.astro';
+import BoAnh from '../../components/BoAnh.astro';
 import { LOAI_CHU_DE } from '../../lua-chon';
+import { layAnhThuVien } from '../../thu-vien';
 
 export async function getStaticPaths() {
   return (await getCollection('chuDe')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
@@ -12,6 +14,10 @@ const { entry } = Astro.props;
 const { data } = entry;
 const { Content } = await render(entry);
 const da = (await getCollection('da')).filter((d) => data.daLienQuan.includes(d.id));
+const boAnh = [
+  ...(await layAnhThuVien(data.thuVien)),
+  ...data.boAnh.flatMap((a) => (a.anh ? [{ src: a.anh, alt: a.chuThich || data.ten }] : [])),
+];
 const loai = LOAI_CHU_DE.find((l) => l.value === data.loai)?.label;
 ---
 <Base title={`${data.ten} — Ngọc`} description={data.moTa}>
@@ -25,16 +31,7 @@ const loai = LOAI_CHU_DE.find((l) => l.value === data.loai)?.label;
 
     <div class="noi-dung"><Content /></div>
 
-    {data.boAnh.length > 0 && (
-      <section aria-labelledby="ba">
-        <h2 id="ba">Bộ ảnh</h2>
-        <ul class="bo-anh">
-          {data.boAnh.filter((a) => a.anh).map((a) => (
-            <li><figure><img src={a.anh} alt={a.chuThich || data.ten} width="206" height="206" loading="lazy" />{a.chuThich && <figcaption>{a.chuThich}</figcaption>}</figure></li>
-          ))}
-        </ul>
-      </section>
-    )}
+    <BoAnh anh={boAnh} />
 
     {da.length > 0 && (
       <section aria-labelledby="dl">
@@ -57,12 +54,7 @@ const loai = LOAI_CHU_DE.find((l) => l.value === data.loai)?.label;
   .mo-ta { max-width: 42rem; font-size: 1.15rem; margin: 0; }
   .luu-y { color: var(--phu); font-style: italic; }
   .noi-dung { max-width: 42rem; }
-  .noi-dung :global(h2) { font-size: 1.6rem; margin-top: 2.5rem; }
-  h2 { font-size: 1.6rem; margin-top: 2.5rem; }
-  .bo-anh { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
-  figure { margin: 0; }
-  .bo-anh img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
-  figcaption { font-size: 0.9rem; color: var(--phu); margin-top: 0.35rem; }
+  .noi-dung :global(h2), h2 { font-size: 1.6rem; margin-top: 2.5rem; }
   .da { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
   .da a {
     display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 1rem 0.4rem 0.5rem;

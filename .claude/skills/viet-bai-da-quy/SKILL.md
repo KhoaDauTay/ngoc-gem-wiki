@@ -11,7 +11,7 @@ Mỗi bài = một file `src/content/da/<slug>.mdoc` (Markdoc). Designer soạn 
 1. Xác định **nguồn sách** (tên sách, tác giả, trang); danh sách gợi ý ở [sach-tham-khao.md](sach-tham-khao.md). Không có nguồn thì hỏi, không viết từ trí nhớ.
 2. Số liệu ngọc học (công thức, độ cứng Mohs, chiết suất RI, tỷ trọng SG, hệ tinh thể) **chỉ** lấy từ nguồn. Thiếu thì để trống trường đó, không đoán.
 3. Viết phần thân theo khung bên dưới; mục "Trong văn hoá Việt" có dẫn chứng cụ thể, chưa kiểm chứng thì bỏ ra và báo lại cho chủ dự án (Markdoc không có comment ẩn kiểu HTML).
-4. Ảnh: dùng post đã thiết kế trong `images/` (của chủ dự án, được phép đăng), đặt vào `public/images/da/<slug>/`.
+4. Ảnh: chọn từ Thư viện ảnh — ghi mã ảnh (tên file trong `src/content/thu-vien/`, bỏ `.yaml`) vào trường `thuVien`. Ảnh mới thì thêm một mục vào thư viện trước.
 5. Chạy `npm run build` để chắc schema hợp lệ, rồi rà checklist cuối file.
 
 ## Frontmatter (khớp schema — đổi schema thì sửa cả hai file config)
@@ -54,7 +54,7 @@ Trường `tinNguong`: mệnh ngũ hành, luân xa, cung hoàng đạo. Không v
 ## Bài chủ đề (`src/content/chu-de/<slug>.mdoc`)
 Dùng khi nội dung chung cho nhiều loại đá (hiệu ứng quang học, luân xa, ngũ hành, đá tháng sinh…).
 - `loai`: `khoa-hoc` | `van-hoa` | `tin-nguong`. Chủ đề phong thủy/luân xa/cung hoàng đạo **luôn** là `tin-nguong`.
-- `boAnh`: các post đã thiết kế (tra `images/DANH-MUC.md`), copy vào `public/images/chu-de/<slug>/`, chú thích đặt trong ngoặc kép.
+- `thuVien`: mã ảnh trong Thư viện ảnh (ưu tiên). `boAnh` chỉ dùng cho ảnh tải riêng cho bài; chú thích đặt trong ngoặc kép.
 - `daLienQuan`: slug các bài trong `src/content/da/`; trang đá sẽ tự hiện link ngược.
 - Thân bài vẫn theo quy tắc nguồn sách và giọng văn bên dưới.
 
