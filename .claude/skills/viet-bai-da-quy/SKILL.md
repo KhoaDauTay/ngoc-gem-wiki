@@ -1,0 +1,91 @@
+---
+name: viet-bai-da-quy
+description: Use when writing, editing, or reviewing a Vietnamese article about a gemstone or gemology topic for this website (bài đá quý, viết bài ngọc, trang chi tiết đá, thạch anh, ruby, sapphire, ngọc bích, spinel, gemstone page, mineral article). Gives the fixed article template, sourcing rules, Vietnamese terminology, and how to separate science from cultural belief.
+---
+
+# Viết bài đá quý (tiếng Việt)
+
+Mỗi bài = một file `src/content/da/<slug>.mdoc` (Markdoc). Designer soạn qua trang **/keystatic** (`npm run dev`); khi Claude viết bài thì tạo đúng file đó với frontmatter khớp `keystatic.config.ts` và `src/content.config.ts`. Nội dung lấy **từ sách**, viết lại bằng lời mình, có văn hoá Việt.
+
+## Quy trình
+1. Xác định **nguồn sách** (tên sách, tác giả, trang); danh sách gợi ý ở [sach-tham-khao.md](sach-tham-khao.md). Không có nguồn thì hỏi, không viết từ trí nhớ.
+2. Số liệu ngọc học (công thức, độ cứng Mohs, chiết suất RI, tỷ trọng SG, hệ tinh thể) **chỉ** lấy từ nguồn. Thiếu thì để trống trường đó, không đoán.
+3. Viết phần thân theo khung bên dưới; mục "Trong văn hoá Việt" có dẫn chứng cụ thể, chưa kiểm chứng thì bỏ ra và báo lại cho chủ dự án (Markdoc không có comment ẩn kiểu HTML).
+4. Ảnh: dùng post đã thiết kế trong `images/` (của chủ dự án, được phép đăng), đặt vào `public/images/da/<slug>/`.
+5. Chạy `npm run build` để chắc schema hợp lệ, rồi rà checklist cuối file.
+
+## Frontmatter (khớp schema — đổi schema thì sửa cả hai file config)
+```yaml
+---
+ten: Thạch anh tím
+tenEn: Amethyst
+nhom: Thạch anh
+moTa: 1–2 câu hiện ở thẻ danh sách.
+mau: '#7B4FA0'                 # màu nhận diện lấy từ viên đá
+anh: /images/da/thach-anh-tim/anh.jpg
+thongSo:                       # khối KHOA HỌC — chỉ số liệu từ sách
+  congThuc: SiO₂
+  doCung: '7'
+  chietSuat: '1,544–1,553'
+  tyTrong: '2,65'
+  heTinhThe: Ba phương         # một trong các lựa chọn trong keystatic.config.ts
+  anh: ánh thuỷ tinh
+tinNguong: |-                  # khối TÍN NGƯỠNG — hiện trong khung riêng có lời lưu ý
+  Theo quan niệm phong thủy…
+nguon:
+  - sach: Gemstones of the World
+    tacGia: Schumann, Walter
+    trang: '12–15'
+---
+```
+(Số trên chỉ minh hoạ định dạng — luôn thay bằng số trong sách.)
+
+## Khung phần thân (giữ thứ tự, dùng `##` cho từng mục)
+Thông số, tín ngưỡng và nguồn đã là trường riêng, **không** viết lại trong thân bài.
+1. **Mở đầu** — 2–3 câu, không cần tiêu đề: viên đá này là gì, vì sao đáng biết, một chi tiết gần gũi với người Việt.
+2. **Màu sắc** — nguyên tố gây màu, xử lý nhiệt/nhân tạo thường gặp.
+3. **Hình thành & nguồn gốc** — magma / biến chất / trầm tích; mỏ thế giới; **mỏ ở Việt Nam** nếu có (Lục Yên, Quỳ Châu, Tân Hương…).
+4. **Nhận biết & phân biệt** — đá giả, đá tổng hợp, đá dễ nhầm; bao thể đặc trưng.
+5. **Trong văn hoá Việt** — ca dao, tục ngữ, cổ vật, triều đình, tên gọi dân gian, trang sức truyền thống.
+6. **Chăm sóc** — vệ sinh, tránh nhiệt/hoá chất, cách cất giữ.
+
+Trường `tinNguong`: mệnh ngũ hành, luân xa, cung hoàng đạo. Không viết "chữa bệnh", "trị mất ngủ" như sự thật — dùng "theo quan niệm…". Trang tự thêm câu lưu ý "không phải kết luận khoa học".
+
+## Bài chủ đề (`src/content/chu-de/<slug>.mdoc`)
+Dùng khi nội dung chung cho nhiều loại đá (hiệu ứng quang học, luân xa, ngũ hành, đá tháng sinh…).
+- `loai`: `khoa-hoc` | `van-hoa` | `tin-nguong`. Chủ đề phong thủy/luân xa/cung hoàng đạo **luôn** là `tin-nguong`.
+- `boAnh`: các post đã thiết kế (tra `images/DANH-MUC.md`), copy vào `public/images/chu-de/<slug>/`, chú thích đặt trong ngoặc kép.
+- `daLienQuan`: slug các bài trong `src/content/da/`; trang đá sẽ tự hiện link ngược.
+- Thân bài vẫn theo quy tắc nguồn sách và giọng văn bên dưới.
+
+## Thuật ngữ
+- Lần đầu nhắc: tên Việt + tên Anh trong ngoặc — "thạch anh tím (amethyst)". Sau đó chỉ tên Việt.
+- Dùng dấu phẩy thập phân kiểu Việt: `2,65`, `1,544`.
+- Bảng tên thống nhất (bổ sung từ sách khi gặp):
+
+| Việt | Anh |
+|---|---|
+| Hồng ngọc | Ruby |
+| Lam ngọc | Sapphire |
+| Ngọc lục bảo | Emerald |
+| Thạch anh tím | Amethyst |
+| Spinel (giữ tên gốc) | Spinel |
+| Ngọc bích (jadeit / nephrit) | Jade |
+| Ánh sao | Asterism |
+| Mắt mèo | Chatoyancy |
+| Bao thể | Inclusion |
+| Chiết suất | Refractive index |
+| Tỷ trọng | Specific gravity |
+
+## Giọng văn
+- Câu ngắn, chủ động, như người kể chuyện am hiểu — không văn quảng cáo bán đá.
+- Mỗi đoạn ≤ 4 câu. Dùng tiêu đề phụ để người đọc lướt được.
+- Không dùng tiếng lóng thị trường ("đá xịn", "hàng víp").
+
+## Checklist trước khi xong
+- [ ] Có nguồn sách cho mọi số liệu; không còn số "từ trí nhớ".
+- [ ] Mục văn hoá Việt có ít nhất một chi tiết cụ thể (địa danh, câu ca dao, cổ vật…).
+- [ ] Khoa học và tín ngưỡng nằm ở hai khối tách biệt.
+- [ ] Dấu tiếng Việt đầy đủ, không lỗi chính tả.
+- [ ] Không chép nguyên văn từ GIA / gemologyproject / sách — viết lại bằng lời mình, trích dẫn ngắn có ghi nguồn.
+- [ ] Ảnh có chữ thay thế (alt) đúng nội dung; `npm run build` chạy qua.

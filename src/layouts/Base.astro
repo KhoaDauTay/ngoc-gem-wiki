@@ -1,0 +1,68 @@
+---
+interface Props { title: string; description?: string }
+const { title, description = 'Kiến thức đá quý từ sách, kể bằng tiếng Việt.' } = Astro.props;
+---
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap"
+    />
+    <title>{title}</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="logo" href="/"><img src="/logo.svg" alt="" width="56" height="46" />Ngọc</a>
+      <nav aria-label="Chính"><a href="/#bo-suu-tap">Bộ sưu tập</a><a href="/chu-de/">Chủ đề</a></nav>
+    </header>
+    <main><slot /></main>
+    <footer class="site-footer">
+      <p>Nội dung tổng hợp từ sách ngọc học. Phần tín ngưỡng ghi lại quan niệm dân gian, không phải kết luận khoa học.</p>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --nen: #edf0ee;        /* đá vôi */
+    --muc: #1d2a2f;        /* đá phiến */
+    --phu: #56676c;
+    --ke: #c8d1cd;
+    --lien-ket: #17675a;   /* ngọc bích */
+    --serif: 'Fraunces', Georgia, serif;
+    --sans: 'Be Vietnam Pro', system-ui, sans-serif;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--nen);
+    color: var(--muc);
+    font: 1.0625rem/1.7 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: var(--serif); line-height: 1.25; font-weight: 700; text-wrap: balance; }
+  a { color: var(--lien-ket); text-underline-offset: 0.2em; }
+  a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 3px; }
+  img { max-width: 100%; height: auto; }
+  main { min-height: 70vh; }
+  .wrap { width: min(72rem, 100% - 2rem); margin-inline: auto; }
+  .site-header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    width: min(72rem, 100% - 2rem); margin: 0 auto; padding: 1.25rem 0;
+  }
+  .logo { display: inline-flex; align-items: center; gap: 0.6rem; font: 700 1.6rem/1 var(--serif); color: var(--muc); text-decoration: none; }
+  .site-header nav { display: flex; gap: 1.25rem; }
+  .site-footer {
+    width: min(72rem, 100% - 2rem); margin: 4rem auto 0; padding: 1.5rem 0 3rem;
+    border-top: 1px solid var(--ke); color: var(--phu); font-size: 0.9rem;
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>

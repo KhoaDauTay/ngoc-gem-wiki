@@ -1,0 +1,23 @@
+---
+// Bảng xem trước icon 2D cho designer chọn "Kiểu icon 2D" khi soạn bài.
+import Base from '../layouts/Base.astro';
+import GemSprite from '../components/GemSprite.astro';
+import { KIEU_CAT } from '../lua-chon';
+const mau = ['#B3203A', '#2456A6', '#1F8A5B', '#7B4FA0', '#E0A526', '#E6DED3'];
+---
+<Base title="Bảng icon đá quý — Ngọc">
+  <div class="wrap">
+    <h1>Bảng icon đá quý</h1>
+    <p>Chọn kiểu icon trong trang soạn bài, ở mục "Kiểu icon 2D". Màu lấy từ mục "Màu nhận diện".</p>
+    {KIEU_CAT.map((k) => (
+      <section>
+        <h2>{k.label}</h2>
+        <div class="hang">{mau.map((m) => <GemSprite mau={m} kieu={k.value} size={88} />)}</div>
+      </section>
+    ))}
+  </div>
+</Base>
+<style>
+  h2 { font-size: 1.15rem; margin: 2rem 0 0.5rem; }
+  .hang { display: flex; flex-wrap: wrap; gap: 1rem; }
+</style>

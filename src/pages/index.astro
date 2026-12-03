@@ -1,0 +1,56 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import GemSprite from '../components/GemSprite.astro';
+
+const ds = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
+---
+<Base title="Ngọc — Sổ tay đá quý tiếng Việt">
+  <section class="hero wrap">
+    <h1>Sổ tay đá quý</h1>
+    <p>Kiến thức ngọc học từ sách, kể bằng tiếng Việt: viên đá hình thành ra sao, nhận biết thế nào, và chỗ đứng của nó trong đời sống người Việt.</p>
+  </section>
+
+  <section id="bo-suu-tap" class="wrap">
+    <h2>Bộ sưu tập</h2>
+    {ds.length === 0 ? (
+      <p>Chưa có bài nào. Chạy <code>npm run dev</code> rồi mở <a href="/keystatic">trang soạn bài</a> để viết bài đầu tiên.</p>
+    ) : (
+      <ul class="grid">
+        {ds.map(({ id, data }) => (
+          <li style={`--gem:${data.mau}`}>
+            <a href={`/da/${id}/`}>
+              <span class="o"><GemSprite mau={data.mau} kieu={data.kieu} size={72} /></span>
+              <strong>{data.ten}</strong>
+              {data.tenEn && <span class="en">{data.tenEn}</span>}
+              {data.moTa && <span class="mo-ta">{data.moTa}</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+</Base>
+
+<style>
+  .hero { padding: 3rem 0 2.5rem; }
+  .hero h1 { font-size: clamp(2.75rem, 8vw, 5.5rem); margin: 0 0 1rem; letter-spacing: -0.02em; }
+  .hero p { max-width: 38rem; font-size: 1.2rem; color: var(--phu); margin: 0; }
+  h2 { font-size: 1.75rem; }
+  .grid {
+    list-style: none; padding: 0; margin: 0;
+    display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  }
+  .grid a {
+    display: grid; gap: 0.15rem; height: 100%; padding: 1.25rem;
+    color: inherit; text-decoration: none;
+    background: color-mix(in oklab, var(--gem) 9%, white);
+    border: 2px solid color-mix(in oklab, var(--gem) 35%, white);
+    border-radius: 6px;
+  }
+  .grid a:hover, .grid a:focus-visible { border-color: var(--gem); }
+  .o { display: block; margin-bottom: 0.5rem; }
+  strong { font: 700 1.3rem/1.3 var(--serif); }
+  .en { color: var(--phu); font-size: 0.9rem; }
+  .mo-ta { margin-top: 0.5rem; font-size: 0.95rem; }
+</style>

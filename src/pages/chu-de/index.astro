@@ -1,0 +1,48 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { LOAI_CHU_DE } from '../../lua-chon';
+
+const ds = (await getCollection('chuDe')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
+const nhom = LOAI_CHU_DE.map((l) => ({ ...l, bai: ds.filter((c) => c.data.loai === l.value) })).filter((n) => n.bai.length);
+---
+<Base title="Chủ đề — Ngọc" description="Các chủ đề ngọc học, văn hoá và tín ngưỡng quanh đá quý.">
+  <div class="wrap">
+    <h1>Chủ đề</h1>
+    <p class="dan">Những câu chuyện chung cho nhiều loại đá: hiện tượng quang học, đá trong văn hoá Việt, và các quan niệm dân gian.</p>
+    {nhom.length === 0 && <p>Chưa có chủ đề nào. Thêm ở mục "Chủ đề" trong <a href="/keystatic">trang soạn bài</a>.</p>}
+    {nhom.map((n) => (
+      <section class={`nhom ${n.value}`}>
+        <h2>{n.label}</h2>
+        {n.value === 'tin-nguong' && <p class="luu-y">Ghi lại quan niệm dân gian, không phải kết luận khoa học.</p>}
+        <ul class="luoi">
+          {n.bai.map(({ id, data }) => (
+            <li>
+              <a href={`/chu-de/${id}/`}>
+                {data.anh && <img src={data.anh} alt="" width="206" height="206" loading="lazy" />}
+                <strong>{data.ten}</strong>
+                {data.moTa && <span>{data.moTa}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Base>
+<style>
+  h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 0.5rem; }
+  .dan { max-width: 40rem; color: var(--phu); font-size: 1.15rem; }
+  .nhom { margin-top: 2.5rem; }
+  .luu-y { color: var(--phu); font-style: italic; margin-top: -0.5rem; }
+  .luoi { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+  .luoi a {
+    display: grid; gap: 0.35rem; height: 100%; padding: 1rem; color: inherit; text-decoration: none;
+    background: #fff; border: 2px solid var(--ke); border-radius: 6px;
+  }
+  .tin-nguong .luoi a { border-style: dashed; }
+  .luoi a:hover, .luoi a:focus-visible { border-color: var(--lien-ket); }
+  .luoi img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+  strong { font: 700 1.2rem/1.3 var(--serif); }
+  .luoi span { font-size: 0.95rem; color: var(--phu); }
+</style>

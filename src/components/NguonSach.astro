@@ -1,0 +1,11 @@
+---
+interface Props { nguon: { sach: string; tacGia?: string; trang?: string }[] }
+const { nguon } = Astro.props;
+---
+{nguon.length > 0 && (
+  <section class="nguon" aria-labelledby="ng">
+    <h2 id="ng">Nguồn</h2>
+    <ol>{nguon.map((n) => <li><cite>{n.sach}</cite>{n.tacGia && `, ${n.tacGia}`}{n.trang && `, tr. ${n.trang}`}</li>)}</ol>
+  </section>
+)}
+<style>.nguon { margin-top: 2.5rem; font-size: 0.95rem; }</style>

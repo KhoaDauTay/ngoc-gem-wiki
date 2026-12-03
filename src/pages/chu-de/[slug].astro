@@ -1,0 +1,73 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import GemSprite from '../../components/GemSprite.astro';
+import NguonSach from '../../components/NguonSach.astro';
+import { LOAI_CHU_DE } from '../../lua-chon';
+
+export async function getStaticPaths() {
+  return (await getCollection('chuDe')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const { data } = entry;
+const { Content } = await render(entry);
+const da = (await getCollection('da')).filter((d) => data.daLienQuan.includes(d.id));
+const loai = LOAI_CHU_DE.find((l) => l.value === data.loai)?.label;
+---
+<Base title={`${data.ten} — Ngọc`} description={data.moTa}>
+  <article class="wrap">
+    <header class="dau">
+      <p class="loai"><a href="/chu-de/">Chủ đề</a> / {loai}</p>
+      <h1>{data.ten}</h1>
+      {data.moTa && <p class="mo-ta">{data.moTa}</p>}
+      {data.loai === 'tin-nguong' && <p class="luu-y">Phần này ghi lại quan niệm dân gian, không phải kết luận khoa học.</p>}
+    </header>
+
+    <div class="noi-dung"><Content /></div>
+
+    {data.boAnh.length > 0 && (
+      <section aria-labelledby="ba">
+        <h2 id="ba">Bộ ảnh</h2>
+        <ul class="bo-anh">
+          {data.boAnh.filter((a) => a.anh).map((a) => (
+            <li><figure><img src={a.anh} alt={a.chuThich || data.ten} width="206" height="206" loading="lazy" />{a.chuThich && <figcaption>{a.chuThich}</figcaption>}</figure></li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {da.length > 0 && (
+      <section aria-labelledby="dl">
+        <h2 id="dl">Đá liên quan</h2>
+        <ul class="da">
+          {da.map((d) => (
+            <li style={`--gem:${d.data.mau}`}><a href={`/da/${d.id}/`}><GemSprite mau={d.data.mau} kieu={d.data.kieu} size={48} />{d.data.ten}</a></li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <NguonSach nguon={data.nguon} />
+  </article>
+</Base>
+<style>
+  .dau { padding: 1.5rem 0 1rem; border-bottom: 1px solid var(--ke); }
+  .loai { margin: 0; font-size: 0.95rem; color: var(--phu); }
+  h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 0.25rem 0 0.5rem; }
+  .mo-ta { max-width: 42rem; font-size: 1.15rem; margin: 0; }
+  .luu-y { color: var(--phu); font-style: italic; }
+  .noi-dung { max-width: 42rem; }
+  .noi-dung :global(h2) { font-size: 1.6rem; margin-top: 2.5rem; }
+  h2 { font-size: 1.6rem; margin-top: 2.5rem; }
+  .bo-anh { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+  figure { margin: 0; }
+  .bo-anh img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+  figcaption { font-size: 0.9rem; color: var(--phu); margin-top: 0.35rem; }
+  .da { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .da a {
+    display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 1rem 0.4rem 0.5rem;
+    color: inherit; text-decoration: none; font-weight: 500;
+    background: color-mix(in oklab, var(--gem) 10%, white); border: 2px solid color-mix(in oklab, var(--gem) 35%, white); border-radius: 999px;
+  }
+  .da a:hover, .da a:focus-visible { border-color: var(--gem); }
+</style>
