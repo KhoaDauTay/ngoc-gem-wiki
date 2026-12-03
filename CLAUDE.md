@@ -50,6 +50,7 @@ Người đăng bài là **designer, không viết code** → mọi nội dung p
 | https://www.gia.edu/library-recommended-books-gemology | Danh sách sách nguồn → `.claude/skills/viet-bai-da-quy/sach-tham-khao.md` |
 
 ## Skill dùng khi nào
+- **tu-quyet-dinh** — mọi lựa chọn thường ngày (phạm vi, tên, nguồn mâu thuẫn, thiết kế): tự quyết (hỏi advisor nếu lớn), ghi vào `decision.md`, không hỏi chủ dự án.
 - **viet-bai-da-quy** — viết/sửa bài về một loại đá hay chủ đề ngọc học.
 - **frontend-design** — dựng hoặc đổi giao diện.
 - **modern-web-guidance** (user-level) — tra best practice HTML/CSS/JS trước khi viết code web.
