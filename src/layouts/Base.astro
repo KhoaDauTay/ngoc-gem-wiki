@@ -52,6 +52,11 @@ const { title, description = 'Kiến thức đá quý từ sách, kể bằng ti
   a { color: var(--lien-ket); text-underline-offset: 0.2em; }
   a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 3px; }
   img { max-width: 100%; height: auto; }
+  /* Thân bài Markdoc: ảnh inline + bảng thông số */
+  .noi-dung img { display: block; width: 100%; margin: 1.5rem 0; border-radius: 6px; background: #fff; }
+  .noi-dung table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.95rem; display: block; overflow-x: auto; }
+  .noi-dung th, .noi-dung td { text-align: left; vertical-align: top; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--ke); }
+  .noi-dung th { font-weight: 600; }
   main { min-height: 70vh; }
   .wrap { width: min(72rem, 100% - 2rem); margin-inline: auto; }
   .site-header {
