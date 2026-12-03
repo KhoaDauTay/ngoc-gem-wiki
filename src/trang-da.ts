@@ -61,12 +61,32 @@ export async function khopDeNham(entry: CollectionEntry<'da'>) {
     let da = muc.da ? theoId.get(muc.da) : undefined;
     if (!da) da = theoTen.get(chuan(muc.ten.split(/[(,]/)[0])) ?? theoMau(chuan(muc.ten.split(/[(,]/)[0]));
     if (da?.id === entry.id) da = undefined;
+    // Trang chọn tay (`da`) mà tên đá đó không đứng đầu ("Azurit, lazulit, ngọc lam" → ngọc lam): link đúng
+    // đoạn (tách theo dấu phẩy ngoài ngoặc) có nhắc tên trang; không đoạn nào nhắc thì link cả mục.
+    if (da && muc.da) {
+      const doan: [number, number][] = [];
+      let sau = 0, mo = 0;
+      for (let k = 0; k <= muc.ten.length; k++) {
+        const c = muc.ten[k];
+        if (c === '(') mo++;
+        else if (c === ')') mo = Math.max(0, mo - 1);
+        else if (k === muc.ten.length || (c === ',' && mo === 0)) { doan.push([sau, k]); sau = k + 1; }
+      }
+      const tenTrang = [da.data.ten, da.data.tenEn].filter(Boolean).map((t) => chuan(t!));
+      const hit = doan.length > 1 ? doan.find(([a, b]) => tenTrang.some((t) => chuan(muc.ten.slice(a, b)).includes(t))) : undefined;
+      if (hit) {
+        const a = hit[0] + (muc.ten.slice(hit[0], hit[1]).length - muc.ten.slice(hit[0], hit[1]).trimStart().length);
+        return { ...muc, trang: { id: da.id, ten: da.data.ten }, chuTruoc: muc.ten.slice(0, a), chuLink: muc.ten.slice(a, hit[1]), chuSau: muc.ten.slice(hit[1]) };
+      }
+      return { ...muc, trang: { id: da.id, ten: da.data.ten }, chuTruoc: '', chuLink: muc.ten, chuSau: '' };
+    }
     // Mục liệt kê nhiều đá ("Hồng ngọc, sapphire"): chỉ tên đầu thành link, phần sau để chữ thường.
     const phay = muc.ten.indexOf(','), ngoac = muc.ten.indexOf('(');
     const tach = da && phay > 0 && (ngoac < 0 || phay < ngoac);
     return {
       ...muc,
       trang: da ? { id: da.id, ten: da.data.ten } : undefined,
+      chuTruoc: '',
       chuLink: tach ? muc.ten.slice(0, phay) : muc.ten,
       chuSau: tach ? muc.ten.slice(phay) : '',
     };

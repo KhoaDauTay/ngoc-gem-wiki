@@ -26,13 +26,17 @@ export type BangKiemDinh = {
   baoThe: string[];
 };
 
-/** Lấy mục "## Nhận biết…" (tới tiêu đề ## kế tiếp). */
+/**
+ * Lấy mục "## Nhận biết…" (nhận cả tên cũ "Nhận biết & phân biệt" lẫn tên chuẩn "Nhận biết & kiểm định"),
+ * tới tiêu đề ## kế tiếp. Mục này thường là ## cuối của thân bài, nên cắt thêm ở dòng "Bài gốc:" đầu dòng
+ * (lời ghi nguồn fanpage, không thuộc bảng kiểm định).
+ */
 export function mucNhanBiet(than: string | undefined): string {
   if (!than) return '';
   const i = than.search(/^## Nhận biết/m);
   if (i < 0) return '';
   const sau = than.slice(i + 3);
-  const j = sau.search(/^## /m);
+  const j = sau.search(/^## |^Bài gốc:/m);
   return j < 0 ? sau : sau.slice(0, j);
 }
 

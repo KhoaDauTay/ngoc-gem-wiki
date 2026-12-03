@@ -23,6 +23,7 @@ export type Khu = {
   chang: Chang[];
   baiLe: Bai[];
   docThem: Bai[];
+  lienKet: { nhan: string; duongDan: string; moTa?: string }[];
   soBai: number;
   coTinNguong: boolean;
   coAnh: boolean; // ít nhất một nửa số bài có ảnh bìa: khu hiện thẻ có ảnh
@@ -104,6 +105,7 @@ export async function layKhu(): Promise<Khu[]> {
       chang,
       baiLe,
       docThem,
+      lienKet: k.lienKet.map((l) => ({ nhan: l.nhan, duongDan: l.duongDan, moTa: l.moTa ?? undefined })),
     });
     if (khu.soBai) ket.push(khu);
   }
@@ -127,6 +129,7 @@ export async function layKhu(): Promise<Khu[]> {
         chang: changKhac,
         baiLe: baiKhac,
         docThem: [],
+        lienKet: [],
         tuDong: true,
       }),
     );

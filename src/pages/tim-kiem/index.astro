@@ -1,23 +1,52 @@
 ---
+import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+
+// Gợi ý khi ô tìm còn trống: Keystatic > Sắp xếp > Trang chủ > "Gợi ý ở trang Tìm kiếm".
+const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
 ---
 <Base title="Tìm kiếm — Ngọc" description="Tìm trong các bài về đá quý, nhóm khoáng vật, mỏ và chủ đề ngọc học.">
   <link slot="head" rel="stylesheet" href="/pagefind/pagefind-ui.css" />
   <div class="wrap">
     <h1>Tìm kiếm</h1>
     <div id="tim"></div>
+    {goiY.length > 0 && (
+      <nav class="goi-y" aria-labelledby="goi-y-t">
+        <h2 id="goi-y-t">Thử tìm</h2>
+        <ul>{goiY.map((t) => <li><a href={`/tim-kiem/?q=${encodeURIComponent(t)}`} data-q={t}>{t}</a></li>)}</ul>
+      </nav>
+    )}
     <p class="chua" hidden>Chưa tải được công cụ tìm kiếm. Thử tải lại trang, hoặc duyệt theo <a href="/da/">Đá quý</a> và <a href="/chu-de/">Chủ đề</a>.</p>
     <!-- Chỉ mục Pagefind chỉ có sau npm run build, nên ở npm run dev trang này luôn báo lỗi trên. -->
   </div>
 </Base>
 <script is:inline>
   // Pagefind tự sinh vào /pagefind/ sau khi build; giao diện tự dịch theo <html lang="vi">.
+  // Bộ lọc "Loại trang" lấy từ <meta data-pagefind-filter="Loại trang[content]"> trong Base.astro.
+  const goiY = document.querySelector('.goi-y');
   const s = document.createElement('script');
   s.src = '/pagefind/pagefind-ui.js';
   s.onload = () => {
     const q = new URLSearchParams(location.search).get('q');
-    const ui = new PagefindUI({ element: '#tim', showSubResults: true, showImages: false, resetStyles: false, autofocus: !q });
+    const ui = new PagefindUI({
+      element: '#tim', showSubResults: true, showImages: false, resetStyles: false, autofocus: !q,
+      openFilters: ['Loại trang'],
+      translations: { filters_label: 'Lọc kết quả' },
+    });
+    // Dòng "Thử tìm" chỉ hiện khi ô tìm trống; bấm gợi ý thì tìm ngay, không tải lại trang.
+    const o = document.querySelector('#tim input');
+    const capNhat = () => { if (goiY) goiY.hidden = !!o?.value.trim(); };
+    o?.addEventListener('input', capNhat);
+    goiY?.addEventListener('click', (e) => {
+      const a = e.target.closest('a[data-q]');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      ui.triggerSearch(a.dataset.q);
+      history.replaceState(null, '', a.href);
+      if (goiY) goiY.hidden = true;
+    });
     if (q) ui.triggerSearch(q);
+    if (goiY && q) goiY.hidden = true;
   };
   s.onerror = () => { document.querySelector('.chua').hidden = false; };
   document.head.append(s);
@@ -25,5 +54,11 @@ import Base from '../../layouts/Base.astro';
 <style>
   h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 1rem; }
   #tim { max-width: 44rem; --pagefind-ui-primary: var(--lien-ket); --pagefind-ui-text: var(--muc); --pagefind-ui-background: white; --pagefind-ui-border: #788883; --pagefind-ui-border-radius: 6px; --pagefind-ui-font: var(--sans); }
+  .goi-y { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 0.75rem; max-width: 44rem; margin-top: 1rem; }
+  .goi-y[hidden] { display: none; }
+  .goi-y h2 { margin: 0; font: 400 1rem var(--sans); color: var(--phu); letter-spacing: 0; }
+  .goi-y ul { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; margin: 0; padding: 0; }
+  .goi-y a { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.2rem 0.8rem; font-weight: 500; color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px; }
+  .goi-y a:hover { border-color: var(--lien-ket); color: var(--lien-ket); }
   .chua { color: var(--phu); }
 </style>

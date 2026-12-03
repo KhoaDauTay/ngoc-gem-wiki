@@ -27,6 +27,10 @@ khu:
       - lo-trinh-hoc-kiem-dinh
     docThem:
       - hieu-ung-khuc-xa
+    lienKet:
+      - nhan: Phòng kiểm định
+        duongDan: /phong-kiem-dinh/
+        moTa: Học xong bốn chặng thì thử sức với từng ca, soi và đo một viên đá rồi kết luận nó là gì.
   - ten: Mua và chăm sóc trang sức
     ma: mua-va-cham-soc
     tenLoiVao: Sắp mua đá

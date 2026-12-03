@@ -4,6 +4,34 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-04 — Tìm kiếm: chỉ mục cả bài đá, bỏ phần lặp lại
+- **Bối cảnh:** Pagefind chỉ lấy thân bài trong khối ảnh; định nghĩa thuật ngữ, bộ ảnh, chip và nguồn làm nhiễu kết quả.
+- **Quyết định:** `data-pagefind-body` đặt trên `<article>` trang đá; bộ ảnh, chip chủ đề, loạt bài, nguồn sách gắn `data-pagefind-ignore`. Bộ lọc "Loại trang" khai báo bằng meta trong `Base.astro`.
+- **Lý do:** Tìm "composite" phải ra trang hồng ngọc, không ra mọi trang có thẻ thuật ngữ.
+- **Phương án bỏ:** Đặt bộ lọc theo từng trang (dễ quên ở trang mới).
+- **Đảo ngược:** Dễ, xoá thuộc tính trong `src/pages/da/[slug].astro`.
+
+### 2026-12-04 — Trang chủ V6: chi tiết agent UI tự chọn
+- **Bối cảnh:** Agent UI/UX V6 gặp vài lựa chọn nhỏ khi dựng trang chủ, tìm kiếm, thuật ngữ.
+- **Quyết định:** Singleton `trang-chu.yaml` có thêm `moTieuBieu` và `goiYTim` (designer sửa được); trang chủ trỏ "Bắt đầu" về `/chu-de/#bat-dau`; thẻ nhu cầu mua hàng tên "Mua trang sức"; thuật ngữ khó xếp nhóm được xếp theo nơi dùng nhiều nhất; ô lọc thuật ngữ khớp chuỗi con, không phân biệt dấu; trang `/da/` có link sang `/nhom/` vì menu không còn mục "Nhóm".
+- **Lý do:** Theo kế hoạch `docs/phien-ban/v6.md`; ưu tiên người đọc và việc designer tự sửa trong Keystatic.
+- **Phương án bỏ:** Cứng hoá danh sách trên trang chủ trong code; lọc thuật ngữ khớp đầu từ (bỏ sót cụm giữa tên).
+- **Đảo ngược:** Dễ, sửa trong Keystatic > Trang chủ hoặc file tương ứng.
+
+### 2026-12-04 — Đá liên quan của chủ đề: được gắn theo hiện tượng ghi trong bài đá
+- **Bối cảnh:** 58 đá không thuộc chủ đề nào; chỉ 24 đá được bài chủ đề nhắc tới bằng câu văn.
+- **Quyết định:** ngoài đá được nhắc trong bài chủ đề, cho phép gắn đá vào `daLienQuan` khi chính bài đá ghi rõ hiện tượng đúng chủ đề (mắt mèo, đổi màu dưới UV, song tinh chữ thập, nhuộm/tẩm, hàng giả thuỷ tinh). Không gắn chỉ vì một dòng trong bảng Mohs hay bảng tháng sinh. Kết quả: còn 20 đá mồ côi.
+- **Lý do:** người đọc trang đá được dẫn tới bài giải thích đúng hiện tượng của đá đó.
+- **Phương án bỏ:** viết thêm câu vào bài chủ đề cho đủ số; gắn hàng loạt vào bài thang Mohs.
+- **Đảo ngược:** dễ, xoá slug trong `daLienQuan` qua Keystatic.
+
+### 2026-12-04 — Phiên bản 6: trang chủ theo nhu cầu, menu 6 mục, bỏ bản đồ khỏi trang chủ
+- **Bối cảnh:** Product Design (`docs/phien-ban/v6.md`) thấy trang chủ lặp danh sách loạt bài và khu chủ đề, bản đồ chiếm khoảng 290 KB trên 478 KB, tìm kiếm dính định nghĩa thuật ngữ.
+- **Quyết định:** làm theo v6.md: 3 lối vào (người mới, học kiểm định có game, người mua), singleton Keystatic "Trang chủ"; menu bỏ "Nhóm" (trang nhóm sáng nút Đá quý), chân trang 3 nhóm; bản đồ chỉ còn ở `/mo/`; Pagefind bỏ hộp định nghĩa thuật ngữ, thêm cả trang đá; trang Thuật ngữ có lọc và nhóm. Nội dung: chuẩn hoá tiêu đề bài đá (cập nhật game cùng lúc), nối thêm "Dễ nhầm với", giảm đá mồ côi xuống ≤ 20.
+- **Lý do:** trang Chủ đề 7 khu và game đã gánh phần điều hướng; trang chủ chỉ cần chỉ đường.
+- **Phương án bỏ:** giữ nguyên trang chủ và thêm khối mới (dài thêm, lặp thêm).
+- **Đảo ngược:** trung bình, revert commit Phiên bản 6.
+
 ### 2026-12-04 — Game "Phòng kiểm định": 4 chế độ, vào menu chính
 - **Bối cảnh:** game đã chơi được đủ 4 chế độ (ca kiểm định theo 7 bước, thật/tổng hợp/giả/xử lý, thuật ngữ, nguồn gốc), tự kiểm luật sinh ca đạt.
 - **Quyết định:** bỏ noindex, thêm "Phòng kiểm định" vào menu chính (mục thứ 7, trước Tìm kiếm; ở 320px menu tự xuống dòng, không tràn). Mỗi chế độ là một trang riêng nối bằng link thường. Không dùng trường `xuLy` (văn xuôi gộp, không tách đáp án). Ô có rào đón ("có thể", nguồn mâu thuẫn) chỉ hiện chữ, không dùng để loại nghi vấn. Bỏ câu "vật liệu khác nhuộm giả đá" vì vừa là giả vừa là xử lý. Chuỗi đúng chỉ tính ca đoán đúng ngay lần đầu.
@@ -88,3 +116,9 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 ### 2026-12-04 — Trang đá V2 (U1–U7): ảnh mở đầu, gập Thông số trên điện thoại
 - **Quyết định:** ảnh mở đầu lấy theo `anhBia` → `anh` → ảnh inline trước `##` đầu; ảnh kéo lên bị bỏ khỏi thân bài qua `Astro.locals`. Dưới 60rem khối Thông số gập lại (mục lục cũng gập), nhãn giữ Nhóm, Độ cứng, Mỏ. "Dễ nhầm với" tự khớp tên đúng hoặc tên + từ chỉ màu, không khớp tiền tố lỏng. Đá không có chủ đề thì khối "Đọc thêm" với 2 chủ đề mặc định.
 - **Lý do:** chỉ gập mục lục thì đoạn mở bài ở 320px nằm ở 1500–1650px, vượt tiêu chí ≤1300px. Gập cả Thông số đưa xuống 960–1210px mà không mất dữ kiện chính. Khớp lỏng sẽ nối "đá tổng hợp" sang trang đá thiên nhiên.
+
+### 2026-12-04 — V6 N1/N3/N4 trên bài đá
+- **N1:** đổi tên tiêu đề theo v5 N2, thêm "Trong lịch sử" và "Lịch sử & ứng dụng" vào nhóm "Trong văn hoá & lịch sử". "Chất lượng"/"Yếu tố chất lượng" thành `### Đánh giá chất lượng` cuối mục Màu sắc. Chỉ dời "Nhận biết & kiểm định" xuống cuối, các mục khác giữ thứ tự cũ (không ép đủ thứ tự chuẩn: phần còn lại cần đọc nội dung). Ngoại lệ: `ngoc-luc-bao`, `thach-anh-tim` có bài "Viên đá của…" chép nguyên ở cuối, đi cùng dòng "Bài gốc"; Nhận biết đứng ngay trước phần đó. `chrysoberyl-mat-meo` gộp "Lịch sử & tên gọi" với "Trong văn hoá & lịch sử" tại vị trí đầu.
+- **Game:** `mucNhanBiet` cắt thêm ở dòng "Bài gốc:" vì Nhận biết giờ là `##` cuối.
+- **N4:** chỉ điền 16 mục v6 đã soát; mục treatment khác (vd. ametrine "Thạch anh tím được xử lý…") và mục "ngọc bích/lapis + jasper nhuộm" để chữ thường vì link sẽ bao cả phần đá nhuộm. Mục có `da` chọn tay mà tên trang không đứng đầu ("Azurit, lazulit, ngọc lam"): `trang-da.ts` link đúng đoạn có tên trang.
+- **N3:** sửa dòng bắt đầu bằng `{% tu` bằng cách đưa `**` ra ngoài thẻ (`**{% tu %}X{% /tu %}**`), hoặc thêm một chữ dẫn khi thuật ngữ không in đậm; sửa luôn đoạn văn ở chủ đề/nhóm vì cùng nguy cơ lỗi 500. "Đổi màu" chỉ gắn khi nói về hiện tượng theo nguồn sáng; bỏ chữ "nhuộm" nghĩa bóng (sắt "nhuộm", nhuộm màu tự nhiên) và tên mục trong ngoặc kép / "mục Xử lý".

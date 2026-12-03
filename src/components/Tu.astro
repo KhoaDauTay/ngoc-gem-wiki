@@ -8,7 +8,7 @@ const t = await getEntry('thuatNgu', muc);
 const id = `tu-${muc}-${Math.random().toString(36).slice(2, 7)}`;
 ---
 {t ? (
-  <span class="tu"><a href={`/thuat-ngu/#${muc}`} aria-describedby={id}><slot /></a><span class="giai" role="tooltip" id={id}><strong>{t.data.ten}</strong>{t.data.tenEn && <> ({t.data.tenEn})</>}: {t.data.dinhNghia}</span></span>
+  <span class="tu"><a href={`/thuat-ngu/#${muc}`} aria-describedby={id}><slot /></a><span class="giai" role="tooltip" id={id} data-pagefind-ignore><strong>{t.data.ten}</strong>{t.data.tenEn && <> ({t.data.tenEn})</>}: {t.data.dinhNghia}</span></span>
 ) : <slot />}
 <script>
   // Esc ẩn định nghĩa đang mở (WCAG 1.4.13); rời chuột/tiêu điểm thì cho hiện lại.

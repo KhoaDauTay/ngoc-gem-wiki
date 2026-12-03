@@ -2,40 +2,41 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import GemSprite from '../components/GemSprite.astro';
-import BanDoTheGioi from '../components/BanDoTheGioi.astro';
 import { layDiem } from '../noi-xuat-hien';
 import { layKhu } from '../trang-chu-de';
 
+// Nội dung soạn trong Keystatic > Sắp xếp > Trang chủ (src/content/trang-chu.yaml).
+const cauHinh = (await getCollection('trangChu'))[0]?.data;
 const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
 const nhom = (await getCollection('nhom'))
   .map((n) => ({ ...n, da: da.filter((d) => d.data.nhom === n.id) }))
   .sort((a, b) => b.da.length - a.da.length || a.data.ten.localeCompare(b.data.ten, 'vi'));
 // Khay chỉ bày tối đa 12 ô; nhiều đá hơn thì ô cuối dẫn sang trang danh sách.
-// Thứ tự: những viên người đọc hay tìm nhất (theo mã bài, không theo tên vì "sapphire" hiện là "Lam ngọc"),
-// sau đó các viên còn lại theo ABC. Mã chưa có bài thì tự bỏ qua.
-const NOI_BAT = [
-  'kim-cuong', 'hong-ngoc', 'sapphire', 'ngoc-luc-bao', 'ngoc-trai', 'ngoc-bich-jadeite',
-  'thach-anh-tim', 'spinel', 'aquamarine', 'opal', 'topaz', 'tourmaline',
-];
-const hang = (id: string) => { const i = NOI_BAT.indexOf(id); return i < 0 ? NOI_BAT.length : i; };
+// Thứ tự: các mã trong "Đá trên khay", sau đó các viên còn lại theo ABC. Mã chưa có bài thì tự bỏ qua.
+const noiBat = cauHinh?.noiBat ?? [];
+const hang = (id: string) => { const i = noiBat.indexOf(id); return i < 0 ? noiBat.length : i; };
 const TOI_DA = 12;
 const theoThuTu = [...da].sort((a, b) => hang(a.id) - hang(b.id));
 const khay = da.length > TOI_DA ? theoThuTu.slice(0, TOI_DA - 1) : theoThuTu;
+const loiVao = cauHinh?.loiVao ?? [];
 const diem = await layDiem();
-const tenDa = Object.fromEntries(da.map((d) => [d.id, d.data.ten]));
+const tatCaMo = await getCollection('mo');
+const moTieuBieu = (cauHinh?.moTieuBieu ?? []).flatMap((id) => tatCaMo.find((m) => m.id === id) ?? []);
 const loat = await getCollection('loatBai');
-const khuChuDe = await layKhu();
-const thuatNgu = await getCollection('thuatNgu');
+const khuChuDe = (await layKhu()).filter((k) => !k.tuDong);
+const soChuDe = (await getCollection('chuDe')).length;
 ---
 <Base title="Ngọc — Sổ tay đá quý tiếng Việt">
   <section class="hero wrap">
     <h1>Sổ tay đá quý</h1>
     <p class="dan">Kiến thức ngọc học từ sách và tài liệu GIA, viết bằng tiếng Việt: viên đá là khoáng vật gì, nhận biết ra sao, dễ nhầm với gì, khai thác ở đâu.</p>
-    <form class="tim" action="/tim-kiem/" role="search">
-      <label for="q" class="an">Tìm trong sổ tay</label>
-      <input id="q" name="q" type="search" placeholder="Tìm đá, hiệu ứng, thuật ngữ…" autocomplete="off" />
-      <button type="submit">Tìm</button>
-    </form>
+    <search>
+      <form class="tim" action="/tim-kiem/">
+        <label for="q" class="an">Tìm trong sổ tay</label>
+        <input id="q" name="q" type="search" placeholder="Tìm đá, hiệu ứng, thuật ngữ…" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+        <button type="submit">Tìm</button>
+      </form>
+    </search>
   </section>
 
   <section class="khay" aria-labelledby="khay-t">
@@ -53,6 +54,28 @@ const thuatNgu = await getCollection('thuatNgu');
     </div>
   </section>
 
+  {loiVao.length > 0 && (
+    <section class="wrap nhu-cau" aria-labelledby="nhu-cau-t">
+      <h2 id="nhu-cau-t">Bắt đầu theo nhu cầu</h2>
+      <ul class="the-nhu-cau">
+        {loiVao.map((t, i) => (
+          <li>
+            <h3 id={`nc-${i}`}>{t.ten}</h3>
+            {t.moTa && <p>{t.moTa}</p>}
+            <ul class="ds" aria-labelledby={`nc-${i}`}>
+              {t.lienKet.map((l) => <li><a href={l.duongDan}><span class="ten">{l.nhan}</span></a></li>)}
+            </ul>
+          </li>
+        ))}
+      </ul>
+      <p class="xem-ca">
+        <a href="/chu-de/">Xem cả {soChuDe} chủ đề trong {khuChuDe.length} khu</a>
+        hoặc
+        <a href="/loat-bai/">{loat.length} loạt bài</a>
+      </p>
+    </section>
+  )}
+
   <div class="wrap luoi">
     <section aria-labelledby="nhom-t">
       <h2 id="nhom-t"><a href="/nhom/">Nhóm khoáng vật</a></h2>
@@ -60,7 +83,7 @@ const thuatNgu = await getCollection('thuatNgu');
       <ul class="ds">
         {nhom.map((n) => (
           <li><a href={`/nhom/${n.id}/`}>
-            <span class="ten">{n.data.ten}{n.data.congThuc && <small>{n.data.congThuc}</small>}</span>
+            <span class="ten">{n.data.ten}</span>
             <span class="vien" aria-hidden="true">{n.da.map((d) => <GemSprite mau={d.data.mau} kieu={d.data.kieu} size={26} />)}</span>
           </a></li>
         ))}
@@ -68,24 +91,16 @@ const thuatNgu = await getCollection('thuatNgu');
     </section>
 
     <section aria-labelledby="mo-t" class="mo">
-      <h2 id="mo-t"><a href="/mo/">Mỏ đá quý trên thế giới</a></h2>
-      <p class="dan-nho">Từ Mogok, Muzo đến Lục Yên: {diem.length} nơi có đá quý trên bản đồ.</p>
-      <BanDoTheGioi diem={diem} tenDa={tenDa} id="bd-trang-chu" />
-    </section>
-
-    <section aria-labelledby="loat-t">
-      <h2 id="loat-t"><a href="/loat-bai/">Loạt bài</a></h2>
-      <ul class="ds">
-        {loat.map((l) => <li><a href={`/loat-bai/#${l.id}`}><span class="ten">{l.data.ten}</span><span class="dem">{l.data.bai.length} bài</span></a></li>)}
-      </ul>
-    </section>
-
-    <section aria-labelledby="cd-t">
-      <h2 id="cd-t"><a href="/chu-de/">Chủ đề</a></h2>
-      <ul class="ds">
-        {khuChuDe.map((k) => <li><a href={`/chu-de/#${k.ma}`}><span class="ten">{k.ten}</span><span class="dem">{k.soBai} bài</span></a></li>)}
-        <li><a href="/thuat-ngu/"><span class="ten">Thuật ngữ</span><span class="dem">{thuatNgu.length} mục</span></a></li>
-      </ul>
+      <h2 id="mo-t"><a href="/mo/">Mỏ đá quý</a></h2>
+      <p class="dan-nho">Từ Mogok, Muzo đến Lục Yên. Ở Việt Nam, đá quý tập trung ở vài vùng mỏ có tiếng:</p>
+      {moTieuBieu.length > 0 && (
+        <ul class="ds">
+          {moTieuBieu.map((m) => (
+            <li><a href={`/mo/${m.id}/`}><span class="ten">{m.data.ten}</span>{m.data.tinh && <span class="dem">{m.data.tinh}</span>}</a></li>
+          ))}
+        </ul>
+      )}
+      <p class="ban-do"><a href="/mo/">Xem bản đồ {diem.length} nơi có đá quý trên thế giới</a></p>
     </section>
   </div>
 </Base>
@@ -126,8 +141,24 @@ const thuatNgu = await getCollection('thuatNgu');
   .khay p a { color: #fff; font-weight: 500; box-shadow: inset 0 -0.32em 0 rgb(246 240 25 / 0.35); }
   .khay a:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }
 
+  /* Bắt đầu theo nhu cầu: ba thẻ nhãn trắng (như thẻ danh sách), mỗi link là một hàng bấm được */
+  .nhu-cau { margin-bottom: 3.5rem; }
+  .nhu-cau > h2 { font-size: 1.6rem; margin: 0 0 1rem; }
+  .the-nhu-cau { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+  @media (min-width: 52rem) { .the-nhu-cau { grid-template-columns: repeat(3, 1fr); gap: 1rem; } }
+  .the-nhu-cau > li { display: flex; flex-direction: column; padding: 1.1rem 1.25rem 0.6rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
+  .the-nhu-cau h3 { margin: 0; font-size: 1.3rem; }
+  .the-nhu-cau p { margin: 0.35rem 0 0.9rem; color: var(--phu); font-size: 0.95rem; line-height: 1.55; }
+  .the-nhu-cau .ds { margin-top: auto; }
+  .the-nhu-cau .ds li:last-child { border-bottom: 0; }
+  .the-nhu-cau .ds a { padding-block: 0.55rem; min-height: 44px; }
+  .the-nhu-cau .ds a:hover { background: var(--nen); }
+  .xem-ca { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.5ch; margin: 1rem 0 0; color: var(--phu); }
+  .xem-ca a, .ban-do a { font-weight: 500; box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--lien-ket) 18%, transparent); }
+  .ban-do { margin: 0.9rem 0 0; }
+
   .luoi { display: grid; gap: 3rem 3.5rem; }
-  @media (min-width: 52rem) { .luoi { grid-template-columns: 1fr 1fr; } .mo { grid-row: span 2; } }
+  @media (min-width: 52rem) { .luoi { grid-template-columns: 1fr 1fr; } }
   .luoi h2 { font-size: 1.6rem; margin: 0 0 0.5rem; }
   .luoi h2 a { color: inherit; }
   .luoi h2 a:hover { color: var(--lien-ket); }
@@ -139,7 +170,6 @@ const thuatNgu = await getCollection('thuatNgu');
   .ds a:hover { background: var(--nhan); color: var(--muc); }
   .ds a:hover .ten { color: var(--lien-ket); }
   .ten { display: grid; font-weight: 500; }
-  .ten small { color: var(--phu); font-size: 0.85rem; font-weight: 400; }
   .vien { display: flex; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 1; min-width: 0; max-width: 50%; }
   .vien :global(svg) { margin-left: -6px; }
   .dem { flex-shrink: 0; padding: 0.1rem 0.6rem; font-size: 0.85rem; color: var(--phu); background: color-mix(in oklab, var(--ke) 45%, transparent); border-radius: 999px; }

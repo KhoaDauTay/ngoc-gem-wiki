@@ -3,14 +3,30 @@ interface Props { title: string; description?: string }
 const { title, description = 'Kiến thức đá quý từ sách, kể bằng tiếng Việt.' } = Astro.props;
 const duong = Astro.url.pathname;
 const menu = [
-  { href: '/da/', ten: 'Đá quý', khop: ['/da/', '/so-sanh/'] },
-  { href: '/nhom/', ten: 'Nhóm', khop: ['/nhom/'] },
+  // Trang nhóm khoáng vật thuộc "Đá quý" (không còn nút riêng).
+  { href: '/da/', ten: 'Đá quý', khop: ['/da/', '/so-sanh/', '/nhom/'] },
   { href: '/chu-de/', ten: 'Chủ đề', khop: ['/chu-de/', '/loat-bai'] },
   { href: '/mo/', ten: 'Mỏ', khop: ['/mo/'] },
   { href: '/thuat-ngu/', ten: 'Thuật ngữ', khop: ['/thuat-ngu/'] },
   { href: '/phong-kiem-dinh/', ten: 'Phòng kiểm định', khop: ['/phong-kiem-dinh/'] },
   { href: '/tim-kiem/', ten: 'Tìm kiếm', khop: ['/tim-kiem/'] },
 ];
+const chanTrang = [
+  { ma: 'doc', ten: 'Đọc', link: [['/da/', 'Đá quý'], ['/nhom/', 'Nhóm khoáng vật'], ['/chu-de/', 'Chủ đề'], ['/loat-bai/', 'Loạt bài'], ['/mo/', 'Mỏ']] },
+  { ma: 'tra', ten: 'Tra cứu', link: [['/thuat-ngu/', 'Thuật ngữ'], ['/so-sanh/', 'So sánh đá'], ['/tim-kiem/', 'Tìm kiếm']] },
+  { ma: 'hoc', ten: 'Học kiểm định', link: [['/chu-de/lo-trinh-hoc-kiem-dinh/', 'Lộ trình học kiểm định'], ['/phong-kiem-dinh/', 'Phòng kiểm định']] },
+];
+// Bộ lọc "Loại trang" của Pagefind: chỉ trang chi tiết. Đặt ở <head> nên không cần sửa từng trang [slug];
+// Pagefind đọc data-pagefind-filter ở mọi nơi trong trang, kể cả ngoài vùng data-pagefind-body.
+const loaiTrang = (
+  [
+    [/^\/da\/[^/]+\/?$/, 'Đá quý'],
+    [/^\/chu-de\/[^/]+\/?$/, 'Chủ đề'],
+    [/^\/nhom\/[^/]+\/?$/, 'Nhóm khoáng vật'],
+    [/^\/mo\/[^/]+\/?$/, 'Mỏ'],
+    [/^\/thuat-ngu\/?$/, 'Thuật ngữ'],
+  ] as const
+).find(([re]) => re.test(duong))?.[1];
 ---
 <!doctype html>
 <html lang="vi">
@@ -26,6 +42,7 @@ const menu = [
       href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Literata:ital,opsz,wght@0,7..72,500;0,7..72,600;1,7..72,400;1,7..72,500&display=swap"
     />
     <title>{title}</title>
+    {loaiTrang && <meta data-pagefind-filter="Loại trang[content]" content={loaiTrang} />}
     <slot name="head" />
   </head>
   <body>
@@ -42,11 +59,14 @@ const menu = [
         <a class="logo logo-nho" href="/"><img src="/logo.svg" alt="" width="40" height="33" />Ngọc</a>
         <p>Sổ tay đá quý tiếng Việt. Số liệu lấy từ sách ngọc học và tài liệu GIA, có ghi nguồn ở cuối mỗi bài. Phần tín ngưỡng ghi lại quan niệm dân gian, không phải kết luận khoa học.</p>
       </div>
-      <nav aria-label="Chân trang">
-        {menu.map((m) => <a href={m.href}>{m.ten}</a>)}
-        <a href="/loat-bai/">Loạt bài</a>
-        <a href="/so-sanh/">So sánh đá</a>
-      </nav>
+      <div class="chan-nhom">
+        {chanTrang.map((n) => (
+          <nav aria-labelledby={`chan-${n.ma}`}>
+            <h2 id={`chan-${n.ma}`}>{n.ten}</h2>
+            <ul>{n.link.map(([href, ten]) => <li><a href={href}>{ten}</a></li>)}</ul>
+          </nav>
+        ))}
+      </div>
     </footer>
     <script>
       // Bảng trong thân bài (Markdoc) không có khung bọc: bọc vào khung để bảng rộng không đẩy cả trang
@@ -154,7 +174,16 @@ const menu = [
   @media (min-width: 48rem) { .site-footer { grid-template-columns: minmax(0, 28rem) auto; justify-content: space-between; } }
   .site-footer p { margin: 0.75rem 0 0; max-width: 60ch; }
   .logo-nho { font-size: 1.25rem; }
-  .site-footer nav { display: grid; grid-template-columns: repeat(2, auto); gap: 0.4rem 2.5rem; align-content: start; }
-  .site-footer nav a { color: var(--muc); font-weight: 500; }
-  .site-footer nav a:hover { color: var(--lien-ket); }
+  .chan-nhom { display: flex; flex-wrap: wrap; gap: 1.25rem 3rem; align-content: start; }
+  .chan-nhom nav { min-width: 8rem; }
+  .chan-nhom h2 { margin: 0 0 0.4rem; font: 600 0.95rem/1.4 var(--sans); letter-spacing: 0; color: var(--phu); }
+  .chan-nhom ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+  .chan-nhom a { color: var(--muc); font-weight: 500; }
+  .chan-nhom a:hover { color: var(--lien-ket); }
+  /* Màn hẹp: thu đệm nút menu để logo + tối đa 2 hàng nút */
+  @media (max-width: 30rem) {
+    .site-header { gap: 0.5rem 1rem; padding: 0.75rem 0; }
+    .site-header nav { gap: 0.2rem; margin-inline: -0.65rem 0; }
+    .site-header nav a { padding: 0.3rem 0.65rem; font-size: 0.95rem; }
+  }
 </style>

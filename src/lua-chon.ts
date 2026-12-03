@@ -72,3 +72,14 @@ export const LOAI_BAI = [
   { label: 'Nhóm khoáng vật', value: 'nhom' },
 ] as const;
 export const DUONG_DAN = { da: '/da/', chuDe: '/chu-de/', nhom: '/nhom/' } as const;
+
+// Nhóm đề tài của thuật ngữ (chip lọc ở trang /thuat-ngu/). Mục chưa chọn nhóm vẫn hiện khi chọn "Tất cả".
+export const NHOM_THUAT_NGU = [
+  { label: '— Chưa xếp nhóm —', value: '' },
+  { label: 'Quang học và màu', value: 'quang-hoc' },
+  { label: 'Tinh thể và cấu trúc', value: 'tinh-the' },
+  { label: 'Dụng cụ và phép đo', value: 'dung-cu' },
+  { label: 'Bao thể và hình thành', value: 'bao-the' },
+  { label: 'Xử lý, tổng hợp và đá giả', value: 'xu-ly' },
+  { label: 'Chế tác và thương mại', value: 'che-tac' },
+] as const;

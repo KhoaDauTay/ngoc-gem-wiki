@@ -137,8 +137,8 @@ const mucThem = [
       <MucLuc headings={headings} them={mucThem} class="ml-rong" />
     </aside>
 
-    <article class="noi-dung">
-      <div data-bo-anh data-pagefind-body><Content /><HopAnh mau={data.mau} /></div>
+    <article class="noi-dung" data-pagefind-body>
+      <div data-bo-anh><Content /><HopAnh mau={data.mau} /></div>
 
       {deNham.length > 0 && (
         <section aria-labelledby="dn">
@@ -146,7 +146,7 @@ const mucThem = [
           <dl class="de-nham">{deNham.map((d) => (
             <>
               <dt>
-                {d.trang ? <><a href={`/da/${d.trang.id}/`}>{d.chuLink}</a>{d.chuSau}</> : d.ten}
+                {d.trang ? <>{d.chuTruoc}<a href={`/da/${d.trang.id}/`}>{d.chuLink}</a>{d.chuSau}</> : d.ten}
                 {d.trang && <a class="nut-so-sanh" href={`/so-sanh/?a=${entry.id}&b=${d.trang.id}`} aria-label={`So sánh ${data.ten} với ${d.trang.ten}`}>So sánh</a>}
               </dt>
               <dd>{d.cachPhanBiet}</dd>
@@ -170,10 +170,10 @@ const mucThem = [
         </section>
       )}
 
-      <BoAnh anh={boAnh} mau={data.mau} />
+      <div data-pagefind-ignore><BoAnh anh={boAnh} mau={data.mau} /></div>
 
       {chuDe.length > 0 && (
-        <section class="chu-de" aria-labelledby="cd">
+        <section class="chu-de" aria-labelledby="cd" data-pagefind-ignore>
           <h2 id="cd">{chuDeMacDinh ? 'Đọc thêm' : 'Chủ đề liên quan'}</h2>
           <ul class="chip">{chuDe.slice(0, CHIP_TOI_DA).map((c) => <li><a class="the-chip" href={`/chu-de/${c.id}/`}>{c.data.ten}</a></li>)}</ul>
           {chuDe.length > CHIP_TOI_DA && (
@@ -185,9 +185,9 @@ const mucThem = [
         </section>
       )}
 
-      <LoatBai loai="da" id={entry.id} />
+      <div data-pagefind-ignore><LoatBai loai="da" id={entry.id} /></div>
 
-      <NguonSach nguon={data.nguon} />
+      <div data-pagefind-ignore><NguonSach nguon={data.nguon} /></div>
     </article>
   </div>
 </Base>

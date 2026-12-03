@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { config, fields, collection, singleton } from '@keystatic/core';
 import { wrapper, block, mark } from '@keystatic/core/content-components';
-import { KIEU_CAT, LOAI_CHU_DE, LOAI_ANH, HE_TINH_THE, MAU_SAC, LOAI_CHU_THICH, LOAI_BAI } from './src/lua-chon';
+import { KIEU_CAT, LOAI_CHU_DE, LOAI_ANH, HE_TINH_THE, MAU_SAC, LOAI_CHU_THICH, LOAI_BAI, NHOM_THUAT_NGU } from './src/lua-chon';
 
 // Đổi trường ở đây thì sửa cả src/content.config.ts (Zod) và markdoc.config.mjs (khối chèn).
 
@@ -74,12 +74,53 @@ export default config({
     navigation: {
       'Bài viết': ['da', 'chuDe', 'nhom'],
       'Bản đồ': ['noiXuatHien', 'mo'],
-      'Sắp xếp': ['trangChuDe', 'loatBai', 'thuatNgu'],
+      'Sắp xếp': ['trangChu', 'trangChuDe', 'loatBai', 'thuatNgu'],
       'Tài nguyên': ['thuVien'],
     },
   },
   // Trang /chu-de/: các khu theo nhu cầu người đọc. Đổi trường ở đây thì sửa cả trangChuDe trong src/content.config.ts.
   singletons: {
+    // Trang chủ (/). Đổi trường ở đây thì sửa cả trangChu trong src/content.config.ts.
+    trangChu: singleton({
+      label: 'Trang chủ',
+      path: 'src/content/trang-chu',
+      format: 'yaml',
+      schema: {
+        noiBat: fields.multiRelationship({
+          label: 'Đá trên khay',
+          collection: 'da',
+          description: 'Tối đa 11 viên, theo thứ tự. Ô thứ 12 luôn là "Xem cả … loại". Chọn ít hơn thì khay tự thêm đá còn lại theo ABC.',
+        }),
+        loiVao: fields.array(
+          fields.object({
+            ten: fields.text({ label: 'Tên thẻ', description: 'Ví dụ: Mua trang sức', validation: { length: { min: 1 } } }),
+            moTa: fields.text({ label: 'Mô tả một câu' }),
+            lienKet: fields.array(
+              fields.object({
+                nhan: fields.text({ label: 'Chữ của link', validation: { length: { min: 1 } } }),
+                duongDan: fields.text({ label: 'Đường dẫn', description: 'Ví dụ: /chu-de/mua-da-quy-an-toan/', validation: { length: { min: 1 } } }),
+              }),
+              { label: 'Các link (3–4 dòng)', itemLabel: (p) => p.fields.nhan.value || 'Link mới' }
+            ),
+          }),
+          {
+            label: 'Bắt đầu theo nhu cầu',
+            description: 'Các thẻ ngay dưới khay đá. Nên giữ 3 thẻ.',
+            itemLabel: (p) => p.fields.ten.value || 'Thẻ mới',
+          }
+        ),
+        moTieuBieu: fields.multiRelationship({
+          label: 'Mỏ Việt Nam tiêu biểu',
+          collection: 'mo',
+          description: 'Hiện ở khối "Mỏ đá quý", nên chọn 3 mỏ.',
+        }),
+        goiYTim: fields.array(fields.text({ label: 'Từ khoá' }), {
+          label: 'Gợi ý ở trang Tìm kiếm',
+          description: 'Hiện thành dòng "Thử tìm" khi ô tìm còn trống. Nên để 6 từ khoá.',
+          itemLabel: (p) => p.value || 'Từ khoá mới',
+        }),
+      },
+    }),
     trangChuDe: singleton({
       label: 'Trang Chủ đề',
       path: 'src/content/trang-chu-de',
@@ -121,6 +162,18 @@ export default config({
               description: 'Chỉ hiện thành một dòng chữ có link, không lặp thẻ bài.',
               itemLabel: (p) => p.value ?? 'Chọn bài',
             }),
+            lienKet: fields.array(
+              fields.object({
+                nhan: fields.text({ label: 'Tên hiện trên thẻ', description: 'Ví dụ: Phòng kiểm định', validation: { length: { min: 1 } } }),
+                duongDan: fields.text({ label: 'Đường dẫn', description: 'Ví dụ: /phong-kiem-dinh/', validation: { length: { min: 1 } } }),
+                moTa: fields.text({ label: 'Mô tả một câu' }),
+              }),
+              {
+                label: 'Thẻ link thêm (cuối khu)',
+                description: 'Link tới trang không phải bài chủ đề, ví dụ trò chơi Phòng kiểm định. Hiện thành thẻ nền tối nhỏ cuối khu.',
+                itemLabel: (p) => p.fields.nhan.value || 'Link mới',
+              }
+            ),
           }),
           {
             label: 'Các khu trên trang Chủ đề',
@@ -321,6 +374,12 @@ export default config({
       schema: {
         ten: ten('Thuật ngữ', 'chiet-suat'),
         tenEn: fields.text({ label: 'Tiếng Anh' }),
+        nhom: fields.select({
+          label: 'Nhóm đề tài',
+          description: 'Dùng cho nút lọc ở trang Thuật ngữ. Để "Chưa xếp nhóm" thì mục chỉ hiện khi chọn "Tất cả".',
+          options: opts(NHOM_THUAT_NGU),
+          defaultValue: '',
+        }),
         dinhNghia: fields.text({ label: 'Định nghĩa', multiline: true, validation: { length: { min: 1 } } }),
         nguon,
       },

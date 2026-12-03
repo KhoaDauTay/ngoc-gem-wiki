@@ -1,0 +1,23 @@
+---
+// Thẻ link thêm cuối một khu ở /chu-de/ (Keystatic > Trang Chủ đề > khu > "Thẻ link thêm"),
+// ví dụ lối vào trò chơi Phòng kiểm định. Nền khay tối, viền vàng logo: khác thẻ bài chủ đề.
+interface Props { ds: { nhan: string; duongDan: string; moTa?: string }[] }
+const { ds } = Astro.props;
+---
+<ul class="the-lien-ket">
+  {ds.map((l) => (
+    <li><a href={l.duongDan}><strong>{l.nhan}</strong>{l.moTa && <> <span>{l.moTa}</span></>}</a></li>
+  ))}
+</ul>
+<style>
+  .the-lien-ket { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+  a {
+    display: grid; gap: 0.25rem; height: 100%; padding: 0.9rem 1.1rem; border-radius: 6px;
+    background: var(--muc); color: #fff; border: 1px solid color-mix(in oklab, var(--vang) 55%, transparent);
+    box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.35);
+  }
+  a:hover { color: #fff; border-color: var(--vang); }
+  a:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }
+  strong { font: 600 1.2rem/1.25 var(--serif); }
+  span { color: #c9d3d6; font-size: 0.95rem; line-height: 1.55; }
+</style>

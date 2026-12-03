@@ -1,7 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { HE_TINH_THE, MAU_SAC, LOAI_CHU_DE, KIEU_CAT, LOAI_BAI } from './lua-chon';
+import { HE_TINH_THE, MAU_SAC, LOAI_CHU_DE, KIEU_CAT, LOAI_BAI, NHOM_THUAT_NGU } from './lua-chon';
 
 // Phải khớp schema trong keystatic.config.ts. Ô chọn dùng enum từ src/lua-chon.ts:
 // giá trị lệch (ví dụ "Lục phương" thay vì "Sáu phương") làm build lỗi thay vì làm hỏng form soạn bài.
@@ -109,7 +109,8 @@ const loatBai = defineCollection({
 
 const thuatNgu = defineCollection({
   loader: glob({ pattern: '*.yaml', base: './src/content/thuat-ngu' }),
-  schema: z.object({ ten: z.string(), tenEn: z.string().optional(), dinhNghia: z.string(), nguon }),
+  // nhom: nhóm đề tài cho chip lọc ở /thuat-ngu/ (tuỳ chọn; "" = chưa xếp nhóm).
+  schema: z.object({ ten: z.string(), tenEn: z.string().optional(), nhom: enumTu(NHOM_THUAT_NGU).nullish(), dinhNghia: z.string(), nguon }),
 });
 
 const thuVien = defineCollection({
@@ -147,10 +148,34 @@ const trangChuDe = defineCollection({
           loat: z.array(slugHoacRong).default([]),
           baiLe: z.array(slugHoacRong).default([]),
           docThem: z.array(slugHoacRong).default([]),
+          // Thẻ link thêm cuối khu (vd. Phòng kiểm định), không phải bài chủ đề.
+          lienKet: z
+            .array(z.object({ nhan: z.string(), duongDan: z.string(), moTa: z.string().nullish() }))
+            .default([]),
         }),
       )
       .default([]),
   }),
 });
 
-export const collections = { da, chuDe, nhom, mo, noiXuatHien, loatBai, thuatNgu, thuVien, trangChuDe };
+// Singleton Keystatic "Trang chủ": đá trên khay, thẻ "Bắt đầu theo nhu cầu", mỏ tiêu biểu, gợi ý tìm kiếm.
+// Một file src/content/trang-chu.yaml (id "trang-chu"). Phải khớp keystatic.config.ts.
+const trangChu = defineCollection({
+  loader: glob({ pattern: 'trang-chu.yaml', base: './src/content' }),
+  schema: z.object({
+    noiBat: z.array(z.string()).default([]),
+    loiVao: z
+      .array(
+        z.object({
+          ten: z.string(),
+          moTa: z.string().nullish(),
+          lienKet: z.array(z.object({ nhan: z.string(), duongDan: z.string() })).default([]),
+        }),
+      )
+      .default([]),
+    moTieuBieu: z.array(z.string()).default([]),
+    goiYTim: z.array(z.string()).default([]),
+  }),
+});
+
+export const collections = { da, chuDe, nhom, mo, noiXuatHien, loatBai, thuatNgu, thuVien, trangChuDe, trangChu };

@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import { LOAI_CHU_DE } from '../../lua-chon';
 import { thongTinAnh } from '../../anh';
 import { layKhu, type Bai } from '../../trang-chu-de';
+import TheLienKet from '../../components/TheLienKet.astro';
 
 // Các khu, thứ tự, bài mở đầu, bài lẻ và "Đọc thêm" do designer sắp trong Keystatic > Sắp xếp > Trang Chủ đề.
 const khu = await layKhu();
@@ -73,6 +74,7 @@ const tongBai = khu.reduce((n, k) => n + k.soBai, 0);
                 </li>
               ))}
             </ol>
+            {k.lienKet.length > 0 && <TheLienKet ds={k.lienKet} />}
             {k.docThem.length > 0 && (
               <p class="doc-them">Đọc thêm: {k.docThem.map((b, i) => <>{i > 0 && '; '}<a href={b.href}>{b.ten}</a></>)}</p>
             )}
@@ -130,6 +132,7 @@ const tongBai = khu.reduce((n, k) => n + k.soBai, 0);
             {k.docThem.length > 0 && (
               <p class="doc-them">Đọc thêm: {k.docThem.map((b, i) => <>{i > 0 && '; '}<a href={b.href}>{b.ten}</a></>)}</p>
             )}
+            {k.lienKet.length > 0 && <TheLienKet ds={k.lienKet} />}
           </>
         )}
       </section>

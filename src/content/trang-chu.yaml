@@ -1,0 +1,58 @@
+noiBat:
+  - kim-cuong
+  - hong-ngoc
+  - sapphire
+  - ngoc-luc-bao
+  - ngoc-trai
+  - ngoc-bich-jadeite
+  - thach-anh-tim
+  - spinel
+  - aquamarine
+  - opal
+  - topaz
+  - tourmaline
+loiVao:
+  - ten: Mới tìm hiểu đá quý
+    moTa: Đá quý là gì, vì sao hai viên khác màu lại là cùng một khoáng vật, và đọc hiểu chữ chuyên môn.
+    lienKet:
+      - nhan: Đá quý là gì
+        duongDan: /chu-de/da-quy-la-gi/
+      - nhan: Loạt bài Kiến thức nền
+        duongDan: /chu-de/#bat-dau
+      - nhan: Nhóm khoáng vật
+        duongDan: /nhom/
+      - nhan: Thuật ngữ
+        duongDan: /thuat-ngu/
+  - ten: Học kiểm định
+    moTa: Đi theo lộ trình từ kính lúp tới phổ, rồi tự thử sức với từng ca trong phòng kiểm định.
+    lienKet:
+      - nhan: Lộ trình học kiểm định
+        duongDan: /chu-de/lo-trinh-hoc-kiem-dinh/
+      - nhan: 'Kiểm định 1: kính lúp và quan sát'
+        duongDan: /chu-de/kiem-dinh-1-kinh-lup-va-quan-sat/
+      - nhan: Phòng kiểm định (trò chơi)
+        duongDan: /phong-kiem-dinh/
+      - nhan: Bao thể là gì
+        duongDan: /chu-de/bao-the-la-gi/
+  - ten: Mua trang sức
+    moTa: Hỏi người bán những gì, đọc chứng thư ra sao, và đá đã xử lý khác đá tự nhiên ở đâu.
+    lienKet:
+      - nhan: Mua đá quý an toàn
+        duongDan: /chu-de/mua-da-quy-an-toan/
+      - nhan: Chứng thư kiểm định là gì
+        duongDan: /chu-de/chung-thu-kiem-dinh-la-gi/
+      - nhan: Đá đã xử lý cần lưu ý
+        duongDan: /chu-de/da-da-xu-ly-can-luu-y/
+      - nhan: So sánh hai loại đá
+        duongDan: /so-sanh/
+moTieuBieu:
+  - luc-yen
+  - quy-chau
+  - thuong-xuan
+goiYTim:
+  - mắt mèo
+  - xử lý nhiệt
+  - Lục Yên
+  - chiết suất
+  - ngọc trai
+  - chứng thư

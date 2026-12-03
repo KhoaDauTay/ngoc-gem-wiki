@@ -1,49 +1,155 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import { NHOM_THUAT_NGU } from '../../lua-chon';
+import { layGapTrongBai } from '../../thuat-ngu';
 
 const ds = (await getCollection('thuatNgu')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
 // Nhóm theo chữ cái đầu (Đ tách riêng khỏi D như từ điển tiếng Việt).
 const chu = (s: string) => { const c = s[0].toLocaleUpperCase('vi'); return c === 'Đ' ? c : c.normalize('NFD')[0]; };
-const nhom = Map.groupBy(ds, (d) => chu(d.data.ten));
+const theoChu = Map.groupBy(ds, (d) => chu(d.data.ten));
+const gap = await layGapTrongBai();
+const TOI_DA_GAP = 5;
+// Chip nhóm đề tài: chỉ hiện nhóm có ít nhất một mục.
+const nhomCo = NHOM_THUAT_NGU.filter((n) => n.value && ds.some((d) => d.data.nhom === n.value)).map((n) => ({
+  ...n,
+  so: ds.filter((d) => d.data.nhom === n.value).length,
+}));
 ---
 <Base title="Thuật ngữ — Ngọc" description="Giải thích ngắn các thuật ngữ ngọc học: mắt mèo, tán sắc, đa sắc, bao thể, cát khai…">
   <div class="wrap" data-pagefind-body>
     <h1>Thuật ngữ</h1>
     <p class="dan">Trong bài, từ gạch chân chấm là thuật ngữ: rê chuột để xem nhanh, bấm để đến đây.</p>
-    <nav class="chu" aria-label="Chữ cái">{[...nhom.keys()].map((c) => <a href={`#chu-${c}`}>{c}</a>)}</nav>
-    {[...nhom].map(([c, ds]) => (
-      <section aria-labelledby={`chu-${c}`}>
+
+    {/* Ô lọc và chip chỉ hiện khi có JS; không JS thì vẫn là danh sách đầy đủ. */}
+    <search class="loc" hidden data-pagefind-ignore>
+      <label for="loc-tu">Lọc thuật ngữ (gõ có dấu hay không dấu đều được)</label>
+      <input id="loc-tu" type="search" name="loc" placeholder="Ví dụ: tan sac, bao thể…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-describedby="loc-con" />
+      {nhomCo.length > 0 && (
+        <fieldset class="chip">
+          <legend>Nhóm đề tài</legend>
+          <label><input type="radio" name="nhom" value="" checked />Tất cả <span>{ds.length}</span></label>
+          {nhomCo.map((n) => <label><input type="radio" name="nhom" value={n.value} />{n.label} <span>{n.so}</span></label>)}
+        </fieldset>
+      )}
+      <p id="loc-con" class="con" aria-live="polite"></p>
+    </search>
+
+    <nav class="chu" aria-label="Chữ cái">{[...theoChu.keys()].map((c) => <a href={`#chu-${c}`} data-chu={c}>{c}</a>)}</nav>
+    <p class="khong-co" hidden>Không có thuật ngữ nào khớp. Thử bớt chữ, hoặc chọn “Tất cả”.</p>
+    {[...theoChu].map(([c, dsChu]) => (
+      <section aria-labelledby={`chu-${c}`} data-chu={c}>
         <h2 id={`chu-${c}`}>{c}</h2>
-        <dl>
-          {ds.map((t) => (
-            <div id={t.id}>
-              <dt>{t.data.ten}{t.data.tenEn && <span lang="en"> {t.data.tenEn}</span>}</dt>
-              <dd>{t.data.dinhNghia}{t.data.nguon.length > 0 && <small>Nguồn: {t.data.nguon.map((n) => n.sach).join('; ')}</small>}</dd>
-            </div>
-          ))}
-        </dl>
+        {dsChu.map((t) => {
+          const bai = gap.get(t.id) ?? [];
+          return (
+            <article class="muc" data-nhom={t.data.nhom || undefined}>
+              <h3 id={t.id}>{t.data.ten}{t.data.tenEn && <span lang="en"> {t.data.tenEn}</span>}</h3>
+              <p class="dn">{t.data.dinhNghia}</p>
+              {bai.length > 0 && (
+                <p class="gap" data-pagefind-ignore>
+                  Gặp trong:{' '}
+                  {bai.slice(0, TOI_DA_GAP).map((b, i) => <>{i > 0 && ', '}<a href={b.href}>{b.ten}</a></>)}
+                  {bai.length > TOI_DA_GAP && <> và {bai.length - TOI_DA_GAP} bài khác</>}
+                </p>
+              )}
+              {t.data.nguon.length > 0 && <small>Nguồn: {t.data.nguon.map((n) => n.sach).join('; ')}</small>}
+            </article>
+          );
+        })}
       </section>
     ))}
   </div>
 </Base>
+<script>
+  // Lọc tại chỗ: so khớp không dấu trên tên, tên tiếng Anh và định nghĩa; chip lọc theo nhóm đề tài.
+  const boDau = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+  const khung = document.querySelector<HTMLElement>('.loc')!;
+  const o = document.querySelector<HTMLInputElement>('#loc-tu')!;
+  const con = document.querySelector<HTMLElement>('#loc-con')!;
+  const khongCo = document.querySelector<HTMLElement>('.khong-co')!;
+  const muc = [...document.querySelectorAll<HTMLElement>('.muc')].map((el) => ({
+    el,
+    nhom: el.dataset.nhom ?? '',
+    chu: boDau([el.querySelector('h3'), el.querySelector('.dn')].map((x) => x?.textContent ?? '').join(' ')),
+  }));
+  const phan = [...document.querySelectorAll<HTMLElement>('section[data-chu]')];
+  const nutChu = new Map([...document.querySelectorAll<HTMLAnchorElement>('.chu a')].map((a) => [a.dataset.chu!, a]));
+  khung.hidden = false;
+
+  let hen = 0;
+  const loc = () => {
+    const tu = boDau(o.value.trim()).split(/\s+/).filter(Boolean);
+    const nhom = khung.querySelector<HTMLInputElement>('.chip input:checked')?.value ?? '';
+    let n = 0;
+    for (const m of muc) {
+      const hien = (!nhom || m.nhom === nhom) && tu.every((t) => m.chu.includes(t));
+      m.el.hidden = !hien;
+      if (hien) n++;
+    }
+    for (const p of phan) {
+      const coMuc = !!p.querySelector('.muc:not([hidden])');
+      p.hidden = !coMuc;
+      const a = nutChu.get(p.dataset.chu!);
+      if (a) a.hidden = !coMuc;
+    }
+    khongCo.hidden = n > 0;
+    con.textContent = tu.length > 0 || nhom !== '' ? `Còn ${n} thuật ngữ` : '';
+  };
+  // Đợi người đọc ngừng gõ một chút để dòng aria-live không đọc sau mỗi phím; bỏ qua lúc bộ gõ đang ghép dấu.
+  o.addEventListener('input', (e) => {
+    if ((e as InputEvent).isComposing) return;
+    clearTimeout(hen);
+    hen = window.setTimeout(loc, 200);
+  });
+  o.addEventListener('compositionend', loc);
+  khung.addEventListener('change', loc);
+  // Trình duyệt khôi phục ô lọc/chip khi bấm Quay lại: lọc lại cho khớp.
+  addEventListener('pageshow', () => { if (o.value || khung.querySelector('.chip input:checked:not([value=""])')) loc(); });
+</script>
 <style>
   h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 0.5rem; }
   .dan { max-width: 42rem; color: var(--phu); font-size: 1.15rem; }
+
+  /* Ô lọc + chip nhóm đề tài (không dính; chỉ dải chữ cái dính để chiều cao cố định) */
+  .loc { display: grid; gap: 0.4rem; max-width: 44rem; margin-top: 1.5rem; }
+  .loc[hidden] { display: none; }
+  .loc > label { font-weight: 500; }
+  .loc input[type='search'] {
+    width: 100%; font: inherit; padding: 0.6rem 0.85rem; border: 2px solid #788883; border-radius: 6px; background: #fff; color: var(--muc);
+  }
+  .loc input[type='search']:focus-visible { outline: none; border-color: var(--lien-ket); }
+  .chip { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0; padding: 0; border: 0; min-width: 0; }
+  .chip legend { padding: 0; margin-bottom: 0.4rem; font-size: 0.95rem; color: var(--phu); }
+  .chip label {
+    position: relative; display: inline-flex; align-items: center; gap: 0.4ch; min-height: 2.25rem; padding: 0.2rem 0.8rem;
+    font-size: 0.95rem; font-weight: 500; background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px; cursor: pointer;
+  }
+  .chip label span { color: var(--phu); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .chip label:hover { border-color: var(--lien-ket); }
+  .chip input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .chip label:has(input:checked) { background: var(--muc); border-color: var(--muc); color: #fff; }
+  .chip label:has(input:checked) span { color: #c9d3d6; }
+  .chip label:has(input:focus-visible) { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  @media (max-width: 30rem) { .chip { gap: 0.35rem 0.3rem; } .chip label { font-size: 0.875rem; padding: 0.15rem 0.6rem; } }
+  .con { min-height: 1.7em; margin: 0; color: var(--phu); font-size: 0.95rem; }
+  .khong-co { color: var(--phu); }
+
   /* Thanh chữ cái dính ở đầu màn hình khi cuộn qua hàng chục mục. Luôn là một hàng (cuộn ngang khi hẹp)
      để chiều cao cố định, khớp với scroll-margin-top của tiêu đề và mục được nhắm tới. */
-  .chu { position: sticky; top: 0; z-index: 2; display: flex; gap: 0.25rem; margin: 1.5rem -3px; padding: 0.5rem 3px; overflow-x: auto; scrollbar-width: thin; background: var(--nen); border-bottom: 1px solid var(--ke); }
-  .chu a { flex-shrink: 0; }
-  .chu a { display: grid; place-items: center; min-width: 2.5rem; height: 2.5rem; font: 600 1.1rem var(--serif); text-decoration: none; border: 1px solid var(--ke); border-radius: 4px; background: white; }
+  .chu { position: sticky; top: 0; z-index: 2; display: flex; gap: 0.25rem; margin: 1rem -3px 1.5rem; padding: 0.5rem 3px; overflow-x: auto; scrollbar-width: thin; background: var(--nen); border-bottom: 1px solid var(--ke); }
+  .chu a { flex-shrink: 0; display: grid; place-items: center; min-width: 2.5rem; height: 2.5rem; font: 600 1.1rem var(--serif); text-decoration: none; border: 1px solid var(--ke); border-radius: 4px; background: white; }
+  .chu a[hidden] { display: none; }
   .chu a:hover { border-color: var(--lien-ket); }
   .chu a:focus-visible { outline-offset: -3px; }
   section { max-width: 44rem; }
   h2 { font-size: 2rem; margin: 2rem 0 0.5rem; color: var(--lien-ket); scroll-margin-top: 4.5rem; }
-  dl { margin: 0; }
-  dl > div { padding: 0.9rem 0; border-top: 1px solid var(--ke); scroll-margin-top: 4.5rem; }
-  dl > div:target { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }
-  dt { font: 600 1.2rem/1.4 var(--serif); }
-  dt span { font: 400 0.95rem var(--sans); color: var(--phu); }
-  dd { margin: 0.25rem 0 0; }
+  .muc { padding: 0.9rem 0; border-top: 1px solid var(--ke); }
+  .muc:has(> h3:target) { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }
+  h3 { margin: 0; font: 600 1.2rem/1.4 var(--serif); scroll-margin-top: 4.5rem; }
+  h3 span { font: 400 0.95rem var(--sans); color: var(--phu); }
+  .dn { margin: 0.25rem 0 0; }
+  .gap { margin: 0.4rem 0 0; font-size: 0.95rem; color: var(--phu); }
+  .gap a { font-weight: 500; }
   small { display: block; margin-top: 0.3rem; color: var(--phu); font-size: 0.85rem; }
 </style>
