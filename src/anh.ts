@@ -2,8 +2,9 @@
 // src/anh-kich-thuoc.json do scripts/anh-nho.mjs sinh ra mỗi lần dev/build.
 import bang from './anh-kich-thuoc.json';
 
-type Thong = { w: number; h: number; nho: number[] };
-const ds = bang as Record<string, Thong>;
+// nho = các bậc có file `<ten>-<bậc>.webp`; rong = bề rộng thật khi khác tên bậc (bản lớn bị khung 1280×1600 giới hạn chiều cao).
+type Thong = { w: number; h: number; nho: number[]; rong?: Record<string, number> };
+const ds = bang as unknown as Record<string, Thong>;
 
 export function thongTinAnh(src: string | null | undefined, sizes = '(min-width: 48rem) 42rem, 100vw') {
   if (!src) return {};
@@ -12,7 +13,7 @@ export function thongTinAnh(src: string | null | undefined, sizes = '(min-width:
   const goc = src.replace(/\.(jpe?g|png)$/i, '');
   // Đã có bản WebP ≥ 1280 hoặc đúng bề rộng gốc → bỏ ảnh gốc (JPG cỡ MB) khỏi srcset; `src` vẫn là ảnh gốc cho trình duyệt cũ.
   const duWebp = t.w > 480 && t.nho.some((w) => w >= Math.min(t.w, 1280));
-  const srcset = [...t.nho.map((w) => `${goc}-${w}.webp ${w}w`), ...(duWebp ? [] : [`${src} ${t.w}w`])].join(', ');
+  const srcset = [...t.nho.map((w) => `${goc}-${w}.webp ${t.rong?.[w] ?? w}w`), ...(duWebp ? [] : [`${src} ${t.w}w`])].join(', ');
   return { src, srcset, sizes, width: t.w, height: t.h };
 }
 

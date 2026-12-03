@@ -78,6 +78,7 @@ const cssLoc = daCoNoi
 
     <section class="mo-vn" aria-labelledby="mo-vn">
       <h2 id="mo-vn">{moVN.length} mỏ ở Việt Nam</h2>
+      <div class="dan dan-mo-vn"><p>Lịch sử và địa chất của các vùng mỏ này được kể theo thứ tự trong loạt bài <a href="/loat-bai/#da-quy-viet-nam">Đá quý Việt Nam</a>, mở đầu bằng bài <a href="/chu-de/lich-su-phat-hien-da-quy-viet-nam/">Lịch sử phát hiện đá quý Việt Nam</a>.</p></div>
       <ul class="the-mo">
         {moVN.map((m) => (
           <li><a href={`/mo/${m.id}/`}>
@@ -213,6 +214,8 @@ const cssLoc = daCoNoi
 
   /* Mỏ ở Việt Nam: thẻ danh sách ngang */
   .trang-mo .mo-vn { margin-bottom: 2.5rem; }
+  .trang-mo .dan-mo-vn { font-size: 1rem; margin: -0.25rem 0 1rem; }
+  .trang-mo .dan-mo-vn p { margin: 0; }
   .trang-mo .the-mo { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
   .trang-mo .the-mo a {
     display: grid; gap: 0.15rem; height: 100%; box-sizing: border-box; padding: 0.8rem 1rem 0.9rem;

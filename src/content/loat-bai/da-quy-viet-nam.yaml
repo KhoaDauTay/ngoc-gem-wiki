@@ -1,5 +1,5 @@
 ten: Đá quý Việt Nam
-moTa: 'Năm bài về khoa học đá quý Việt Nam: các mốc phát hiện, những khối đá lớn của Việt Nam, hồng ngọc trong đá hoa Lục Yên, sapphire, zircon và peridot trong bazan miền Nam, và spinel nhiều màu của Lục Yên.'
+moTa: 'Sáu bài về khoa học đá quý Việt Nam: các mốc phát hiện, những khối đá lớn của Việt Nam, hồng ngọc trong đá hoa Lục Yên, sapphire, zircon và peridot trong bazan miền Nam, aquamarine, tourmaline, corundum và garnet trong pegmatit và đá biến chất miền Bắc, và spinel nhiều màu của Lục Yên.'
 bai:
 - discriminant: chuDe
   value: lich-su-phat-hien-da-quy-viet-nam
@@ -9,5 +9,7 @@ bai:
   value: dia-chat-hong-ngoc-luc-yen
 - discriminant: chuDe
   value: da-quy-trong-bazan-mien-nam
+- discriminant: chuDe
+  value: da-quy-pegmatit-bien-chat-mien-bac
 - discriminant: chuDe
   value: spinel-viet-nam

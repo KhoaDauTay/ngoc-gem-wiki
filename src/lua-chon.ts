@@ -73,6 +73,16 @@ export const LOAI_BAI = [
 ] as const;
 export const DUONG_DAN = { da: '/da/', chuDe: '/chu-de/', nhom: '/nhom/' } as const;
 
+// Kiểu mỏ (đá chứa hoặc dạng tích tụ) của mỏ Việt Nam. Một mỏ có thể có nhiều kiểu.
+export const KIEU_MO = [
+  { label: 'Đá hoa', value: 'da-hoa' },
+  { label: 'Bazan kiềm', value: 'bazan-kiem' },
+  { label: 'Pegmatit', value: 'pegmatit' },
+  { label: 'Gneis', value: 'gneis' },
+  { label: 'Đá phiến mica', value: 'da-phien-mica' },
+  { label: 'Sa khoáng', value: 'sa-khoang' },
+] as const;
+
 // Nhóm đề tài của thuật ngữ (chip lọc ở trang /thuat-ngu/). Mục chưa chọn nhóm vẫn hiện khi chọn "Tất cả".
 export const NHOM_THUAT_NGU = [
   { label: '— Chưa xếp nhóm —', value: '' },

@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { config, fields, collection, singleton } from '@keystatic/core';
 import { wrapper, block, mark } from '@keystatic/core/content-components';
-import { KIEU_CAT, LOAI_CHU_DE, LOAI_ANH, HE_TINH_THE, MAU_SAC, LOAI_CHU_THICH, LOAI_BAI, NHOM_THUAT_NGU } from './src/lua-chon';
+import { KIEU_CAT, LOAI_CHU_DE, LOAI_ANH, HE_TINH_THE, MAU_SAC, LOAI_CHU_THICH, LOAI_BAI, NHOM_THUAT_NGU, KIEU_MO } from './src/lua-chon';
 
 // Đổi trường ở đây thì sửa cả src/content.config.ts (Zod) và markdoc.config.mjs (khối chèn).
 
@@ -322,7 +322,10 @@ export default config({
       columns: ['tinh'],
       schema: {
         ten: ten('Tên vùng mỏ', 'luc-yen'),
-        tinh: fields.text({ label: 'Tỉnh' }),
+        tinh: fields.text({ label: 'Tỉnh', description: 'Tên tỉnh như trong nguồn' }),
+        tinhNay: fields.text({ label: 'Tỉnh sau sáp nhập 2025', description: 'Để trống nếu tên tỉnh không đổi' }),
+        phatHien: fields.text({ label: 'Năm phát hiện (theo nguồn)', description: 'Ví dụ "1987", "cuối năm 1990". Để trống nếu nguồn không ghi năm' }),
+        kieuMo: fields.multiselect({ label: 'Kiểu mỏ', description: 'Đá chứa hoặc dạng tích tụ, chọn được nhiều', options: opts(KIEU_MO) }),
         viDo: fields.number({ label: 'Vĩ độ', description: 'Để đặt điểm trên bản đồ, ví dụ 22.1', step: 0.01 }),
         kinhDo: fields.number({ label: 'Kinh độ', description: 'Ví dụ 104.77', step: 0.01 }),
         moTa,

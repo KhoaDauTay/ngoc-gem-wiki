@@ -5,6 +5,7 @@ import BanDoMo from '../../components/BanDoMo.astro';
 import LuoiDa from '../../components/LuoiDa.astro';
 import NguonSach from '../../components/NguonSach.astro';
 import HopAnh from '../../components/HopAnh.astro';
+import { KIEU_MO } from '../../lua-chon';
 
 export async function getStaticPaths() {
   const mo = await getCollection('mo');
@@ -14,13 +15,39 @@ const { entry, mo } = Astro.props;
 const { data } = entry;
 const { Content } = await render(entry);
 const da = await getCollection('da', (d) => d.data.mo.includes(entry.id));
+
+// Nhãn mỏ: ô nào không có dữ liệu thì không hiện. Tỉnh theo nguồn; "Nay thuộc" chỉ khi tên tỉnh đổi sau sáp nhập 2025.
+const kieuMo = KIEU_MO.filter((k) => data.kieuMo.includes(k.value)).map((k) => k.label);
+const nhanMo = [
+  ['Tỉnh', data.tinh],
+  ['Nay thuộc', data.tinhNay && data.tinhNay !== data.tinh ? data.tinhNay : undefined],
+  ['Phát hiện', data.phatHien],
+  ['Kiểu mỏ', kieuMo.length ? kieuMo.join(', ') : undefined],
+].filter(([, v]) => v) as [string, string][];
+
+// "Đọc thêm về mỏ này": chủ đề có link /mo/<slug>/ trong thân bài, bài nhắc nhiều lần xếp trước.
+const lienKet = new RegExp(`/mo/${entry.id}(?=[/#)"'\\s]|$)`, 'g');
+const chuDe = (await getCollection('chuDe'))
+  .map((c) => ({ c, n: (c.body ?? '').match(lienKet)?.length ?? 0 }))
+  .filter((x) => x.n > 0)
+  .sort((a, b) => b.n - a.n || a.c.data.ten.localeCompare(b.c.data.ten, 'vi'))
+  .map((x) => x.c);
+const CHIP_TOI_DA = 6;
 ---
 <Base title={`Mỏ ${data.ten} — Ngọc`} description={data.moTa}>
   <article class="wrap">
     <header class="dau">
       <p class="loai"><a href="/mo/">Mỏ đá quý</a> / Việt Nam</p>
-      <h1>{data.ten}</h1>
-      {data.tinh && data.tinh !== data.ten && <p class="tinh">{data.tinh}</p>}
+      <!-- Nhãn mỏ: cùng kiểu nhãn mẫu vật của trang đá (viền kép, hàng dữ kiện) -->
+      <div class="nhan">
+        <h1>{data.ten}</h1>
+        {(nhanMo.length > 0 || da.length > 0) && (
+          <dl class="du-kien">
+            {nhanMo.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+            {da.length > 0 && <div><dt>Đá</dt><dd><a href="#dk">{da.length} loại</a></dd></div>}
+          </dl>
+        )}
+      </div>
       {data.moTa && <p class="mo-ta">{data.moTa}</p>}
     </header>
     <div class="than">
@@ -33,16 +60,58 @@ const da = await getCollection('da', (d) => d.data.mo.includes(entry.id));
         <LuoiDa ds={da} />
       </section>
     )}
-    <NguonSach nguon={data.nguon} />
+    <section class="doc-them" aria-labelledby="dt" data-pagefind-ignore>
+      <h2 id="dt">Đọc thêm về mỏ này</h2>
+      {chuDe.length > 0 && (
+        <ul class="chip">{chuDe.slice(0, CHIP_TOI_DA).map((c) => <li><a class="the-chip" href={`/chu-de/${c.id}/`}>{c.data.ten}</a></li>)}</ul>
+      )}
+      {chuDe.length > CHIP_TOI_DA && (
+        <details class="them-chip">
+          <summary>Thêm {chuDe.length - CHIP_TOI_DA} chủ đề</summary>
+          <ul class="chip">{chuDe.slice(CHIP_TOI_DA).map((c) => <li><a class="the-chip" href={`/chu-de/${c.id}/`}>{c.data.ten}</a></li>)}</ul>
+        </details>
+      )}
+      <p class="dan">Các mỏ khác, lịch sử phát hiện và địa chất đá quý trong nước có trong loạt bài <a href="/loat-bai/#da-quy-viet-nam">Đá quý Việt Nam</a>.</p>
+    </section>
+    <div data-pagefind-ignore><NguonSach nguon={data.nguon} /></div>
   </article>
 </Base>
 <style>
+  /* Mỏ không có màu nhận diện như đá: viền nhãn và chip lấy màu liên kết */
+  .nhan, .doc-them { --gem: var(--lien-ket); }
   .dau { padding: 1.5rem 0 1rem; border-bottom: 1px solid var(--ke); }
-  .loai { margin: 0; font-size: 0.95rem; color: var(--phu); }
-  h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 0.25rem 0 0; }
-  .tinh { margin: 0 0 0.5rem; color: var(--phu); font-size: 1.1rem; }
-  .mo-ta { max-width: 42rem; font-size: 1.15rem; margin: 0; }
+  .loai { margin: 0 0 0.75rem; font-size: 0.95rem; color: var(--phu); }
+  /* Như .nhan trang đá: viền ngoài 2px, viền trong mảnh lùi vào 7px */
+  .nhan {
+    padding: 1.75rem 2rem 1.5rem; background: var(--nhan);
+    border: 2px solid color-mix(in oklab, var(--gem) 60%, var(--muc));
+    outline: 1px solid color-mix(in oklab, var(--gem) 35%, var(--ke)); outline-offset: -7px;
+    border-radius: 4px;
+  }
+  h1 { font-size: clamp(2.25rem, 7vw, 4rem); margin: 0; line-height: 1.05; }
+  .du-kien { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem 1.5rem; margin: 1.25rem 0 0; padding-top: 1rem; border-top: 1px solid var(--ke); }
+  .du-kien div { display: grid; gap: 0.1rem; }
+  .du-kien dt { font-size: 0.85rem; line-height: 1.3; color: var(--phu); }
+  .du-kien dd { margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+  .du-kien dd a { color: var(--muc); box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--gem) 30%, transparent); }
+  .du-kien dd a:hover { color: var(--muc); box-shadow: inset 0 -1.15em 0 color-mix(in oklab, var(--gem) 22%, transparent); }
+  .mo-ta { max-width: 42rem; font-size: 1.15rem; margin: 1.25rem 0 0; }
+  @media (max-width: 40rem) {
+    .nhan { padding: 1rem 1.25rem 1.25rem; }
+    .du-kien { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1rem; margin-top: 0.9rem; padding-top: 0.75rem; }
+    .mo-ta { font-size: 1.05rem; margin-top: 1rem; }
+  }
   .than { display: grid; gap: 2rem; }
   @media (min-width: 60rem) { .than { grid-template-columns: minmax(0, 42rem) 18rem; justify-content: space-between; } aside { position: sticky; top: 1.5rem; align-self: start; padding-top: 2rem; } }
   .noi-dung :global(h2), h2 { font-size: 1.6rem; margin-top: 2.5rem; }
+  /* Chip như "Chủ đề liên quan" ở trang đá */
+  .doc-them { margin-top: 2.5rem; }
+  .chip { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chip a { box-shadow: none; display: inline-block; padding: 0.4rem 0.95rem; color: var(--muc); font-weight: 500; font-size: 0.95rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 1.25rem; }
+  .chip a:hover { color: var(--muc); border-color: color-mix(in oklab, var(--gem) 70%, var(--muc)); background: color-mix(in oklab, var(--gem) 10%, var(--nhan)); }
+  .them-chip { margin-top: 0.6rem; }
+  .them-chip summary { cursor: pointer; width: fit-content; color: var(--phu); font-size: 0.95rem; padding: 0.2rem 0; border-radius: 2px; }
+  .them-chip summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .them-chip .chip { margin-top: 0.5rem; }
+  .dan { margin: 1rem 0 0; max-width: 42rem; }
 </style>

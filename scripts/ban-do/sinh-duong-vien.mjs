@@ -179,7 +179,8 @@ const chamDao = (proj, r) => [...HOANG_SA, ...TRUONG_SA].map(([lo, la]) => { con
 const chu = (proj, lo, la, dx, dy, lop, s) => { const [x, y] = proj(lo, la); return `<text class="${lop}" x="${f1(x + dx)}" y="${f1(y + dy)}">${s}</text>`; };
 
 const svgTheGioi = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`
-  + `<style>.t{font:italic 9px ${FONT};fill:${MAU.chu}}@media (max-width:600px){.t{font-size:22px}}</style>`
+  // Khung ảnh hẹp (≤ 600 đơn vị hiển thị, tức điện thoại): ẩn nhãn SVG, BanDoTheGioi.astro hiện nhãn HTML thay thế.
+  + `<style>.t{font:italic 9px ${FONT};fill:${MAU.chu}}@media (max-width:600px){.t{display:none}}</style>`
   + `<path fill="${MAU.dat}" stroke="${MAU.vienDat}" stroke-width=".5" stroke-linejoin="round" d="${w.dat.join('')}"/>`
   + `<path fill="${MAU.vn}" stroke="${MAU.vienVn}" stroke-width=".6" stroke-linejoin="round" d="${w.vn.join('')}"/>`
   + `<g fill="${MAU.vn}">${chamDao(the, 1.1)}</g>`

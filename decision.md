@@ -4,6 +4,39 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-04 — Phiên bản 9: chi tiết các agent tự chọn
+- **Bối cảnh:** Các agent V9 gặp lựa chọn nhỏ khi viết 12 mỏ, mục Việt Nam bài đá, 7 nhóm, loạt bài, ảnh, giao diện mỏ/nhóm.
+- **Quyết định:**
+  - Trang mỏ: nhãn mỏ và chip dùng màu `--lien-ket` (mỏ không có màu riêng); khối "Đọc thêm" luôn hiện để trang nào cũng có link tới loạt bài; trang nhóm có khối "Ở Việt Nam" ngay sau danh sách đá.
+  - Nhãn Hoàng Sa, Trường Sa bằng chữ HTML bật theo bề rộng bản đồ (≤ 600px), khớp đúng lúc nhãn SVG ẩn.
+  - WebP 1280: dấu phiên bản nén lưu trong `src/anh-kich-thuoc.json`; bề rộng thật của ảnh dọc ghi riêng (`rong`) để `srcset` đúng.
+  - Năm phát hiện ghi đúng điều nguồn nói (Quỳ Châu "cuối năm 1990" là năm bắt đầu khai thác); để trống khi nguồn chỉ nói thứ tự (Đắk Nông, Krông Năng) hoặc chưa đọc được (Thạch Khoán).
+  - Tên địa danh bài báo viết không dấu thì giữ kèm "viết theo bài báo"; địa danh sau 2025 dẫn Nghị quyết 202 và 203/2025, không nêu tên xã mới.
+  - Ngoại lệ nguồn: Bảo Yên (mới phát hiện 2024) chỉ có một nguồn; Krông Năng chỉ một nguồn nêu đúng tên, các nguồn cấp tỉnh Đắk Lắk đặt trong mục riêng; Phú Thọ không có toạ độ vì nguồn không nêu huyện xã.
+  - Gắn mỏ: sapphire và spinel gắn Quỳ Châu (Kane 1991 tr. 142); topaz gắn Thạch Khoán (Huong 2012 tr. 171); zircon không gắn mỏ nào (nguồn chỉ nói cấp tỉnh); pyrope không gắn Hàm Rồng – Biển Hồ (bài 1991 nói "chưa khai thác thương mại"), chỉ nhắc bằng link trong bài.
+  - Nhóm: ngưỡng "alexandrite" và "mắt mèo" theo CIBJO 2022 (không tìm thấy quy định viết của GIA); padparadscha và độ bền màu theo LMHC; spinel thêm "spinel coban" (LMHC IS 14); bảng rút gọn để vừa 320px.
+  - Loạt "Đá quý Việt Nam": bài pegmatit đứng thứ 5, trước bài spinel; nguồn mâu thuẫn ghi cả hai ý; không khẳng định điều nguồn không nói (hai khối 2,58 kg, nơi lưu giữ tinh thể tourmaline 1.400 g).
+  - Kiểm nguồn đợt 3: sửa 11 chỗ (năm Quỳ Châu ở bài spinel Việt Nam, riềm spinel không phải toàn hercynit, sản lượng peridot "khoảng 100 kg/tháng", độ cứng đá mặt trời ghi rõ hai nguồn…); bỏ số trang G&G 2017 chưa thấy trong PDF; bỏ ghi chú "chỉ đọc phần tóm tắt" khi đã đọc toàn văn Kammerling 1994 và Smith 1995.
+- **Lý do:** Đúng nguồn hơn đủ số; theo kế hoạch `docs/phien-ban/v9.md`.
+- **Phương án bỏ:** Gắn mỏ theo nguồn cấp tỉnh; dùng ảnh "Quỳ Châu" theo nhãn người bán (aquamarine không có nguồn ở Quỳ Châu).
+- **Đảo ngược:** Dễ, sửa trong Keystatic.
+
+### 2026-12-04 — Phiên bản 9: nội dung Việt Nam và độ sâu
+- **Bối cảnh:** Kế hoạch `docs/phien-ban/v9.md` (Product Design) cần chốt 9 điểm trước khi giao agent.
+- **Quyết định:**
+  1. Đếm chữ bằng hàm `dem` ở đầu `v9.md` (bỏ dòng ảnh, thẻ Markdoc, link); mốc cũ đổi thành Quỳ Châu 25, feldspar 282.
+  2. Trang mỏ: ≥ 250 chữ và ≥ 2 nguồn ngọc học có số trang (không tính Nghị quyết, báo chí, bản lược dịch). Mỏ chưa có nguồn thứ hai được ngoại lệ nhưng phải ghi đã tìm ở đâu; không thêm nguồn không nói đúng mỏ cho đủ số. Ảnh và năm phát hiện cũng vậy.
+  3. Schema `mo` thêm `tinhNay` (tỉnh sau sáp nhập 2025), `phatHien`, `kieuMo` (danh sách trong `src/lua-chon.ts`); `tinh` giữ tên theo nguồn.
+  4. Bài đá: mỗi mỏ trong `mo` phải có link `/mo/<slug>/` trong mục Việt Nam; chỉ gắn mỏ khi nguồn chứng minh; không gắn cho rhodolite, cassiterite, fluorite, thạch anh tím; zircon mặc định không gắn.
+  5. Nhóm khoáng vật dùng chung tiêu đề `## Phân biệt các thành viên với nhau`; nhóm chỉ có một trang đá (spinel, tourmaline) thì phân biệt theo loài và tên thương mại.
+  6. Loạt "Đá quý Việt Nam" thêm bài thứ sáu về pegmatit và đá biến chất miền Bắc; không mở trang mỏ mới trong lộ trình 10 bản.
+  7. WebP bậc 1280: khung tối đa 1280×1600, nén từ q72, giảm khi file > 300 KB, thấp nhất q48; bậc nhỏ hơn giữ q78; có dấu phiên bản để buộc nén lại.
+  8. Nhãn Hoàng Sa, Trường Sa trên màn hẹp là chữ HTML chồng lên bản đồ; màn rộng giữ nhãn SVG.
+  9. V10 không nhận tính năng mới, chỉ rà soát; trang riêng thuật ngữ và đánh dấu chồng lấn trong bảng so sánh để sau lộ trình 10 bản.
+- **Lý do:** Trọng tâm "nội dung Việt Nam" của dự án; nhiều trang mỏ chỉ vài chục chữ và một nguồn; đúng nguồn quan trọng hơn đủ số.
+- **Phương án bỏ:** Mở thêm trang mỏ mới (chưa đủ nguồn); chỉ hạ chất lượng nén (giảm rất ít, ảnh dọc vẫn nặng).
+- **Đảo ngược:** Dễ; schema thêm trường tuỳ chọn, nội dung sửa trong Keystatic.
+
 ### 2026-12-04 — Phiên bản 8: chi tiết các agent tự chọn
 - **Bối cảnh:** Các agent V8 gặp lựa chọn nhỏ khi làm bản đồ, icon, font, ảnh, hộp xem ảnh, bộ lọc, game, "Dễ nhầm với".
 - **Quyết định:**

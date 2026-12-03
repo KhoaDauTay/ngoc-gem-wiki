@@ -28,6 +28,20 @@ const bang = da.slice(0, TOI_DA).map((d) => ({ ...d, data: { ...d.data, nhom: un
 const conLai = da.slice(TOI_DA);
 const linkConLai = conLai.length >= 2 ? `/so-sanh/?a=${conLai[0].id}&b=${conLai[1].id}` : conLai.length === 1 ? `/so-sanh/?a=${conLai[0].id}&b=${da[0].id}` : undefined;
 const motDa = da.length === 1 ? da[0] : undefined;
+// "Ở Việt Nam": gom mỏ của đá trực thuộc nhóm và đá của nhóm con, mỗi mỏ kèm tên các đá ở đó.
+const tatCaMo = await getCollection('mo');
+const daTheoMo = new Map<string, string[]>();
+for (const d of [...da, ...nhomCon.flatMap((n) => n.da)]) {
+  for (const m of d.data.mo) {
+    const ds = daTheoMo.get(m) ?? [];
+    if (!ds.includes(d.data.ten)) ds.push(d.data.ten);
+    daTheoMo.set(m, ds);
+  }
+}
+const moVN = tatCaMo
+  .filter((m) => daTheoMo.has(m.id))
+  .sort(theoTen)
+  .map((m) => ({ id: m.id, ten: m.data.ten, da: daTheoMo.get(m.id)!.join(', ') }));
 ---
 <Base title={`Nhóm ${data.ten} — Ngọc`} description={data.moTa}>
   <article class="wrap">
@@ -62,6 +76,14 @@ const motDa = da.length === 1 ? da[0] : undefined;
         {n.da.length > 0 && <LuoiDa ds={n.da} />}
       </section>
     ))}
+
+    {moVN.length > 0 && (
+      <section aria-labelledby="vn" class="da o-vn" data-pagefind-ignore>
+        <h2 id="vn">Ở Việt Nam</h2>
+        <ul class="chip">{moVN.map((m) => <li><a href={`/mo/${m.id}/`}><span class="ten-mo">{m.ten}</span> <span class="da-mo">{m.da}</span></a></li>)}</ul>
+        <p class="ghi them-vn">Đọc tiếp loạt bài <a href="/loat-bai/#da-quy-viet-nam">Đá quý Việt Nam</a>.</p>
+      </section>
+    )}
 
     {da.length > 1 && (
       <section aria-labelledby="dcn" class="da dat-canh">
@@ -98,6 +120,12 @@ const motDa = da.length === 1 ? da[0] : undefined;
   .da h2, .noi-dung :global(h2) { font-size: 1.6rem; margin-top: 2.5rem; }
   .mo-ta-con { max-width: 42rem; color: var(--phu); margin: -0.25rem 0 1rem; }
   .ghi { color: var(--phu); margin: 0; }
+  /* "Ở Việt Nam": chip theo kiểu "Chủ đề liên quan" của trang đá, tên đá ở mỏ đặt sau tên mỏ bằng chữ phụ */
+  .chip { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chip a { box-shadow: none; display: inline-block; max-width: 100%; padding: 0.4rem 0.95rem; color: var(--muc); font-weight: 500; font-size: 0.95rem; text-decoration: none; background: var(--nhan); border: 1px solid var(--ke); border-radius: 1.25rem; overflow-wrap: anywhere; }
+  .chip a:hover, .chip a:focus-visible { color: var(--muc); border-color: var(--phu); background: color-mix(in oklab, var(--ke) 30%, var(--nhan)); }
+  .chip .da-mo { font-weight: 400; color: var(--phu); }
+  .them-vn { margin-top: 0.75rem; }
   /* Cột tên hàng dính trái khi bảng cuộn ngang trong khung */
   .dat-canh :global(.cuon) { margin-top: 1rem; }
   .dat-canh :global(.so-sanh tr > :first-child) { position: sticky; left: 0; z-index: 1; background: var(--nhan); box-shadow: inset -1px 0 0 var(--ke); }

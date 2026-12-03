@@ -1,7 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { HE_TINH_THE, MAU_SAC, LOAI_CHU_DE, KIEU_CAT, LOAI_BAI, NHOM_THUAT_NGU } from './lua-chon';
+import { HE_TINH_THE, MAU_SAC, LOAI_CHU_DE, KIEU_CAT, LOAI_BAI, NHOM_THUAT_NGU, KIEU_MO } from './lua-chon';
 
 // Phải khớp schema trong keystatic.config.ts. Ô chọn dùng enum từ src/lua-chon.ts:
 // giá trị lệch (ví dụ "Lục phương" thay vì "Sáu phương") làm build lỗi thay vì làm hỏng form soạn bài.
@@ -81,6 +81,9 @@ const mo = defineCollection({
   schema: z.object({
     ten: z.string(),
     tinh: z.string().optional(),
+    tinhNay: z.string().nullish(),
+    phatHien: z.string().nullish(),
+    kieuMo: z.array(enumTu(KIEU_MO)).default([]),
     viDo: z.number().nullish(),
     kinhDo: z.number().nullish(),
     moTa: z.string().optional(),

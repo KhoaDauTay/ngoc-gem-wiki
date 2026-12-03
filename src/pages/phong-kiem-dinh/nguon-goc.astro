@@ -16,6 +16,11 @@ function chieu(kinhDo: number, viDo: number) {
   const y = t * (A1 + A2 * t2 + t6 * (A3 + A4 * t2));
   return [Math.round((x * S + RONG / 2) * 10) / 10, Math.round((Y_TREN - y) * S * 10) / 10] as const;
 }
+// Nhãn Hoàng Sa, Trường Sa bằng HTML khi khung bản đồ hẹp (≤ 600px), giống BanDoTheGioi.astro: nhãn SVG trong
+// the-gioi.svg ẩn ở bề rộng đó.
+const pt = (n: number, tong: number) => `${Math.round((n / tong) * 1000) / 10}%`;
+const [hsX, hsY] = chieu(112.7, 17.2);
+const [tsX, tsY] = chieu(112.6, 7.4);
 ---
 <KhungDoVui
   title="Đá này từ đâu?"
@@ -33,6 +38,8 @@ function chieu(kinhDo: number, viDo: number) {
         <title id="pkd-bd-ten">Bản đồ thế giới, đánh dấu các nơi liên quan tới câu vừa trả lời. Danh sách nơi nằm trong phần giải thích.</title>
         {diem.map((d) => { const [x, y] = chieu(d.kinhDo, d.viDo); return <circle class="cham pkd-an" data-diem={d.id} cx={x} cy={y} r="5" />; })}
       </svg>
+      <span class="pkd-nhan-dao pkd-tren" aria-hidden="true" style={`left:${pt(hsX, RONG)};top:${pt(hsY, CAO)}`}>Hoàng Sa</span>
+      <span class="pkd-nhan-dao" aria-hidden="true" style={`left:min(${pt(tsX, RONG)}, 100% - 5.4em);top:${pt(tsY, CAO)}`}>Trường Sa</span>
     </div>
     <figcaption>Chấm đậm viền trắng là nơi trong đáp án; chấm đỏ là các nơi khác có cùng loại đá. Vị trí gần đúng. Quần đảo Hoàng Sa và Trường Sa là của Việt Nam.</figcaption>
   </figure>
@@ -40,6 +47,14 @@ function chieu(kinhDo: number, viDo: number) {
 
 <style is:global>
   .pkd-ban-do .pkd-an { display: none; }
+  .pkd-ban-do-khung { container-type: inline-size; }
+  .pkd-nhan-dao {
+    position: absolute; pointer-events: none; white-space: nowrap;
+    font-size: 0.75rem; font-style: italic; line-height: 1.25; color: var(--lien-ket);
+    padding: 0 0.15em; border-radius: 3px; background: color-mix(in srgb, var(--nen) 78%, transparent);
+  }
+  .pkd-nhan-dao.pkd-tren { transform: translateY(-100%); }
+  @container (width > 600px) { .pkd-nhan-dao { display: none; } }
 </style>
 
 <script>

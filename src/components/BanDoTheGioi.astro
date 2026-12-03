@@ -45,6 +45,15 @@ const ds = [...diem].sort((a, b) => b.viDo - a.viDo);
 // Một vòng tròn cho mỗi chấm: nét (stroke) rộng trong suốt làm vùng bấm, vẽ dưới phần tô (paint-order).
 // Viền tối mảnh của chấm là gradient tròn trên nét đó: bán kính gradient = 9/4 bán kính chấm, viền từ 4 tới 4,8.
 const vien = `${id}-vien`;
+// Nhãn Hoàng Sa, Trường Sa bằng HTML cho khung bản đồ hẹp (≤ 600px): nhãn SVG trong the-gioi.svg chỉ 9 đơn vị,
+// trên điện thoại còn khoảng 3px nên file SVG ẩn nó đi và hai nhãn này hiện thay (chữ 0,75rem, không co theo ảnh).
+// Hoàng Sa đặt phía trên các đảo, mép trái ở phía đông mọi chấm Việt Nam (chấm xa nhất ở kinh độ khoảng 108,4° Đ),
+// không kẹp vào trong khung: ở 320px nhãn lấn vài px sang lề trang, vẫn không gây cuộn ngang. Trường Sa đặt dưới
+// các đảo, thấp hơn chấm phía nam nhất (khoảng 10,9° B), nên được kẹp lùi vào trong khung. Vị trí theo phần trăm
+// của khung, tính bằng cùng phép chiếu.
+const pt = (n: number, tong: number) => `${Math.round((n / tong) * 1000) / 10}%`;
+const [hsX, hsY] = theGioi(112.7, 17.2);
+const [tsX, tsY] = theGioi(112.6, 7.4);
 ---
 <figure class="the-gioi">
   <div class="lop lon">
@@ -55,6 +64,8 @@ const vien = `${id}-vien`;
         <a class="diem" href={href(d)} data-da={d.da.join(' ')} tabindex="-1"><title>{nhan(d)}</title><circle class="cham" cx={r1(x)} cy={r1(y)} r="4" /></a>
       ); })}
     </svg>
+    <span class="nhan-dao tren" aria-hidden="true" style={`left:${pt(hsX, RONG)};top:${pt(hsY, CAO)}`}>Hoàng Sa</span>
+    <span class="nhan-dao duoi-dao" aria-hidden="true" style={`left:min(${pt(tsX, RONG)}, 100% - 5.4em);top:${pt(tsY, CAO)}`}>Trường Sa</span>
   </div>
   <div class="duoi">
     <div class="lop dna" aria-hidden="true">
@@ -85,6 +96,16 @@ const vien = `${id}-vien`;
   @media (max-width: 40rem) {
     .the-gioi .lon .cham, .the-gioi .lon .diem:hover .cham { r: 8; stroke-width: 24; }
   }
+  /* Nhãn hai quần đảo cho khung hẹp. Ẩn/hiện theo bề rộng chính khung bản đồ, bù đúng media query (max-width:600px)
+     trong the-gioi.svg, nên lúc nào cũng chỉ có một bộ nhãn. */
+  .the-gioi .lon { container-type: inline-size; }
+  .the-gioi .nhan-dao {
+    position: absolute; pointer-events: none; white-space: nowrap;
+    font-size: 0.75rem; font-style: italic; line-height: 1.25; color: var(--lien-ket);
+    padding: 0 0.15em; border-radius: 3px; background: color-mix(in srgb, var(--nen) 78%, transparent);
+  }
+  .the-gioi .nhan-dao.tren { transform: translateY(-100%); }
+  @container (width > 600px) { .the-gioi .nhan-dao { display: none; } }
   .the-gioi .duoi { display: grid; gap: 0.75rem 1.5rem; margin-top: 0.75rem; }
   .the-gioi .dna { max-width: 22rem; border-radius: 4px; overflow: hidden; }
   @media (min-width: 44rem) { .the-gioi .duoi { grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); align-items: start; } }
