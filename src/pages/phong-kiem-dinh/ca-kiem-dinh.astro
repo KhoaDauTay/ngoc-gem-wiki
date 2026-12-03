@@ -1,0 +1,70 @@
+---
+// Phòng kiểm định: gọi đúng tên một viên đá lạ bằng dụng cụ ảo (docs/game/thiet-ke-game.md).
+// Dụng cụ mở dần theo 7 bước của loạt bài Kiểm định; logic ở src/game/kiem-dinh.ts, giao diện ở src/game/tro-choi.ts.
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import GemSprite from '../../components/GemSprite.astro';
+import '../../game/phong-kiem-dinh.css';
+
+const da = await getCollection('da');
+---
+<Base title="Ca kiểm định — Phòng kiểm định — Ngọc" description="Dùng kính lúp, khúc xạ kế, kính phân cực, kính lưỡng sắc, chất lỏng nặng và đèn UV để gọi đúng tên một viên đá lạ. Số liệu lấy từ các bài trên trang.">
+  <div class="wrap pkd" data-pkd data-du-lieu="/phong-kiem-dinh/du-lieu.json">
+    <header class="pkd-dau">
+      <p class="pkd-ve"><a href="/phong-kiem-dinh/">Phòng kiểm định</a></p>
+      <h1>Ca kiểm định</h1>
+      <p class="pkd-mo-dau">
+        Mỗi ca có một mẫu đá chưa ghi tên và vài nghi vấn. Dùng tối đa bốn lượt đo, xem nghi vấn nào không khớp,
+        rồi kết luận. Dụng cụ mở dần theo bảy bước của loạt bài <a href="/chu-de/kiem-dinh-da-quy/">Kiểm định đá quý</a>:
+        bắt đầu với kính lúp và khúc xạ kế, cứ giải đúng hai ca thì mở thêm một bước.
+      </p>
+    </header>
+
+    <p class="pkd-bang-diem" data-bang-diem aria-label="Tiến độ phòng kiểm định"></p>
+    <fieldset class="pkd-tuy-chon">
+      <legend class="visually-hidden">Tuỳ chọn</legend>
+      <label><input type="checkbox" data-kho /> Ca khó: nghi vấn là những đá dễ nhầm với mẫu (+50 điểm)</label>
+      <label><input type="checkbox" data-mo-het /> Mở mọi dụng cụ, không chờ mở khoá</label>
+    </fieldset>
+
+    <p data-dang-tai class="pkd-dang-tai">Đang chuẩn bị mẫu đá…</p>
+    <noscript><p>Trò chơi cần bật JavaScript.</p></noscript>
+
+    <div data-khu-choi hidden class="pkd-luoi">
+      <section class="pkd-o" aria-labelledby="pkd-tieu-de-ca">
+        <h2 id="pkd-tieu-de-ca" data-tieu-de-ca tabindex="-1">Mẫu số <span data-so-ca>1</span></h2>
+        <div class="pkd-hinh" data-hinh></div>
+        <span class="pkd-the-ca" data-the-ca></span>
+        <p class="pkd-dem"><span data-luot></span></p>
+        <h3>Kết quả đo</h3>
+        <ol class="pkd-ket-qua" data-ket-qua></ol>
+      </section>
+
+      <section class="pkd-o" aria-labelledby="pkd-dc">
+        <h2 id="pkd-dc">Dụng cụ theo bước</h2>
+        <div data-dung-cu></div>
+      </section>
+
+      <section class="pkd-o" aria-labelledby="pkd-nv">
+        <h2 id="pkd-nv">Nghi vấn</h2>
+        <p class="pkd-goi-y">Phím 1–6 chuyển tới nghi vấn. Nghi vấn không khớp kết quả đo sẽ mờ đi và bị gạch.</p>
+        <ol class="pkd-ds-nv" data-nghi-van></ol>
+        <div class="pkd-phan-hoi" data-phan-hoi hidden></div>
+      </section>
+    </div>
+
+    <p class="visually-hidden" aria-live="polite" data-thong-bao></p>
+
+    {da.map((d) => (
+      <template data-sprite={d.id}>
+        <GemSprite mau={d.data.mau} kieu={d.data.kieu} size={128} />
+      </template>
+    ))}
+  </div>
+</Base>
+
+<script>
+  import { khoiDong } from '../../game/tro-choi';
+  const goc = document.querySelector<HTMLElement>('[data-pkd]');
+  if (goc) khoiDong(goc);
+</script>

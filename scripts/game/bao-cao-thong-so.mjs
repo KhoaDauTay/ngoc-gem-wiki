@@ -1,14 +1,22 @@
-// Báo cáo độ phủ dữ liệu cho Phòng kiểm định + tự kiểm luật sinh ca.
-// Dùng: node scripts/game/bao-cao-thong-so.mjs [url-hoặc-file-json]
+// Báo cáo độ phủ dữ liệu cho Phòng kiểm định + tự kiểm mọi chế độ.
+// Dùng: node scripts/game/bao-cao-thong-so.mjs [url-hoặc-file-json] [--chi-tiet]
 //   mặc định đọc http://localhost:4321/phong-kiem-dinh/du-lieu.json (cần npm run dev đang chạy),
 //   hoặc truyền đường dẫn file, ví dụ .vercel/output/static/phong-kiem-dinh/du-lieu.json sau khi build.
+//   --chi-tiet: in từng dòng chữ trích từ bảng "Nhận biết & kiểm định" kèm lớp đã xếp (để người đọc soát).
 // Cần Node ≥ 22.18 (tự bỏ kiểu TypeScript khi import file .ts).
 import { readFile } from 'node:fs/promises';
 import {
-  PHIEN_BAN, cacPhepDo, coTheLamDapAn, hopNhau, phanBietDuoc, taoCa, NGAN_SACH,
+  PHIEN_BAN, BUOC_DAU, BUOC_CUOI, cacPhepDo, phepDoDenBuoc, coTheLamDapAn, hopNhau, phanBietDuoc, taoCa,
+  moTaKetQua, daDeNham, NGAN_SACH,
 } from '../../src/game/kiem-dinh.ts';
+import { coTen } from '../../src/game/bang-kiem-dinh.ts';
+import {
+  mucThatGia, taoCauThatGia, taoCauThuatNgu, taoCauNguonGoc, kiemCau, xepLoai, manhTen, loCoLoai,
+} from '../../src/game/cau-hoi.ts';
 
-const nguon = process.argv[2] ?? 'http://localhost:4321/phong-kiem-dinh/du-lieu.json';
+const doiSo = process.argv.slice(2);
+const chiTiet = doiSo.includes('--chi-tiet');
+const nguon = doiSo.find((x) => !x.startsWith('--')) ?? 'http://localhost:4321/phong-kiem-dinh/du-lieu.json';
 const dl = /^https?:/.test(nguon)
   ? await (await fetch(nguon)).json()
   : JSON.parse(await readFile(nguon, 'utf8'));
@@ -17,57 +25,176 @@ if (dl.phienBan !== PHIEN_BAN) {
   process.exit(1);
 }
 const dc = dl.dungCu;
-const co = (b) => (b ? 'có' : '—');
+const n = dl.da.length;
+let loi = 0;
+const baoLoi = (s) => { loi++; console.error(`LỖI ${s}`); };
+// Che tên/che từ không được cắt giữa một từ (vd. "phân (ẩn)i" khi che "giả" trong "giải").
+const DINH_CHU = /\p{L}\(ẩn|\(ẩn( tên)?\)\p{L}/u;
 
-console.log(`Dữ liệu: ${nguon}\nTạo lúc: ${dl.taoLuc}\n`);
-console.log('Đá'.padEnd(22), 'Chiết suất', 'Tỷ trọng', 'Độ cứng', 'Phân cực', ' Hệ tinh thể', ' Đáp án?');
-for (const d of dl.da) {
-  const c = d.choiDuoc;
-  console.log(
-    d.slug.padEnd(22), co(c.chietSuat).padEnd(10), co(c.tyTrong).padEnd(8), co(c.doCung).padEnd(7),
-    co(c.phanCuc).padEnd(8), ' ' + (d.thongSo.heTinhThe ?? '—').padEnd(12), ' ' + (coTheLamDapAn(d) ? 'được' : 'không'),
-  );
+let rand = 12345;
+const ngauNhien = () => ((rand = (rand * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+
+console.log(`Dữ liệu: ${nguon}\nTạo lúc: ${dl.taoLuc}\nTổng ${n} đá.\n`);
+
+// ---------- 1. Độ phủ từng dụng cụ ----------
+const L = dc.khucXaKe.gioiHan;
+const DUNG_CU = [
+  ['Bước 1', 'Thử độ cứng', (d) => d.choiDuoc.doCung, (d) => d.choiDuoc.doCung],
+  ['Bước 1', 'Soi cát khai', (d) => !!d.kiemDinh?.catKhai, (d) => !!d.kiemDinh?.catKhai?.lop],
+  ['Bước 2', 'Khúc xạ kế', (d) => d.choiDuoc.chietSuat, (d) => d.choiDuoc.chietSuat],
+  ['Bước 2', 'Lưỡng chiết', (d) => !!d.kiemDinh?.luongChiet, (d) => !!d.kiemDinh?.luongChiet && !!d.thongSo.chietSuat && d.thongSo.chietSuat.max < L],
+  ['Bước 3', 'Kính phân cực', (d) => !!d.thongSo.heTinhThe, (d) => d.choiDuoc.phanCuc],
+  ['Bước 3', 'Kính lưỡng sắc', (d) => !!d.kiemDinh?.daSac, (d) => !!d.kiemDinh?.daSac?.lop],
+  ['Bước 4', 'Chất lỏng nặng', (d) => !!d.thongSo.tyTrong, (d) => d.choiDuoc.tyTrong],
+  ['Bước 5', 'Đèn UV', (d) => !!d.kiemDinh?.phatQuang, (d) => !!d.kiemDinh?.phatQuang?.lop],
+  ['Bước 6', 'Soi bao thể', (d) => !!d.kiemDinh?.baoThe?.length, () => false],
+];
+console.log('Độ phủ dụng cụ (có dữ liệu để hiện / dùng được để loại nghi vấn):');
+for (const [buoc, ten, coChu, loaiDuoc] of DUNG_CU) {
+  const a = dl.da.filter(coChu).length;
+  const b = dl.da.filter(loaiDuoc).length;
+  console.log(`  ${buoc}  ${ten.padEnd(15)} hiện ${String(a).padStart(3)}/${n}   loại được ${String(b).padStart(3)}/${n}${ten === 'Soi bao thể' ? '   (manh mối chữ, không loại)' : ''}`);
 }
 
-const dem = (k) => dl.da.filter((d) => d.choiDuoc[k]).length;
-const n = dl.da.length;
-console.log(`\nTổng ${n} đá. Chiết suất ${dem('chietSuat')}/${n}, tỷ trọng ${dem('tyTrong')}/${n}, độ cứng ${dem('doCung')}/${n}, phân cực ${dem('phanCuc')}/${n}, có hệ tinh thể ${dl.da.filter((d) => d.thongSo.heTinhThe).length}/${n}.`);
+// ---------- 2. Từng dòng xếp lớp (để soát bằng mắt) ----------
+const LOP = [['catKhai', 'Cát khai'], ['daSac', 'Đa sắc'], ['phatQuang', 'Đèn UV']];
+for (const [k, ten] of LOP) {
+  const ds = dl.da.filter((d) => d.kiemDinh?.[k]);
+  const dem = {};
+  for (const d of ds) { const l = d.kiemDinh[k].lop?.join('+') ?? 'chỉ hiện'; dem[l] = (dem[l] ?? 0) + 1; }
+  console.log(`\n${ten}: ${Object.entries(dem).map(([l, c]) => `${l} ${c}`).join(', ')}`);
+  if (chiTiet) for (const d of ds) console.log(`  ${d.slug.padEnd(22)} ${(d.kiemDinh[k].lop?.join('+') ?? '—').padEnd(11)} ${d.kiemDinh[k].chu}`);
+}
+if (chiTiet) {
+  console.log('\nLưỡng chiết:');
+  for (const d of dl.da.filter((x) => x.kiemDinh?.luongChiet)) {
+    console.log(`  ${d.slug.padEnd(22)} ${d.kiemDinh.luongChiet.doan.map((x) => `${x.min}–${x.max}`).join(', ').padEnd(28)} ${d.kiemDinh.luongChiet.goc}`);
+  }
+}
 
-// Cặp chỉ khác màu: không dụng cụ nào tách được → không bao giờ chung một ca.
+// ---------- 3. Không lộ tên ----------
+const tenNhom = (d) => {
+  const g = (dl.nhom ?? []).find((x) => x.slug === d.nhom);
+  return g ? [g.ten, g.tenEn ?? ''] : [];
+};
+let soCau = 0;
+for (const d of dl.da) {
+  const ten = [d.ten, d.tenEn ?? '', ...tenNhom(d)].filter(Boolean);
+  for (const p of cacPhepDo(dc)) {
+    const cau = moTaKetQua(d, p.ma, dc);
+    soCau++;
+    const lo = coTen(cau, ten);
+    if (lo) baoLoi(`${d.slug}: kết quả "${p.ten}" lộ tên "${lo}": ${cau}`);
+    if (DINH_CHU.test(cau)) baoLoi(`${d.slug}: kết quả "${p.ten}" che dính vào giữa từ: ${cau}`);
+  }
+}
+console.log(`\nKiểm lộ tên: ${soCau} câu kết quả đo, ${loi ? 'có lỗi' : 'không câu nào chứa tên, tên tiếng Anh hay tên nhóm của đáp án'}.`);
+
+// ---------- 4. Cặp chỉ khác màu ----------
 const cap = [];
 for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
   if (!phanBietDuoc(dl.da[i], dl.da[j], dc)) cap.push(`${dl.da[i].slug} / ${dl.da[j].slug}`);
 }
-console.log(`\nCặp không tách được bằng dụng cụ (${cap.length}), không xếp chung ca:\n  ${cap.join('\n  ')}`);
+console.log(`\nCặp không tách được bằng mọi dụng cụ (${cap.length}), không xếp chung ca:\n  ${cap.join('\n  ')}`);
 
-// Tự kiểm: sinh nhiều ca cho mỗi đáp án, kiểm mọi luật.
-let rand = 12345;
-const ngauNhien = () => ((rand = (rand * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
-const choiDuoc = [];
-const khongSinhDuoc = [];
-let loi = 0;
-const phep = cacPhepDo(dc);
-for (const d of dl.da.filter(coTheLamDapAn)) {
-  let ok = 0;
-  for (let k = 0; k < 100; k++) {
-    const ca = taoCa(dl, ngauNhien, d.slug);
-    if (!ca) break;
-    ok++;
-    const nv = ca.nghiVan;
-    if (nv.length < 4 || nv.length > 6) { loi++; console.error(`LỖI ${d.slug}: ${nv.length} nghi vấn`); }
-    for (const x of nv) {
-      if (x.slug !== d.slug && !phep.some((p) => hopNhau(d, x, p.ma, dc) === false)) {
-        loi++; console.error(`LỖI ${d.slug}: không loại được ${x.slug}`);
+// ---------- 5. Tự kiểm sinh ca, từng cấp mở khoá, ca thường và ca khó ----------
+console.log('\nTự kiểm sinh ca (mỗi đáp án 30 lần mỗi cấp):');
+for (let buoc = BUOC_DAU; buoc <= BUOC_CUOI; buoc++) {
+  const cho = phepDoDenBuoc(dc, buoc).map((p) => p.ma);
+  for (const kho of [false, true]) {
+    const duoc = [];
+    for (const d of dl.da.filter(coTheLamDapAn)) {
+      let ok = 0;
+      for (let k = 0; k < 30; k++) {
+        const ca = taoCa(dl, ngauNhien, d.slug, { buoc, kho });
+        if (!ca) break;
+        ok++;
+        const nv = ca.nghiVan;
+        if (nv.length < 4 || nv.length > 6) baoLoi(`${d.slug}: ${nv.length} nghi vấn`);
+        if (nv.filter((x) => x.slug === d.slug).length !== 1) baoLoi(`${d.slug}: đáp án không có đúng một lần trong nghi vấn`);
+        for (const x of nv) {
+          if (x.slug !== d.slug && !cho.some((ma) => hopNhau(d, x, ma, dc) === false)) baoLoi(`${d.slug} bước ${buoc}: không loại được ${x.slug} bằng dụng cụ đã mở`);
+          for (const y of nv) if (x !== y && !phanBietDuoc(x, y, dc, cho)) baoLoi(`${d.slug}: ${x.slug} và ${y.slug} không tách được ở bước ${buoc}`);
+        }
+        if (ca.doKho > NGAN_SACH) baoLoi(`${d.slug}: cần ${ca.doKho} lượt`);
+        if (kho) {
+          const nham = new Set(daDeNham(dl, d));
+          if (nv.filter((x) => nham.has(x.slug)).length < 2) baoLoi(`${d.slug}: ca khó có ít hơn 2 nghi vấn dễ nhầm`);
+        }
       }
-      for (const y of nv) if (x !== y && !phanBietDuoc(x, y, dc)) { loi++; console.error(`LỖI ${d.slug}: ${x.slug} và ${y.slug} chỉ khác màu`); }
+      if (ok) duoc.push(d.slug);
     }
-    if (ca.doKho > NGAN_SACH) { loi++; console.error(`LỖI ${d.slug}: cần ${ca.doKho} lượt`); }
+    console.log(`  Mở tới bước ${buoc}, ${kho ? 'ca khó  ' : 'ca thường'}: ${duoc.length}/${n} đá làm đáp án được`);
   }
-  (ok ? choiDuoc : khongSinhDuoc).push(d.slug);
 }
-console.log(`\nĐá làm đáp án được (≥3 dụng cụ có số liệu và sinh được ca): ${choiDuoc.length}/${n}`);
-if (khongSinhDuoc.length) console.log(`Đủ dữ liệu nhưng không sinh được ca: ${khongSinhDuoc.join(', ')}`);
-console.log(`Không đủ dữ liệu làm đáp án: ${dl.da.filter((d) => !coTheLamDapAn(d)).map((d) => d.slug).join(', ') || 'không có'}`);
+console.log(`Không đủ dữ liệu làm đáp án (cần ≥3 trong 4 dụng cụ gốc): ${dl.da.filter((d) => !coTheLamDapAn(d)).map((d) => d.slug).join(', ') || 'không có'}`);
+
+// ---------- 6. Chế độ "Thật, tổng hợp, giả hay xử lý?" ----------
+const muc = mucThatGia(dl);
+const tongDeNham = dl.da.reduce((s, d) => s + d.deNham.filter((x) => x.cachPhanBiet).length, 0);
+const demLoai = {};
+for (const m of muc) demLoai[m.loai] = (demLoai[m.loai] ?? 0) + 1;
+console.log(`\nThật/giả: ${muc.length} mục dùng được (${Object.entries(demLoai).map(([k, v]) => `${k} ${v}`).join(', ')}); dùng ${muc.filter((m) => m.loai !== 'tu-nhien').length}/${tongDeNham} mục deNham có cachPhanBiet, phần còn lại mơ hồ nên bỏ.`);
+for (const m of muc) {
+  if (m.loai !== 'tu-nhien') {
+    const nn = m.da.deNham.find((x) => x.ten === m.ten);
+    if (xepLoai(m.da, nn, dl) !== m.loai) baoLoi(`thật/giả ${m.da.slug} "${m.ten}": xếp loại không ổn định`);
+    const manh = m.ten.split(/[,()–;:/]|\s(?:và|hoặc)\s/u).map((x) => x.trim()).filter((x) => x.length >= 3
+      && ![m.da.ten, m.da.tenEn].filter(Boolean).some((t) => t.toLocaleLowerCase('vi') === x.toLocaleLowerCase('vi')));
+    const lo = m.doan.map((x) => coTen(x, manh)).find(Boolean);
+    if (lo) baoLoi(`thật/giả ${m.da.slug} "${m.ten}": đoạn đề còn tên "${lo}"`);
+  }
+  if (m.doan.some(loCoLoai)) baoLoi(`thật/giả ${m.da.slug} "${m.ten}": đoạn đề còn từ chỉ loại`);
+  if (m.doan.some((x) => DINH_CHU.test(x))) baoLoi(`thật/giả ${m.da.slug} "${m.ten}": che dính vào giữa từ`);
+}
+for (let k = 0; k < 400; k++) {
+  const c = taoCauThatGia(dl, ngauNhien, muc);
+  if (!c) { baoLoi('thật/giả: không sinh được câu'); break; }
+  for (const e of kiemCau(c)) baoLoi(`thật/giả ${c.id}: ${e}`);
+}
+
+// ---------- 7. Chế độ "Ôn thuật ngữ" ----------
+const tn = dl.thuatNgu ?? [];
+let soTn = 0;
+for (let k = 0; k < 600; k++) {
+  const c = taoCauThuatNgu(dl, ngauNhien);
+  if (!c) { baoLoi('thuật ngữ: không sinh được câu'); break; }
+  soTn++;
+  for (const e of kiemCau(c)) baoLoi(`thuật ngữ ${c.id}: ${e}`);
+  const t = tn.find((x) => x.slug === c.dung);
+  if (c.trich) {
+    const lo = coTen(c.trich.join(' '), manhTen(t));
+    if (lo) baoLoi(`thuật ngữ ${t.slug}: định nghĩa còn tên "${lo}"`);
+    if (DINH_CHU.test(c.trich.join(' '))) baoLoi(`thuật ngữ ${t.slug}: che dính vào giữa từ`);
+  } else if (!c.hoi.includes(t.tenEn)) baoLoi(`thuật ngữ ${t.slug}: câu tiếng Anh không khớp tenEn`);
+}
+console.log(`\nThuật ngữ: ${tn.length} thuật ngữ, ${tn.filter((t) => t.tenEn && t.tenEn.toLocaleLowerCase() !== t.ten.toLocaleLowerCase()).length} có tên tiếng Anh khác tên Việt; tự kiểm ${soTn} câu.`);
+
+// ---------- 8. Chế độ "Đá này từ đâu?" ----------
+const diem = (dl.diem ?? []).filter((p) => p.da.length);
+for (let k = 0; k < 600; k++) {
+  const c = taoCauNguonGoc(dl, ngauNhien);
+  if (!c) { baoLoi('nguồn gốc: không sinh được câu'); break; }
+  for (const e of kiemCau(c)) baoLoi(`nguồn gốc ${c.id}: ${e}`);
+  const [, kieu, ma] = c.id.split(':');
+  if (kieu === 'da') {
+    // Đúng: điểm có đá; sai: điểm ở nước không có điểm nào ghi đá này.
+    const nuoc = new Set(diem.filter((p) => p.da.includes(ma)).map((p) => p.quocGia));
+    for (const lc of c.luaChon) {
+      const p = diem.find((x) => x.id === lc.ma);
+      const co = p.da.includes(ma);
+      if (lc.ma === c.dung ? !co : (co || nuoc.has(p.quocGia))) baoLoi(`nguồn gốc ${c.id}: phương án ${p.id} sai luật`);
+    }
+  } else {
+    const p = diem.find((x) => x.id === ma);
+    const trongNuoc = new Set(diem.filter((x) => x.quocGia === p.quocGia).flatMap((x) => x.da));
+    for (const lc of c.luaChon) {
+      if (lc.ma === c.dung ? !p.da.includes(lc.ma) : trongNuoc.has(lc.ma)) baoLoi(`nguồn gốc ${c.id}: phương án ${lc.ma} sai luật`);
+    }
+  }
+}
+console.log(`\nNguồn gốc: ${diem.length} điểm có đá (${diem.filter((p) => p.quocGia === 'Việt Nam').length} ở Việt Nam), ${dl.da.filter((d) => diem.some((p) => p.da.includes(d.slug))).length}/${n} đá có trên bản đồ; tự kiểm 600 câu.`);
+
 if (dl.canhBao.length) console.log(`\nCảnh báo khi dựng dữ liệu:\n  ${dl.canhBao.join('\n  ')}`);
-console.log(loi ? `\n${loi} lỗi luật sinh ca.` : '\nTự kiểm luật sinh ca: đạt.');
+console.log(loi ? `\n${loi} lỗi.` : '\nTự kiểm luật sinh ca: đạt.\nTự kiểm chế độ thật/giả, thuật ngữ, nguồn gốc: đạt.');
 process.exit(loi ? 1 : 0);

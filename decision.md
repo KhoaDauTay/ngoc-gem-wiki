@@ -4,6 +4,13 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-04 — Game "Phòng kiểm định": 4 chế độ, vào menu chính
+- **Bối cảnh:** game đã chơi được đủ 4 chế độ (ca kiểm định theo 7 bước, thật/tổng hợp/giả/xử lý, thuật ngữ, nguồn gốc), tự kiểm luật sinh ca đạt.
+- **Quyết định:** bỏ noindex, thêm "Phòng kiểm định" vào menu chính (mục thứ 7, trước Tìm kiếm; ở 320px menu tự xuống dòng, không tràn). Mỗi chế độ là một trang riêng nối bằng link thường. Không dùng trường `xuLy` (văn xuôi gộp, không tách đáp án). Ô có rào đón ("có thể", nguồn mâu thuẫn) chỉ hiện chữ, không dùng để loại nghi vấn. Bỏ câu "vật liệu khác nhuộm giả đá" vì vừa là giả vừa là xử lý. Chuỗi đúng chỉ tính ca đoán đúng ngay lần đầu.
+- **Lý do:** mọi câu hỏi phải có đúng một đáp án suy ra từ bài viết, không bịa số.
+- **Phương án bỏ:** tab trong một trang (sai mẫu điều hướng); dùng bao thể làm phép thử loại trừ (dữ liệu là chữ tự do).
+- **Đảo ngược:** dễ, xoá dòng menu trong `src/layouts/Base.astro`.
+
 ### 2026-12-04 — Phiên bản 2 thành đợt nội dung, kế hoạch giao diện dời sang V3
 - **Bối cảnh:** ảnh và đá mới xong trước khi kế hoạch Product Design V2 viết xong; chờ thì dữ liệu nằm yên trên máy.
 - **Quyết định:** push ngay dữ liệu thành Phiên bản 2. Kế hoạch Product Design (trang chi tiết đá có ảnh mở đầu, gom Nhận biết + Dễ nhầm với) thành kế hoạch giao diện (file `docs/phien-ban/v3.md`, làm ở Phiên bản 4 vì đợt nội dung thứ hai xong trước và lên làm V3), cùng 4 loạt chủ đề mới và game. Chuẩn hoá tiêu đề trong bài đá (N2) chờ agent game xong vì game đọc bảng theo tiêu đề.

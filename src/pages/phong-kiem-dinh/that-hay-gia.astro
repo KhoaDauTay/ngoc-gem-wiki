@@ -1,0 +1,30 @@
+---
+// Chế độ "Thật, tổng hợp, giả hay xử lý?": câu hỏi sinh từ deNham và mục bao thể (src/game/cau-hoi.ts).
+import KhungDoVui from '../../game/KhungDoVui.astro';
+---
+<KhungDoVui
+  title="Thật, tổng hợp, giả hay xử lý?"
+  description="Đọc biên bản kiểm định và quyết định mẫu đá là tự nhiên, tổng hợp, giả hay đã xử lý. Câu hỏi lấy từ các bài đá trên trang."
+  cheDo="thatGia"
+>
+  <Fragment slot="mo-dau">
+    Mỗi câu là một mẫu đá khách mang tới, kèm đoạn ghi nhận lấy từ bài viết. Tên đá thật và những từ nói thẳng
+    đáp án đã được che. Bốn khả năng theo bài <a href="/chu-de/kiem-dinh-7-tong-hop-va-xu-ly/">Kiểm định 7</a>:
+    tự nhiên đúng tên, tổng hợp (cùng loài, do người tạo), giả (vật liệu khác, kể cả khoáng vật tự nhiên khác loài),
+    hoặc đã xử lý (đúng loài nhưng bị nung, nhuộm, tẩm, chiếu xạ…).
+  </Fragment>
+</KhungDoVui>
+
+<script>
+  import { khoiDongDoVui } from '../../game/do-vui';
+  import { mucThatGia, taoCauThatGia } from '../../game/cau-hoi';
+  import type { DuLieuGame } from '../../game/kiem-dinh';
+  const goc = document.querySelector<HTMLElement>('[data-pkd]');
+  let ds: ReturnType<typeof mucThatGia> | null = null;
+  if (goc) {
+    khoiDongDoVui(goc, {
+      cheDo: 'thatGia',
+      taoCau: (dl: DuLieuGame, rand, boQua) => taoCauThatGia(dl, rand, (ds ??= mucThatGia(dl)), boQua),
+    });
+  }
+</script>

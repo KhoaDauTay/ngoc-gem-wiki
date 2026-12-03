@@ -1,12 +1,12 @@
 # Hợp đồng dữ liệu game
 
-Đi kèm [thiet-ke-game.md](./thiet-ke-game.md). Đây là đề xuất, chưa có code.
+Đi kèm [thiet-ke-game.md](./thiet-ke-game.md). Đã có code: `src/game/xuat-du-lieu.ts` (dựng dữ liệu), `src/game/bang-kiem-dinh.ts` (đọc bảng trong thân bài). Cập nhật 12/2026.
 
 ## Nơi sinh và nơi đặt
 
-- Nguồn: `src/pages/game/data.json.ts`, chạy lúc build (prerender), đọc `getCollection` của `da`, `nhom`, `mo`, `noiXuatHien`, `thuatNgu`.
-- Đầu ra: `/game/data.json` (tĩnh, Vercel cache được). Không đọc file `.mdoc` trực tiếp, luôn đi qua schema Zod trong `src/content.config.ts` để giá trị enum (`heTinhThe`, `kieu`, `mauSac`) đã được kiểm.
-- Không đưa vào: `tinNguong`, thân bài Markdoc, chủ đề `loai: tin-nguong`.
+- Nguồn: `src/pages/phong-kiem-dinh/du-lieu.json.ts`, chạy lúc build (prerender), đọc `getCollection` của `da`, `nhom`, `mo`, `noiXuatHien`, `thuatNgu`, `chuDe` (chỉ để kiểm bài `kiem-dinh-1…7` có tồn tại).
+- Đầu ra: `/phong-kiem-dinh/du-lieu.json` (tĩnh, Vercel cache được, khoảng 450 KB). Không đọc file `.mdoc` trực tiếp, luôn đi qua schema Zod trong `src/content.config.ts` để giá trị enum (`heTinhThe`, `kieu`, `mauSac`) đã được kiểm.
+- Không đưa vào: `tinNguong`, chủ đề `loai: tin-nguong`, phần thân bài ngoài mục "Nhận biết & kiểm định". Từ thân bài chỉ đọc bảng trong mục đó và các gạch đầu dòng dưới tiêu đề `###` có chữ "Bao thể" (xem mục `kiemDinh` dưới đây).
 
 ## Phiên bản
 
@@ -55,7 +55,22 @@
 }
 ```
 
-`noiXuatHien` của mỗi đá được tính ngược từ trường `da` trong collection `noiXuatHien` (hiện 53 điểm, phủ 11/16 đá).
+`noiXuatHien` của mỗi đá được tính ngược từ trường `da` trong collection `noiXuatHien` (12/2026: 248 điểm kể cả mỏ VN, phủ 107/107 đá).
+
+## Trường thêm ở bản đầy đủ (không tăng `phienBan`)
+
+- `dungCu`: luật của dụng cụ: giới hạn khúc xạ kế 1,81, danh sách chất lỏng nặng và dung sai, các đá không dùng kính phân cực, kèm link bài nguồn. Thứ tự bước và tên dụng cụ nằm trong code (`CAC_BUOC`, `PHEP_DO` ở `src/game/kiem-dinh.ts`).
+- `da[].kiemDinh` (đọc từ bảng "Nhận biết & kiểm định", `bang-kiem-dinh.ts`):
+  - `luongChiet`: `{goc, min, max, doan, co, ghiChu}`. Gộp mọi số trong ô thành **một** khoảng bao min–max; "Không", "Đẳng hướng" là 0; "không đo được" thì `null`. Bỏ số kiểu Anh (`0.05`) và chữ trong ngoặc kép. Đá có chiết suất ≥ 1,81 không cho đo lưỡng chiết (vượt thang khúc xạ kế).
+  - `daSac`, `phatQuang`, `catKhai`: `{chu, lop}`. `chu` là câu hiển thị, đã che tên mọi đá/nhóm thành "(ẩn tên)". `lop` là mảng lớp đóng, một phần tử mỗi cột bảng: đa sắc `co`/`khong`, UV `tro`/`phat-quang`, cát khai `ro`/`khong-ro`. Ô có rào đón ("có thể", "tuỳ", nguồn mâu thuẫn) cho lớp `null`: vẫn hiện chữ nhưng **không** dùng để loại nghi vấn.
+  - `baoThe`: tối đa 3 gạch đầu dòng dưới `### …Bao thể…` (bỏ mục nói về đá tổng hợp/xử lý/giả). Chỉ là manh mối chữ, không bao giờ loại nghi vấn.
+- `choiDuoc` thêm `luongChiet`, `daSac`, `phatQuang`, `catKhai`, `baoThe`: `true` khi bài có ghi giá trị dùng được.
+- `diem`: mọi điểm trên bản đồ (mỏ VN + `noiXuatHien`) `{id, ten, quocGia, viDo, kinhDo, da, trang}`, dùng cho chế độ "Đá này từ đâu?".
+- `thuatNgu[]`: `{slug, ten, tenEn, dinhNghia}`.
+
+`xuLy` vẫn xuất nhưng game không dùng (văn xuôi lẫn nhiều phương pháp, không tách được đáp án duy nhất). Chế độ "Thật, tổng hợp, giả hay xử lý?" dựng câu từ `deNham` và `baoThe` (`src/game/cau-hoi.ts`).
+
+Độ phủ hiện tại: chạy `node scripts/game/bao-cao-thong-so.mjs` (thêm `--chi-tiet` để xem từng ô).
 
 ## Quy tắc phân tích `thongSo`
 

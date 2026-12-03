@@ -1,0 +1,21 @@
+---
+// Chế độ "Ôn thuật ngữ": câu hỏi sinh từ collection thuatNgu (src/game/cau-hoi.ts).
+import KhungDoVui from '../../game/KhungDoVui.astro';
+---
+<KhungDoVui
+  title="Ôn thuật ngữ"
+  description="Ôn nhanh thuật ngữ ngọc học: đọc định nghĩa hoặc tên tiếng Anh, chọn đúng thuật ngữ tiếng Việt."
+  cheDo="thuatNgu"
+>
+  <Fragment slot="mo-dau">
+    Đọc định nghĩa (tên thuật ngữ đã được che) hoặc tên tiếng Anh, rồi chọn thuật ngữ đúng. Mọi định nghĩa lấy từ
+    trang <a href="/thuat-ngu/">Thuật ngữ</a>.
+  </Fragment>
+</KhungDoVui>
+
+<script>
+  import { khoiDongDoVui } from '../../game/do-vui';
+  import { taoCauThuatNgu } from '../../game/cau-hoi';
+  const goc = document.querySelector<HTMLElement>('[data-pkd]');
+  if (goc) khoiDongDoVui(goc, { cheDo: 'thuatNgu', taoCau: taoCauThuatNgu });
+</script>

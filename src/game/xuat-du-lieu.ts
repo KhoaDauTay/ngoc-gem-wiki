@@ -1,9 +1,12 @@
 // Dựng dữ liệu game lúc build từ content collections (đi qua schema Zod).
-// Chỉ lấy trường khoa học + tên nguồn. KHÔNG đưa tinNguong, thân bài, chủ đề tín ngưỡng.
+// Chỉ lấy trường khoa học + tên nguồn. KHÔNG đưa tinNguong, chủ đề tín ngưỡng. Thân bài chỉ được đọc ở mục
+// "## Nhận biết & kiểm định" (bang-kiem-dinh.ts), và chỉ các hàng/đoạn đã trích, đã che tên được đưa ra.
 // Đá nào thiếu/sai số thì chỉ tắt dụng cụ đó và ghi vào canhBao; không bao giờ làm hỏng build.
 import { getCollection } from 'astro:content';
 import { docThongSo } from './doc-thong-so';
-import { PHIEN_BAN, type DaGame, type DangHuong, type DuLieuGame, type ChatLong } from './kiem-dinh';
+import { docBangKiemDinh, taoCheTen, type DacTinh } from './bang-kiem-dinh';
+import { PHIEN_BAN, CAC_BUOC, type DaGame, type DangHuong, type DuLieuGame, type ChatLong } from './kiem-dinh';
+import { layDiem } from '../noi-xuat-hien';
 
 // Đá tập hợp vi tinh thể hoặc đục: kính phân cực không cho kết quả tin cậy (bài Kiểm định 3: thể tập hợp
 // "luôn sáng", vật đục "giữ tối mà không đẳng hướng"). Tạm liệt kê ở đây cho tới khi có trường
@@ -48,6 +51,16 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
     getCollection('noiXuatHien'), getCollection('thuatNgu'), getCollection('chuDe'),
   ]);
   const canhBao: string[] = [];
+  for (const b of CAC_BUOC) {
+    const id = b.bai.split('/').at(-2);
+    if (!chuDe.some((c) => c.id === id)) canhBao.push(`không thấy bài ${b.bai} (bước ${b.so}): link dụng cụ sẽ hỏng`);
+  }
+  // Che tên mọi loại đá và nhóm trong chữ trích từ bài, để kết quả đo không lộ đáp án.
+  const cheTen = taoCheTen([
+    ...da.flatMap((e) => [e.data.ten, e.data.tenEn ?? '']),
+    ...nhom.flatMap((n) => [n.data.ten, n.data.tenEn ?? '']),
+  ]);
+  const che = <L extends string>(v: DacTinh<L> | null) => (v ? { ...v, chu: cheTen(v.chu) } : null);
   const baiTyTrong = chuDe.find((c) => c.id === BAI_TY_TRONG && c.data.loai !== 'tin-nguong');
   const chatLong = docChatLong(baiTyTrong?.body);
   if (!chatLong.length) canhBao.push(`không đọc được bảng chất lỏng nặng trong /chu-de/${BAI_TY_TRONG}/: tắt dụng cụ chất lỏng`);
@@ -70,6 +83,14 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
       if (!heTinhThe) thieu.push('heTinhThe');
       const dangHuong = heTinhThe && !KHONG_DUNG_PHAN_CUC.includes(e.id) ? DANG_HUONG[heTinhThe] ?? null : null;
       if (thieu.length) canhBao.push(`${e.id}: thiếu ${thieu.join(', ')}`);
+      const bang = docBangKiemDinh(e.body);
+      const kiemDinh = {
+        luongChiet: bang.luongChiet,
+        daSac: che(bang.daSac),
+        phatQuang: che(bang.phatQuang),
+        catKhai: che(bang.catKhai),
+        baoThe: bang.baoThe.map(cheTen),
+      };
       return {
         slug: e.id,
         ten: d.ten,
@@ -80,11 +101,17 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
         mauSac: d.mauSac,
         thongSo: { congThuc: t.congThuc, doCung, chietSuat, tyTrong, heTinhThe },
         dangHuong,
+        kiemDinh,
         choiDuoc: {
           doCung: !!doCung,
           chietSuat: !!chietSuat,
           tyTrong: !!tyTrong && chatLong.length > 0,
           phanCuc: !!dangHuong,
+          luongChiet: !!kiemDinh.luongChiet,
+          daSac: !!kiemDinh.daSac,
+          phatQuang: !!kiemDinh.phatQuang,
+          catKhai: !!kiemDinh.catKhai,
+          baoThe: kiemDinh.baoThe.length > 0,
         },
         deNham: d.deNham.map((n) => ({ ten: n.ten, cachPhanBiet: n.cachPhanBiet, daKhop: [] as string[] })),
         xuLy: d.xuLy,
@@ -119,6 +146,10 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
     mo: mo.map((m) => ({ slug: m.id, ten: m.data.ten, tinh: m.data.tinh, viDo: m.data.viDo, kinhDo: m.data.kinhDo })),
     noiXuatHien: noi.map((n) => ({
       slug: n.id, ten: n.data.ten, quocGia: n.data.quocGia, viDo: n.data.viDo, kinhDo: n.data.kinhDo, da: n.data.da,
+    })),
+    // Mọi chấm của bản đồ thế giới (noiXuatHien + mỏ Việt Nam), cho chế độ "Đá này từ đâu?".
+    diem: (await layDiem()).map((d) => ({
+      id: d.id, ten: d.ten, quocGia: d.quocGia, viDo: d.viDo, kinhDo: d.kinhDo, da: d.da, trang: d.trang,
     })),
     thuatNgu: thuatNgu.map((t) => ({ slug: t.id, ten: t.data.ten, tenEn: t.data.tenEn, dinhNghia: t.data.dinhNghia })),
     canhBao,

@@ -1,0 +1,37 @@
+---
+// Khung trang chung cho ba chế độ trắc nghiệm. Nội dung câu hỏi do src/game/do-vui.ts dựng.
+import Base from '../layouts/Base.astro';
+import './phong-kiem-dinh.css';
+
+interface Props {
+  title: string;
+  description: string;
+  cheDo: 'thatGia' | 'thuatNgu' | 'nguonGoc';
+}
+const { title, description, cheDo } = Astro.props;
+---
+<Base title={`${title} — Phòng kiểm định — Ngọc`} description={description}>
+  <div class="wrap pkd pkd-do-vui" data-pkd data-che-do={cheDo} data-du-lieu="/phong-kiem-dinh/du-lieu.json">
+    <header class="pkd-dau">
+      <p class="pkd-ve"><a href="/phong-kiem-dinh/">Phòng kiểm định</a></p>
+      <h1>{title}</h1>
+      <p class="pkd-mo-dau"><slot name="mo-dau" /></p>
+    </header>
+
+    <p class="pkd-bang-diem" data-bang-diem aria-label="Tiến độ chế độ này"></p>
+    <p data-dang-tai class="pkd-dang-tai">Đang chuẩn bị câu hỏi…</p>
+    <noscript><p>Trò chơi cần bật JavaScript.</p></noscript>
+
+    <section data-khu-choi hidden class="pkd-o" aria-labelledby="pkd-hoi">
+      <p class="pkd-dem-cau">Câu <span data-so-cau>1</span></p>
+      <h2 id="pkd-hoi" class="pkd-hoi" data-hoi tabindex="-1"></h2>
+      <div class="pkd-trich" data-trich hidden></div>
+      <p class="pkd-goi-y">Phím số chuyển tới phương án, Enter để chọn.</p>
+      <ol class="pkd-lua-chon" data-lua-chon></ol>
+      <div class="pkd-phan-hoi" data-phan-hoi hidden></div>
+      <slot />
+    </section>
+
+    <p class="visually-hidden" aria-live="polite" data-thong-bao></p>
+  </div>
+</Base>

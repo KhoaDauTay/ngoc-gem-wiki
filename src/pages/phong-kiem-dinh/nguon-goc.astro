@@ -1,0 +1,76 @@
+---
+// Chế độ "Đá này từ đâu?": câu hỏi sinh từ noiXuatHien + mỏ Việt Nam (src/game/cau-hoi.ts).
+// Bản đồ vẽ riêng ở đây (không sửa BanDoTheGioi.astro): cùng đường viền Natural Earth và phép chiếu Equal Earth.
+// Mọi chấm được vẽ sẵn lúc build và ẩn đi; sau khi trả lời, script chỉ bật những chấm liên quan.
+import KhungDoVui from '../../game/KhungDoVui.astro';
+import { RONG, CAO, S, Y_TREN, DAT, VIET_NAM } from '../../ban-do-the-gioi';
+import { layDiem } from '../../noi-xuat-hien';
+
+const diem = (await layDiem()).filter((d) => d.da.length);
+const R = Math.PI / 180, M = Math.sqrt(3) / 2;
+const A1 = 1.340264, A2 = -0.081106, A3 = 0.000893, A4 = 0.003796;
+function chieu(kinhDo: number, viDo: number) {
+  const t = Math.asin(M * Math.sin(viDo * R)), t2 = t * t, t6 = t2 * t2 * t2;
+  const x = (kinhDo * R * Math.cos(t)) / (M * (A1 + 3 * A2 * t2 + t6 * (7 * A3 + 9 * A4 * t2)));
+  const y = t * (A1 + A2 * t2 + t6 * (A3 + A4 * t2));
+  return [Math.round((x * S + RONG / 2) * 10) / 10, Math.round((Y_TREN - y) * S * 10) / 10] as const;
+}
+// Hoàng Sa, Trường Sa: không có trong Natural Earth 1:50m, chấm tay như BanDoTheGioi.astro, tô màu Việt Nam.
+const quanDao = [[111.6, 16.5], [112.3, 16.8], [111.2, 16.0], [112.0, 16.2], [114.3, 10.4], [112.9, 9.9], [114.0, 8.9], [115.0, 10.9], [113.6, 11.4]];
+const [hsX, hsY] = chieu(112.6, 16.5);
+const [tsX, tsY] = chieu(115.4, 10);
+---
+<KhungDoVui
+  title="Đá này từ đâu?"
+  description="Đoán nơi một loại đá được ghi nhận, hoặc loại đá có ở một mỏ, theo bản đồ nơi xuất hiện của trang."
+  cheDo="nguonGoc"
+>
+  <Fragment slot="mo-dau">
+    Câu hỏi dựa trên <a href="/mo/">bản đồ mỏ và nơi xuất hiện</a> của trang, gồm các mỏ Việt Nam. Bản đồ chỉ ghi
+    những nơi các bài viết đã nhắc, nên "không có trên bản đồ" không có nghĩa là ngoài đời không có.
+  </Fragment>
+  <figure class="pkd-ban-do" data-ban-do hidden>
+    <svg viewBox={`0 0 ${RONG} ${CAO}`} role="img" aria-labelledby="pkd-bd-ten">
+      <title id="pkd-bd-ten">Bản đồ thế giới, đánh dấu các nơi liên quan tới câu vừa trả lời. Danh sách nơi nằm trong phần giải thích.</title>
+      <path class="dat" d={DAT} />
+      <path class="vn" d={VIET_NAM} />
+      {quanDao.map(([lo, la]) => { const [x, y] = chieu(lo, la); return <circle class="vn" cx={x} cy={y} r="1.6" />; })}
+      <text x={hsX + 4} y={hsY} font-size="9" fill="currentColor" aria-hidden="true">Hoàng Sa</text>
+      <text x={tsX + 3} y={tsY + 4} font-size="9" fill="currentColor" aria-hidden="true">Trường Sa</text>
+      {diem.map((d) => { const [x, y] = chieu(d.kinhDo, d.viDo); return <circle class="cham pkd-an" data-diem={d.id} cx={x} cy={y} r="5" />; })}
+    </svg>
+    <figcaption>Chấm đậm viền trắng là nơi trong đáp án; chấm đỏ là các nơi khác có cùng loại đá. Vị trí gần đúng. Quần đảo Hoàng Sa và Trường Sa là của Việt Nam.</figcaption>
+  </figure>
+</KhungDoVui>
+
+<style is:global>
+  .pkd-ban-do .pkd-an { display: none; }
+  .pkd-ban-do text { color: var(--lien-ket); font-style: italic; }
+</style>
+
+<script>
+  import { khoiDongDoVui } from '../../game/do-vui';
+  import { taoCauNguonGoc } from '../../game/cau-hoi';
+  const goc = document.querySelector<HTMLElement>('[data-pkd]');
+  const banDo = document.querySelector<HTMLElement>('[data-ban-do]');
+  if (goc && banDo) {
+    const cham = [...banDo.querySelectorAll<SVGCircleElement>('[data-diem]')];
+    khoiDongDoVui(goc, {
+      cheDo: 'nguonGoc',
+      taoCau: taoCauNguonGoc,
+      sauTraLoi: (cau) => {
+        banDo.hidden = !cau?.banDo;
+        if (!cau?.banDo) return;
+        const hien = new Set(cau.banDo.diem);
+        for (const c of cham) {
+          const id = c.dataset.diem!;
+          c.classList.toggle('pkd-an', !hien.has(id));
+          c.classList.toggle('cham-chinh', id === cau.banDo.noiBat);
+        }
+        // Chấm chính vẽ sau cùng để nằm trên.
+        const chinh = cham.find((c) => c.dataset.diem === cau.banDo!.noiBat);
+        chinh?.parentNode?.appendChild(chinh);
+      },
+    });
+  }
+</script>

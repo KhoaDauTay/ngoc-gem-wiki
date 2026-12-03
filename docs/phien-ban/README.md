@@ -15,9 +15,9 @@ Chủ đề dự kiến (Product Design được đổi, ghi lý do trong `decis
 | V1 | Trang Chủ đề 7 khu, ảnh Commons có ghi công, nguồn thu gọn, ảnh cho đá/chủ đề/nhóm/mỏ, 24 đá mới, kiểm chứng 24 chủ đề |
 | V2 | (đã lên) Ảnh đá thật cho 48 bài, 10 đá hiếm mới, ảnh trang mỏ, 23 nơi xuất hiện mới |
 | V3 | (đã lên) 4 loạt chủ đề mới (bao thể, chứng thư, kim hoàn, lịch sử), sửa 55 chỗ sau kiểm chứng, 35 thuật ngữ mới, gắn đá mới vào bản đồ |
-| V4 | Trang chi tiết đá (ảnh mở đầu, Nhận biết + Dễ nhầm với); ảnh cho đá còn thiếu; game vào menu |
-| V5 | Trang chủ, điều hướng, tìm kiếm; nhóm khoáng vật, mỏ, bản đồ |
-| V6 | Thuật ngữ và liên kết chéo giữa bài |
+| V4 | (đã lên) Game "Phòng kiểm định" 4 chế độ, vào menu chính |
+| V5 | Trang chi tiết đá (ảnh mở đầu, Nhận biết + Dễ nhầm với, kế hoạch ở `v3.md`); ảnh cho đá còn thiếu |
+| V6 | Trang chủ, điều hướng, tìm kiếm; thuật ngữ và liên kết chéo |
 | V7 | Danh sách đá: bộ lọc, so sánh |
 | V8 | Kiểm tra truy cập (a11y) và hiệu năng |
 | V9 | Đào sâu nội dung Việt Nam |

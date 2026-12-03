@@ -1,6 +1,38 @@
 # Thiết kế game web cho Ngọc
 
-Tài liệu thiết kế, chưa phải code. Mọi số liệu ngọc học trích ở đây lấy nguyên từ `src/content/` (kèm `nguon` của bài); các con số kỹ thuật (KB, polycount, fps) là **mục tiêu đề xuất**, chưa đo. Hợp đồng dữ liệu chi tiết nằm ở [du-lieu-game.md](./du-lieu-game.md).
+Tài liệu thiết kế. Bản đầy đủ đã có code (mục 0); các mục 1 trở đi là thiết kế gốc, giữ để tham khảo. Mọi số liệu ngọc học trích ở đây lấy nguyên từ `src/content/` (kèm `nguon` của bài); các con số kỹ thuật (KB, polycount, fps) là **mục tiêu đề xuất**, chưa đo. Hợp đồng dữ liệu chi tiết nằm ở [du-lieu-game.md](./du-lieu-game.md).
+
+## 0. Bản đầy đủ (12/2026): kế hoạch và trạng thái
+
+Mục tiêu của chủ dự án: "game mode về kiểm thử đá quý dựa trên toàn bộ thông tin đã viết". Mọi câu hỏi sinh tự động lúc build từ `src/content` (lúc viết: 107 đá, 158 thuật ngữ, 248 điểm bản đồ; số tự tăng khi có bài mới); không có câu nào viết tay, không có `tinNguong`.
+
+| Chế độ | Đường dẫn | Dữ liệu | Luật chính |
+|---|---|---|---|
+| Trang chọn chế độ | `/phong-kiem-dinh/` | — | Bốn link thường, có điểm cao và chuỗi đúng đã lưu |
+| (a) Phòng kiểm định | `/phong-kiem-dinh/ca-kiem-dinh/` | `thongSo` + bảng "Nhận biết & kiểm định" trong thân bài | Dụng cụ mở theo 7 bước của loạt `kiem-dinh-*`; mỗi dụng cụ link sang bài của bước đó |
+| (b) Thật, tổng hợp, giả hay xử lý? | `/phong-kiem-dinh/that-hay-gia/` | `deNham` (tên + `cachPhanBiet`), mục "Bao thể" trong thân bài | Bốn khả năng theo bảng của bài Kiểm định 7 |
+| (c) Ôn thuật ngữ | `/phong-kiem-dinh/thuat-ngu/` | `thuatNgu` | Định nghĩa → thuật ngữ, hoặc tên tiếng Anh → thuật ngữ |
+| (d) Đá này từ đâu? | `/phong-kiem-dinh/nguon-goc/` | `noiXuatHien` + `mo` | "Theo bản đồ của trang"; sau khi trả lời hiện các điểm trên bản đồ |
+
+**Dụng cụ theo bước** (bước 7 là chế độ b):
+
+| Bước | Dụng cụ | Dữ liệu | Loại trừ nghi vấn? |
+|---|---|---|---|
+| 1. Kính lúp | Thử độ cứng; cát khai | `thongSo.doCung`; hàng "Cát khai" | Có (cát khai chỉ hai lớp: rõ / không rõ) |
+| 2. Khúc xạ kế | Chiết suất; lưỡng chiết | `thongSo.chietSuat`; hàng "Lưỡng chiết" | Có. Lưỡng chiết gộp thành một khoảng bao (min–max của mọi số trong ô); không đọc được khi chiết suất vượt 1,81 |
+| 3. Phân cực, lưỡng sắc | Kính phân cực; kính lưỡng sắc | `heTinhThe`; hàng "Đa sắc" | Có (đa sắc: có / không) |
+| 4. Tỷ trọng | 5 chất lỏng nặng | `thongSo.tyTrong`; bảng chất lỏng của bài Kiểm định 4 | Có |
+| 5. Đèn UV | Đèn UV | hàng "Phát quang" (chỉ phần nói về UV, bỏ phần tia X) | Có (trơ / phát quang) |
+| 6. Kính hiển vi | Bao thể | mục "Bao thể…" trong thân bài | **Không**: chỉ là manh mối chữ, người chơi tự đọc |
+
+- **Không bịa:** chữ trong bảng chỉ được xếp lớp theo danh sách từ đóng ("Không", "Trơ", "Mạnh", "Hoàn toàn"…). Câu rào đón hay hai nguồn mâu thuẫn ("thường", "có thể", "tuỳ", "GIA ghi…") vẫn hiện cho người đọc nhưng **không loại** nghi vấn. Đá không có hàng nào thì dụng cụ đó báo "bài chưa ghi" (`choiDuoc` = false).
+- **Không lộ tên:** chữ trích từ bài được che tên mọi loại đá và nhóm ("(ẩn tên)"), bỏ phần trong ngoặc; script tự kiểm không câu nào còn tên đáp án.
+- **Mở khoá:** bắt đầu với bước 1–2; cứ giải đúng 2 ca thì mở thêm một bước. Có nút "Mở mọi dụng cụ". Ca ở mỗi cấp phải giải được chỉ bằng dụng cụ đã mở.
+- **Độ khó:** ca thường lấy nghi vấn ngoài danh sách dễ nhầm; ca khó lấy ít nhất hai nghi vấn từ `deNham` (cả hai chiều). Wiki không có dữ liệu "đá phổ biến" nên không dùng tiêu chí đó.
+- **Chế độ b:** câu hỏi là "theo bài viết, đoạn này ứng với khả năng nào", vì bao thể tự nhiên vẫn còn sau nhiều kiểu xử lý; đoạn bị che quá 4 chỗ thì bỏ. Chỉ dùng mục `deNham` mà tên khớp **đúng một** lớp: tổng hợp (tên có "tổng hợp" và là chính loài đó), xử lý (nhuộm, nung, tẩm, lấp, chiếu xạ, phủ…), giả (thuỷ tinh, nhựa, ghép… hoặc khoáng vật tự nhiên khác loài, khác nhóm, đúng định nghĩa "đá giả" của wiki). Câu "tự nhiên" dùng mục bao thể của chính đá. Mục khớp hai lớp (vd. "Spinel tổng hợp, thuỷ tinh") bị bỏ; vật liệu khác bị nhuộm để giả đá (howlite nhuộm bán như ngọc lam) cũng bị bỏ vì vừa "giả" vừa "xử lý". Trường `xuLy` không dùng (văn xuôi gộp nhiều phương pháp). Đoạn đề che tên đá giả và mọi từ chỉ ra đáp án ("tổng hợp", "nhuộm", "thuỷ tinh"…) thành "(ẩn)", chỉ khớp từ đứng riêng.
+- **Điểm, chuỗi đúng, lưu:** mỗi chế độ có điểm, chuỗi đúng hiện tại và kỷ lục; lưu `localStorage` khoá `ngoc-pkd-v2`, bọc try/catch, lỗi thì chỉ nhớ trong phiên.
+- **Kiểm:** `node scripts/game/bao-cao-thong-so.mjs` in độ phủ từng dụng cụ, từng dòng xếp lớp, số ca sinh được ở mỗi cấp mở khoá, và tự kiểm mọi chế độ (đáp án đúng duy nhất, khớp dữ liệu, không lộ tên).
+- **Chưa làm:** kính quang phổ và kính lọc Chelsea (dữ liệu là chữ tự do, chưa xếp lớp được); 3D; âm thanh; trường Keystatic ở mục 5.
 
 ## 1. Ý tưởng, người chơi, mục tiêu học
 
