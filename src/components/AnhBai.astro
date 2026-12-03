@@ -5,10 +5,16 @@ import { thongTinAnh } from '../anh';
 import { layGhiCong, chuGhiCong } from '../ghi-cong-anh';
 interface Props { src: string; alt?: string; title?: string }
 const { src, alt = '', title } = Astro.props;
+// Trang đá đã kéo ảnh này lên nhãn mở đầu (Astro.locals.anhMoDau, đặt ở src/pages/da/[slug].astro):
+// bỏ figure lần đầu gặp để mỗi ảnh chỉ hiện một lần.
+const locals = Astro.locals as { anhMoDau?: string };
+const daKeoLen = locals.anhMoDau === src;
+if (daKeoLen) locals.anhMoDau = undefined;
 const anh = thongTinAnh(src);
 const gc = await layGhiCong(src);
 const chuGc = gc ? chuGhiCong(gc) : undefined;
 ---
+{!daKeoLen && (
 <figure class="anh-bai">
   <a href={src} data-i data-ghi-cong={chuGc} aria-label={`Phóng to: ${alt}`}>
     <img {...anh} alt={alt} loading="lazy" decoding="async" />
@@ -20,6 +26,7 @@ const chuGc = gc ? chuGhiCong(gc) : undefined;
     </figcaption>
   )}
 </figure>
+)}
 <style>
   .ghi-cong { display: block; margin-top: 0.2rem; font-size: 0.78rem; color: var(--phu); }
   .ghi-cong a { color: inherit; background: none; }

@@ -13,7 +13,7 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ### 2026-12-04 — Phiên bản 2 thành đợt nội dung, kế hoạch giao diện dời sang V3
 - **Bối cảnh:** ảnh và đá mới xong trước khi kế hoạch Product Design V2 viết xong; chờ thì dữ liệu nằm yên trên máy.
-- **Quyết định:** push ngay dữ liệu thành Phiên bản 2. Kế hoạch Product Design (trang chi tiết đá có ảnh mở đầu, gom Nhận biết + Dễ nhầm với) thành kế hoạch giao diện (file `docs/phien-ban/v3.md`, làm ở Phiên bản 4 vì đợt nội dung thứ hai xong trước và lên làm V3), cùng 4 loạt chủ đề mới và game. Chuẩn hoá tiêu đề trong bài đá (N2) chờ agent game xong vì game đọc bảng theo tiêu đề.
+- **Quyết định:** push ngay dữ liệu thành Phiên bản 2. Kế hoạch Product Design (trang chi tiết đá có ảnh mở đầu, gom Nhận biết + Dễ nhầm với) thành kế hoạch giao diện (file `docs/phien-ban/v5.md`; làm ở Phiên bản 5 vì nội dung đợt hai và game xong trước), cùng 4 loạt chủ đề mới và game. Chuẩn hoá tiêu đề trong bài đá (N2) chờ agent game xong vì game đọc bảng theo tiêu đề.
 - **Lý do:** nội dung lên web sớm, vòng giao diện vẫn có Product Design vạch trước.
 - **Đảo ngược:** không cần; chỉ là thứ tự.
 
@@ -84,3 +84,7 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 ### 2026-12-03 — Ngọc bích là tên chung cho cả jadeite và nephrite
 - **Quyết định:** hai trang `ngoc-bich-jadeite` và `ngoc-bich` (nephrite), ghi thêm tên khoáng vật; URL cũ `/da/ngoc-phi-thuy/` chuyển hướng.
 - **Lý do:** chủ dự án chọn "Ngọc bích cho cả hai".
+
+### 2026-12-04 — Trang đá V2 (U1–U7): ảnh mở đầu, gập Thông số trên điện thoại
+- **Quyết định:** ảnh mở đầu lấy theo `anhBia` → `anh` → ảnh inline trước `##` đầu; ảnh kéo lên bị bỏ khỏi thân bài qua `Astro.locals`. Dưới 60rem khối Thông số gập lại (mục lục cũng gập), nhãn giữ Nhóm, Độ cứng, Mỏ. "Dễ nhầm với" tự khớp tên đúng hoặc tên + từ chỉ màu, không khớp tiền tố lỏng. Đá không có chủ đề thì khối "Đọc thêm" với 2 chủ đề mặc định.
+- **Lý do:** chỉ gập mục lục thì đoạn mở bài ở 320px nằm ở 1500–1650px, vượt tiêu chí ≤1300px. Gập cả Thông số đưa xuống 960–1210px mà không mất dữ kiện chính. Khớp lỏng sẽ nối "đá tổng hợp" sang trang đá thiên nhiên.

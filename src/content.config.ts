@@ -23,6 +23,8 @@ const da = defineCollection({
     mau: z.string().default('#7B8C8A'),
     kieu: enumTu(KIEU_CAT).default('tron'),
     mauSac: z.array(enumTu(MAU_SAC)).default([]),
+    // Ảnh mở đầu trên nhãn mẫu vật: mã ảnh Thư viện. Để trống thì trang tự lấy ảnh inline đầu tiên trước ## đầu tiên.
+    anhBia: z.string().nullish(),
     anh: z.string().nullish(),
     thuVien: z.array(z.string()).default([]),
     thongSo: z
@@ -36,7 +38,7 @@ const da = defineCollection({
       })
       .default({}),
     mo: z.array(z.string()).default([]),
-    deNham: z.array(z.object({ ten: z.string(), cachPhanBiet: z.string().optional() })).default([]),
+    deNham: z.array(z.object({ ten: z.string(), da: z.string().nullish(), cachPhanBiet: z.string().optional() })).default([]),
     xuLy: z.string().optional(),
     tinNguong: z.string().optional(),
     nguon,

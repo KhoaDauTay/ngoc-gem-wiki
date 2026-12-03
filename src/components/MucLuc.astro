@@ -1,19 +1,25 @@
 ---
-// Mục lục tự sinh từ các tiêu đề ## trong bài. Bài ít hơn 3 mục thì không hiện.
-interface Props { headings: { depth: number; slug: string; text: string }[] }
-const muc = Astro.props.headings.filter((h) => h.depth === 2);
+// Mục lục: tiêu đề ## trong bài + các mục khung trang tự thêm (them: Dễ nhầm với, Xử lý…), đúng thứ tự trên trang.
+// Bài ít hơn 3 mục thì không hiện. mo = mở sẵn (cột bên trên màn rộng); trên điện thoại trang đá đặt
+// một bản gập (mo = false) trước Thông số.
+interface Muc { slug: string; text: string }
+interface Props { headings: { depth: number; slug: string; text: string }[]; them?: Muc[]; mo?: boolean; demSo?: boolean; class?: string }
+const { them = [], mo = true, demSo = false, class: lop } = Astro.props;
+const muc: Muc[] = [...Astro.props.headings.filter((h) => h.depth === 2), ...them];
 ---
 {muc.length >= 3 && (
-  <nav class="muc-luc" aria-label="Mục lục">
-    <details open>
-      <summary>Mục lục</summary>
+  <nav class:list={['muc-luc', lop]} aria-label="Mục lục">
+    <details open={mo}>
+      <summary>Mục lục{demSo && <span class="so">{muc.length} phần</span>}</summary>
       <ol>{muc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
     </details>
   </nav>
 )}
 <style>
   .muc-luc { font-size: 0.95rem; }
-  summary { font: 600 1.1rem/1.3 var(--serif); cursor: pointer; padding: 0.25rem 0; }
+  summary { font: 600 1.1rem/1.3 var(--serif); cursor: pointer; padding: 0.25rem 0; border-radius: 2px; }
+  summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .so { margin-left: 0.3rem; font: 400 0.85rem/1 var(--sans); color: var(--phu); }
   ol { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; border-left: 2px solid var(--ke); }
   a { display: block; padding: 0.3rem 0 0.3rem 0.9rem; margin-left: -2px; color: var(--phu); line-height: 1.4; border-left: 2px solid transparent; border-radius: 0; }
   a:hover, a:focus-visible { color: var(--muc); border-left-color: var(--gem, var(--lien-ket)); }

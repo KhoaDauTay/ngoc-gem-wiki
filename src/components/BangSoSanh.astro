@@ -3,8 +3,10 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import GemSprite from './GemSprite.astro';
 import { MAU_SAC } from '../lua-chon';
-interface Props { ds: CollectionEntry<'da'>[] }
+// chuThich: tên bảng cho trình đọc màn hình (<caption>, ẩn khỏi mắt vì khối chèn đã có tiêu đề hiện).
+interface Props { ds: CollectionEntry<'da'>[]; chuThich?: string }
 const { ds } = Astro.props;
+const chuThich = Astro.props.chuThich ?? 'Bảng so sánh thông số các loại đá';
 const tenNhom = new Map((await getCollection('nhom')).map((n) => [n.id, n.data.ten]));
 const hang: [string, (d: CollectionEntry<'da'>) => string | undefined][] = [
   ['Nhóm', (d) => (d.data.nhom ? tenNhom.get(d.data.nhom) : undefined)],
@@ -21,12 +23,14 @@ const coDuLieu = hang.filter(([, f]) => ds.some((d) => f(d)));
 {ds.length > 0 && (
   <div class="cuon">
     <table class="so-sanh">
+      <caption class="an-mat">{chuThich}</caption>
       <thead><tr><td></td>{ds.map((d) => <th scope="col" data-da={d.id} style={`--gem:${d.data.mau}`}><a href={`/da/${d.id}/`}><GemSprite mau={d.data.mau} kieu={d.data.kieu} size={40} />{d.data.ten}</a></th>)}</tr></thead>
       <tbody>{coDuLieu.map(([k, f]) => <tr><th scope="row">{k}</th>{ds.map((d) => <td data-da={d.id}>{f(d) ?? "—"}</td>)}</tr>)}</tbody>
     </table>
   </div>
 )}
 <style>
+  .an-mat { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .cuon { overflow-x: auto; scrollbar-width: thin; margin: 1.75rem 0; }
   /* Mỗi loại đá là một cột có dải màu riêng ở đầu cột, dễ dóng hàng khi đọc ngang */
   .so-sanh { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 0.98rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 10px; }

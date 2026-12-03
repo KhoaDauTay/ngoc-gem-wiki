@@ -12,6 +12,7 @@ import { getEntry } from 'astro:content';
 import { MAU_SAC } from '../../lua-chon';
 import { layAnhThuVien } from '../../thu-vien';
 import { neo } from '../../noi-xuat-hien';
+import { chonAnhMoDau, khopDeNham, sapChuDe } from '../../trang-da';
 
 export async function getStaticPaths() {
   return (await getCollection('da')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
@@ -21,17 +22,22 @@ const { data } = entry;
 const { Content, headings } = await render(entry);
 // Tên tiếng Anh chỉ hiện khi khác tên chính (tránh "Opal (Opal)").
 const tenEn = data.tenEn && data.tenEn !== data.ten ? data.tenEn : undefined;
-const tatCaAnh = await layAnhThuVien(data.thuVien);
-// Ảnh chính: trường anh, không có thì lấy ảnh đầu của thư viện (và bỏ nó khỏi Bộ ảnh cuối trang).
-const anhChinh = data.anh ? { src: data.anh, alt: `Ảnh ${data.ten}` } : tatCaAnh[0];
-const boAnh = data.anh ? tatCaAnh : tatCaAnh.slice(1);
+// Ảnh mở đầu trên nhãn (anhBia > anh > ảnh inline trước ## đầu tiên). AnhBai đọc locals để bỏ figure trùng
+// trong thân bài; SoSanh đọc daHienTai để đặt tiêu đề "Đặt cạnh …".
+const anhMoDau = await chonAnhMoDau(entry);
+const locals = Astro.locals as { anhMoDau?: string; daHienTai?: string };
+locals.anhMoDau = anhMoDau?.src;
+locals.daHienTai = entry.id;
+const boAnh = (await layAnhThuVien(data.thuVien)).filter((a) => a.src !== anhMoDau?.src);
 const nhom = data.nhom ? await getEntry('nhom', data.nhom) : undefined;
 const mo = (await Promise.all(data.mo.map((m) => getEntry('mo', m)))).filter((m) => m !== undefined);
 // Nơi xuất hiện ở nước ngoài (collection noiXuatHien), mỏ Việt Nam đã có ở danh sách trên.
 const noi = (await getCollection('noiXuatHien', (n) => n.data.da.includes(entry.id)))
   .sort((a, b) => a.data.quocGia.localeCompare(b.data.quocGia, 'vi') || a.data.ten.localeCompare(b.data.ten, 'vi'));
 const mauSac = MAU_SAC.filter((m) => data.mauSac.includes(m.value));
-const chuDe = (await getCollection('chuDe')).filter((c) => c.data.daLienQuan.includes(entry.id));
+const { ds: chuDe, macDinh: chuDeMacDinh } = await sapChuDe(entry);
+const CHIP_TOI_DA = 6;
+const deNham = await khopDeNham(entry);
 
 const t = data.thongSo;
 const thongSo = [
@@ -39,40 +45,69 @@ const thongSo = [
   ['Tỷ trọng', t.tyTrong], ['Hệ tinh thể', t.heTinhThe], ['Ánh', t.anh],
 ].filter(([, v]) => v);
 const tinNguong = data.tinNguong?.split(/\n+/).filter(Boolean) ?? [];
-// Bốn dữ kiện trên nhãn; bảng đầy đủ vẫn ở cột Thông số.
+// Ba dữ kiện trên nhãn (công thức dài làm vỡ nhãn ở 320px, đã có ở cột Thông số); độ cứng lặp có chủ đích.
 const nhanMau = [
-  ['Nhóm', nhom?.data.ten], ['Công thức', t.congThuc], ['Độ cứng Mohs', t.doCung],
-  ['Mỏ ở Việt Nam', mo.map((m) => m.data.ten).join(', ') || undefined],
+  ['Nhóm', nhom?.data.ten], ['Độ cứng Mohs', t.doCung],
 ].filter(([, v]) => v) as [string, string][];
+// Mục khung trang tự thêm, nối vào mục lục theo đúng thứ tự hiện trên trang.
+const mucThem = [
+  deNham.length > 0 && { slug: 'dn', text: 'Dễ nhầm với' },
+  data.xuLy && { slug: 'xl', text: 'Xử lý & hàng giả' },
+  tinNguong.length > 0 && { slug: 'tn', text: 'Tín ngưỡng & phong thủy' },
+  boAnh.length > 0 && { slug: 'bo-anh', text: 'Bộ ảnh' },
+].filter(Boolean) as { slug: string; text: string }[];
 ---
 <Base title={`${data.ten}${tenEn ? ` (${tenEn})` : ''} — Ngọc`} description={data.moTa}>
-  <header class="wrap dau" style={`--gem:${data.mau}`}>
+  <header class="wrap dau" style={`--gem:${data.mau}`} data-bo-anh={anhMoDau ? '' : undefined}>
     <p class="vet"><a href="/da/">Đá quý</a>{nhom && <> / <a href={`/nhom/${nhom.id}/`}>{nhom.data.ten}</a></>}</p>
     <!-- Nhãn mẫu vật: tên, tên khoa học, vài dữ kiện nhận diện, như nhãn trong tủ bảo tàng khoáng vật -->
-    <div class="nhan">
-      <div class="tam"><GemSprite mau={data.mau} kieu={data.kieu} size={150} /></div>
+    <div class:list={['nhan', { 'co-anh': anhMoDau }]}>
+      <div class="tam">
+        {anhMoDau ? (
+          <>
+            <a class="khung-anh" href={anhMoDau.src} data-i="0" data-ghi-cong={anhMoDau.ghiCong} aria-label={`Phóng to: ${anhMoDau.alt}`}>
+              <img {...thongTinAnh(anhMoDau.src, '(min-width: 40rem) 13rem, calc(100vw - 3rem)')} alt={anhMoDau.alt} fetchpriority="high" decoding="async" />
+            </a>
+            <span class="dau-icon" aria-hidden="true"><GemSprite mau={data.mau} kieu={data.kieu} size={28} /></span>
+          </>
+        ) : (
+          <div class="khung-anh"><GemSprite mau={data.mau} kieu={data.kieu} size={150} /></div>
+        )}
+      </div>
       <div class="chu">
         <h1>{data.ten}</h1>
         {tenEn && <p class="en ten-kh" lang="en">{tenEn}</p>}
-        {nhanMau.length > 0 && <dl class="du-kien">{nhanMau.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+        {nhanMau.length > 0 && (
+          <dl class="du-kien">
+            {nhanMau.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+            {mo.length > 0 && (
+              <div><dt>Mỏ ở Việt Nam</dt><dd>{mo.map((m, i) => <>{i > 0 && ', '}<a href={`/mo/${m.id}/`}>{m.data.ten}</a></>)}</dd></div>
+            )}
+          </dl>
+        )}
       </div>
     </div>
+    {anhMoDau && (
+      <p class="chu-anh">
+        {anhMoDau.alt}
+        {anhMoDau.ghiCong && <small>{anhMoDau.nguonAnh ? <a href={anhMoDau.nguonAnh} rel="noopener" target="_blank">{anhMoDau.ghiCong}</a> : anhMoDau.ghiCong}</small>}
+      </p>
+    )}
     {data.moTa && <p class="mo-ta">{data.moTa}</p>}
+    {anhMoDau && <HopAnh mau={data.mau} />}
   </header>
 
   <div class="wrap bai">
+    <!-- Điện thoại: mục lục gập đặt trước Thông số để thân bài không bị đẩy xa; màn rộng dùng bản trong cột bên -->
+    <MucLuc headings={headings} them={mucThem} mo={false} demSo class="ml-hep" />
     <aside class="thong-so" aria-labelledby="ts">
-      {anhChinh && (
-        <div data-bo-anh>
-          <a class="anh-chinh" href={anhChinh.src} data-i="0" aria-label={`Phóng to: ${anhChinh.alt}`}>
-            <img {...thongTinAnh(anhChinh.src, '(min-width: 60rem) 17rem, 100vw')} alt={anhChinh.alt} fetchpriority="high" />
-          </a>
-          <HopAnh mau={data.mau} />
-        </div>
-      )}
+      <!-- Điện thoại: cả khối gập lại (nhãn đã có Nhóm, Độ cứng, Mỏ) để đoạn mở bài nằm trong hai màn hình đầu.
+           Màn rộng: luôn mở, dòng tóm tắt bị ẩn. Không có JS thì mở sẵn ở mọi cỡ. -->
+      <details class="ts-gon" open>
+      <summary><span class="tom-tat">Thông số ngọc học, màu và nơi xuất hiện</span></summary>
       <h2 id="ts">Thông số</h2>
       {thongSo.length ? (
-        <dl>{thongSo.map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}</dl>
+        <dl class="ts">{thongSo.map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}</dl>
       ) : <p class="trong">Chưa có số liệu từ sách.</p>}
       {mauSac.length > 0 && (
         <>
@@ -82,8 +117,9 @@ const nhanMau = [
       )}
       {mo.length > 0 && (
         <>
-          <h3>Mỏ ở Việt Nam</h3>
-          <ul class="mo">{mo.map((m) => <li><a href={`/mo/${m.id}/`}>{m.data.ten}</a>{m.data.tinh && `, ${m.data.tinh}`}</li>)}</ul>
+          <!-- Điện thoại: mỏ đã có (kèm link) trên nhãn, khối này chỉ hiện ở cột bên màn rộng -->
+          <h3 class="mo-rong">Mỏ ở Việt Nam</h3>
+          <ul class="mo mo-rong">{mo.map((m) => <li><a href={`/mo/${m.id}/`}>{m.data.ten}</a>{m.data.tinh && `, ${m.data.tinh}`}</li>)}</ul>
         </>
       )}
       {noi.length > 0 && (
@@ -96,16 +132,26 @@ const nhanMau = [
           <p class="xem-ban-do"><a href={`/mo/?da=${entry.id}`}>Xem trên bản đồ thế giới</a></p>
         </>
       )}
-      <MucLuc headings={headings} />
+      </details>
+      <script is:inline>(() => { const d = document.currentScript.previousElementSibling; const m = matchMedia('(min-width: 60rem)'); const f = () => { d.open = m.matches; }; f(); m.addEventListener('change', f); })();</script>
+      <MucLuc headings={headings} them={mucThem} class="ml-rong" />
     </aside>
 
     <article class="noi-dung">
       <div data-bo-anh data-pagefind-body><Content /><HopAnh mau={data.mau} /></div>
 
-      {data.deNham.length > 0 && (
+      {deNham.length > 0 && (
         <section aria-labelledby="dn">
           <h2 id="dn">Dễ nhầm với</h2>
-          <dl class="de-nham">{data.deNham.map((d) => <><dt>{d.ten}</dt><dd>{d.cachPhanBiet}</dd></>)}</dl>
+          <dl class="de-nham">{deNham.map((d) => (
+            <>
+              <dt>
+                {d.trang ? <><a href={`/da/${d.trang.id}/`}>{d.chuLink}</a>{d.chuSau}</> : d.ten}
+                {d.trang && <a class="nut-so-sanh" href={`/so-sanh/?a=${entry.id}&b=${d.trang.id}`} aria-label={`So sánh ${data.ten} với ${d.trang.ten}`}>So sánh</a>}
+              </dt>
+              <dd>{d.cachPhanBiet}</dd>
+            </>
+          ))}</dl>
         </section>
       )}
 
@@ -128,8 +174,14 @@ const nhanMau = [
 
       {chuDe.length > 0 && (
         <section class="chu-de" aria-labelledby="cd">
-          <h2 id="cd">Chủ đề liên quan</h2>
-          <ul class="chip">{chuDe.map((c) => <li><a class="the-chip" href={`/chu-de/${c.id}/`}>{c.data.ten}</a></li>)}</ul>
+          <h2 id="cd">{chuDeMacDinh ? 'Đọc thêm' : 'Chủ đề liên quan'}</h2>
+          <ul class="chip">{chuDe.slice(0, CHIP_TOI_DA).map((c) => <li><a class="the-chip" href={`/chu-de/${c.id}/`}>{c.data.ten}</a></li>)}</ul>
+          {chuDe.length > CHIP_TOI_DA && (
+            <details class="them-chip">
+              <summary>Thêm {chuDe.length - CHIP_TOI_DA} chủ đề</summary>
+              <ul class="chip">{chuDe.slice(CHIP_TOI_DA).map((c) => <li><a class="the-chip" href={`/chu-de/${c.id}/`}>{c.data.ten}</a></li>)}</ul>
+            </details>
+          )}
         </section>
       )}
 
@@ -150,7 +202,25 @@ const nhanMau = [
     outline: 1px solid color-mix(in oklab, var(--gem) 35%, var(--ke)); outline-offset: -7px;
     border-radius: 4px;
   }
-  .tam { display: grid; place-items: center; padding: 1.75rem 2rem; margin: 7px 0 7px 7px; background: color-mix(in oklab, var(--gem) 18%, var(--nhan)); border-right: 1px solid color-mix(in oklab, var(--gem) 35%, var(--ke)); }
+  /* Tấm pha màu đá: ảnh mở đầu (hoặc icon to khi chưa có ảnh) trong cùng một khung 4:3,
+     nên nhãn có ảnh và nhãn chỉ có icon cao bằng nhau. */
+  .tam {
+    position: relative; display: grid; place-items: center; width: 14rem; padding: 0.75rem; margin: 7px 0 7px 7px;
+    background: color-mix(in oklab, var(--gem) 18%, var(--nhan)); border-right: 1px solid color-mix(in oklab, var(--gem) 35%, var(--ke));
+  }
+  .khung-anh { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; border-radius: 3px; }
+  a.khung-anh { cursor: zoom-in; overflow: hidden; }
+  a.khung-anh:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  /* object-fit: contain để mẫu tinh thể không bị cắt mất viên đá; nền viền là màu pha của tấm */
+  .khung-anh img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .dau-icon {
+    position: absolute; right: 0.3rem; bottom: 0.3rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem;
+    background: var(--nhan); border: 1px solid color-mix(in oklab, var(--gem) 35%, var(--ke)); border-radius: 50%; pointer-events: none;
+  }
+  .chu-anh { margin: 0.5rem 0 0; font-size: 0.85rem; line-height: 1.5; color: var(--phu); max-width: 60ch; }
+  .chu-anh small { display: block; font-size: 0.78rem; }
+  .chu-anh a { color: inherit; }
+  .chu-anh a:hover { text-decoration: underline; }
   .chu { padding: 1.75rem 2rem 1.5rem; min-width: 0; }
   /* Tên một từ dài (Rhodochrosite, Chrysoberyl) phải vừa khung nhãn ở 320px */
   h1 { font-size: clamp(2rem, 6vw, 4.25rem); margin: 0; line-height: 1.05; }
@@ -159,16 +229,34 @@ const nhanMau = [
   .du-kien div { display: grid; gap: 0.1rem; }
   .du-kien dt { font-size: 0.85rem; line-height: 1.3; }
   .du-kien dd { font-size: 1.05rem; font-weight: 600; line-height: 1.35; }
+  .du-kien dd a { color: var(--muc); box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--gem) 30%, transparent); }
+  .du-kien dd a:hover { color: var(--muc); box-shadow: inset 0 -1.15em 0 color-mix(in oklab, var(--gem) 22%, transparent); }
+  .ts-gon > summary { display: none; }
+  @media (max-width: 59.99rem) {
+    .ts-gon { padding: 0.5rem 0.9rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
+    .ts-gon > summary { display: list-item; cursor: pointer; padding: 0.25rem 0; font: 600 1.1rem/1.3 var(--serif); border-radius: 2px; }
+    .ts-gon > summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+    .ts-gon[open] > summary { margin-bottom: 0.75rem; }
+    .ts-gon #ts { display: none; }
+  }
+  /* Điện thoại: mỏ Việt Nam đã có (kèm link) trên nhãn, không lặp lần nữa ở khối Thông số đặt ngay dưới */
+  @media (max-width: 59.99rem) { .thong-so .mo-rong { display: none; } }
   .mo-ta { max-width: 44rem; margin: 1.25rem 0 0; font-size: 1.15rem; }
   @media (max-width: 40rem) {
     .nhan { grid-template-columns: 1fr; }
-    .tam { margin: 7px 7px 0; border-right: 0; border-bottom: 1px solid color-mix(in oklab, var(--gem) 35%, var(--ke)); padding: 1.25rem; }
-    .chu { padding: 1.25rem; }
+    .tam { width: auto; margin: 7px 7px 0; border-right: 0; border-bottom: 1px solid color-mix(in oklab, var(--gem) 35%, var(--ke)); padding: 0.75rem; }
+    .chu { padding: 1rem 1.25rem 1.25rem; }
+    /* Ba dữ kiện xếp hai cột để nhãn không dài quá một màn hình điện thoại */
+    .du-kien { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1rem; margin-top: 0.9rem; padding-top: 0.75rem; }
+    .mo-ta { font-size: 1.05rem; margin-top: 1rem; }
   }
   .bai { display: grid; gap: 3rem; grid-template-columns: minmax(0, 1fr); padding-top: 2.5rem; }
+  @media (max-width: 40rem) { .bai { gap: 2rem; padding-top: 1.5rem; } }
   @media (min-width: 60rem) { .bai { grid-template-columns: 17rem minmax(0, 42rem); } .thong-so { position: sticky; top: 1.5rem; align-self: start; max-height: calc(100dvh - 3rem); overflow-y: auto; overscroll-behavior: contain; } }
-  .anh-chinh { display: block; cursor: zoom-in; margin-bottom: 1rem; }
-  .anh-chinh img { border-radius: 6px; }
+  /* Mục lục: bản gập trước Thông số trên điện thoại, bản mở trong cột bên trên màn rộng */
+  .bai > :global(.ml-hep) { padding: 0.5rem 0.9rem; margin-bottom: -1rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
+  @media (min-width: 60rem) { .bai > :global(.ml-hep) { display: none; } }
+  @media (max-width: 59.99rem) { .thong-so :global(.ml-rong) { display: none; } }
   .thong-so h3 { font: 600 0.95rem/1.4 var(--sans); color: var(--phu); margin: 1.25rem 0 0.4rem; }
   .mo a { font-weight: 500; }
   .noi-gon summary { cursor: pointer; margin: 1.25rem 0 0.4rem; color: var(--phu); border-radius: 2px; }
@@ -185,6 +273,14 @@ const nhanMau = [
   .de-nham { grid-template-columns: fit-content(12rem) minmax(0, 1fr); font-size: 1rem; }
   @media (max-width: 40rem) { .de-nham { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; } .de-nham dd { margin-bottom: 0.9rem; } }
   .de-nham dt { font-weight: 600; color: inherit; }
+  .de-nham dt > a:not(.nut-so-sanh) { box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--lien-ket) 18%, transparent); }
+  .de-nham dt > a:not(.nut-so-sanh):hover { box-shadow: inset 0 -1.15em 0 color-mix(in oklab, var(--lien-ket) 14%, transparent); }
+  /* Nút nhỏ mở trang /so-sanh/ với hai đá đã chọn sẵn */
+  .de-nham .nut-so-sanh {
+    display: table; margin: 0.35rem 0 0; padding: 0.2rem 0.7rem; font-size: 0.8rem; font-weight: 500; line-height: 1.6;
+    color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px; white-space: nowrap;
+  }
+  .de-nham .nut-so-sanh:hover { border-color: color-mix(in oklab, var(--gem) 70%, var(--muc)); background: color-mix(in oklab, var(--gem) 10%, var(--nhan)); color: var(--muc); }
   .de-nham dd { font-weight: 400; }
   .thong-so :global(.muc-luc) { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--ke); }
   .thong-so h2 { font-size: 1.25rem; margin: 0 0 0.5rem; }
@@ -196,11 +292,31 @@ const nhanMau = [
   .trong { color: var(--phu); font-size: 0.95rem; }
   .noi-dung :global(h2) { font-size: 1.6rem; margin-top: 2.5rem; }
   .noi-dung :global(p) { max-width: 68ch; }
+  /* Công thức dài trong thân bài (charoite) không có chỗ ngắt tự nhiên */
+  .noi-dung :global(code) { overflow-wrap: anywhere; }
   .tin-nguong { margin-top: 3rem; padding: 1.5rem 1.75rem; background: #f7f3ea; border-left: 3px dashed #b39a62; border-radius: 0 8px 8px 0; }
   .tin-nguong h2 { margin-top: 0; }
   .luu-y { color: var(--phu); font-style: italic; }
   .chu-de { margin-top: 2.5rem; }
   .chip { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .chip a { box-shadow: none; display: inline-block; padding: 0.4rem 0.95rem; color: var(--muc); font-weight: 500; font-size: 0.95rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 1.25rem; }
+  .them-chip { margin-top: 0.6rem; }
+  .them-chip summary { cursor: pointer; width: fit-content; color: var(--phu); font-size: 0.95rem; padding: 0.2rem 0; border-radius: 2px; }
+  .them-chip summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .them-chip .chip { margin-top: 0.5rem; }
   .chip a:hover { color: var(--muc); border-color: color-mix(in oklab, var(--gem) 70%, var(--muc)); background: color-mix(in oklab, var(--gem) 10%, var(--nhan)); }
+  /* U6. Bảng trong thân bài (bảng "Thông số phòng giám định đo"): khi bảng phải cuộn ngang,
+     cột đầu dính trái để luôn biết dòng đang đọc là thông số gì. Nền ô dính phải đặc (pha với --nen/--nhan, không trong suốt). */
+  .noi-dung :global(table) { border-collapse: separate; border-spacing: 0; }
+  /* Không chờ script gắn .tran mới cho cuộn: bảng rộng hơn khung luôn cuộn trong khung, không đẩy cả trang */
+  .noi-dung :global(.cuon-bang) { overflow-x: auto; scrollbar-width: thin; }
+  .noi-dung :global(tbody tr:nth-child(even) > *) { background: color-mix(in oklab, var(--ke) 22%, var(--nen)); }
+  .noi-dung :global(:is(td, th):first-child) { min-width: 7rem; }
+  .noi-dung :global(.cuon-bang :is(td, th):first-child) {
+    position: sticky; left: 0; z-index: 1; background: var(--nen);
+    box-shadow: inset -1px 0 0 var(--ke);
+  }
+  .noi-dung :global(.cuon-bang tbody tr:nth-child(even) > :first-child) { background: color-mix(in oklab, var(--ke) 22%, var(--nen)); }
+  /* Thuật ngữ ở cột đầu: hộp định nghĩa sẽ bị khung cuộn cắt và đè bảng trên điện thoại, nên chỉ giữ link */
+  @media (max-width: 40rem) { .noi-dung :global(.cuon-bang :is(td, th):first-child .giai) { display: none !important; } }
 </style>

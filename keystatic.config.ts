@@ -152,7 +152,12 @@ export default config({
         }),
         kieu: fields.select({ label: 'Kiểu icon 2D', options: opts(KIEU_CAT), defaultValue: 'tron' }),
         mauSac: fields.multiselect({ label: 'Các màu thường gặp', description: 'Dùng cho bộ lọc theo màu', options: opts(MAU_SAC) }),
-        anh: fields.image({ label: 'Ảnh chính (tải lên)', directory: 'public/images/da', publicPath: '/images/da/' }),
+        anhBia: fields.relationship({
+          label: 'Ảnh mở đầu từ thư viện',
+          description: 'Ảnh lớn trên nhãn ở đầu trang. Gõ tên để tìm. Để trống thì trang tự lấy ảnh đầu tiên trong bài (ảnh nằm trước tiêu đề đầu tiên); bài không có ảnh thì hiện icon.',
+          collection: 'thuVien',
+        }),
+        anh: fields.image({ label: 'Hoặc tải ảnh mở đầu mới', directory: 'public/images/da', publicPath: '/images/da/' }),
         thuVien,
         thongSo: fields.object(
           {
@@ -173,6 +178,11 @@ export default config({
         deNham: fields.array(
           fields.object({
             ten: fields.text({ label: 'Đá dễ nhầm', validation: { length: { min: 1 } } }),
+            da: fields.relationship({
+              label: 'Trang đá (tuỳ chọn)',
+              collection: 'da',
+              description: 'Chọn để tên thành link và có nút So sánh. Để trống thì trang tự khớp theo tên.',
+            }),
             cachPhanBiet: fields.text({ label: 'Cách phân biệt', multiline: true }),
           }),
           { label: 'Dễ nhầm với', itemLabel: (p) => p.fields.ten.value || 'Đá mới' }

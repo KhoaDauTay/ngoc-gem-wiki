@@ -1,0 +1,101 @@
+// Logic riêng cho trang chi tiết đá (src/pages/da/[slug].astro): chọn ảnh mở đầu,
+// khớp mục "Dễ nhầm với" với trang đá, sắp chủ đề liên quan.
+import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
+import { layGhiCong, chuGhiCong } from './ghi-cong-anh';
+
+export type AnhMoDau = { src: string; alt: string; ghiCong?: string; nguonAnh?: string };
+
+const ANH_MD = /!\[([^\]]*)\]\(\s*<?([^\s)>]+)>?(?:\s+"([^"]*)")?\s*\)/;
+
+/**
+ * Ảnh mở đầu trên nhãn mẫu vật, theo thứ tự:
+ * (1) anhBia — mã ảnh Thư viện designer chọn; (2) anh — ảnh tải lên;
+ * (3) ảnh inline đầu tiên nằm TRƯỚC tiêu đề ## đầu tiên của thân bài.
+ * Ảnh giữa bài không bao giờ bị kéo lên. Không có gì thì trả undefined (trang giữ icon).
+ */
+export async function chonAnhMoDau(entry: CollectionEntry<'da'>): Promise<AnhMoDau | undefined> {
+  const { data } = entry;
+  let anh: { src: string; alt: string } | undefined;
+  if (data.anhBia) {
+    const tv = await getEntry('thuVien', data.anhBia);
+    if (tv) anh = { src: tv.data.anh, alt: tv.data.ten };
+  }
+  if (!anh && data.anh) anh = { src: data.anh, alt: `Ảnh ${data.ten}` };
+  if (!anh && entry.body) {
+    const moBai = entry.body.split(/^##\s/m)[0];
+    const m = moBai.match(ANH_MD);
+    if (m) anh = { src: m[2], alt: (m[3] || m[1]).trim() || `Ảnh ${data.ten}` };
+  }
+  if (!anh) return undefined;
+  const gc = await layGhiCong(anh.src);
+  return { ...anh, ghiCong: gc ? chuGhiCong(gc) : undefined, nguonAnh: gc?.nguonAnh };
+}
+
+const TU_MAU = new Set(
+  'đỏ hồng lục lam xanh vàng nâu cam tím đen trắng không màu crom mắt mèo sao lá cây dương nhạt đậm sẫm tươi'.split(' '),
+);
+const chuan = (s: string) => s.normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g, ' ').trim();
+
+/**
+ * Mỗi mục deNham → trang đá nếu có: trường `da` designer chọn, không thì khớp đúng tên
+ * (phần trước "(" hoặc ",") với tên tiếng Việt / tiếng Anh của một trang đá. Không khớp lỏng theo tiền tố
+ * để "Ngọc lục bảo tổng hợp" không bị nối nhầm sang trang ngọc lục bảo thiên nhiên.
+ */
+export async function khopDeNham(entry: CollectionEntry<'da'>) {
+  const tatCa = await getCollection('da');
+  const theoTen = new Map<string, CollectionEntry<'da'>>();
+  for (const d of tatCa) {
+    for (const t of [d.data.ten, d.data.tenEn]) if (t && !theoTen.has(chuan(t))) theoTen.set(chuan(t), d);
+  }
+  const theoId = new Map(tatCa.map((d) => [d.id, d]));
+  // "Topaz xanh lam", "Spinel đỏ", "Zircon nâu cam": tên đá + chỉ toàn từ chỉ màu/biến thể → vẫn là trang đá đó.
+  // Có chữ khác ("tổng hợp", "giả", "nhuộm"…) thì không nối.
+  const tenDai = [...theoTen.keys()].sort((x, y) => y.length - x.length);
+  const theoMau = (k: string) => {
+    const goc = tenDai.find((t) => k.startsWith(t + ' '));
+    if (!goc) return undefined;
+    const du = k.slice(goc.length).trim().split(' ');
+    return du.every((w) => TU_MAU.has(w)) ? theoTen.get(goc) : undefined;
+  };
+  return entry.data.deNham.map((muc) => {
+    let da = muc.da ? theoId.get(muc.da) : undefined;
+    if (!da) da = theoTen.get(chuan(muc.ten.split(/[(,]/)[0])) ?? theoMau(chuan(muc.ten.split(/[(,]/)[0]));
+    if (da?.id === entry.id) da = undefined;
+    // Mục liệt kê nhiều đá ("Hồng ngọc, sapphire"): chỉ tên đầu thành link, phần sau để chữ thường.
+    const phay = muc.ten.indexOf(','), ngoac = muc.ten.indexOf('(');
+    const tach = da && phay > 0 && (ngoac < 0 || phay < ngoac);
+    return {
+      ...muc,
+      trang: da ? { id: da.id, ten: da.data.ten } : undefined,
+      chuLink: tach ? muc.ten.slice(0, phay) : muc.ten,
+      chuSau: tach ? muc.ten.slice(phay) : '',
+    };
+  });
+}
+
+/**
+ * Chủ đề liên quan theo độ cụ thể: chủ đề dẫn link tới trang đá lên đầu, rồi chủ đề nhắc tên đá trong thân bài,
+ * rồi chủ đề có ít đá liên quan hơn (bài chung như "Đá quý là gì" gắn hàng chục đá thì xuống cuối).
+ * Đá chưa có chủ đề nào: hai chủ đề mặc định để khối không trống.
+ */
+export async function sapChuDe(entry: CollectionEntry<'da'>) {
+  const ten = chuan(entry.data.ten);
+  const nhac = (c: CollectionEntry<'chuDe'>) => {
+    const b = c.body ?? '';
+    // Có link tới trang đá = nói thẳng về đá này (2); chỉ nhắc tên (1).
+    return b.includes(`/da/${entry.id}/`) ? 2 : chuan(b).includes(ten) ? 1 : 0;
+  };
+  const ds = (await getCollection('chuDe'))
+    .filter((c) => c.data.daLienQuan.includes(entry.id))
+    .map((c) => ({ c, nhac: nhac(c), so: c.data.daLienQuan.length }))
+    .sort((a, b) => b.nhac - a.nhac || a.so - b.so || a.c.data.ten.localeCompare(b.c.data.ten, 'vi'))
+    .map((x) => x.c);
+  if (ds.length) return { ds, macDinh: false };
+  const md = (await Promise.all(['kiem-dinh-da-quy', 'da-mo-phong'].map((id) => getEntry('chuDe', id)))).filter(
+    (c): c is CollectionEntry<'chuDe'> => c !== undefined,
+  );
+  return { ds: md, macDinh: true };
+}
+
+/** "A", "A và B", "A, B và C". */
+export const noiTen = (ds: string[]) => (ds.length < 2 ? ds.join('') : `${ds.slice(0, -1).join(', ')} và ${ds[ds.length - 1]}`);
