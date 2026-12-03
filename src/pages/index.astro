@@ -2,7 +2,8 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import GemSprite from '../components/GemSprite.astro';
-import BanDoMo from '../components/BanDoMo.astro';
+import BanDoTheGioi from '../components/BanDoTheGioi.astro';
+import { layDiem } from '../noi-xuat-hien';
 import { LOAI_CHU_DE } from '../lua-chon';
 
 const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
@@ -12,7 +13,8 @@ const nhom = (await getCollection('nhom'))
 // Khay chỉ bày tối đa 12 ô; nhiều đá hơn thì ô cuối dẫn sang trang danh sách.
 const TOI_DA = 12;
 const khay = da.length > TOI_DA ? da.slice(0, TOI_DA - 1) : da;
-const mo = await getCollection('mo');
+const diem = await layDiem();
+const tenDa = Object.fromEntries(da.map((d) => [d.id, d.data.ten]));
 const loat = await getCollection('loatBai');
 const chuDe = await getCollection('chuDe');
 const thuatNgu = await getCollection('thuatNgu');
@@ -58,8 +60,9 @@ const thuatNgu = await getCollection('thuatNgu');
     </section>
 
     <section aria-labelledby="mo-t" class="mo">
-      <h2 id="mo-t"><a href="/mo/">Mỏ đá quý Việt Nam</a></h2>
-      <BanDoMo mo={mo} />
+      <h2 id="mo-t"><a href="/mo/">Mỏ đá quý trên thế giới</a></h2>
+      <p class="dan-nho">Từ Mogok, Muzo đến Lục Yên: {diem.length} nơi có đá quý trên bản đồ.</p>
+      <BanDoTheGioi diem={diem} tenDa={tenDa} id="bd-trang-chu" />
     </section>
 
     <section aria-labelledby="loat-t">

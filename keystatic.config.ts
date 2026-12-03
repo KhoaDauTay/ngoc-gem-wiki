@@ -72,7 +72,8 @@ export default config({
   ui: {
     brand: { name: 'Ngọc — Soạn bài' },
     navigation: {
-      'Bài viết': ['da', 'chuDe', 'nhom', 'mo'],
+      'Bài viết': ['da', 'chuDe', 'nhom'],
+      'Bản đồ': ['noiXuatHien', 'mo'],
       'Sắp xếp': ['loatBai', 'thuatNgu'],
       'Tài nguyên': ['thuVien'],
     },
@@ -111,7 +112,11 @@ export default config({
           },
           { label: 'Thông số ngọc học (có nguồn)', layout: [6, 6, 4, 4, 4, 12] }
         ),
-        mo: fields.multiRelationship({ label: 'Mỏ ở Việt Nam', collection: 'mo' }),
+        mo: fields.multiRelationship({
+          label: 'Mỏ ở Việt Nam',
+          collection: 'mo',
+          description: 'Nơi có đá này ở nước ngoài: thêm ở mục Bản đồ > Nơi xuất hiện trên thế giới',
+        }),
         deNham: fields.array(
           fields.object({
             ten: fields.text({ label: 'Đá dễ nhầm', validation: { length: { min: 1 } } }),
@@ -178,7 +183,7 @@ export default config({
       },
     }),
     mo: collection({
-      label: 'Mỏ đá Việt Nam',
+      label: 'Mỏ đá Việt Nam (có trang riêng)',
       slugField: 'ten',
       path: 'src/content/mo/*',
       format: { contentField: 'noiDung' },
@@ -191,6 +196,35 @@ export default config({
         kinhDo: fields.number({ label: 'Kinh độ', description: 'Ví dụ 104.77', step: 0.01 }),
         moTa,
         noiDung: noiDung('mo'),
+        nguon,
+      },
+    }),
+    noiXuatHien: collection({
+      label: 'Nơi xuất hiện trên thế giới',
+      slugField: 'ten',
+      path: 'src/content/noi-xuat-hien/*',
+      columns: ['quocGia'],
+      schema: {
+        ten: ten('Tên nơi (mỏ, vùng)', 'mogok'),
+        quocGia: fields.text({
+          label: 'Quốc gia',
+          description: 'Dùng để gom nhóm ở trang Mỏ, nên gõ đúng y như các nơi khác cùng nước, ví dụ "Hoa Kỳ", "Úc", "Việt Nam"',
+          validation: { length: { min: 1 } },
+        }),
+        viDo: fields.number({
+          label: 'Vĩ độ',
+          description: 'Số thập phân, Bắc dương, Nam âm. Ví dụ Mogok 22.92, Montepuez -13.1. Chỉ cần gần đúng.',
+          step: 0.01,
+          validation: { isRequired: true, min: -90, max: 90 },
+        }),
+        kinhDo: fields.number({
+          label: 'Kinh độ',
+          description: 'Đông dương, Tây âm. Ví dụ Mogok 96.51, Muzo (Colombia) -74.1.',
+          step: 0.01,
+          validation: { isRequired: true, min: -180, max: 180 },
+        }),
+        da: fields.multiRelationship({ label: 'Đá có ở đây', collection: 'da' }),
+        moTa: fields.text({ label: 'Mô tả ngắn', multiline: true, description: '1–2 câu, có nguồn bên dưới' }),
         nguon,
       },
     }),

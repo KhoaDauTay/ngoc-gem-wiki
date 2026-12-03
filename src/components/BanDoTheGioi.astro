@@ -1,0 +1,123 @@
+---
+// Bản đồ thế giới các nơi có đá quý. Đường viền: Natural Earth 1:50m (phạm vi công cộng), rút gọn sẵn
+// trong src/ban-do-the-gioi.ts.
+// Phép chiếu: Equal Earth (Šavrič, Patterson, Jenny 2018), kinh tuyến giữa 0°, cắt từ 58° Nam đến 84° Bắc,
+// rộng 1000 đơn vị. Khung phóng to Đông Nam Á: equirectangular hệ số cos(15°), 94–118,5° Đ, 4,5–25,5° B.
+// Hoàng Sa và Trường Sa không có trong dữ liệu Natural Earth 1:50m nên được chấm tay, tô cùng màu Việt Nam.
+// Mỗi chấm là một link có tên (aria-label); thuộc tính data-da (mã đá, cách nhau dấu cách) để trang lọc theo đá.
+import { RONG, CAO, S, Y_TREN, O_DNA, DAT, VIET_NAM, DAT_DNA, VIET_NAM_DNA } from '../ban-do-the-gioi';
+import { duongDan, type Diem } from '../noi-xuat-hien';
+
+interface Props {
+  diem: Diem[];
+  tenDa: Record<string, string>;
+  /** Trang /mo/ dẫn chấm tới mục trong danh sách cùng trang (#noi-…); trang khác dẫn sang /mo/. */
+  cungTrang?: boolean;
+  id?: string;
+}
+const { diem, tenDa, cungTrang = false, id = 'bd-the-gioi' } = Astro.props;
+
+const R = Math.PI / 180, M = Math.sqrt(3) / 2;
+const A1 = 1.340264, A2 = -0.081106, A3 = 0.000893, A4 = 0.003796;
+function theGioi(kinhDo: number, viDo: number) {
+  const t = Math.asin(M * Math.sin(viDo * R)), t2 = t * t, t6 = t2 * t2 * t2;
+  const x = (kinhDo * R * Math.cos(t)) / (M * (A1 + 3 * A2 * t2 + t6 * (7 * A3 + 9 * A4 * t2)));
+  const y = t * (A1 + A2 * t2 + t6 * (A3 + A4 * t2));
+  return [x * S + RONG / 2, (Y_TREN - y) * S] as const;
+}
+const dna = (kinhDo: number, viDo: number) => [(kinhDo - O_DNA.lon0) * O_DNA.c * O_DNA.ks, (O_DNA.lat1 - viDo) * O_DNA.ks] as const;
+const trongDNA = (d: Diem) => d.kinhDo > O_DNA.lon0 && d.kinhDo < O_DNA.lon1 && d.viDo > O_DNA.lat0 && d.viDo < O_DNA.lat1;
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
+const href = (d: Diem) => (cungTrang && !d.trang ? `#noi-${d.id}` : duongDan(d));
+const nhan = (d: Diem) => {
+  const da = d.da.map((x) => tenDa[x]).filter(Boolean).join(', ');
+  return `${d.ten === d.quocGia ? d.ten : `${d.ten}, ${d.quocGia}`}${da ? `: ${da}` : ''}`;
+};
+// Vẽ từ bắc xuống nam để chấm phía nam nằm trên, thứ tự Tab theo vĩ độ cũng dễ đoán.
+const ds = [...diem].sort((a, b) => b.viDo - a.viDo);
+
+// Quần đảo: vài đảo tiêu biểu (giống BanDoMo.astro), chỉ để thấy vị trí.
+const hoangSa = [[111.6, 16.5], [112.3, 16.8], [111.2, 16.0], [112.0, 16.2]];
+const truongSa = [[114.3, 10.4], [112.9, 9.9], [114.0, 8.9], [115.0, 10.9], [113.6, 11.4]];
+const [hsX, hsY] = theGioi(112.6, 16.5), [tsX, tsY] = theGioi(115.4, 10);
+---
+<figure class="the-gioi">
+  <svg class="lon" viewBox={`0 0 ${RONG} ${CAO}`} role="group" aria-labelledby={`${id}-ten`}>
+    <title id={`${id}-ten`}>Bản đồ thế giới các nơi có đá quý, gồm {ds.length} điểm. Danh sách đầy đủ ở dưới bản đồ.</title>
+    <path class="dat" d={DAT} />
+    <path class="vn" d={VIET_NAM} />
+    {[...hoangSa, ...truongSa].map(([lo, la]) => { const [x, y] = theGioi(lo, la); return <circle class="dao" cx={r1(x)} cy={r1(y)} r="1.1" />; })}
+    <text class="ten-dao" x={r1(hsX + 4)} y={r1(hsY)} aria-hidden="true">Hoàng Sa</text>
+    <text class="ten-dao" x={r1(tsX + 3)} y={r1(tsY + 4)} aria-hidden="true">Trường Sa</text>
+    {ds.map((d) => {
+      const [x, y] = theGioi(d.kinhDo, d.viDo);
+      return (
+        <a class="diem" href={href(d)} aria-label={nhan(d)} data-da={d.da.join(' ')}>
+          <title>{nhan(d)}</title>
+          <circle class="vung" cx={r1(x)} cy={r1(y)} r="9" />
+          <circle class="cham" cx={r1(x)} cy={r1(y)} r="4" />
+        </a>
+      );
+    })}
+  </svg>
+  <div class="duoi">
+    <svg class="dna" viewBox={`0 0 ${O_DNA.w} ${O_DNA.h}`} role="img" aria-labelledby={`${id}-dna`}>
+      <title id={`${id}-dna`}>Phóng to Đông Nam Á: lãnh thổ Việt Nam gồm quần đảo Hoàng Sa và quần đảo Trường Sa.</title>
+      <defs><clipPath id={`${id}-cat`}><rect width={O_DNA.w} height={O_DNA.h} /></clipPath></defs>
+      <g clip-path={`url(#${id}-cat)`}>
+        <rect class="bien" width={O_DNA.w} height={O_DNA.h} />
+        <path class="dat" d={DAT_DNA} />
+        <path class="vn" d={VIET_NAM_DNA} />
+        {[...hoangSa, ...truongSa].map(([lo, la]) => { const [x, y] = dna(lo, la); return <circle class="dao" cx={r1(x)} cy={r1(y)} r="2.2" />; })}
+        <text class="ten-dao" x={r1(dna(112.9, 16.3)[0])} y={r1(dna(112.9, 16.3)[1])}>Hoàng Sa</text>
+        <text class="ten-dao" x={r1(dna(112.2, 7.9)[0])} y={r1(dna(112.2, 7.9)[1])}>Trường Sa</text>
+        <text class="ten-nuoc" x={r1(dna(106.3, 15.6)[0])} y={r1(dna(106.3, 15.6)[1])}>Việt Nam</text>
+        {ds.filter(trongDNA).map((d) => {
+          const [x, y] = dna(d.kinhDo, d.viDo);
+          return (
+            <a class="diem" href={href(d)} tabindex="-1" data-da={d.da.join(' ')}>
+              <title>{nhan(d)}</title>
+              <circle class="vung" cx={r1(x)} cy={r1(y)} r="9" />
+              <circle class="cham" cx={r1(x)} cy={r1(y)} r="4" />
+            </a>
+          );
+        })}
+      </g>
+      <rect class="khung" x="0.5" y="0.5" width={O_DNA.w - 1} height={O_DNA.h - 1} />
+    </svg>
+    <figcaption>
+      <p>Mỗi chấm là vị trí <strong>gần đúng</strong> của một mỏ hay vùng mỏ, có chỗ chỉ tượng trưng cho cả vùng hoặc cả nước; không dùng để tìm đường. Bấm vào chấm để xem đá và nguồn.</p>
+      <p>Quần đảo Hoàng Sa và Trường Sa là của Việt Nam, tô cùng màu lãnh thổ Việt Nam.</p>
+      <p>Đường viền: Natural Earth, phép chiếu Equal Earth.</p>
+    </figcaption>
+  </div>
+</figure>
+<style>
+  .the-gioi { margin: 0; }
+  svg { display: block; width: 100%; height: auto; }
+  .dat { fill: color-mix(in oklab, var(--ke) 60%, white); stroke: var(--nen); stroke-width: 0.5; stroke-linejoin: round; }
+  .vn, .dao { fill: color-mix(in oklab, var(--lien-ket) 45%, white); }
+  .vn { stroke: color-mix(in oklab, var(--lien-ket) 70%, white); stroke-width: 0.6; }
+  .ten-dao { font: italic 9px var(--sans); fill: var(--lien-ket); }
+  .dna .ten-dao { font-size: 13px; }
+  .ten-nuoc { font: 600 13px var(--sans); fill: var(--muc); opacity: 0.75; }
+  .bien { fill: var(--nhan); }
+  .khung { fill: none; stroke: var(--ke); }
+  .cham { fill: var(--c, #b3203a); stroke: var(--muc); stroke-width: 0.8; }
+  .vung { fill: transparent; }
+  .diem:hover .cham, .diem:focus-visible .cham { r: 6; stroke-width: 1.5; }
+  .diem:focus-visible { outline: none; }
+  .diem:focus-visible .vung { stroke: var(--lien-ket); stroke-width: 2; r: 10; }
+  /* Màn hẹp: bản đồ thu nhỏ, phóng chấm và vùng bấm lên để còn thấy và chạm được */
+  @media (max-width: 40rem) {
+    .lon .cham { r: 8; stroke-width: 1.5; }
+    .lon .vung { r: 20; }
+    .lon .ten-dao { font-size: 22px; }
+  }
+  .duoi { display: grid; gap: 0.75rem 1.5rem; margin-top: 0.75rem; }
+  .dna { max-width: 22rem; border-radius: 4px; }
+  @media (min-width: 44rem) { .duoi { grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); align-items: start; } }
+  figcaption { font-size: 0.85rem; line-height: 1.55; color: var(--phu); }
+  figcaption p { margin: 0 0 0.5rem; max-width: 60ch; }
+</style>

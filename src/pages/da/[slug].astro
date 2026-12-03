@@ -11,6 +11,7 @@ import { thongTinAnh } from '../../anh';
 import { getEntry } from 'astro:content';
 import { MAU_SAC } from '../../lua-chon';
 import { layAnhThuVien } from '../../thu-vien';
+import { neo } from '../../noi-xuat-hien';
 
 export async function getStaticPaths() {
   return (await getCollection('da')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
@@ -26,6 +27,9 @@ const anhChinh = data.anh ? { src: data.anh, alt: `Ảnh ${data.ten}` } : tatCaA
 const boAnh = data.anh ? tatCaAnh : tatCaAnh.slice(1);
 const nhom = data.nhom ? await getEntry('nhom', data.nhom) : undefined;
 const mo = (await Promise.all(data.mo.map((m) => getEntry('mo', m)))).filter((m) => m !== undefined);
+// Nơi xuất hiện ở nước ngoài (collection noiXuatHien), mỏ Việt Nam đã có ở danh sách trên.
+const noi = (await getCollection('noiXuatHien', (n) => n.data.da.includes(entry.id)))
+  .sort((a, b) => a.data.quocGia.localeCompare(b.data.quocGia, 'vi') || a.data.ten.localeCompare(b.data.ten, 'vi'));
 const mauSac = MAU_SAC.filter((m) => data.mauSac.includes(m.value));
 const chuDe = (await getCollection('chuDe')).filter((c) => c.data.daLienQuan.includes(entry.id));
 
@@ -80,6 +84,13 @@ const nhanMau = [
         <>
           <h3>Mỏ ở Việt Nam</h3>
           <ul class="mo">{mo.map((m) => <li><a href={`/mo/${m.id}/`}>{m.data.ten}</a>{m.data.tinh && `, ${m.data.tinh}`}</li>)}</ul>
+        </>
+      )}
+      {noi.length > 0 && (
+        <>
+          <h3>Nơi xuất hiện trên thế giới</h3>
+          <ul class="noi">{noi.map((n) => <li><a href={`/mo/?da=${entry.id}#${neo(n.id)}`}>{n.data.ten}</a>{n.data.ten !== n.data.quocGia && `, ${n.data.quocGia}`}</li>)}</ul>
+          <p class="xem-ban-do"><a href={`/mo/?da=${entry.id}`}>Xem trên bản đồ thế giới</a></p>
         </>
       )}
       <MucLuc headings={headings} />
@@ -156,6 +167,8 @@ const nhanMau = [
   .anh-chinh img { border-radius: 6px; }
   .thong-so h3 { font: 600 0.95rem/1.4 var(--sans); color: var(--phu); margin: 1.25rem 0 0.4rem; }
   .mo a { font-weight: 500; }
+  .noi { list-style: none; padding: 0; margin: 0; font-size: 0.95rem; display: grid; gap: 0.15rem; }
+  .xem-ban-do { margin: 0.5rem 0 0; font-size: 0.95rem; }
   .mau, .mo { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.95rem; }
   .mau li { display: inline-flex; align-items: center; gap: 0.35rem; }
   .mau span { width: 0.9rem; height: 0.9rem; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }

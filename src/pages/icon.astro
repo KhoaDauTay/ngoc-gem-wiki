@@ -1,23 +1,64 @@
 ---
 // Bảng xem trước icon 2D cho designer chọn "Kiểu icon 2D" khi soạn bài.
+import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import GemSprite from '../components/GemSprite.astro';
 import { KIEU_CAT } from '../lua-chon';
 const mau = ['#B3203A', '#2456A6', '#1F8A5B', '#7B4FA0', '#E0A526', '#E6DED3'];
+const coSan = ['#B3203A', '#2456A6', '#E6DED3'];
+// Gợi ý kiểu icon riêng cho các đá đang dùng cabochon trơn (đổi trong trang soạn bài nếu muốn).
+const goiY: Record<string, string> = { 'mat-ho': 'mat-meo', opal: 'opal', 'da-mat-trang': 'anh-trang', 'ngoc-lam': 'cabochon-van', howlite: 'cabochon-van' };
+const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
 ---
 <Base title="Bảng icon đá quý — Ngọc">
   <div class="wrap">
     <h1>Bảng icon đá quý</h1>
-    <p>Chọn kiểu icon trong trang soạn bài, ở mục "Kiểu icon 2D". Màu lấy từ mục "Màu nhận diện".</p>
+    <p>Chọn kiểu icon trong trang soạn bài, ở mục "Kiểu icon 2D". Màu lấy từ mục "Màu nhận diện". Mỗi kiểu được xem ở bốn cỡ trên nền sáng và trên khay tối.</p>
     {KIEU_CAT.map((k) => (
       <section>
         <h2>{k.label}</h2>
         <div class="hang">{mau.map((m) => <GemSprite mau={m} kieu={k.value} size={88} />)}</div>
+        <div class="co">
+          {[false, true].map((toi) => (
+            <div class:list={['nen', { toi }]}>
+              {coSan.map((m) => (
+                <span>{[28, 48, 72, 150].map((s) => <GemSprite mau={m} kieu={k.value} size={s} />)}</span>
+              ))}
+            </div>
+          ))}
+        </div>
       </section>
     ))}
+    <section>
+      <h2>Gợi ý kiểu icon cho đá cabochon</h2>
+      <p>Các đá dưới đây đang để kiểu "Cabochon" trơn. Có thể đổi sang kiểu riêng như bên dưới.</p>
+      <div class="co">
+        {[false, true].map((toi) => (
+          <div class:list={['nen', { toi }]}>
+            {da.filter((d) => goiY[d.id]).map((d) => (
+              <span>{[28, 48, 72].map((s) => <GemSprite mau={d.data.mau} kieu={goiY[d.id]} size={s} />)}<small>{d.data.ten}: <code>{goiY[d.id]}</code></small></span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </section>
+    <section>
+      <h2>Các loại đá đang có</h2>
+      <ul class="da">
+        {da.map((d) => <li><GemSprite mau={d.data.mau} kieu={d.data.kieu} size={72} /><span>{d.data.ten}<br /><code>{d.data.kieu}</code></span></li>)}
+      </ul>
+    </section>
   </div>
 </Base>
 <style>
-  h2 { font-size: 1.15rem; margin: 2rem 0 0.5rem; }
+  h2 { font-size: 1.15rem; margin: 2.5rem 0 0.75rem; }
   .hang { display: flex; flex-wrap: wrap; gap: 1rem; }
+  .co { display: grid; gap: 0.75rem; margin-top: 1rem; }
+  .nen { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem; border-radius: 10px; background: var(--nhan); box-shadow: inset 0 0 0 1px var(--ke); overflow-x: auto; }
+  .nen span { display: flex; align-items: center; gap: 1rem; }
+  .nen small { font-size: 0.85rem; }
+  .nen.toi small { color: #c9d3d6; }
+  .nen.toi { background: radial-gradient(circle at 50% 30%, #22323b, #13212a 70%); box-shadow: none; }
+  .da { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+  .da li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
 </style>

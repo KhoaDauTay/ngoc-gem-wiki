@@ -82,6 +82,20 @@ const mo = defineCollection({
   }),
 });
 
+// Nơi xuất hiện trên thế giới: chấm trên bản đồ /mo/. Mỏ ở Việt Nam nằm ở collection `mo`, bản đồ tự lấy.
+const noiXuatHien = defineCollection({
+  loader: glob({ pattern: '*.yaml', base: './src/content/noi-xuat-hien' }),
+  schema: z.object({
+    ten: z.string(),
+    quocGia: z.string(),
+    viDo: z.number().min(-90).max(90),
+    kinhDo: z.number().min(-180).max(180),
+    da: z.array(z.string()).default([]),
+    moTa: z.string().optional(),
+    nguon,
+  }),
+});
+
 const loatBai = defineCollection({
   loader: glob({ pattern: '*.yaml', base: './src/content/loat-bai' }),
   schema: z.object({
@@ -107,4 +121,4 @@ const thuVien = defineCollection({
   }),
 });
 
-export const collections = { da, chuDe, nhom, mo, loatBai, thuatNgu, thuVien };
+export const collections = { da, chuDe, nhom, mo, noiXuatHien, loatBai, thuatNgu, thuVien };

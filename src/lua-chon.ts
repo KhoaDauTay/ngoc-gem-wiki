@@ -6,6 +6,11 @@ export const KIEU_CAT = [
   { label: 'Cabochon (mài tròn: ngọc bích, mắt mèo)', value: 'cabochon' },
   { label: 'Ngọc trai', value: 'ngoc-trai' },
   { label: 'Cụm tinh thể thô', value: 'tinh-the' },
+  { label: 'Cabochon mắt mèo (dải sáng: mắt hổ, mắt mèo)', value: 'mat-meo' },
+  { label: 'Cabochon opal (đốm phản sắc)', value: 'opal' },
+  { label: 'Cabochon ánh trăng (ánh xanh: đá mặt trăng)', value: 'anh-trang' },
+  { label: 'Cabochon sao (sao sáu cánh: ruby, sapphire sao)', value: 'sao' },
+  { label: 'Cabochon có vân (ngọc lam, howlite)', value: 'cabochon-van' },
 ] as const;
 
 // Loại chủ đề — tách khoa học với tín ngưỡng.

@@ -1,42 +1,135 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import BanDoMo from '../../components/BanDoMo.astro';
+import BanDoTheGioi from '../../components/BanDoTheGioi.astro';
+import { layDiem, theoQuocGia, neo } from '../../noi-xuat-hien';
 
-const mo = (await getCollection('mo')).sort((a, b) => (b.data.viDo ?? 0) - (a.data.viDo ?? 0));
-const da = await getCollection('da');
+const diem = await layDiem();
+const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
+const tenDa = Object.fromEntries(da.map((d) => [d.id, d.data.ten]));
+const nuoc = theoQuocGia(diem);
+// Chỉ hiện nút lọc cho đá có ít nhất một nơi trên bản đồ.
+const daCoNoi = da
+  .map((d) => ({ d, n: diem.filter((p) => p.da.includes(d.id)).length }))
+  .filter(({ n }) => n > 0);
+
+// Lọc bằng CSS :has() theo ô radio đang chọn, nên vẫn chạy khi tắt JavaScript; mặc định "Tất cả" hiện hết.
+const cssLoc = daCoNoi
+  .map(({ d }) => {
+    const chon = `.loc-ban-do:has(#loc-${d.id}:checked)`;
+    return `${chon} :is(.diem, .noi, .nuoc):not([data-da~="${d.id}"]) { display: none; }
+${chon} .diem { --c: ${d.data.mau}; }`;
+  })
+  .join('\n');
 ---
-<Base title="Mỏ đá quý Việt Nam — Ngọc" description="Bản đồ các vùng mỏ đá quý ở Việt Nam: Lục Yên, Quỳ Châu, Thường Xuân và những loại đá được khai thác ở đó.">
+<Base title="Mỏ đá quý trên thế giới — Ngọc" description="Bản đồ các mỏ và vùng có đá quý trên thế giới: hồng ngọc, ngọc lục bảo, thạch anh tím, topaz, opal… kèm các mỏ ở Việt Nam như Lục Yên, Quỳ Châu, Thường Xuân.">
   <div class="wrap">
-    <h1>Mỏ đá quý Việt Nam</h1>
-    <p class="dan">Từ cuối những năm 1980, các vùng mỏ ở miền Bắc và Bắc Trung Bộ đưa Việt Nam lên bản đồ đá quý thế giới.</p>
-    <div class="khung">
-      <BanDoMo mo={mo} />
-      <ul class="ds">
-        {mo.map((m) => {
-          const daO = da.filter((d) => d.data.mo.includes(m.id));
-          return (
-            <li>
-              <h2><a href={`/mo/${m.id}/`}>{m.data.ten}</a></h2>
-              {m.data.tinh && <p class="tinh">{m.data.tinh}</p>}
-              {m.data.moTa && <p>{m.data.moTa}</p>}
-              {daO.length > 0 && <p class="da">Đá: {daO.map((d, i) => <>{i > 0 && ', '}<a href={`/da/${d.id}/`}>{d.data.ten}</a></>)}</p>}
-            </li>
-          );
-        })}
-      </ul>
+    <h1>Mỏ đá quý trên thế giới</h1>
+    <p class="dan">Mỗi loại đá chỉ hình thành ở một số nơi có điều kiện địa chất phù hợp. Bản đồ ghi những vùng mỏ được GIA và tạp chí Gems &amp; Gemology nêu tên, cùng các mỏ ở Việt Nam.</p>
+
+    <Fragment set:html={`<style>${cssLoc}</style>`} />
+    <div class="loc-ban-do">
+      <fieldset class="loc">
+        <legend>Lọc theo đá</legend>
+        <div class="chon">
+          <label><input type="radio" name="da" value="" id="loc-tat-ca" checked /><span>Tất cả <small>{diem.length}</small></span></label>
+          {daCoNoi.map(({ d, n }) => (
+            <label style={`--gem:${d.data.mau}`}>
+              <input type="radio" name="da" value={d.id} id={`loc-${d.id}`} data-ten={d.data.ten} />
+              <span><i aria-hidden="true" />{d.data.ten} <small>{n}</small></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <p class="dem" aria-live="polite" data-dem>Đang hiện {diem.length} nơi.</p>
+
+      <BanDoTheGioi diem={diem} tenDa={tenDa} cungTrang />
+
+      <section class="ds" aria-labelledby="theo-nuoc">
+        <h2 id="theo-nuoc">Theo quốc gia</h2>
+        {nuoc.map(({ quocGia, diem: ds }) => (
+          <section class="nuoc" data-da={[...new Set(ds.flatMap((p) => p.da))].join(' ')}>
+            <h3>{quocGia}</h3>
+            <ul>
+              {ds.map((p) => (
+                <li class="noi" id={neo(p.id)} data-da={p.da.join(' ')}>
+                  <p class="ten">{p.trang ? <a href={p.trang}>{p.ten}</a> : p.ten}</p>
+                  {p.da.length > 0 && (
+                    <ul class="chip" aria-label="Đá">
+                      {p.da.map((x) => <li><a href={`/da/${x}/`}>{tenDa[x]}</a></li>)}
+                    </ul>
+                  )}
+                  {p.moTa && <p class="mo-ta">{p.moTa}</p>}
+                  {p.nguon.length > 0 && (
+                    <p class="nguon">Nguồn: {p.nguon.map((n, i) => <>{i > 0 && '; '}{n.sach}{n.tacGia && n.tacGia !== 'GIA' && ` (${n.tacGia})`}{n.trang && `, tr. ${n.trang}`}</>)}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </section>
     </div>
   </div>
 </Base>
+<script>
+  // Tăng cường: đọc ?da=… từ trang đá, ghi lại vào địa chỉ khi đổi lựa chọn, đếm số nơi đang hiện.
+  const khung = document.querySelector<HTMLElement>('.loc-ban-do');
+  const dem = document.querySelector<HTMLElement>('[data-dem]');
+  if (khung && dem) {
+    const capNhat = () => {
+      const n = [...khung.querySelectorAll<HTMLElement>('.noi')].filter((el) => el.offsetParent !== null).length;
+      const chon = khung.querySelector<HTMLInputElement>('input[name="da"]:checked');
+      const ten = chon?.dataset.ten ?? '';
+      dem.textContent = ten ? `Đang hiện ${n} nơi có ${ten.toLocaleLowerCase('vi')}.` : `Đang hiện ${n} nơi.`;
+    };
+    const tuDiaChi = new URLSearchParams(location.search).get('da');
+    const o = tuDiaChi ? document.getElementById(`loc-${tuDiaChi}`) : null;
+    if (o instanceof HTMLInputElement) o.checked = true;
+    khung.addEventListener('change', (e) => {
+      const t = e.target as HTMLInputElement;
+      if (t.name !== 'da') return;
+      const url = new URL(location.href);
+      if (t.value) url.searchParams.set('da', t.value); else url.searchParams.delete('da');
+      url.hash = '';
+      history.replaceState(null, '', url);
+      capNhat();
+    });
+    capNhat();
+    // Sau khi chọn lọc từ địa chỉ, cuộn lại tới mục #noi-… nếu có.
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }
+</script>
 <style>
   h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 0.5rem; }
-  .dan { max-width: 42rem; color: var(--phu); font-size: 1.15rem; margin-bottom: 2rem; }
-  .khung { display: grid; gap: 2rem; }
-  @media (min-width: 52rem) { .khung { grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); align-items: start; } }
-  .ds { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.5rem; }
-  .ds li { padding-bottom: 1.5rem; border-bottom: 1px solid var(--ke); }
-  h2 { font-size: 1.6rem; margin: 0; }
-  h2 a { text-decoration-thickness: 1px; }
-  .tinh { margin: 0; color: var(--phu); }
-  .ds p { margin: 0.4rem 0 0; max-width: 60ch; }
+  .dan { max-width: 42rem; color: var(--phu); font-size: 1.15rem; margin-bottom: 1.5rem; }
+  .loc { border: 0; padding: 0; margin: 0 0 0.5rem; min-width: 0; }
+  legend { font-weight: 600; padding: 0; margin-bottom: 0.5rem; }
+  .chon { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chon label { position: relative; }
+  .chon input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .chon span {
+    display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; min-height: 2.25rem;
+    border: 1px solid var(--ke); border-radius: 999px; background: var(--nhan); font-size: 0.95rem; cursor: pointer;
+  }
+  .chon i { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--gem); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); }
+  .chon small { color: var(--phu); font-size: 0.8rem; }
+  .chon input:checked + span { background: var(--muc); border-color: var(--muc); color: #fff; }
+  .chon input:checked + span small { color: #c9d3d6; }
+  .chon input:focus-visible + span { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .dem { margin: 0 0 1rem; color: var(--phu); font-size: 0.95rem; }
+
+  .ds { margin-top: 2.5rem; }
+  .ds h2 { font-size: 1.6rem; margin: 0 0 1rem; }
+  .nuoc { padding: 1rem 0; border-top: 1px solid var(--ke); }
+  @media (min-width: 52rem) { .nuoc { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 1.5rem; } }
+  .nuoc h3 { font-size: 1.3rem; margin: 0 0 0.5rem; }
+  .nuoc > ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.1rem; }
+  .noi { scroll-margin-top: 1rem; }
+  .noi:target { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); border-radius: 6px; outline: 6px solid color-mix(in oklab, var(--lien-ket) 8%, transparent); }
+  .noi p { margin: 0; max-width: 62ch; }
+  .ten { font-weight: 600; }
+  .chip { list-style: none; padding: 0; margin: 0.25rem 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; font-size: 0.95rem; }
+  .mo-ta { margin-top: 0.2rem !important; }
+  .nguon { margin-top: 0.3rem !important; font-size: 0.82rem; line-height: 1.5; color: var(--phu); overflow-wrap: anywhere; }
 </style>

@@ -18,7 +18,7 @@ const da = await getCollection('da', (d) => d.data.mo.includes(entry.id));
 <Base title={`Mỏ ${data.ten} — Ngọc`} description={data.moTa}>
   <article class="wrap">
     <header class="dau">
-      <p class="loai"><a href="/mo/">Mỏ đá quý Việt Nam</a></p>
+      <p class="loai"><a href="/mo/">Mỏ đá quý</a> / Việt Nam</p>
       <h1>{data.ten}</h1>
       {data.tinh && <p class="tinh">{data.tinh}</p>}
       {data.moTa && <p class="mo-ta">{data.moTa}</p>}

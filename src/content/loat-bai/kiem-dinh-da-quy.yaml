@@ -1,0 +1,21 @@
+ten: Lộ trình kiểm định đá quý
+moTa: 'Học kiểm định theo đúng thứ tự phòng giám định làm: tổng quan, bảy bước dụng cụ, rồi lộ trình học lên chứng chỉ.'
+bai:
+- discriminant: chuDe
+  value: kiem-dinh-da-quy
+- discriminant: chuDe
+  value: kiem-dinh-1-kinh-lup-va-quan-sat
+- discriminant: chuDe
+  value: kiem-dinh-2-chiet-suat-khuc-xa-ke
+- discriminant: chuDe
+  value: kiem-dinh-3-kinh-phan-cuc-va-luong-sac
+- discriminant: chuDe
+  value: kiem-dinh-4-ty-trong
+- discriminant: chuDe
+  value: kiem-dinh-5-quang-pho-va-uv
+- discriminant: chuDe
+  value: kiem-dinh-6-bao-the
+- discriminant: chuDe
+  value: kiem-dinh-7-tong-hop-va-xu-ly
+- discriminant: chuDe
+  value: lo-trinh-hoc-kiem-dinh
