@@ -5,7 +5,13 @@ kinhDo: 8.56
 da:
   - da-mat-trang
   - titanite
-moTa: "Một trong những nguồn đá mặt trăng đẹp đầu tiên. Chấm đặt ước lượng."
+  - hematite
+  - prehnite
+moTa: "Một trong những nguồn đá mặt trăng đẹp đầu tiên (GIA). Handbook of Mineralogy nêu St. Gotthard (Ticino) trong các nơi có mẫu titanite đẹp. Handbook of Mineralogy cũng ghi tinh thể hematit đặc biệt ở Fibbia (St. Gotthard, Uri) và prehnite ở St. Gotthard (Ticino). Chấm đặt ước lượng."
 nguon:
   - sach: "GIA Gem Encyclopedia – Moonstone history and lore (gia.edu/moonstone-history-lore)"
     tacGia: "GIA"
+  - sach: "Handbook of Mineralogy – Titanite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Hematite, Prehnite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."

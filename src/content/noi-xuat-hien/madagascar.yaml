@@ -10,7 +10,13 @@ da:
   - spessartite
   - titanite
   - andalusite
-moTa: "Các nguồn chỉ nêu tên nước, không nêu mỏ: viên apatite lục lam trong bộ sưu tập Gübelin của GIA đến từ Madagascar; mỏ morganite đầu tiên (1910–1911) ở Madagascar vẫn là chuẩn màu dù nay chỉ là nguồn nhỏ; năm 1994 phát hiện một mỏ iolite đáng kể; Madagascar cũng cho thạch anh hồng. Chấm chỉ để tượng trưng."
+  - tsavorite
+  - thach-anh-khoi
+  - onyx
+  - amazonite
+  - kornerupine
+  - danburite
+moTa: "Các nguồn chỉ nêu tên nước hoặc nêu nhiều điểm rải rác, nên gộp vào một chấm: viên apatite lục lam trong bộ sưu tập Gübelin của GIA đến từ Madagascar; mỏ morganite đầu tiên (1910–1911) ở Madagascar vẫn là chuẩn màu dù nay chỉ là nguồn nhỏ; năm 1994 phát hiện một mỏ iolite đáng kể; Madagascar cũng cho thạch anh hồng. Handbook of Mineralogy ghi spessartine ở Tsilaizina và Anjanabonoina, titanite ở Maevatanana và Ambalavaokely; Laurs và Knox (2001) xếp Madagascar vào nguồn spessartite lịch sử; The Gemology Project coi Madagascar là nguồn titanite mài giác chính. Fernandes và Choudhary (2009) kể Madagascar trong các nguồn andalusite. GIA nêu Madagascar là một trong ba nguồn chính của tsavorite trên thị trường và là nơi khai thác sardonyx (onyx nhiều lớp); IGS liệt kê Madagascar trong các nguồn thạch anh khói và amazonite. Handbook of Mineralogy ghi tinh thể kornerupine chất lượng đá quý ở Itrongahy gần Betroka, và danburite tinh thể rất lớn ở Anjanabonoina, cùng Imalo và Sahasonjo. Chấm chỉ để tượng trưng, toạ độ ước lượng."
 nguon:
   - sach: "GIA Gem Database, Edward J. Gübelin Collection – Apatite (mẫu số 34447, 35267, 35323)"
     tacGia: "GIA"
@@ -20,3 +26,27 @@ nguon:
     tacGia: "GIA"
   - sach: "GIA Gem Encyclopedia – Rose Quartz description (gia.edu/rose-quartz-description)"
     tacGia: "GIA"
+  - sach: "Handbook of Mineralogy – Spessartine (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Spessartine Garnet from Ramona, San Diego County, California – Gems & Gemology 37(4), 2001"
+    tacGia: "Laurs B.M., Knox K."
+    trang: "278–295"
+  - sach: "Handbook of Mineralogy – Titanite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "The Gemology Project – Sphene (gemologyproject.com/wiki)"
+    tacGia: "The Gemology Project"
+  - sach: "Gem-Quality Andalusite from Brazil – Gems & Gemology 45(2), 2009"
+    tacGia: "Fernandes S., Choudhary G."
+    trang: "120–129"
+  - sach: "GIA – Garnet, the January birthstone (gia.edu/birthstones/january-birthstones)"
+    tacGia: "GIA"
+  - sach: "GIA – August Birthstones (gia.edu/birthstones/august-birthstones)"
+    tacGia: "GIA"
+  - sach: "Smoky Quartz Value, Price, and Jewelry Information (gemsociety.org/article/smoky-quartz)"
+    tacGia: "International Gem Society"
+  - sach: "Amazonite Value, Price, and Jewelry Information (gemsociety.org)"
+    tacGia: "Arem J.E., International Gem Society"
+  - sach: "Handbook of Mineralogy – Kornerupine (Mineralogical Society of America)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Danburite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."

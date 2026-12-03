@@ -1,0 +1,13 @@
+ten: Đá tổng hợp, xử lý và đá giả
+moTa: 'Năm bài về những viên đá không hoàn toàn như vẻ ngoài: đá tổng hợp được làm ra thế nào, kim cương nhân tạo, đá mô phỏng, các phương pháp xử lý và đá ghép.'
+bai:
+- discriminant: chuDe
+  value: phuong-phap-tong-hop-da-quy
+- discriminant: chuDe
+  value: kim-cuong-nhan-tao
+- discriminant: chuDe
+  value: da-mo-phong
+- discriminant: chuDe
+  value: cac-phuong-phap-xu-ly
+- discriminant: chuDe
+  value: da-ghep

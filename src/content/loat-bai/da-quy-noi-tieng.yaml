@@ -1,0 +1,13 @@
+ten: Những viên đá quý nổi tiếng
+moTa: 'Những viên đá có tên riêng, kể bằng số liệu của bảo tàng và phòng thí nghiệm: kim cương, "hồng ngọc" hoá ra là spinel, sapphire, ngọc lục bảo và ngọc trai, cùng những khối đá lớn của Việt Nam.'
+bai:
+- discriminant: chuDe
+  value: kim-cuong-noi-tieng
+- discriminant: chuDe
+  value: spinel-hong-ngoc-noi-tieng
+- discriminant: chuDe
+  value: sapphire-noi-tieng
+- discriminant: chuDe
+  value: ngoc-luc-bao-va-ngoc-trai-noi-tieng
+- discriminant: chuDe
+  value: da-quy-noi-tieng-viet-nam

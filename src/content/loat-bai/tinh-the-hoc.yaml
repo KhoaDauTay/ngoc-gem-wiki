@@ -1,0 +1,13 @@
+ten: Tinh thể học cơ bản cho người học ngọc
+moTa: 'Năm bài nền tảng trước khi cầm dụng cụ kiểm định: bảy hệ tinh thể, dạng quen và song tinh, cát khai và vết vỡ, ánh của đá, và tính chất quang học cơ bản.'
+bai:
+- discriminant: chuDe
+  value: bay-he-tinh-the
+- discriminant: chuDe
+  value: dang-quen-va-song-tinh
+- discriminant: chuDe
+  value: cat-khai-vet-vo-va-tach
+- discriminant: chuDe
+  value: anh-cua-da-quy
+- discriminant: chuDe
+  value: tinh-chat-quang-hoc-co-ban

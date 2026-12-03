@@ -12,6 +12,12 @@ const nuoc = theoQuocGia(diem);
 const daCoNoi = da
   .map((d) => ({ d, n: diem.filter((p) => p.da.includes(d.id)).length }))
   .filter(({ n }) => n > 0);
+// Hơn 80 loại đá: hàng đầu chỉ hiện các đá có nhiều nơi nhất, phần còn lại gom vào <details> để bản đồ
+// không bị đẩy xuống dưới màn hình đầu tiên.
+const SO_NUT = 12;
+const noiBat = new Set([...daCoNoi].sort((a, b) => b.n - a.n).slice(0, SO_NUT).map(({ d }) => d.id));
+const nutDau = daCoNoi.filter(({ d }) => noiBat.has(d.id));
+const nutThem = daCoNoi.filter(({ d }) => !noiBat.has(d.id));
 
 // Lọc bằng CSS :has() theo ô radio đang chọn, nên vẫn chạy khi tắt JavaScript; mặc định "Tất cả" hiện hết.
 const cssLoc = daCoNoi
@@ -33,13 +39,26 @@ ${chon} .diem { --c: ${d.data.mau}; }`;
         <legend>Lọc theo đá</legend>
         <div class="chon">
           <label><input type="radio" name="da" value="" id="loc-tat-ca" checked /><span>Tất cả <small>{diem.length}</small></span></label>
-          {daCoNoi.map(({ d, n }) => (
+          {nutDau.map(({ d, n }) => (
             <label style={`--gem:${d.data.mau}`}>
               <input type="radio" name="da" value={d.id} id={`loc-${d.id}`} data-ten={d.data.ten} />
               <span><i aria-hidden="true" />{d.data.ten} <small>{n}</small></span>
             </label>
           ))}
         </div>
+        {nutThem.length > 0 && (
+          <details class="them">
+            <summary>Thêm {nutThem.length} loại đá</summary>
+            <div class="chon chon-them">
+              {nutThem.map(({ d, n }) => (
+                <label style={`--gem:${d.data.mau}`}>
+                  <input type="radio" name="da" value={d.id} id={`loc-${d.id}`} data-ten={d.data.ten} />
+                  <span><i aria-hidden="true" />{d.data.ten} <small>{n}</small></span>
+                </label>
+              ))}
+            </div>
+          </details>
+        )}
       </fieldset>
       <p class="dem" aria-live="polite" data-dem>Đang hiện {diem.length} nơi.</p>
 
@@ -87,6 +106,8 @@ ${chon} .diem { --c: ${d.data.mau}; }`;
     const o = tuDiaChi ? document.getElementById(`loc-${tuDiaChi}`) : null;
     if (o instanceof HTMLInputElement) {
       o.checked = true;
+      const mo = o.closest('details');
+      if (mo) mo.open = true;
       // Hàng nút cuộn ngang (điện thoại): đưa nút đang chọn vào tầm nhìn, không cuộn cả trang.
       const hang = o.closest<HTMLElement>('.chon'), nut = o.closest('label');
       if (hang && nut) hang.scrollLeft += nut.getBoundingClientRect().left - hang.getBoundingClientRect().left - 8;
@@ -118,6 +139,10 @@ ${chon} .diem { --c: ${d.data.mau}; }`;
     .chon label { flex-shrink: 0; }
     .chon span { white-space: nowrap; }
   }
+  .chon-them { flex-wrap: wrap !important; overflow: visible !important; padding-top: 0.6rem !important; }
+  .them summary { display: inline-flex; align-items: center; min-height: 2.25rem; margin-top: 0.4rem; padding: 0.3rem 0.75rem; border-radius: 999px; cursor: pointer; color: var(--lien-ket); font-weight: 500; }
+  .them summary:hover { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }
+  .them summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
   .chon label { position: relative; }
   .chon input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
   .chon span {

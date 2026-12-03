@@ -4,9 +4,14 @@ viDo: 34.9
 kinhDo: 70.3
 da:
   - tourmaline
-moTa: "Handbook of Mineralogy nêu Korgal và Mawi (tỉnh Laghman) trong số các nơi có mẫu elbaite đặc biệt; GIA ghi Afghanistan từng cho rubellite đẹp. Chấm đặt ước lượng."
+  - kunzite
+moTa: "Handbook of Mineralogy nêu Korgal và Mawi (tỉnh Laghman) trong số các nơi có mẫu elbaite đặc biệt; GIA ghi Afghanistan từng cho rubellite đẹp. Handbook of Mineralogy ghi spodumene ở Mawi và Kantiva, tỉnh Laghman; GIA kể Afghanistan trong các nguồn kunzite. Chấm đặt ước lượng."
 nguon:
   - sach: "Handbook of Mineralogy – Elbaite (Mineral Data Publishing)"
     tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
   - sach: "GIA Gem Encyclopedia – Tourmaline History and Lore (gia.edu/tourmaline-history-lore)"
+    tacGia: "GIA"
+  - sach: "Handbook of Mineralogy – Spodumene (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "GIA Gem Encyclopedia – Kunzite description (gia.edu/kunzite-description)"
     tacGia: "GIA"

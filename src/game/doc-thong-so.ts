@@ -49,7 +49,21 @@ export function docThongSo(dauVao: string | null | undefined): KetQuaDoc {
   const co = new Set<CoThongSo>();
   const ghiChu: string[] = [];
 
-  for (const phan of goc.split(';').map((p) => p.trim()).filter(Boolean)) {
+  // Tách theo ';' nằm ngoài ngoặc (ghi chú nguồn trong ngoặc có thể chứa ';').
+  const cacPhan: string[] = [];
+  let sau = 0;
+  let cap = 0;
+  [...goc].forEach((c, i) => {
+    if (c === '(') cap++;
+    else if (c === ')') cap = Math.max(0, cap - 1);
+    else if (c === ';' && cap === 0) {
+      cacPhan.push(goc.slice(sau, i));
+      sau = i + 1;
+    }
+  });
+  cacPhan.push(goc.slice(sau));
+
+  for (const [thuTu, phan] of cacPhan.map((p) => p.trim()).filter(Boolean).entries()) {
     const ngoac = [...phan.matchAll(/\(([^)]*)\)/gu)].map((m) => m[1].trim());
     let chinh = phan.replace(/\([^)]*\)/gu, '').trim();
     // Chữ đứng trước số ("khoảng 3,84", "cả loài 1,606–1,644", "~2,6"): vẫn dùng số, giữ chữ làm ghi chú.
@@ -61,7 +75,15 @@ export function docThongSo(dauVao: string | null | undefined): KetQuaDoc {
       ghiChu.push(truoc[1].trim());
     }
     const m = chinh.match(KHOANG);
-    if (!m) return loi('phần chính không phải số hoặc khoảng số');
+    if (!m) {
+      // Đoạn sau đoạn đầu là lời bình (vd. "IGS ghi 3,4–3,71, thường khoảng 3,65"): giữ làm ghi chú.
+      if (thuTu > 0) {
+        co.add('ghiChu');
+        ghiChu.push(phan);
+        continue;
+      }
+      return loi('phần chính không phải số hoặc khoảng số');
+    }
     const a = so(m[1]);
     const b = m[2] ? so(m[2]) : a;
     let duoi = 0;
@@ -79,6 +101,7 @@ export function docThongSo(dauVao: string | null | undefined): KetQuaDoc {
         // Số trong ngoặc mà không phải dung sai: giá trị phụ ("đôi khi 1,67").
         for (const k of p.matchAll(KHOANG_TRONG_CHU)) {
           const x = so(k[1]);
+          if (x >= 100) continue; // năm xuất bản, số mẫu… không phải giá trị đo
           phu.push({ min: x, max: k[2] ? so(k[2]) : x });
         }
         co.add('doanPhu');

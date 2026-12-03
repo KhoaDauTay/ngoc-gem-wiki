@@ -16,7 +16,13 @@ da:
   - rhodolite
   - titanite
   - andalusite
-moTa: "Các lớp sỏi chứa đá quý ở Sri Lanka cho rất nhiều loại đá: hồng ngọc, sapphire (hơn 2.000 năm), spinel, zircon, alexandrite, chrysoberyl mắt mèo, iolite, thạch anh hồng; cùng Ấn Độ là hai nơi quan trọng nhất cho đá mặt trăng. Chấm đặt ở Ratnapura, vùng sa khoáng được Giuliani và Groat và Handbook of Mineralogy nêu tên; các mỏ zircon ở Elahera có chấm riêng. Chấm đặt ước lượng, đại diện cho cả đảo. Gems & Gemology (1988) xếp Sri Lanka cùng Minas Gerais là hai nguồn chrysoberyl mắt mèo lớn nhất khi đó."
+  - sinhalite
+  - kornerupine
+  - taaffeite
+  - scapolite
+  - enstatite
+  - hessonite
+moTa: "Các lớp sỏi chứa đá quý ở Sri Lanka cho rất nhiều loại đá: hồng ngọc, sapphire (hơn 2.000 năm), spinel, zircon, alexandrite, chrysoberyl mắt mèo, iolite, thạch anh hồng; cùng Ấn Độ là hai nơi quan trọng nhất cho đá mặt trăng. Chấm đặt ở Ratnapura, vùng sa khoáng được Giuliani và Groat và Handbook of Mineralogy nêu tên; các mỏ zircon ở Elahera có chấm riêng. Chấm đặt ước lượng, đại diện cho cả đảo. Gems & Gemology (1988) xếp Sri Lanka cùng Minas Gerais là hai nguồn chrysoberyl mắt mèo lớn nhất khi đó. Laurs và Knox (2001) nêu Sri Lanka trong các nguồn spessartite đá quý; bộ sưu tập Gübelin của GIA có mẫu rhodolite Sri Lanka; The Gemology Project kể Sri Lanka trong các nguồn titanite; Handbook of Mineralogy ghi andalusite ở Nawalapitiya. Handbook of Mineralogy ghi sinhalite trong sỏi đá quý vùng Ratnapura (Nivitigala, Balangoda, Nirialla) và quanh Elahera, Eheliyagoda; kornerupine trong sỏi đá quý các vùng Matale, Ratnapura, Embilipitiya; enstatite chất lượng đá quý ở Embilipitiya. IGS liệt kê Sri Lanka trong các nguồn scapolite (có cả scapolite mắt mèo) và xếp Sri Lanka vào nguồn hessonite chính, sỏi đá quý ở đây cho hessonite tới vài trăm carat. The Gemology Project cho biết taaffeite chủ yếu đến từ Sri Lanka."
 nguon:
   - sach: "GIA – Ruby, the July birthstone (gia.edu/birthstones/july-birthstones)"
     tacGia: "GIA"
@@ -41,3 +47,22 @@ nguon:
     trang: "16"
   - sach: "GIA Gem Encyclopedia – Alexandrite (gia.edu/alexandrite)"
     tacGia: "GIA"
+  - sach: "Spessartine Garnet from Ramona, San Diego County, California – Gems & Gemology 37(4), 2001"
+    tacGia: "Laurs B.M., Knox K."
+    trang: "278–295"
+  - sach: "GIA Gem Database, Edward J. Gübelin Collection – Rhodolite"
+    tacGia: "GIA"
+  - sach: "The Gemology Project – Sphene (gemologyproject.com/wiki)"
+    tacGia: "The Gemology Project"
+  - sach: "Handbook of Mineralogy – Andalusite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Sinhalite, Enstatite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Kornerupine (Mineralogical Society of America)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Scapolite Value, Price, and Jewelry Information (gemsociety.org/article/scapolite-jewelry-and-gemstone-information)"
+    tacGia: "International Gem Society"
+  - sach: "Hessonite Garnet Value, Price, and Jewelry Information (gemsociety.org/article/hessonite)"
+    tacGia: "International Gem Society"
+  - sach: "The Gemology Project – Taaffeite (gemologyproject.com/wiki)"
+    tacGia: "The Gemology Project"

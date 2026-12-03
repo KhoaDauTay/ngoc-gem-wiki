@@ -9,7 +9,11 @@ da:
   - alexandrite
   - demantoid
   - kyanite
-moTa: "Vùng Izumrudnye Kopi cho ngọc lục bảo; alexandrite được phát hiện ở dãy Ural năm 1830, nay các mỏ đã cạn. Dãy Ural từng là nguồn topaz hàng đầu, và topaz \"imperial\" được cho là khai thác ở đây. Quanh Nizhny Tagil và Yekaterinburg từng có những khối malachite lớn. Chấm đặt gần Yekaterinburg, chỉ để tượng trưng cho cả dãy núi."
+  - rhodonite
+  - danburite
+  - vesuvianite
+  - uvarovite
+moTa: "Vùng Izumrudnye Kopi cho ngọc lục bảo; alexandrite được phát hiện ở dãy Ural năm 1830, nay các mỏ đã cạn. Dãy Ural từng là nguồn topaz hàng đầu, và topaz \"imperial\" được cho là khai thác ở đây. Quanh Nizhny Tagil và Yekaterinburg từng có những khối malachite lớn. Handbook of Mineralogy ghi tinh thể andradite đá quý (demantoid) ở sông Bobrovka (Nizhny Tagil) và vùng Sissertsk, và kyanite quanh Yekaterinburg. Handbook of Mineralogy còn ghi rhodonite quanh Yekaterinburg, danburite ở Alabashka gần Mursinka, vesuvianite ở mỏ Akhmatovsk gần Zlatoust, và uvarovite ở mỏ Saranovskii (Biserskoye) cùng các nơi khác quanh Yekaterinburg. Chấm đặt gần Yekaterinburg, chỉ để tượng trưng cho cả dãy núi."
 nguon:
   - sach: "Geology of Corundum and Emerald Gem Deposits: A Review – Gems & Gemology 55(4), 2019"
     tacGia: "Giuliani G., Groat L.A."
@@ -23,3 +27,9 @@ nguon:
     tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
   - sach: "Malachite Value, Price, and Jewelry Information (gemsociety.org)"
     tacGia: "Arem J.E., Smigel B., International Gem Society"
+  - sach: "Handbook of Mineralogy – Andradite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Kyanite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Rhodonite, Danburite, Vesuvianite, Uvarovite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."

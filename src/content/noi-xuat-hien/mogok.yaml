@@ -8,7 +8,12 @@ da:
   - sapphire
   - spinel
   - peridot
-moTa: "Theo GIA, vùng Mogok đã cho những viên hồng ngọc được săn lùng nhất suốt hơn năm thế kỷ; hồng ngọc ở đây hình thành trong đá hoa. Sapphire nằm cùng hồng ngọc nhưng ít hơn; spinel hồng và đỏ đến từ vùng Mogok, gồm cả Man Sin. Handbook of Mineralogy ghi lazurit ở vùng Mogok. Peridot được nhặt trên sườn bắc Kyaukpon, vùng núi gần Mogok. Chấm đặt ở thị trấn Mogok, ước lượng."
+  - sinhalite
+  - danburite
+  - kornerupine
+  - taaffeite
+  - scapolite
+moTa: "Theo GIA, vùng Mogok đã cho những viên hồng ngọc được săn lùng nhất suốt hơn năm thế kỷ; hồng ngọc ở đây hình thành trong đá hoa. Sapphire nằm cùng hồng ngọc nhưng ít hơn; spinel hồng và đỏ đến từ vùng Mogok, gồm cả Man Sin. Handbook of Mineralogy ghi lazurit ở vùng Mogok. Peridot được nhặt trên sườn bắc Kyaukpon, vùng núi gần Mogok. Handbook of Mineralogy ghi sinhalite trong sỏi đá quý Mogok, danburite và marialite (một đầu của dãy scapolite) ở vùng Mogok. IGS ghi kornerupine nâu lục trong sỏi đá quý Mogok, kể cả loại sao rất hiếm. The Gemology Project kể Myanmar trong các nguồn taaffeite hiếm; theo người cung cấp được Gems & Gemology (2013) dẫn lại, \"taaffeite\" Myanmar đến từ Chaunggyi, cách Mogok vài km về phía tây bắc. Chấm đặt ở thị trấn Mogok, ước lượng."
 nguon:
   - sach: "GIA – Ruby, the July birthstone (gia.edu/birthstones/july-birthstones)"
     tacGia: "GIA"
@@ -22,3 +27,11 @@ nguon:
     tacGia: "GIA"
   - sach: "Handbook of Mineralogy – Lazurite (Mineral Data Publishing)"
     tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Handbook of Mineralogy – Sinhalite, Danburite, Marialite (Mineral Data Publishing)"
+    tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "Kornerupine Value, Price, and Jewelry Information (gemsociety.org/article/kornerupine-jewelry-and-gemston-information)"
+    tacGia: "International Gem Society"
+  - sach: "The Gemology Project – Taaffeite (gemologyproject.com/wiki)"
+    tacGia: "The Gemology Project"
+  - sach: "Gem News International – Musgravite from Myanmar – Gems & Gemology 49(1), 2013"
+    tacGia: "Renfro N."
