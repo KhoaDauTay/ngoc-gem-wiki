@@ -58,4 +58,4 @@ Người đăng bài là **designer, không viết code** → mọi nội dung p
 - Giá trị YAML có dấu `:` phải đặt trong ngoặc kép (vd. chú thích ảnh).
 - Ảnh dùng lại nhiều bài → thêm vào Thư viện ảnh, không chép file trùng vào từng bài. `images/` + `images/DANH-MUC.md` là bản gốc để tra cứu. Không trình bày công dụng chữa bệnh như sự thật.
 - Mọi số liệu ngọc học phải có nguồn sách (`nguon`); không bịa.
-- 3 bài trong `src/content/da/` và 2 chủ đề trong `src/content/chu-de/` hiện là **bài mẫu** chưa có nội dung thật — thay hoặc xoá khi có bài thật.
+- Bài thật hiện có: đá `hong-ngoc`, `ngoc-luc-bao`, `thach-anh-tim`, `topaz`; chủ đề `hieu-ung-quang-hoc`, `luan-xa`, `nhom-khoang-vat`. Nguồn chủ yếu là GIA Gem Encyclopedia, Gems & Gemology và bài trên fanpage của chủ dự án — khi có sách, bổ sung số trang. Ảnh 206px trong `images/` là thumbnail FB; bản gốc 2048px phải lấy từ fanpage (link fbcdn có chữ ký, không tự ghép được).
