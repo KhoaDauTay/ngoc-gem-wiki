@@ -1,0 +1,18 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import LuoiDa from '../../components/LuoiDa.astro';
+
+const ds = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
+---
+<Base title="Đá quý — Ngọc" description="Danh sách các loại đá quý: thông số ngọc học, nhận biết, nguồn gốc.">
+  <div class="wrap">
+    <h1>Đá quý</h1>
+    <p class="dan">Mỗi trang đá gồm thông số ngọc học có nguồn, cách nhận biết và những viên dễ nhầm.</p>
+    <LuoiDa ds={ds} />
+  </div>
+</Base>
+<style>
+  h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 0.5rem; }
+  .dan { max-width: 40rem; color: var(--phu); font-size: 1.15rem; margin-bottom: 2rem; }
+</style>

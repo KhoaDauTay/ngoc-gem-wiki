@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { LOAI_CHU_DE } from '../../lua-chon';
+import { thongTinAnh } from '../../anh';
 
 const ds = (await getCollection('chuDe')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
 const nhom = LOAI_CHU_DE.map((l) => ({ ...l, bai: ds.filter((c) => c.data.loai === l.value) })).filter((n) => n.bai.length);
@@ -19,7 +20,7 @@ const nhom = LOAI_CHU_DE.map((l) => ({ ...l, bai: ds.filter((c) => c.data.loai =
           {n.bai.map(({ id, data }) => (
             <li>
               <a href={`/chu-de/${id}/`}>
-                {data.anh && <img src={data.anh} alt="" width="206" height="206" loading="lazy" />}
+                {data.anh && <img {...thongTinAnh(data.anh, '(min-width: 48rem) 16rem, 92vw')} alt="" loading="lazy" decoding="async" />}
                 <strong>{data.ten}</strong>
                 {data.moTa && <span>{data.moTa}</span>}
               </a>
@@ -42,7 +43,7 @@ const nhom = LOAI_CHU_DE.map((l) => ({ ...l, bai: ds.filter((c) => c.data.loai =
   }
   .tin-nguong .luoi a { border-style: dashed; }
   .luoi a:hover, .luoi a:focus-visible { border-color: var(--lien-ket); }
-  .luoi img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+  .luoi img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: top; border-radius: 4px; }
   strong { font: 700 1.2rem/1.3 var(--serif); }
   .luoi span { font-size: 0.95rem; color: var(--phu); }
 </style>

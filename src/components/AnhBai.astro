@@ -1,0 +1,13 @@
+---
+// Ảnh chèn trong thân bài Markdoc: figure + chú thích (lấy từ alt), bấm mở HopAnh.
+import { thongTinAnh } from '../anh';
+interface Props { src: string; alt?: string; title?: string }
+const { src, alt = '', title } = Astro.props;
+const anh = thongTinAnh(src);
+---
+<figure class="anh-bai">
+  <a href={src} data-i aria-label={`Phóng to: ${alt}`}>
+    <img {...anh} alt={alt} loading="lazy" decoding="async" />
+  </a>
+  {(title || alt) && <figcaption>{title || alt}</figcaption>}
+</figure>

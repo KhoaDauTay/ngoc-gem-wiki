@@ -1,6 +1,11 @@
 ---
 interface Props { title: string; description?: string }
 const { title, description = 'Kiến thức đá quý từ sách, kể bằng tiếng Việt.' } = Astro.props;
+const duong = Astro.url.pathname;
+const menu = [
+  { href: '/da/', ten: 'Đá quý', khop: ['/da/'] },
+  { href: '/chu-de/', ten: 'Chủ đề', khop: ['/chu-de/'] },
+];
 ---
 <!doctype html>
 <html lang="vi">
@@ -18,11 +23,14 @@ const { title, description = 'Kiến thức đá quý từ sách, kể bằng ti
     <title>{title}</title>
   </head>
   <body>
+    <a class="bo-qua" href="#noi-dung">Bỏ qua, đến nội dung</a>
     <header class="site-header">
       <a class="logo" href="/"><img src="/logo.svg" alt="" width="56" height="46" />Ngọc</a>
-      <nav aria-label="Chính"><a href="/#bo-suu-tap">Bộ sưu tập</a><a href="/chu-de/">Chủ đề</a></nav>
+      <nav aria-label="Chính">
+        {menu.map((m) => <a href={m.href} aria-current={m.khop.some((k) => duong.startsWith(k)) ? 'page' : undefined}>{m.ten}</a>)}
+      </nav>
     </header>
-    <main><slot /></main>
+    <main id="noi-dung" tabindex="-1"><slot /></main>
     <footer class="site-footer">
       <p>Nội dung tổng hợp từ sách ngọc học. Phần tín ngưỡng ghi lại quan niệm dân gian, không phải kết luận khoa học.</p>
     </footer>
@@ -52,8 +60,17 @@ const { title, description = 'Kiến thức đá quý từ sách, kể bằng ti
   a { color: var(--lien-ket); text-underline-offset: 0.2em; }
   a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 3px; }
   img { max-width: 100%; height: auto; }
-  /* Thân bài Markdoc: ảnh inline + bảng thông số */
-  .noi-dung img { display: block; width: 100%; margin: 1.5rem 0; border-radius: 6px; background: #fff; }
+  h2, h3 { scroll-margin-top: 1.5rem; }
+  dd, td { font-variant-numeric: tabular-nums; }
+  main:focus { outline: none; }
+  .bo-qua { position: absolute; left: 1rem; top: -4rem; z-index: 10; padding: 0.6rem 1rem; background: var(--muc); color: #fff; border-radius: 6px; }
+  .bo-qua:focus { top: 1rem; }
+  .site-header nav a[aria-current='page'] { color: var(--muc); font-weight: 600; text-decoration-thickness: 2px; }
+  /* Thân bài Markdoc: ảnh (figure, bấm phóng to) + bảng thông số */
+  .anh-bai { margin: 1.75rem 0; }
+  .anh-bai a { display: block; cursor: zoom-in; border-radius: 6px; }
+  .anh-bai img { display: block; width: 100%; border-radius: 6px; background: #fff; }
+  .anh-bai figcaption { margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.5; color: var(--phu); max-width: 60ch; }
   .noi-dung table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.95rem; }
   .noi-dung th, .noi-dung td { overflow-wrap: break-word; text-align: left; vertical-align: top; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--ke); }
   @media (max-width: 40rem) { .noi-dung th, .noi-dung td { padding: 0.5rem 0.4rem; } }

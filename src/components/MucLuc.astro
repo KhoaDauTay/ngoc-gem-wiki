@@ -1,0 +1,21 @@
+---
+// Mục lục tự sinh từ các tiêu đề ## trong bài. Bài ít hơn 3 mục thì không hiện.
+interface Props { headings: { depth: number; slug: string; text: string }[] }
+const muc = Astro.props.headings.filter((h) => h.depth === 2);
+---
+{muc.length >= 3 && (
+  <nav class="muc-luc" aria-label="Mục lục">
+    <details open>
+      <summary>Mục lục</summary>
+      <ol>{muc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+    </details>
+  </nav>
+)}
+<style>
+  .muc-luc { font-size: 0.95rem; }
+  summary { font: 700 1.1rem/1.3 var(--serif); cursor: pointer; padding: 0.25rem 0; }
+  ol { margin: 0.5rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.3rem; }
+  li::marker { color: var(--phu); font-variant-numeric: tabular-nums; }
+  a { color: var(--muc); text-decoration: none; }
+  a:hover, a:focus-visible { color: var(--lien-ket); text-decoration: underline; }
+</style>

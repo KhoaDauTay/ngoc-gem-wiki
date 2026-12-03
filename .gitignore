@@ -27,3 +27,8 @@ pnpm-debug.log*
 
 # vercel build output
 .vercel/
+
+# ảnh nhỏ sinh lúc build (scripts/anh-nho.mjs)
+public/images/**/*-480.webp
+public/images/**/*-960.webp
+src/anh-kich-thuoc.json

@@ -1,0 +1,203 @@
+---
+// Hộp xem ảnh (lightbox) dùng chung: đặt bên trong một khối [data-bo-anh];
+// mọi link a[data-i] trong khối đó mở ảnh, ←/→/vuốt chuyển ảnh, Esc đóng.
+interface Props { mau?: string }
+const { mau } = Astro.props;
+---
+<dialog class="hop-anh" aria-label="Xem ảnh" style={mau ? `--gem:${mau}` : undefined}>
+  <figure class="khung">
+    <img class="lon" alt="" width="720" height="720" />
+    <figcaption><span class="chu-thich"></span><span class="dem" aria-live="polite"></span></figcaption>
+  </figure>
+  <button type="button" class="nut dong" aria-label="Đóng" autofocus>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+  </button>
+  <button type="button" class="nut truoc" aria-label="Ảnh trước">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+  </button>
+  <button type="button" class="nut sau" aria-label="Ảnh sau">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+  </button>
+</dialog>
+
+<script>
+  const giamChuyenDong = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const coVT = () => 'startViewTransition' in document && !giamChuyenDong();
+
+  for (const vung of document.querySelectorAll<HTMLElement>('[data-bo-anh]')) {
+    const links = [...vung.querySelectorAll<HTMLAnchorElement>('a[data-i]')];
+    const dialog = vung.querySelector<HTMLDialogElement>('dialog')!;
+    const lon = dialog.querySelector<HTMLImageElement>('.lon')!;
+    const chuThich = dialog.querySelector('.chu-thich')!;
+    const dem = dialog.querySelector('.dem')!;
+    let i = 0;
+    if (!links.length) continue;
+    if (links.length < 2) dialog.querySelectorAll<HTMLElement>('.truoc, .sau').forEach((b) => (b.hidden = true));
+
+    const thumb = (n: number) => links[n].querySelector('img')!;
+    const hien = (n: number) => {
+      i = (n + links.length) % links.length;
+      const t = thumb(i);
+      // thumbnail là bản nhỏ (srcset); hộp xem ảnh luôn mở ảnh gốc ở href của link
+      lon.src = links[i].href;
+      lon.alt = t.alt;
+      // ảnh gốc lớn (≥1200px) được phóng to hơn; ảnh nhỏ giữ trần 720px cho đỡ vỡ
+      lon.style.setProperty('--toi-da', Number(t.getAttribute('width')) >= 1200 ? '1100px' : '720px');
+      chuThich.textContent = t.alt;
+      dem.textContent = links.length > 1 ? `${i + 1} / ${links.length}` : '';
+      // tải trước ảnh bên cạnh để chuyển ảnh không bị trắng
+      for (const k of [i - 1, i + 1]) new Image().src = links[(k + links.length) % links.length].href;
+    };
+
+    // Mở: thumbnail và ảnh lớn dùng chung một view-transition-name để trình duyệt nội suy vị trí/kích thước.
+    const mo = (n: number) => {
+      if (!coVT()) { hien(n); dialog.showModal(); return; }
+      const t = thumb(n);
+      t.style.viewTransitionName = 'anh-mo';
+      dialog.classList.add('vt');
+      document.startViewTransition(() => {
+        t.style.viewTransitionName = '';
+        hien(n);
+        lon.style.viewTransitionName = 'anh-mo';
+        dialog.showModal();
+      }).finished.finally(() => { lon.style.viewTransitionName = ''; });
+    };
+
+    // Đóng: ảnh thu về đúng thumbnail đang xem (có thể khác ảnh đã bấm mở).
+    const dong = () => {
+      if (!dialog.open) return;
+      if (!coVT()) { dialog.close(); return; }
+      const t = thumb(i);
+      lon.style.viewTransitionName = 'anh-mo';
+      document.startViewTransition(() => {
+        lon.style.viewTransitionName = '';
+        t.style.viewTransitionName = 'anh-mo';
+        dialog.close();
+      }).finished.finally(() => { t.style.viewTransitionName = ''; dialog.classList.remove('vt'); });
+    };
+
+    const chuyen = (buoc: number) => {
+      hien(i + buoc);
+      if (!giamChuyenDong()) {
+        lon.animate(
+          [{ opacity: 0, translate: `${buoc * 32}px 0` }, { opacity: 1, translate: '0 0' }],
+          { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' }
+        );
+      }
+    };
+
+    links.forEach((a, n) => a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return; // giữ mở tab mới
+      e.preventDefault();
+      mo(n);
+    }));
+    dialog.querySelector('.dong')!.addEventListener('click', dong);
+    dialog.querySelector('.truoc')?.addEventListener('click', () => chuyen(-1));
+    dialog.querySelector('.sau')?.addEventListener('click', () => chuyen(1));
+    // Esc và nút back đi qua cancel → đóng có hiệu ứng.
+    dialog.addEventListener('cancel', (e) => { e.preventDefault(); dong(); });
+    dialog.addEventListener('keydown', (e) => {
+      if (links.length < 2) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); chuyen(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); chuyen(-1); }
+    });
+
+    // Vuốt trái/phải trên màn hình cảm ứng.
+    let x0: number | null = null;
+    lon.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+    lon.addEventListener('pointerup', (e) => {
+      if (x0 === null || links.length < 2) return;
+      const dx = e.clientX - x0; x0 = null;
+      if (Math.abs(dx) > 50) chuyen(dx < 0 ? 1 : -1);
+    });
+
+    // Dialog phủ kín màn hình nên ::backdrop không nhận được click (closedby="any" không kích hoạt):
+    // tự đóng khi bấm và thả chuột ngoài ảnh/nút, ở mọi trình duyệt.
+    const ngoai = (e: PointerEvent) => !(e.target as Element).closest('.lon, figcaption, .nut');
+    let bamNgoai = false;
+    dialog.addEventListener('pointerdown', (e) => { bamNgoai = ngoai(e); });
+    dialog.addEventListener('pointerup', (e) => { if (bamNgoai && ngoai(e)) dong(); });
+  }
+</script>
+
+<style>
+  /* Hộp xem ảnh phủ kín màn hình; nền là đá phiến pha màu viên đá, không phải đen trơn. */
+  .hop-anh {
+    --nen-hop: color-mix(in oklab, var(--gem, #3d5560) 28%, #10181c);
+    width: 100vw; height: 100dvh; max-width: none; max-height: none;
+    margin: 0; padding: 0; border: 0; background: transparent; color: #f2f5f4;
+    overscroll-behavior: contain;
+  }
+  .hop-anh[open] { display: grid; place-items: center; }
+  .hop-anh::backdrop {
+    background: color-mix(in oklab, var(--nen-hop) 92%, transparent);
+    backdrop-filter: blur(10px) saturate(1.2);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  /* Dự phòng khi không có View Transitions: fade + phóng nhẹ bằng CSS. */
+  .hop-anh:not(.vt) {
+    opacity: 0;
+    transition-property: opacity, display, overlay;
+    transition-duration: 0.25s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+  }
+  .hop-anh:not(.vt)[open] {
+    opacity: 1;
+    @starting-style { opacity: 0; }
+  }
+  .hop-anh:not(.vt)::backdrop {
+    opacity: 0;
+    transition-property: opacity, display, overlay;
+    transition-duration: 0.25s;
+    transition-behavior: allow-discrete;
+  }
+  .hop-anh:not(.vt)[open]::backdrop {
+    opacity: 1;
+    @starting-style { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hop-anh:not(.vt) .khung { transition: scale 0.3s cubic-bezier(.2,.7,.2,1); }
+    .hop-anh:not(.vt)[open] .khung { scale: 1; @starting-style { scale: 0.92; } }
+  }
+
+  .khung { display: grid; gap: 0.9rem; justify-items: center; padding: 1rem; }
+  .lon {
+    width: min(92vw, 78dvh, var(--toi-da, 720px)); aspect-ratio: 1; object-fit: contain;
+    border-radius: 10px; box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.6);
+    touch-action: pan-y; user-select: none; -webkit-user-drag: none;
+  }
+  .khung figcaption {
+    display: flex; gap: 1rem; align-items: baseline; justify-content: center; flex-wrap: wrap;
+    max-width: min(88vw, 720px); text-align: center; font-size: 1rem;
+  }
+  .dem { color: color-mix(in oklab, #f2f5f4 65%, transparent); font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+
+  .nut {
+    position: fixed; display: grid; place-items: center;
+    width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer;
+    background: rgb(255 255 255 / 0.12); color: #fff;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.15s;
+  }
+  .nut[hidden] { display: none; }
+  .nut:hover { background: rgb(255 255 255 / 0.24); }
+  .nut:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .nut svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  /* chừa vùng tai thỏ / thanh home trên điện thoại */
+  .dong { top: calc(1rem + env(safe-area-inset-top)); right: calc(1rem + env(safe-area-inset-right)); }
+  .truoc { left: calc(1rem + env(safe-area-inset-left)); top: 50%; translate: 0 -50%; }
+  .sau { right: calc(1rem + env(safe-area-inset-right)); top: 50%; translate: 0 -50%; }
+  @media (max-width: 40rem) {
+    .truoc, .sau { top: auto; bottom: calc(1rem + env(safe-area-inset-bottom)); translate: none; }
+  }
+</style>
+
+<style is:global>
+  /* Hiệu ứng phóng thumbnail ↔ ảnh lớn: mượt, hơi "nảy" ở cuối. */
+  ::view-transition-group(anh-mo) { animation-duration: 0.38s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+  ::view-transition-old(anh-mo), ::view-transition-new(anh-mo) { height: 100%; object-fit: cover; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.3s; }
+</style>
