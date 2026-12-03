@@ -55,7 +55,7 @@ const tinNguong = data.tinNguong?.split(/\n\s*\n/).filter(Boolean) ?? [];
         </section>
       )}
 
-      <BoAnh anh={boAnh} />
+      <BoAnh anh={boAnh} mau={data.mau} />
 
       {chuDe.length > 0 && (
         <section class="chu-de" aria-labelledby="cd">

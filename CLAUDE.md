@@ -21,7 +21,7 @@ Người đăng bài là **designer, không viết code** → mọi nội dung p
 | `src/content.config.ts` | Schema Zod cho 2 collection `da` và `chuDe` |
 | `src/content/da/*.mdoc` | Mỗi loại đá một file |
 | `src/content/chu-de/*.mdoc` | Chủ đề chung nhiều loại đá (hiệu ứng quang học, luân xa, ngũ hành…), có `loai` = khoa-hoc / van-hoa / tin-nguong, bộ ảnh và danh sách đá liên quan |
-| `src/content/thu-vien/*.yaml` + `public/images/thu-vien/<ma>/anh.jpg` | **Thư viện ảnh** dùng chung: 72 post đã nạp sẵn. Bài đá/chủ đề chọn ảnh qua trường `thuVien` (danh sách mã ảnh); `src/thu-vien.ts` đổi mã → ảnh, `BoAnh.astro` hiển thị |
+| `src/content/thu-vien/*.yaml` + `public/images/thu-vien/<ma>/anh.jpg` | **Thư viện ảnh** dùng chung: 72 post đã nạp sẵn. Bài đá/chủ đề chọn ảnh qua trường `thuVien` (danh sách mã ảnh); `src/thu-vien.ts` đổi mã → ảnh, `BoAnh.astro` hiển thị lưới + hộp xem ảnh (`<dialog>` + View Transitions, nền pha màu đá, ←/→/vuốt/Esc) |
 | `src/lua-chon.ts` | Danh sách lựa chọn dùng chung (kiểu icon, loại chủ đề) |
 | `src/pages/index.astro` | Trang chủ + lưới bộ sưu tập |
 | `src/pages/da/[slug].astro` | Trang chi tiết đá (tự hiện "Chủ đề liên quan") |
