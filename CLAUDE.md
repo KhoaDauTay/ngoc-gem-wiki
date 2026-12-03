@@ -54,8 +54,9 @@ Người đăng bài là **designer, không viết code** → mọi nội dung p
 - **web-design-guidelines** — review UI sau khi dựng.
 
 ## Hệ thiết kế hiện tại
-- Màu: nền đá vôi `#edf0ee`, chữ đá phiến `#1d2a2f`, phụ `#56676c`, kẻ `#c8d1cd`, liên kết ngọc bích `#17675a`; mỗi trang đá dùng `--gem` = màu nhận diện.
-- Chữ: **Fraunces** (tiêu đề) + **Be Vietnam Pro** (thân), đều có subset tiếng Việt.
+- Màu (token trong `Base.astro`): nền `--nen #f2f4f1`, thẻ/nhãn `--nhan #fff`, chữ `--muc #13212a`, phụ `--phu #52646b`, kẻ `--ke #c5cfcb`, liên kết `--lien-ket #0e6b5b`, vàng logo `--vang #f6f019` (chỉ trên nền tối); mỗi trang đá dùng `--gem` = màu nhận diện.
+- Chữ: **Literata** (tiêu đề, 500/600, nghiêng cho tên tiếng Anh/tên loài qua class `.ten-kh`) + **Be Vietnam Pro** (thân), đều có subset tiếng Việt. Không dùng đậm 700.
+- Motif: **nhãn mẫu vật bảo tàng** — đầu trang đá là thẻ trắng viền kép (viền 2px + outline 1px lùi vào), tấm nền pha màu `--gem` đặt icon đá, hàng thông số (Nhóm, Công thức, Độ cứng, Mỏ ở Việt Nam). Thẻ danh sách: nền `--nhan`, viền 1px `--ke`, bo 4px.
 - Tránh: nhãn IN HOA trên tiêu đề, chuỗi "A · B · C", mũi tên "→" sau link, hiệu ứng trượt vào từng section.
 
 ## Ràng buộc bắt buộc

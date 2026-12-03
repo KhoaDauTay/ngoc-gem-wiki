@@ -10,7 +10,7 @@ const mau = d ? MAU_SAC.filter((m) => d.data.mauSac.includes(m.value)).map((m) =
   <a class="the-da" href={`/da/${d.id}/`} style={`--gem:${d.data.mau}`}>
     <GemSprite mau={d.data.mau} kieu={d.data.kieu} size={64} />
     <span>
-      <strong>{d.data.ten}</strong>{d.data.tenEn && d.data.tenEn !== d.data.ten && <span class="en"> {d.data.tenEn}</span>}
+      <strong>{d.data.ten}</strong>{d.data.tenEn && d.data.tenEn !== d.data.ten && <span class="en ten-kh" lang="en"> {d.data.tenEn}</span>}
       <span class="ts">
         {d.data.thongSo.doCung && <span>Độ cứng {d.data.thongSo.doCung}</span>}
         {d.data.thongSo.heTinhThe && <span>{d.data.thongSo.heTinhThe}</span>}
@@ -20,9 +20,9 @@ const mau = d ? MAU_SAC.filter((m) => d.data.mauSac.includes(m.value)).map((m) =
   </a>
 )}
 <style>
-  .the-da { display: flex; gap: 1rem; align-items: center; margin: 1.75rem 0; padding: 1rem 1.25rem; color: inherit; text-decoration: none; background: color-mix(in oklab, var(--gem) 9%, white); border: 2px solid color-mix(in oklab, var(--gem) 35%, white); border-radius: 6px; max-width: 34rem; }
+  .the-da { display: flex; gap: 1rem; align-items: center; margin: 1.75rem 0; padding: 1rem 1.25rem; color: inherit; text-decoration: none; background: var(--nhan); border: 1px solid var(--ke); border-left: 6px solid color-mix(in oklab, var(--gem) 70%, var(--muc)); border-radius: 4px; max-width: 34rem; }
   .the-da:hover, .the-da:focus-visible { border-color: var(--gem); }
-  strong { font: 700 1.3rem/1.3 var(--serif); }
+  strong { font: 600 1.3rem/1.3 var(--serif); }
   .en { color: var(--phu); }
   .ts { display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: 0.92rem; color: var(--phu); }
 </style>

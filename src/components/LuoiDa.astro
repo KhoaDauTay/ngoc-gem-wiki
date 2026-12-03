@@ -11,10 +11,12 @@ const cungMax = (s?: string) => Math.max(...(s?.replace(/,/g, '.').match(/\d+(\.
   {ds.map(({ id, data }) => (
     <li style={`--gem:${data.mau}`} data-mau={data.mauSac.join(' ')} data-nhom={data.nhom ?? ''} data-he={data.thongSo.heTinhThe ?? ''} data-cung={cungMax(data.thongSo.doCung)}>
       <a href={`/da/${id}/`}>
-        <span class="o"><GemSprite mau={data.mau} kieu={data.kieu} size={72} /></span>
-        <strong>{data.ten}</strong>
-        {data.tenEn && data.tenEn !== data.ten && <span class="en">{data.tenEn}</span>}
-        {data.moTa && <span class="mo-ta">{data.moTa}</span>}
+        <span class="tam"><GemSprite mau={data.mau} kieu={data.kieu} size={64} /></span>
+        <span class="chu">
+          <strong>{data.ten}</strong>
+          {data.tenEn && data.tenEn !== data.ten && <span class="en ten-kh" lang="en">{data.tenEn}</span>}
+          {data.moTa && <span class="mo-ta">{data.moTa}</span>}
+        </span>
       </a>
     </li>
   ))}
@@ -22,18 +24,19 @@ const cungMax = (s?: string) => Math.max(...(s?.replace(/,/g, '.').match(/\d+(\.
 <style>
   .grid {
     list-style: none; padding: 0; margin: 0;
-    display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
   }
+  /* Thẻ nhãn mẫu vật thu nhỏ: tấm màu đá bên trái, chữ trên nền giấy nhãn */
   .grid a {
-    display: grid; gap: 0.15rem; height: 100%; padding: 1.25rem;
-    color: inherit; text-decoration: none;
-    background: color-mix(in oklab, var(--gem) 9%, white);
-    border: 2px solid color-mix(in oklab, var(--gem) 35%, white);
-    border-radius: 6px;
+    display: grid; grid-template-columns: auto 1fr; height: 100%;
+    color: inherit; text-decoration: none; background: var(--nhan);
+    border: 1px solid var(--ke); border-radius: 4px;
   }
-  .grid a:hover, .grid a:focus-visible { border-color: var(--gem); }
-  .o { display: block; margin-bottom: 0.5rem; }
-  strong { font: 700 1.3rem/1.3 var(--serif); }
-  .en { color: var(--phu); font-size: 0.9rem; }
-  .mo-ta { margin-top: 0.5rem; font-size: 0.95rem; }
+  .grid a:hover { border-color: color-mix(in oklab, var(--gem) 70%, var(--muc)); }
+  .grid a:hover strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  .tam { display: grid; place-items: center; padding: 0 0.9rem; background: color-mix(in oklab, var(--gem) 16%, var(--nhan)); border-right: 1px solid color-mix(in oklab, var(--gem) 30%, var(--ke)); border-radius: 3px 0 0 3px; }
+  .chu { display: grid; align-content: start; gap: 0.1rem; padding: 0.9rem 1rem 1rem; min-width: 0; }
+  strong { font: 600 1.25rem/1.3 var(--serif); }
+  .en { color: var(--phu); font-size: 0.95rem; }
+  .mo-ta { margin-top: 0.4rem; font-size: 0.92rem; color: var(--phu); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 </style>

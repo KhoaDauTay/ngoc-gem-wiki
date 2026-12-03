@@ -22,7 +22,7 @@ const menu = [
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Literata:ital,opsz,wght@0,7..72,500;0,7..72,600;1,7..72,400;1,7..72,500&display=swap"
     />
     <title>{title}</title>
     <slot name="head" />
@@ -44,12 +44,14 @@ const menu = [
 
 <style is:global>
   :root {
-    --nen: #edf0ee;        /* đá vôi */
-    --muc: #1d2a2f;        /* đá phiến */
-    --phu: #56676c;
-    --ke: #c8d1cd;
-    --lien-ket: #17675a;   /* ngọc bích */
-    --serif: 'Fraunces', Georgia, serif;
+    --nen: #f2f4f1;        /* đá vôi */
+    --nhan: #ffffff;       /* giấy nhãn mẫu vật */
+    --muc: #13212a;        /* đá phiến */
+    --phu: #52646b;
+    --ke: #c5cfcb;
+    --lien-ket: #0e6b5b;   /* ngọc bích */
+    --vang: #f6f019;       /* vàng logo: chỉ dùng trên nền tối */
+    --serif: 'Literata', Georgia, serif;
     --sans: 'Be Vietnam Pro', system-ui, sans-serif;
     color-scheme: light;
   }
@@ -61,7 +63,9 @@ const menu = [
     font: 1.0625rem/1.7 var(--sans);
     -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3 { font-family: var(--serif); line-height: 1.25; font-weight: 700; text-wrap: balance; }
+  h1, h2, h3 { font-family: var(--serif); line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+  /* Tên tiếng Anh / tên loài in nghiêng như trên nhãn mẫu vật */
+  .ten-kh { font-family: var(--serif); font-style: italic; font-weight: 400; }
   a { color: var(--lien-ket); text-underline-offset: 0.2em; }
   a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 3px; }
   img { max-width: 100%; height: auto; }
@@ -86,7 +90,7 @@ const menu = [
     display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; justify-content: space-between; align-items: baseline;
     width: min(72rem, 100% - 2rem); margin: 0 auto; padding: 1.25rem 0;
   }
-  .logo { display: inline-flex; align-items: center; gap: 0.6rem; font: 700 1.6rem/1 var(--serif); color: var(--muc); text-decoration: none; }
+  .logo { display: inline-flex; align-items: center; gap: 0.6rem; font: 600 1.6rem/1 var(--serif); color: var(--muc); text-decoration: none; }
   .site-header nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
   .site-footer {
     width: min(72rem, 100% - 2rem); margin: 4rem auto 0; padding: 1.5rem 0 3rem;

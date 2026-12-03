@@ -42,11 +42,11 @@ const nhom = LOAI_CHU_DE.map((l) => ({ ...l, bai: ds.filter((c) => c.data.loai =
   .luoi { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
   .luoi a {
     display: grid; gap: 0.35rem; height: 100%; padding: 1rem; color: inherit; text-decoration: none;
-    background: #fff; border: 2px solid var(--ke); border-radius: 6px;
+    background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px;
   }
   .tin-nguong .luoi a { border-style: dashed; }
   .luoi a:hover, .luoi a:focus-visible { border-color: var(--lien-ket); }
   .luoi img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: top; border-radius: 4px; }
-  strong { font: 700 1.2rem/1.3 var(--serif); }
+  strong { font: 600 1.2rem/1.3 var(--serif); }
   .luoi span { font-size: 0.95rem; color: var(--phu); }
 </style>
