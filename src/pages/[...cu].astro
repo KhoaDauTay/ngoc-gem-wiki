@@ -16,6 +16,7 @@ export function getStaticPaths() {
     'chu-de/vien-da-mat-ho': '/da/mat-ho/',
     'chu-de/garnet': '/nhom/garnet/',
     'chu-de/nhom-spodumene': '/nhom/spodumene/',
+    'da/ngoc-phi-thuy': '/da/ngoc-bich-jadeite/',
   };
   return Object.entries(CHUYEN).map(([cu, moi]) => ({ params: { cu }, props: { moi } }));
 }
