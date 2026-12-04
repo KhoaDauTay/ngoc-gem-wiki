@@ -517,8 +517,8 @@ const COT = [
 </script>
 
 <style>
-  /* Cùng bề rộng với .wrap (Base.astro) để thẳng mép với tiêu đề trang */
-  .trang { width: min(72rem, 100% - 2rem); margin: 0 auto 2.5rem; }
+  /* Kho trải theo bề rộng màn hình, chỉ chừa lề 1rem mỗi bên (không bó theo .wrap 72rem như phần chữ) */
+  .trang { width: calc(100% - 2rem); margin: 0 auto 2.5rem; }
   .an { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   .cua-so {
