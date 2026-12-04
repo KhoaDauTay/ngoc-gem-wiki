@@ -143,7 +143,7 @@
 /* Bảng điều khiển: ngay dưới sân khấu, không đè cảnh (chủ dự án: "UI bị đè lên") */
 .bt-bang {
   grid-area: bang; position: relative; min-width: 0; align-self: start;
-  display: flex; align-items: center; gap: 0.5rem 0.75rem; padding: 0.5rem 0.75rem;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.5rem 0.75rem;
   background: rgba(28, 23, 18, 0.94); border: 1px solid var(--ban-ke); border-radius: 8px; color: var(--ban-chu);
 }
 .bt-bang[hidden] { display: none; }
@@ -153,7 +153,7 @@
 .bt-bang-ten { margin: 0; font-size: 0.95rem; font-weight: 600; white-space: nowrap; }
 .bt-tien { margin: 0; font-size: 0.875rem; color: var(--ban-phu); min-width: 0; }
 @media (max-width: 47.99rem) { .bt-bang-dau .bt-tien { display: none; } }
-.bt-dk { display: flex; flex: 1; align-items: center; gap: 0.5rem 0.75rem; min-width: 0; flex-wrap: wrap; }
+.bt-dk { display: flex; flex: 1 1 16rem; align-items: center; gap: 0.5rem 0.75rem; min-width: 0; flex-wrap: wrap; }
 /* "?": cách dùng và link bài, mở thành ô phủ đúng bảng điều khiển (không phủ sân khấu, không đè mẫu); Esc đóng */
 .bt-hoi summary {
   list-style: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
@@ -175,7 +175,7 @@
 .bt-nhan output { font-variant-numeric: tabular-nums; font-weight: 600; }
 .bt-bang input[type='range'] { width: 100%; min-height: 44px; accent-color: #ffd27a; margin: 0; touch-action: pan-y; }
 .bt-so-goc { font-variant-numeric: tabular-nums; font-size: 0.875rem; color: var(--ban-phu); min-width: 3ch; }
-.bt-hang { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.4rem; margin: 0; }
+.bt-hang { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; min-width: 0; }
 .bt-bang .pkd-nut { min-height: 44px; min-width: 44px; border-color: var(--ban-chu); }
 .bt-bang .pkd-chinh, .bt-bang .pkd-nut[aria-pressed='true'] { background: var(--ban-chu); color: var(--ban-nen); }
 .bt-bang .pkd-nut:not(.pkd-chinh):not([aria-pressed='true']) { background: var(--ban-o); color: var(--ban-chu); }
@@ -188,7 +188,8 @@
 .bt-nut-vi { padding-inline: 0.6rem; }
 /* "Đọc vạch bóng": chỉ cho bàn phím, hiện khi nhận focus */
 .bt-chi-phim:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.bt-coc { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: nowrap; gap: 0.5rem; }
+.bt-coc { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr)); gap: 0.5rem; flex: 1 1 16rem; min-width: 0; }
+.bt-coc .pkd-nut { width: 100%; }
 .bt-song { margin: 0; }
 
 /* Thang khúc xạ kế (bản nhỏ cạnh thanh trượt; thị kính vẽ trường nhìn lớn). Hẹp: ẩn, thị kính đủ. */
