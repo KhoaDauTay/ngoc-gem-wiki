@@ -22,6 +22,8 @@ type Canh = {
   dungCoc(nhan: string[]): void;
   tuChoi(): void;
   thaChatLong(i: number, k: KetQuaNoi): Promise<void>;
+  datPhong(p: number): void;
+  datMo(px: number): void;
 };
 
 const SAI_TOI_DA = 2;
@@ -30,6 +32,14 @@ const W_MO = 10; // độ: dải mờ dần hai bên cửa sổ
 const DO_MOI_PX = 0.5;
 const KHOP_CHI = 0.004; // sợi chỉ cách mép bóng không quá chừng này thì tính là trùng
 const THANG = { min: 1.4, max: 1.81 };
+const NET_DU = 4; // núm lấy nét lệch không quá chừng này: ảnh rõ hẳn
+const NET_MO = 10; // dải mờ dần
+const SO_MAU_CA = 5; // một ca trực = năm mẫu, rồi trang tổng kết (thiết kế cũ: "cửa hàng phải có giờ đóng cửa")
+
+/** Độ nét của ảnh kính lúp (0–1) theo khoảng lệch giữa núm và độ nét đúng của mẫu. */
+export function doNet(net: number, netDung: number) {
+  return Math.min(1, Math.max(0, 1 - Math.max(0, Math.abs(net - netDung) - NET_DU) / NET_MO));
+}
 
 /** Độ rõ của bao thể theo góc xoay (cửa sổ lặp lại mỗi 180°). */
 export function doRo(yaw: number, cuaSo: number) {
@@ -47,11 +57,11 @@ function taoCanh2D(khung: HTMLElement): Canh {
   const bt = tao('span', { class: 'bt-2d-bt', 'aria-hidden': 'true' });
   const coc = tao('div', { class: 'bt-2d-coc', 'aria-hidden': 'true' });
   khung.append(tao('div', { class: 'bt-2d' }, img, bt), coc);
-  let yaw = 0, uv: string | null = null, uvBat = false, pc = -1, ma: MaDungCu | null = null;
+  let yaw = 0, uv: string | null = null, uvBat = false, pc = -1, ma: MaDungCu | null = null, mo = 0;
   const ve = () => {
     img.style.transform = `rotate(${yaw}deg)`;
     img.style.filter = uvBat ? (uv ? `brightness(.5) drop-shadow(0 0 14px ${uv}) drop-shadow(0 0 4px ${uv})` : 'brightness(.25)')
-      : pc >= 0 ? `brightness(${0.15 + pc * 0.95})` : '';
+      : pc >= 0 ? `brightness(${0.15 + pc * 0.95})` : ma === 'kinh-lup' && mo > 0.15 ? `blur(${mo}px)` : '';
     khung.dataset.toi = uvBat || pc >= 0 ? 'co' : '';
   };
   return {
@@ -75,6 +85,8 @@ function taoCanh2D(khung: HTMLElement): Canh {
       if (giam()) return;
       img.animate([{ translate: '0' }, { translate: '-6px' }, { translate: '6px' }, { translate: '0' }], 300);
     },
+    datPhong(p) { img.style.scale = ma === 'kinh-lup' ? String(p) : ''; },
+    datMo(px) { mo = px; ve(); },
     async thaChatLong(i, k) {
       [...coc.children].forEach((c, j) => ((c as HTMLElement).dataset.ket = j === i ? k : (c as HTMLElement).dataset.ket ?? ''));
     },
@@ -145,7 +157,14 @@ export async function khoiDongBan(goc: HTMLElement) {
     uv: boolean;
     dangTha: boolean;
     soCa: number;
+    net: number;
+    phong: number;
+    /** Nghi vấn bị gạch ngay sau mỗi lần ghi (khoá = phép đo cuối của lần ghi). */
+    gach: Map<MaPhepDo, string[]>;
   };
+  /** Ca trực: năm mẫu, mỗi mẫu một dòng tổng kết. */
+  type DongCa = { da: DaGame; khach: DaGame; dung: boolean; doanSai: number; soDo: number; toiThieu: number; diem: number };
+  let caTruc: DongCa[] = [];
   let s: TT;
 
   const tenDungCuCua = (ma: MaPhepDo) => GIA_DUNG_CU.find((g) => phepDoCua(g.ma, dc).includes(ma))?.ten ?? '';
@@ -158,12 +177,19 @@ export async function khoiDongBan(goc: HTMLElement) {
       dangTai.textContent = 'Không tạo được ca mới. Tải lại trang để thử lại.';
       return;
     }
-    s = { ca, ghi: new Map(), thuTu: [], doanSai: [], xong: false, dungCu: null, yaw: 0, daXoay: 0, thayCuaSo: false, chi: 1.5, mepThu: 0, uv: false, dangTha: false, soCa: (s?.soCa ?? 0) + 1 };
+    if (caTruc.length >= SO_MAU_CA) caTruc = [];
+    s = {
+      ca, ghi: new Map(), thuTu: [], doanSai: [], xong: false, dungCu: null, yaw: 0, daXoay: 0, thayCuaSo: false, chi: 1.5,
+      mepThu: 0, uv: false, dangTha: false, soCa: caTruc.length + 1, net: 0, phong: 1, gach: new Map(),
+    };
     const da = ca.dapAn;
     canh.datMauVat({
       mau: da.mau, kieu: da.kieu, hinhThuc: ca.hinhThuc, slug: da.slug,
       baoThe: kieuBaoThe(da.kiemDinh?.baoThe ?? []), catKhaiRo: ca.quanSat.catKhai === 'ro',
+      ri: da.thongSo.chietSuat?.doan[0]?.min ?? null,
     });
+    canh.datPhong(1);
+    canh.datMo(0);
     dangTai.hidden = true;
     khu.hidden = false;
     phanHoi.hidden = true;
@@ -179,11 +205,13 @@ export async function khoiDongBan(goc: HTMLElement) {
   function vePhieu() {
     const ca = s.ca;
     phieu.replaceChildren(
-      tao('h2', { id: 'bt-tieu-de-ca', tabindex: '-1', 'data-tieu-de-ca': '' }, `Mẫu số ${s.soCa}`),
+      tao('h2', { id: 'bt-tieu-de-ca', tabindex: '-1', 'data-tieu-de-ca': '' }, `Mẫu ${s.soCa}/${SO_MAU_CA}`),
       tao('dl', { class: 'bt-phieu-dl' },
         tao('div', {}, tao('dt', {}, 'Hình thức'), tao('dd', {}, TEN_HINH_THUC[ca.hinhThuc])),
-        tao('div', {}, tao('dt', {}, 'Khách nói'), tao('dd', {}, `“Đây là ${ca.khachNoi.ten}.”`)),
+        tao('div', {}, tao('dt', {}, 'Khách khai'), tao('dd', {}, `“Đây là ${ca.khachNoi.ten}.”`)),
       ),
+      tao('p', { class: 'bt-lai-lich' }, ca.laiLich),
+      tao('p', { class: 'bt-dau', 'data-dau': '', hidden: '' }),
       ca.kho ? tao('p', { class: 'bt-the-kho' }, 'Ca khó: nghi vấn là những đá dễ nhầm với nhau') : '',
     );
   }
@@ -213,6 +241,8 @@ export async function khoiDongBan(goc: HTMLElement) {
     s.mepThu = 0;
     sanKhau.dataset.dungCu = ma ?? '';
     sanKhau.dataset.batSang = '';
+    const theDc = sanKhau.querySelector('[data-the-dc]');
+    if (theDc) theDc.textContent = ma ? GIA_DUNG_CU.find((x) => x.ma === ma)!.thaoTac : 'Dụng cụ bày ở mép bàn. Chọn một dụng cụ trên giá để đưa vào giữa.';
     const tuChoi = ma ? lyDoTuChoi(s.ca.hinhThuc, ma) : null;
     canh.cheDo(tuChoi ? null : ma);
     canh.datYaw(s.yaw);
@@ -227,7 +257,22 @@ export async function khoiDongBan(goc: HTMLElement) {
       bao(`${g.ten}. ${g.cachDung}`);
     }
     if (ma === 'phan-cuc') capNhatPhanCuc();
-    if (ma === 'kinh-lup') canh.hienBaoThe(doRo(s.yaw, s.ca.gocCuaSo));
+    if (ma === 'kinh-lup') capNhatLup();
+  }
+
+  /** Kính lúp: ảnh mờ theo độ lệch nét; bao thể hiện theo (độ rõ theo góc) × (độ nét). */
+  function capNhatLup() {
+    const net = doNet(s.net, s.ca.netDung);
+    canh.datMo(Math.min(6, Math.max(0, Math.abs(s.net - s.ca.netDung) - NET_DU) / 4));
+    const v = doRo(s.yaw, s.ca.gocCuaSo) * net;
+    canh.hienBaoThe(v);
+    sanKhau.dataset.batSang = v >= 0.95 && coGiDeThay() ? 'co' : '';
+    if (v >= 0.95) s.thayCuaSo = true;
+    const tien = bangDc.querySelector('[data-tien-xoay]');
+    if (tien) {
+      tien.textContent = net < 0.95 ? 'Ảnh còn mờ: chỉnh núm lấy nét.'
+        : s.thayCuaSo || s.daXoay >= 180 ? 'Ảnh đã rõ. Buông tay để ghi vào sổ.' : `Ảnh đã rõ. Đã xoay ${Math.min(180, Math.round(s.daXoay))}° / 180°`;
+    }
   }
 
   /** Ghi một phép đo vào sổ (một lần mỗi phép), cập nhật nghi vấn, báo lại. */
@@ -244,6 +289,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     }
     if (!cau.length) return;
     const loaiMoi = s.ca.nghiVan.filter((d) => !truocLoai.has(d.slug) && lyDoLoai(d).length);
+    s.gach.set(s.thuTu[s.thuTu.length - 1], loaiMoi.map((d) => d.ten));
     veSo();
     veNghiVan();
     veGia();
@@ -298,8 +344,35 @@ export async function khoiDongBan(goc: HTMLElement) {
     o.addEventListener('input', () => doiGoc(Number(o.value) - (((s.yaw % 360) + 360) % 360)));
     o.addEventListener('change', buongTay);
     const nhan = ma === 'luong-sac' ? 'Xoay kính lưỡng sắc' : 'Xoay mẫu';
-    return [tao('label', { for: id, class: 'bt-nhan' }, nhan, tao('output', { for: id, 'data-goc': '' }, `${Math.round(((s.yaw % 360) + 360) % 360)}°`)), o,
-      tao('p', { class: 'bt-tien' }, tao('span', { 'data-tien-xoay': '' }, ''))];
+    const xoayDk = [tao('label', { for: id, class: 'bt-nhan' }, nhan, tao('output', { for: id, 'data-goc': '' }, `${Math.round(((s.yaw % 360) + 360) % 360)}°`)), o];
+    const tien = tao('p', { class: 'bt-tien' }, tao('span', { 'data-tien-xoay': '' }, ''));
+    if (ma !== 'kinh-lup') return [...xoayDk, tien];
+    // Kính lúp: núm lấy nét (bước 1, phím mũi tên chỉnh tinh) và độ phóng thêm.
+    const net = tao('input', { type: 'range', id: 'bt-net', min: '0', max: '100', step: '1', value: String(s.net), 'data-net': '' }) as HTMLInputElement;
+    net.addEventListener('input', () => datNet(Number(net.value)));
+    net.addEventListener('change', buongTay);
+    const phong = tao('input', { type: 'range', id: 'bt-phong', min: '1', max: '2.5', step: '0.1', value: String(s.phong) }) as HTMLInputElement;
+    const outPhong = tao('output', { for: 'bt-phong' }, `${soViet(s.phong, 1)}×`);
+    phong.addEventListener('input', () => {
+      s.phong = Number(phong.value);
+      outPhong.textContent = `${soViet(s.phong, 1)}×`;
+      canh.datPhong(s.phong);
+    });
+    return [
+      tao('div', { class: 'bt-num' },
+        tao('div', {}, tao('label', { for: 'bt-net', class: 'bt-nhan' }, 'Lấy nét', tao('output', { for: 'bt-net', 'data-so-net': '' }, String(s.net))), net),
+        tao('div', {}, tao('label', { for: 'bt-phong', class: 'bt-nhan' }, 'Phóng thêm', outPhong), phong)),
+      ...xoayDk, tien,
+    ];
+  }
+
+  function datNet(v: number) {
+    s.net = Math.min(100, Math.max(0, Math.round(v)));
+    const o = bangDc.querySelector<HTMLInputElement>('[data-net]');
+    if (o && document.activeElement !== o) o.value = String(s.net);
+    const out = bangDc.querySelector('[data-so-net]');
+    if (out) out.textContent = String(s.net);
+    capNhatLup();
   }
 
   function doiGoc(delta: number) {
@@ -313,10 +386,8 @@ export async function khoiDongBan(goc: HTMLElement) {
     const o = bangDc.querySelector<HTMLInputElement>('[data-xoay]');
     if (o && document.activeElement !== o) o.value = String(Math.round(goc360 / 5) * 5);
     if (s.dungCu === 'kinh-lup') {
-      const v = doRo(s.yaw, s.ca.gocCuaSo);
-      canh.hienBaoThe(v);
-      sanKhau.dataset.batSang = v >= 0.95 && coGiDeThay() ? 'co' : '';
-      if (v >= 0.95) s.thayCuaSo = true;
+      capNhatLup();
+      return;
     }
     if (s.dungCu === 'phan-cuc') capNhatPhanCuc();
     if (s.dungCu === 'luong-sac') capNhatLuongSac();
@@ -331,7 +402,8 @@ export async function khoiDongBan(goc: HTMLElement) {
   function buongTay() {
     const ma = s.dungCu;
     if (!ma) return;
-    if (ma === 'kinh-lup' && (s.thayCuaSo || s.daXoay >= 180)) ghi(phepDoGhiDuoc(s.ca, 'kinh-lup', dc));
+    // Kính lúp: ghi khi đã thấy bao thể (đúng nét + đúng góc), hoặc ảnh đang rõ và đã xoay đủ nửa vòng.
+    if (ma === 'kinh-lup' && (s.thayCuaSo || (s.daXoay >= 180 && doNet(s.net, s.ca.netDung) >= 0.95))) ghi(phepDoGhiDuoc(s.ca, 'kinh-lup', dc));
     if (ma === 'phan-cuc' && s.daXoay >= 180) ghi(['phanCuc']);
     if (ma === 'luong-sac' && s.daXoay >= 90) ghi(['daSac']);
   }
@@ -482,6 +554,15 @@ export async function khoiDongBan(goc: HTMLElement) {
     buongTay();
   };
   khungCanh.addEventListener('pointerup', tha);
+  // Lăn chuột trên khung khi đang soi kính lúp = vặn núm lấy nét.
+  let henGhi = 0;
+  khungCanh.addEventListener('wheel', (e) => {
+    if (!s || s.dungCu !== 'kinh-lup' || lyDoTuChoi(s.ca.hinhThuc, 'kinh-lup')) return;
+    e.preventDefault();
+    datNet(s.net + (e.deltaY < 0 ? 1 : -1) * (Math.abs(e.deltaY) > 40 ? 3 : 1));
+    clearTimeout(henGhi);
+    henGhi = window.setTimeout(buongTay, 400);
+  }, { passive: false });
   khungCanh.addEventListener('pointercancel', tha);
 
   // ---------- Sổ ghi và nghi vấn ----------
@@ -494,7 +575,9 @@ export async function khoiDongBan(goc: HTMLElement) {
     soGhi.replaceChildren(...s.thuTu.map((m, i) => {
       const ten = tenDungCuCua(m);
       const lap = i > 0 && tenDungCuCua(s.thuTu[i - 1]) === ten;
-      return tao('li', {}, lap ? '' : tao('strong', {}, `${ten}. `), s.ghi.get(m)!);
+      const g = s.gach.get(m);
+      return tao('li', {}, lap ? '' : tao('strong', {}, `${ten}. `), s.ghi.get(m)!,
+        g ? tao('span', { class: 'bt-so-gach' }, g.length ? ` Gạch ${g.length}: ${g.join(', ')}.` : ' Chưa gạch thêm nghi vấn nào.') : '');
     }));
   }
 
@@ -543,7 +626,7 @@ export async function khoiDongBan(goc: HTMLElement) {
       ghiCa(true, diem);
       const chiTiet = ['100', s.doanSai.length ? `trừ ${30 * s.doanSai.length} cho lần đoán sai` : '',
         s.ca.kho ? 'cộng 50 cho ca khó' : '', thuong ? `cộng ${thuong} thưởng chuỗi đúng` : ''].filter(Boolean).join(', ');
-      ketThuc(`Đúng: mẫu này là ${dapAn.ten}.`, `+${diem} điểm (${chiTiet}).`, false);
+      ketThuc(`Đúng: mẫu này là ${dapAn.ten}.`, `+${diem} điểm (${chiTiet}).`, false, true, diem);
       return;
     }
     s.doanSai.push(d.slug);
@@ -553,7 +636,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     veNghiVan();
     if (het) {
       ghiCa(false, 0);
-      ketThuc(`Đáp án: ${dapAn.ten}.`, 'Đã đoán sai hai lần nên ca này không tính điểm, chuỗi đúng về 0.', true);
+      ketThuc(`Đáp án: ${dapAn.ten}.`, 'Đã đoán sai hai lần nên mẫu này không tính điểm, chuỗi đúng về 0.', true, false, 0);
       return;
     }
     // Gợi ý dụng cụ chưa dùng tách được mẫu với đá vừa đoán (không trích deNham vì đoạn trích nêu tên đáp án).
@@ -567,14 +650,27 @@ export async function khoiDongBan(goc: HTMLElement) {
     bao(`Chưa đúng, không phải ${d.ten}.`);
   }
 
-  function ketThuc(tieuDe: string, dong: string, noi: boolean) {
+  function ketThuc(tieuDe: string, dong: string, noi: boolean, giai: boolean, diem: number) {
     s.xong = true;
     const ca = s.ca;
     const dapAn = ca.dapAn;
+    caTruc.push({ da: dapAn, khach: ca.khachNoi, dung: giai, doanSai: s.doanSai.length, soDo: s.thuTu.length, toiThieu: ca.doKho, diem });
+    // Dấu trên phiếu (thiết kế cũ: kết luận là một con dấu; sai chỉ là vết mực nhỏ, không nháy đỏ).
+    const dau = phieu.querySelector<HTMLElement>('[data-dau]');
+    if (dau) {
+      dau.hidden = false;
+      dau.dataset.ket = giai ? 'dung' : 'tra';
+      dau.textContent = giai ? `Đã thẩm định: ${dapAn.ten}` : 'Trả mẫu, chưa kết luận';
+      if (!giam()) dau.animate([{ scale: '1.25', opacity: 0 }, { scale: '1', opacity: 1 }], { duration: 110, easing: 'ease-in' });
+    }
     const h = tao('h3', { tabindex: '-1' }, tieuDe);
-    const khach = ca.khachNoi.slug === dapAn.slug ? 'Khách nói đúng tên đá.' : `Khách nói nhầm: đây không phải ${ca.khachNoi.ten}.`;
-    const khoi = tao('div', { class: 'pkd-ket' }, h, tao('p', {}, dong), tao('p', {}, khach),
-      tao('p', {}, `Bạn đã ghi ${s.thuTu.length} phép đo; ca này giải được với ít nhất ${ca.doKho}.`));
+    const khachDung = ca.khachNoi.slug === dapAn.slug;
+    const khach = khachDung ? 'Khách khai đúng tên đá.' : `Khách khai sai: đây không phải ${ca.khachNoi.ten}.`;
+    const doiChieu = tao('dl', { class: 'bt-doi-chieu' },
+      tao('div', {}, tao('dt', {}, 'Khách khai'), tao('dd', {}, ca.khachNoi.ten)),
+      tao('div', {}, tao('dt', {}, 'Kết quả đo'), tao('dd', {}, dapAn.ten)));
+    const khoi = tao('div', { class: 'pkd-ket' }, h, tao('p', {}, dong), doiChieu, tao('p', {}, khach),
+      tao('p', {}, `Bạn đã ghi ${s.thuTu.length} phép đo; mẫu này giải được với ít nhất ${ca.doKho}.`));
     if (s.doanSai.length) {
       const trich = s.doanSai.flatMap((slug) => doanPhanBiet(dapAn, ca.nghiVan.find((x) => x.slug === slug)!));
       if (trich.length) {
@@ -592,8 +688,13 @@ export async function khoiDongBan(goc: HTMLElement) {
     for (const [k, v] of hang) if (v) bang.append(tao('dt', {}, k), tao('dd', {}, v));
     khoi.append(tao('p', {}, `Số liệu của ${dapAn.ten} trên trang:`), bang);
     if (dapAn.nguon.length) khoi.append(tao('p', { class: 'pkd-nguon' }, `Nguồn: ${dapAn.nguon.map((n) => n.sach).join('; ')}.`));
-    const tiep = tao('button', { type: 'button', class: 'pkd-nut pkd-chinh' }, 'Ca tiếp theo');
+    const hetCa = caTruc.length >= SO_MAU_CA;
+    const tiep = tao('button', { type: 'button', class: 'pkd-nut pkd-chinh' }, hetCa ? 'Xem tổng kết ca trực' : 'Mẫu tiếp theo');
     tiep.addEventListener('click', () => {
+      if (hetCa) {
+        tongKet();
+        return;
+      }
       caMoi();
       phieu.querySelector<HTMLElement>('[data-tieu-de-ca]')?.focus();
     });
@@ -603,6 +704,37 @@ export async function khoiDongBan(goc: HTMLElement) {
     veNghiVan();
     h.focus();
     bao(`${tieuDe} ${dong} ${khach}`);
+  }
+
+  /** Trang tổng kết sau năm mẫu: mỗi mẫu một dòng, link tới bài; ca trực mới bắt đầu từ mẫu 1. */
+  function tongKet() {
+    const dung = caTruc.filter((d) => d.dung).length;
+    const batSai = caTruc.filter((d) => d.dung && d.khach.slug !== d.da.slug).length;
+    const khaiSai = caTruc.filter((d) => d.khach.slug !== d.da.slug).length;
+    const gon = caTruc.filter((d) => d.dung && d.soDo <= d.toiThieu).length;
+    const h = tao('h3', { tabindex: '-1' }, 'Tổng kết ca trực');
+    const bang = tao('table', { class: 'bt-tong-ket' },
+      tao('thead', {}, tao('tr', {}, ...['Mẫu', 'Đá', 'Khách khai', 'Kết luận', 'Phép đo', 'Điểm'].map((t) => tao('th', { scope: 'col' }, t)))),
+      tao('tbody', {}, ...caTruc.map((d, i) => tao('tr', {},
+        tao('td', {}, String(i + 1)),
+        tao('td', {}, tao('a', { href: `/da/${d.da.slug}/` }, d.da.ten)),
+        tao('td', {}, d.khach.slug === d.da.slug ? 'đúng' : `sai (${d.khach.ten})`),
+        tao('td', {}, d.dung ? (d.doanSai ? `đúng, sau ${d.doanSai} lần sai` : 'đúng') : 'trả mẫu'),
+        tao('td', {}, `${d.soDo} (ít nhất ${d.toiThieu})`),
+        tao('td', {}, String(d.diem))))));
+    const tiep = tao('button', { type: 'button', class: 'pkd-nut pkd-chinh' }, 'Mở ca trực mới');
+    tiep.addEventListener('click', () => {
+      caMoi();
+      phieu.querySelector<HTMLElement>('[data-tieu-de-ca]')?.focus();
+    });
+    phanHoi.hidden = false;
+    phanHoi.replaceChildren(tao('div', { class: 'pkd-ket' }, h,
+      tao('p', {}, `Thẩm định đúng ${dung}/${caTruc.length} mẫu. Khách khai sai ${khaiSai} lần, bạn phát hiện ${batSai}. ${gon} mẫu giải bằng số phép đo ít nhất.`),
+      tao('div', { class: 'bt-cuon' }, bang),
+      tao('p', {}, 'Mỗi tên đá dẫn tới bài viết của nó, để đọc lại điều vừa đo.'),
+      tao('p', { class: 'pkd-hang' }, tiep)));
+    h.focus();
+    bao(`Tổng kết ca trực: đúng ${dung} trên ${caTruc.length} mẫu.`);
   }
 
   ganPhimSo(goc, khu, nghiVanEl, 6);

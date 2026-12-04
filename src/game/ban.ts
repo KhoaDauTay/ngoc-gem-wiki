@@ -18,14 +18,15 @@ export const TEN_HINH_THUC: Record<HinhThuc, string> = {
 
 // ---------- Dụng cụ trên giá ----------
 export type MaDungCu = 'kinh-lup' | 'khuc-xa-ke' | 'phan-cuc' | 'luong-sac' | 'chat-long' | 'uv';
-export type DungCuBan = { ma: MaDungCu; ten: string; bai: string; cachDung: string };
+/** thaoTac: một câu hiện ở góc sân khấu khi cầm dụng cụ, nói tay đang làm gì (thiết kế cũ: dụng cụ phải tự giải thích). */
+export type DungCuBan = { ma: MaDungCu; ten: string; bai: string; cachDung: string; thaoTac: string };
 export const GIA_DUNG_CU: DungCuBan[] = [
-  { ma: 'kinh-lup', ten: 'Kính lúp 10×', bai: '/chu-de/kiem-dinh-1-kinh-lup-va-quan-sat/', cachDung: 'Kéo ngang trên viên đá để xoay. Bao thể và mặt cát khai chỉ bắt sáng ở một góc; buông tay khi đã thấy để ghi vào sổ.' },
-  { ma: 'khuc-xa-ke', ten: 'Khúc xạ kế', bai: '/chu-de/kiem-dinh-2-chiet-suat-khuc-xa-ke/', cachDung: 'Đặt mặt bàn của đá lên kính, rồi kéo sợi chỉ tới mép bóng trên thang. Đá lưỡng chiết cho hai mép.' },
-  { ma: 'phan-cuc', ten: 'Kính phân cực', bai: '/chu-de/kiem-dinh-3-kinh-phan-cuc-va-luong-sac/', cachDung: 'Kéo để xoay đá giữa hai kính phân cực bắt chéo. Xoay ít nhất nửa vòng rồi mới kết luận.' },
-  { ma: 'luong-sac', ten: 'Kính lưỡng sắc', bai: '/chu-de/kiem-dinh-3-kinh-phan-cuc-va-luong-sac/', cachDung: 'Nhìn qua kính: hai ô cạnh nhau cùng màu hay khác màu.' },
-  { ma: 'chat-long', ten: 'Chất lỏng nặng', bai: '/chu-de/kiem-dinh-4-ty-trong/', cachDung: 'Thả đá vào từng cốc chất lỏng đã biết tỷ trọng: nổi, lơ lửng hay chìm.' },
-  { ma: 'uv', ten: 'Đèn UV', bai: '/chu-de/kiem-dinh-5-quang-pho-va-uv/', cachDung: 'Bật đèn trong phòng tối: đá trơ hay phát quang.' },
+  { ma: 'kinh-lup', ten: 'Kính lúp 10×', bai: '/chu-de/kiem-dinh-1-kinh-lup-va-quan-sat/', cachDung: 'Kéo ngang trên viên đá để xoay, chỉnh núm lấy nét cho ảnh rõ (hoặc lăn chuột trên khung). Bao thể và mặt cát khai chỉ hiện khi vừa đúng nét vừa đúng góc bắt sáng; buông tay khi đã thấy để ghi vào sổ.', thaoTac: 'Kính lúp 10×: kéo ngang để xoay đá, lăn chuột để lấy nét' },
+  { ma: 'khuc-xa-ke', ten: 'Khúc xạ kế', bai: '/chu-de/kiem-dinh-2-chiet-suat-khuc-xa-ke/', cachDung: 'Đá đã được úp mặt bàn lên lăng kính, có giọt dung dịch tiếp xúc. Nhìn qua thị kính (thang bên dưới), kéo sợi chỉ tới mép bóng. Đá lưỡng chiết cho hai mép.', thaoTac: 'Khúc xạ kế: đá úp mặt bàn lên lăng kính, đèn vàng chiếu từ phía sau' },
+  { ma: 'phan-cuc', ten: 'Kính phân cực', bai: '/chu-de/kiem-dinh-3-kinh-phan-cuc-va-luong-sac/', cachDung: 'Kéo để xoay đá giữa hai kính phân cực bắt chéo. Xoay ít nhất nửa vòng rồi mới kết luận.', thaoTac: 'Kính phân cực: đá nằm giữa hai tấm lọc vuông góc, kéo ngang để xoay' },
+  { ma: 'luong-sac', ten: 'Kính lưỡng sắc', bai: '/chu-de/kiem-dinh-3-kinh-phan-cuc-va-luong-sac/', cachDung: 'Nhìn qua kính (hai ô bên dưới): hai ô cạnh nhau cùng màu hay khác màu. Kéo để xoay kính ít nhất 90°.', thaoTac: 'Kính lưỡng sắc: ống kính hướng vào đá, kéo ngang để xoay kính' },
+  { ma: 'chat-long', ten: 'Chất lỏng nặng', bai: '/chu-de/kiem-dinh-4-ty-trong/', cachDung: 'Thả đá vào từng cốc chất lỏng đã biết tỷ trọng: nổi, lơ lửng hay chìm.', thaoTac: 'Chất lỏng nặng: mỗi cốc ghi tỷ trọng của chất lỏng' },
+  { ma: 'uv', ten: 'Đèn UV', bai: '/chu-de/kiem-dinh-5-quang-pho-va-uv/', cachDung: 'Bật đèn trong phòng tối: đá trơ hay phát quang.', thaoTac: 'Đèn UV: treo trên đá, bật đèn thì phòng tắt sáng' },
 ];
 
 /** Phép đo (của kiem-dinh.ts) mà mỗi dụng cụ ghi được. Thử độ cứng không có trên bàn: không cào đá đã mài. */
@@ -232,8 +233,35 @@ export function mauPhatQuang(chu?: string): string | null {
   return MAU.find(([re]) => re.test(s))?.[1] ?? null;
 }
 
+// ---------- Lai lịch mẫu ----------
+/** Một dòng về đường đi của mẫu, chỉ theo hình thức (không theo loài, mỏ hay xử lý, để không lộ đáp án).
+ *  Theo provenance_note của thiết kế "Nhà Thẩm Định": người chơi nhớ viên đá bằng câu chuyện, không bằng con số. */
+export const LAI_LICH: Record<HinhThuc, string[]> = {
+  roi: [
+    'Khách mua ở chợ đá, người bán chỉ nói “đá đẹp, giá mềm”.',
+    'Viên đá gói trong giấy pơ-luya, mặt giấy ghi tên bằng bút chì đã nhoè.',
+    'Quà mừng cưới từ hai mươi năm trước; khách muốn biết đã được tặng thứ gì.',
+    'Khách vừa mua qua mạng, kèm một tờ giấy chứng nhận không có tên phòng thí nghiệm.',
+  ],
+  tho: [
+    'Khách nhặt ở bãi sỏi ven suối, rửa sạch rồi mang tới.',
+    'Mẫu thô còn bám đất đỏ; người đưa nói lấy từ một bãi đãi đá cũ.',
+    'Chưa từng qua tay thợ mài. Khách muốn biết có đáng đem cắt không.',
+  ],
+  'gan-lo': [
+    'Chiếc nhẫn của bà để lại; khách chưa bao giờ tháo đá ra.',
+    'Nhẫn mua ở tiệm vàng nhỏ, hoá đơn chỉ ghi “đá màu”.',
+    'Khách định bán lại chiếc nhẫn và muốn biết trước mình đang có gì.',
+  ],
+  'gan-che': [
+    'Vành nhẫn còn vết cạy quanh chấu. Ai đó đã vội.',
+    'Nhẫn kiểu cũ, chấu dày ôm kín mặt đá; thợ không dám tháo vì sợ vỡ.',
+    'Khách được cầm cố chiếc nhẫn này để trừ nợ.',
+  ],
+};
+
 // ---------- Ca trên bàn ----------
-export type CaBan = Ca & { hinhThuc: HinhThuc; quanSat: QuanSat; khachNoi: DaGame; gocCuaSo: number };
+export type CaBan = Ca & { hinhThuc: HinhThuc; quanSat: QuanSat; khachNoi: DaGame; gocCuaSo: number; laiLich: string; netDung: number };
 
 const HINH_THUC_XAC_SUAT: [HinhThuc, number][] = [['roi', 0.5], ['tho', 0.2], ['gan-lo', 0.15], ['gan-che', 0.15]];
 const chonHinhThuc = (rand: () => number): HinhThuc => {
@@ -247,9 +275,10 @@ export function taoCaBan(dl: DuLieuGame, rand: () => number = Math.random, tuyCh
   const thu: HinhThuc[] = [tuyChon.hinhThuc ?? chonHinhThuc(rand), 'roi'];
   for (const h of thu) {
     const cho = phepDoDuocDung(h, dl.dungCu);
-    const tc = { kho: tuyChon.kho, cho };
+    // Ít nhất hai nghi vấn sai cùng nhóm màu với mẫu: màu của viên đá trên bàn không được tự nói ra đáp án.
+    const tc = { kho: tuyChon.kho, cho, mauToiThieu: 2 };
     const ca = (tuyChon.dapAn && (taoCa(dl, rand, tuyChon.dapAn, tc) || taoCa(dl, rand, tuyChon.dapAn, { cho })))
-      || taoCa(dl, rand, undefined, tc) || taoCa(dl, rand, undefined, { cho });
+      || taoCa(dl, rand, undefined, tc) || taoCa(dl, rand, undefined, { kho: tuyChon.kho, cho }) || taoCa(dl, rand, undefined, { cho });
     if (!ca) continue;
     // taoCa bảo đảm tách được theo KHOẢNG số; giá trị lấy mẫu có thể rơi vào chỗ hai đá cùng cho một kết quả
     // (vd. cùng chìm trong mọi chất lỏng). Lấy mẫu lại tới khi mọi nghi vấn sai đều loại được bằng quan sát.
@@ -265,10 +294,15 @@ export function taoCaBan(dl: DuLieuGame, rand: () => number = Math.random, tuyCh
       if (tuyChon.dapAn) continue;
       return taoCaBan(dl, rand, tuyChon);
     }
-    // Lời khách: nửa số ca nói đúng tên, còn lại nói tên một nghi vấn khác (khách nhầm hoặc cố tình).
-    const khac = ca.nghiVan.filter((d) => d.slug !== ca.dapAn.slug);
-    const khachNoi = rand() < 0.5 || !khac.length ? ca.dapAn : khac[Math.floor(rand() * khac.length)];
-    return { ...ca, hinhThuc: h, quanSat, khachNoi, gocCuaSo: 30 + Math.floor(rand() * 120) };
+    // Lời khách: một nghi vấn bất kỳ, xác suất như nhau (đúng tên chỉ 1/n), để "chọn theo lời khách" không phải lối tắt.
+    const khachNoi = ca.nghiVan[Math.floor(rand() * ca.nghiVan.length)];
+    const ll = LAI_LICH[h];
+    return {
+      ...ca, hinhThuc: h, quanSat, khachNoi, gocCuaSo: 30 + Math.floor(rand() * 120),
+      laiLich: ll[Math.floor(rand() * ll.length)],
+      // Độ nét đúng của kính lúp (0–100) khác nhau mỗi mẫu, xa vị trí ban đầu của núm (0).
+      netDung: 30 + Math.floor(rand() * 60),
+    };
   }
   return null;
 }

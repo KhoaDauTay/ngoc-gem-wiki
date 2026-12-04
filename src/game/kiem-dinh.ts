@@ -284,7 +284,8 @@ export function daDeNham(dl: DuLieuGame, da: DaGame): string[] {
 }
 
 /** cho: danh sách phép đo được dùng, thay cho "mọi phép đo tới bước buoc" (bàn thẩm định: theo hình thức mẫu). */
-export type TuyChonCa = { buoc?: number; kho?: boolean; cho?: MaPhepDo[] };
+/** mauToiThieu: số nghi vấn sai tối thiểu phải cùng nhóm màu với đáp án (bàn thẩm định vẽ đá đúng màu). */
+export type TuyChonCa = { buoc?: number; kho?: boolean; cho?: MaPhepDo[]; mauToiThieu?: number };
 
 /**
  * Chọn đáp án + 3–5 nghi vấn sai, chỉ dùng dụng cụ của các bước đã mở. Quy tắc:
@@ -317,6 +318,7 @@ export function taoCa(dl: DuLieuGame, rand: () => number = Math.random, dapAnCho
       }
       if (chon.length < 4) break;
       if (kho && chon.filter((d) => nham.has(d.slug)).length < 2) break;
+      if (tuyChon.mauToiThieu && chon.filter((d) => d !== dapAn && cungMau(d)).length < tuyChon.mauToiThieu) continue;
       const doKho = soPhepDoToiThieu(dapAn, chon, dc, cho);
       if (doKho <= NGAN_SACH) return { dapAn, nghiVan: tron(chon, rand), doKho, kho, buoc };
     }

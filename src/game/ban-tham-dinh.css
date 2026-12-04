@@ -125,3 +125,41 @@
 .bt-bai { font-size: 0.85rem; padding-left: 0.2rem; font-variant-numeric: tabular-nums; }
 .bt-gach .bt-chon { color: var(--phu); background: var(--nen); border-color: var(--ke); text-decoration: line-through; text-decoration-thickness: 1px; }
 .bt-gach .pkd-so { background: var(--phu); }
+
+/* Nhãn thao tác ở góc sân khấu: tên dụng cụ đang cầm và tay đang làm gì (Phiên bản 13) */
+.bt-the-dc {
+  position: absolute; z-index: 2; top: 0.6rem; left: 0.6rem; right: 0.6rem; width: fit-content; max-width: calc(100% - 1.2rem);
+  margin: 0; padding: 0.3rem 0.7rem; border-radius: 6px; background: rgba(18, 14, 11, 0.78); color: #f3ece2;
+  font-size: 0.85rem; line-height: 1.4; pointer-events: none;
+}
+.bt-san[data-dung-cu='kinh-lup'] .bt-the-dc { left: 50%; translate: -50% 0; text-align: center; }
+
+/* Phiếu: lai lịch mẫu + dấu kết luận */
+.bt-phieu { position: relative; }
+.bt-lai-lich { flex-basis: 100%; margin: 0; font-size: 0.9rem; font-style: italic; color: var(--phu); line-height: 1.5; }
+.bt-dau {
+  margin: 0; padding: 0.2rem 0.6rem; border: 2px solid currentColor; border-radius: 4px; rotate: -4deg;
+  font: 600 0.95rem/1.3 var(--serif, serif); color: #1f5a3c; background: color-mix(in oklab, currentColor 6%, transparent);
+}
+.bt-dau[data-ket='tra'] { color: #6b2a24; }
+@media (min-width: 40rem) { .bt-dau { position: absolute; right: 1rem; bottom: 0.7rem; } }
+@media (max-width: 39.99rem) { .bt-dau { flex-basis: auto; } }
+
+/* Sổ: dòng gạch nghi vấn sau mỗi lần ghi */
+.bt-so-gach { color: #6b2a24; }
+
+/* Kính lúp: hai núm cạnh nhau */
+.bt-num { display: grid; gap: 0.25rem 1rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+
+/* Kết thúc: khách khai đối chiếu kết quả đo */
+.bt-doi-chieu { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 0.5rem 0; border: 1px solid var(--ke); border-radius: 4px; overflow: hidden; }
+.bt-doi-chieu div { padding: 0.4rem 0.7rem; }
+.bt-doi-chieu div + div { border-left: 1px solid var(--ke); background: var(--nhan); }
+.bt-doi-chieu dt { font-size: 0.8rem; color: var(--phu); }
+.bt-doi-chieu dd { margin: 0; font-weight: 500; }
+
+/* Tổng kết ca trực */
+.bt-cuon { overflow-x: auto; }
+.bt-tong-ket { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.bt-tong-ket th, .bt-tong-ket td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--ke); text-align: left; vertical-align: top; }
+.bt-tong-ket th { font-weight: 500; color: var(--phu); }

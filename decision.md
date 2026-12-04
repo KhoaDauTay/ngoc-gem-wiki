@@ -297,3 +297,11 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 - **Game:** `mucNhanBiet` cắt thêm ở dòng "Bài gốc:" vì Nhận biết giờ là `##` cuối.
 - **N4:** chỉ điền 16 mục v6 đã soát; mục treatment khác (vd. ametrine "Thạch anh tím được xử lý…") và mục "ngọc bích/lapis + jasper nhuộm" để chữ thường vì link sẽ bao cả phần đá nhuộm. Mục có `da` chọn tay mà tên trang không đứng đầu ("Azurit, lazulit, ngọc lam"): `trang-da.ts` link đúng đoạn có tên trang.
 - **N3:** sửa dòng bắt đầu bằng `{% tu` bằng cách đưa `**` ra ngoài thẻ (`**{% tu %}X{% /tu %}**`), hoặc thêm một chữ dẫn khi thuật ngữ không in đậm; sửa luôn đoạn văn ở chủ đề/nhóm vì cùng nguy cơ lỗi 500. "Đổi màu" chỉ gắn khi nói về hiện tượng theo nguồn sáng; bỏ chữ "nhuộm" nghĩa bóng (sắt "nhuộm", nhuộm màu tự nhiên) và tên mục trong ngoặc kép / "mục Xử lý".
+
+### 2026-12-04 — V13: hướng nào từ thiết kế "Nhà Thẩm Định" đưa vào bàn thẩm định
+- **Bối cảnh:** chủ dự án bảo review game design và đưa thêm hướng từ dự án Godot; agent liệt kê 12 mục.
+- **Quyết định:** làm sáu mục nhỏ: lời khách đúng 1/n, ít nhất hai nghi vấn cùng màu, sổ ghi "Gạch N", dòng lai lịch theo hình thức, ca trực 5 mẫu kèm tổng kết, dấu kết luận trên phiếu. Để sau: âm thanh, kết luận tự nhiên/tổng hợp/xử lý, "Chưa đủ căn cứ", UV sóng dài/ngắn, Esc huỷ kéo.
+- **Giữ điểm và hai lần đoán** dù GDD khuyên tránh (điểm làm phần thưởng, đoán thử): bỏ là đổi cả ba chế độ khác dùng chung bảng điểm; trang tổng kết ca trực đã đưa "đá đã nhận ra, link tới bài" lên trước điểm.
+- **Lai lịch chỉ theo hình thức**, không theo loài/mỏ/xử lý: câu theo loài sẽ lộ đáp án.
+- **Kính lúp lấy nét:** độ nét đúng khác nhau mỗi mẫu (30–89), dải rõ ±4 — đủ hẹp để phải vặn, đủ rộng cho bàn phím (bước 1).
+- **Đảo ngược:** `ban.ts` (`LAI_LICH`, `mauToiThieu`, `khachNoi`), `ban-tham-dinh.ts` (`SO_MAU_CA`, `NET_DU`).
