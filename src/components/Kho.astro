@@ -1,14 +1,19 @@
 ---
-// Bản thử V11 (docs/phien-ban/v11.md): kho kiến thức kiểu trình duyệt tệp. Mỗi đá là một ô tệp (icon 2D tự vẽ),
-// thư mục ở cây trái chỉ gom đá để lọc. 8 kiểu xem như "This PC". Danh sách dựng sẵn từ server dưới dạng link,
-// nên tắt JS vẫn mở được từng trang đá; JS chỉ lo lọc, sắp xếp, đổi kiểu xem và khung xem trước.
+// Kho đá (V11, docs/phien-ban/v11.md): cửa sổ kiểu trình duyệt tệp, dùng ở trang chủ và /da/.
+// Mỗi đá là một ô tệp (icon 2D tự vẽ), thư mục ở cây trái chỉ gom đá để lọc. 8 kiểu xem như "This PC".
+// Danh sách dựng sẵn từ server dưới dạng link, nên tắt JS vẫn mở được từng trang đá; JS chỉ lo lọc,
+// sắp xếp, đổi kiểu xem và khung xem trước. Thư mục "Nổi bật" lấy từ Keystatic > Trang chủ > Đá nổi bật.
 import { getCollection } from 'astro:content';
-import Base from '../../../layouts/Base.astro';
-import { MAU_SAC } from '../../../lua-chon';
+import { MAU_SAC } from '../lua-chon';
 
 const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
 const nhom = new Map((await getCollection('nhom')).map((n) => [n.id, n.data.ten]));
 const mo = new Map((await getCollection('mo')).map((m) => [m.id, m.data.ten]));
+const noiBat = ((await getCollection('trangChu'))[0]?.data.noiBat ?? []).filter((id) => da.some((d) => d.id === id));
+const soChuDe = (await getCollection('chuDe')).length;
+const soThuatNgu = (await getCollection('thuatNgu')).length;
+const soLoat = (await getCollection('loatBai')).length;
+const goc = Astro.url.pathname;
 
 const soDau = (s?: string) => {
   const m = (s ?? '').split('(')[0].replace(/,/g, '.').match(/\d+(\.\d+)?/);
@@ -24,6 +29,15 @@ const chuTren = (hex: string) => {
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? '#13212a' : '#fff';
 };
+
+// Mức độ cứng theo số đầu tiên (cận dưới); bốn mức không chồng nhau.
+const MUC_CUNG = [
+  { id: '8', ten: 'Từ 8 trở lên', khop: (c: number) => c >= 8 },
+  { id: '7', ten: 'Từ 7 đến dưới 8', khop: (c: number) => c >= 7 && c < 8 },
+  { id: '5', ten: 'Từ 5 đến dưới 7', khop: (c: number) => c >= 5 && c < 7 },
+  { id: 'duoi-5', ten: 'Dưới 5 (dễ trầy)', khop: (c: number) => c < 5 },
+];
+const mucCung = (c: number | '') => (c === '' ? 'chua-ro' : MUC_CUNG.find((m) => m.khop(c))!.id);
 
 const tep = da.map((d) => {
   const t = d.data.thongSo;
@@ -45,7 +59,9 @@ const tep = da.map((d) => {
     csSo: soDau(t.chietSuat),
     tt: t.tyTrong ?? '',
     ttSo: soDau(t.tyTrong),
-    he: t.heTinhThe || 'Chưa xếp hệ',
+    he: t.heTinhThe || 'Không xếp một hệ',
+    heId: t.heTinhThe || 'khac',
+    mucCung: mucCung(soDau(t.doCung)),
     mo: d.data.mo,
     tenMo,
     moTa: d.data.moTa ?? '',
@@ -62,6 +78,20 @@ const demMo = [...mo]
   .map(([id, ten]) => ({ id, ten, so: tep.filter((t) => t.mo.includes(id)).length }))
   .filter((m) => m.so)
   .sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
+const demCung = MUC_CUNG.map((m) => ({ ...m, so: tep.filter((t) => t.mucCung === m.id).length })).filter((m) => m.so);
+const demHe = [...new Map(tep.map((t) => [t.heId, t.he]))]
+  .map(([id, ten]) => ({ id, ten, so: tep.filter((t) => t.heId === id).length }))
+  .sort((a, b) => (a.id === 'khac' ? 1 : b.id === 'khac' ? -1 : a.ten.localeCompare(b.ten, 'vi')));
+// Thư mục dẫn sang phần khác của sổ tay (không phải đá): mở trang riêng.
+const LIEN_KET = [
+  { href: '/chu-de/', ten: 'Chủ đề', so: soChuDe, c: '#b8953f' },
+  { href: '/loat-bai/', ten: 'Loạt bài', so: soLoat, c: '#b8953f' },
+  { href: '/nhom/', ten: 'Nhóm khoáng vật', so: nhom.size, c: '#5f8f86' },
+  { href: '/mo/', ten: 'Mỏ và bản đồ', so: mo.size, c: '#4f7d5c' },
+  { href: '/thuat-ngu/', ten: 'Thuật ngữ', so: soThuatNgu, c: '#6d7c84' },
+  { href: '/so-sanh/', ten: 'So sánh hai đá', c: '#6d7c84' },
+];
+const tm = (ma: string) => (ma ? `${goc}?thu-muc=${encodeURIComponent(ma)}` : goc);
 
 const KIEU_XEM = [
   ['rat-lon', 'Biểu tượng rất lớn'],
@@ -84,10 +114,7 @@ const COT = [
   ['mo', 'Mỏ ở Việt Nam'],
 ];
 ---
-<Base title="Kho đá quý (bản thử) — Ngọc" description="Bản thử: duyệt 107 loại đá quý như trình duyệt tệp, nhiều kiểu xem, xem trước đá 3D.">
-  <meta name="robots" content="noindex" slot="head" />
-  <div class="trang">
-    <p class="ghi-chu-thu">Bản thử giao diện kho. Trang thật vẫn ở <a href="/da/">Đá quý</a>.</p>
+<div class="trang">
     <section class="cua-so" id="kho" aria-label="Kho đá quý">
       <div class="thanh">
         <button type="button" class="nut nut-thu-muc" id="nut-thu-muc" aria-expanded="false" aria-controls="cay">
@@ -134,20 +161,31 @@ const COT = [
 
       <div class="than" id="than">
         <nav class="cay" id="cay" aria-label="Thư mục">
-          <button type="button" class="tm" data-tm="" aria-current="true"><i class="o-tm" style="--c:#5f8f86"></i>Tất cả đá<small>{tep.length}</small></button>
+          <a class="tm" href={tm('')} data-tm="" aria-current="true"><i class="o-tm" style="--c:#5f8f86"></i><span>Tất cả đá</span><small>{tep.length}</small></a>
+          {noiBat.length > 0 && <a class="tm" href={tm('noi-bat')} data-tm="noi-bat"><i class="o-tm" style="--c:#c9a227"></i><span>Nổi bật</span><small>{noiBat.length}</small></a>}
           <details open>
             <summary>Nhóm khoáng vật</summary>
-            {demNhom.map((n) => <button type="button" class="tm" data-tm={`nhom:${n.id}`}><i class="o-tm" style="--c:#4f8a9a"></i>{n.ten}<small>{n.so}</small></button>)}
-            {soLe > 0 && <button type="button" class="tm" data-tm="nhom:"><i class="o-tm" style="--c:#7b8c8a"></i>Đá lẻ<small>{soLe}</small></button>}
+            {demNhom.map((n) => <a class="tm" href={tm(`nhom:${n.id}`)} data-tm={`nhom:${n.id}`}><i class="o-tm" style="--c:#4f8a9a"></i><span>{n.ten}</span><small>{n.so}</small></a>)}
+            {soLe > 0 && <a class="tm" href={tm('nhom:')} data-tm="nhom:"><i class="o-tm" style="--c:#7b8c8a"></i><span>Đá lẻ</span><small>{soLe}</small></a>}
           </details>
           <details>
             <summary>Màu</summary>
-            {demMau.map((m) => <button type="button" class="tm" data-tm={`mau:${m.id}`}><i class="o-tm" style={`--c:${m.hex.startsWith('#') ? m.hex : '#8a7fb0'}`}></i>{m.ten}<small>{m.so}</small></button>)}
+            {demMau.map((m) => <a class="tm" href={tm(`mau:${m.id}`)} data-tm={`mau:${m.id}`}><i class="o-tm" style={`--c:${m.hex.startsWith('#') ? m.hex : '#8a7fb0'}`}></i><span>{m.ten}</span><small>{m.so}</small></a>)}
+          </details>
+          <details>
+            <summary>Độ cứng</summary>
+            {demCung.map((m) => <a class="tm" href={tm(`cung:${m.id}`)} data-tm={`cung:${m.id}`}><i class="o-tm" style="--c:#6d7c84"></i><span>{m.ten}</span><small>{m.so}</small></a>)}
+          </details>
+          <details>
+            <summary>Hệ tinh thể</summary>
+            {demHe.map((m) => <a class="tm" href={tm(`he:${m.id}`)} data-tm={`he:${m.id}`}><i class="o-tm" style="--c:#6d7c84"></i><span>{m.ten}</span><small>{m.so}</small></a>)}
           </details>
           <details>
             <summary>Mỏ Việt Nam</summary>
-            {demMo.map((m) => <button type="button" class="tm" data-tm={`mo:${m.id}`}><i class="o-tm" style="--c:#4f7d5c"></i>{m.ten}<small>{m.so}</small></button>)}
+            {demMo.map((m) => <a class="tm" href={tm(`mo:${m.id}`)} data-tm={`mo:${m.id}`}><i class="o-tm" style="--c:#4f7d5c"></i><span>{m.ten}</span><small>{m.so}</small></a>)}
           </details>
+          <p class="cay-tieu-de">Trong sổ tay</p>
+          {LIEN_KET.map((l) => <a class="tm tm-trang" href={l.href}><i class="o-tm" style={`--c:${l.c}`}></i><span>{l.ten}</span>{l.so && <small>{l.so}</small>}</a>)}
         </nav>
 
         <div class="giua" id="giua">
@@ -194,17 +232,16 @@ const COT = [
       <div class="trang-thai"><span id="trang-thai">{tep.length} đá</span><span>Kho Ngọc</span></div>
     </section>
   </div>
-  <script type="application/json" id="du-lieu" set:html={JSON.stringify(tep)} />
-</Base>
+<script type="application/json" id="du-lieu" set:html={JSON.stringify({ tep, noiBat })} />
 
 <script>
   type Tep = {
     id: string; ten: string; tenEn: string; nhom: string; tenNhom: string; mau: string; kieu: string;
     mauSac: string[]; cong: string; cung: string; cungSo: number | ''; cs: string; csSo: number | '';
-    tt: string; ttSo: number | ''; he: string; mo: string[]; tenMo: string[]; moTa: string;
+    tt: string; ttSo: number | ''; he: string; heId: string; mucCung: string; mo: string[]; tenMo: string[]; moTa: string;
   };
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-  const ds: Tep[] = JSON.parse($('du-lieu').textContent!);
+  const { tep: ds, noiBat } = JSON.parse($('du-lieu').textContent!) as { tep: Tep[]; noiBat: string[] };
   const theoId = new Map(ds.map((t) => [t.id, t]));
   const kho = $('kho'), ul = $<HTMLUListElement>('tep'), cay = $('cay');
   const oCua = new Map([...ul.querySelectorAll<HTMLLIElement>('li[data-id]')].map((li) => [li.dataset.id!, li]));
@@ -219,6 +256,15 @@ const COT = [
   // Khôi phục từ URL (chia sẻ được), rồi tới lựa chọn đã nhớ.
   const url = new URL(location.href);
   st.tm = url.searchParams.get('thu-muc') ?? '';
+  // Link cũ của trang /da/ có bộ lọc (?mau=, ?nhom=, ?he=, ?cung=, ?ten=): đổi sang thư mục tương ứng.
+  if (!st.tm) {
+    const p = url.searchParams;
+    const cung = p.get('cung') && ({ '6': '7', '9': '8' } as Record<string, string>)[p.get('cung')!] || p.get('cung');
+    st.tm = p.get('nhom') ? `nhom:${p.get('nhom')}` : p.get('mau') ? `mau:${p.get('mau')}` : p.get('he') ? `he:${p.get('he')}` : cung ? `cung:${cung}` : '';
+  }
+  if (!cay.querySelector(`[data-tm="${CSS.escape(st.tm)}"]`)) st.tm = '';
+  st.q = url.searchParams.get('ten') ?? url.searchParams.get('q') ?? '';
+  tim.value = st.q;
   selXem.value = url.searchParams.get('xem') ?? doc('xem') ?? 'lon';
   if (!selXem.value) selXem.value = 'lon';
   selXep.value = doc('xep') ?? 'ten';
@@ -226,18 +272,22 @@ const COT = [
 
   function tenThuMuc(tm: string): string[] {
     if (!tm) return ['Tất cả đá'];
+    if (tm === 'noi-bat') return ['Nổi bật'];
     const [loai, id] = tm.split(':');
-    const nut = cay.querySelector<HTMLElement>(`[data-tm="${CSS.escape(tm)}"]`);
-    const ten = nut?.firstChild?.nextSibling?.textContent ?? id;
-    return [{ nhom: 'Nhóm khoáng vật', mau: 'Màu', mo: 'Mỏ Việt Nam' }[loai] ?? loai, ten];
+    const nut = cay.querySelector<HTMLElement>(`[data-tm="${CSS.escape(tm)}"] span`);
+    const ten = nut?.textContent ?? id;
+    return [({ nhom: 'Nhóm khoáng vật', mau: 'Màu', mo: 'Mỏ Việt Nam', cung: 'Độ cứng', he: 'Hệ tinh thể' } as Record<string, string>)[loai] ?? loai, ten];
   }
 
   function khop(t: Tep) {
     if (st.tm) {
       const [loai, id] = st.tm.split(':');
+      if (loai === 'noi-bat' && !noiBat.includes(t.id)) return false;
       if (loai === 'nhom' && t.nhom !== id) return false;
       if (loai === 'mau' && !t.mauSac.includes(id)) return false;
       if (loai === 'mo' && !t.mo.includes(id)) return false;
+      if (loai === 'cung' && t.mucCung !== id) return false;
+      if (loai === 'he' && t.heId !== id) return false;
     }
     if (st.q) {
       const q = st.q;
@@ -247,8 +297,12 @@ const COT = [
     return true;
   }
 
-  const mucCung = (t: Tep) => t.cungSo === '' ? 'Chưa rõ' : t.cungSo >= 8 ? 'Từ 8 trở lên' : t.cungSo >= 7 ? 'Từ 7 đến dưới 8' : t.cungSo >= 5 ? 'Từ 5 đến dưới 7' : 'Dưới 5';
-  const giaTriGom = (t: Tep, k: string) => (k === 'mucCung' ? mucCung(t) : (t as any)[k] as string);
+  // Gom theo độ cứng: tên mức kèm số để các mức xếp đúng thứ tự cứng → mềm.
+  const TEN_CUNG: Record<string, string> = { '8': 'Độ cứng từ 8 trở lên', '7': 'Độ cứng từ 7 đến dưới 8', '5': 'Độ cứng từ 5 đến dưới 7', 'duoi-5': 'Độ cứng dưới 5', 'chua-ro': 'Chưa rõ độ cứng' };
+  const THU_TU_CUNG = Object.keys(TEN_CUNG);
+  const giaTriGom = (t: Tep, k: string) => (k === 'mucCung' ? TEN_CUNG[t.mucCung] : (t as any)[k] as string);
+  const soGom = (a: Tep, b: Tep, k: string) =>
+    k === 'mucCung' ? THU_TU_CUNG.indexOf(a.mucCung) - THU_TU_CUNG.indexOf(b.mucCung) : giaTriGom(a, k).localeCompare(giaTriGom(b, k), 'vi');
 
   function ve() {
     const xem = selXem.value;
@@ -269,7 +323,7 @@ const COT = [
     let nhomTruoc: string | null = null;
     const nhomDem = new Map<string, number>();
     if (gom) for (const t of hien) nhomDem.set(giaTriGom(t, gom), (nhomDem.get(giaTriGom(t, gom)) ?? 0) + 1);
-    const thuTu = gom ? [...hien].sort((a, b) => giaTriGom(a, gom).localeCompare(giaTriGom(b, gom), 'vi') || sx(a, b)) : hien;
+    const thuTu = gom ? [...hien].sort((a, b) => soGom(a, b, gom) || sx(a, b)) : hien;
     for (const t of thuTu) {
       const li = oCua.get(t.id)!;
       if (gom && giaTriGom(t, gom) !== nhomTruoc) {
@@ -308,6 +362,7 @@ const COT = [
     $('trang-thai').textContent = `${hien.length} đá${st.tm ? ` trong ${tenThuMuc(st.tm).at(-1)}` : ''}${chon ? `, đã chọn ${chon.ten}` : ''}`;
 
     const u = new URL(location.href);
+    for (const k of ['mau', 'nhom', 'he', 'cung', 'ten', 'sap', 'q']) u.searchParams.delete(k);
     st.tm ? u.searchParams.set('thu-muc', st.tm) : u.searchParams.delete('thu-muc');
     xem !== 'lon' ? u.searchParams.set('xem', xem) : u.searchParams.delete('xem');
     history.replaceState(null, '', u);
@@ -320,7 +375,7 @@ const COT = [
   }
 
   // ---- Chọn và xem trước ----
-  let san: Awaited<ReturnType<typeof import('../../../kho/da-3d').taoSan>> | null = null;
+  let san: Awaited<ReturnType<typeof import('../kho/da-3d').taoSan>> | null = null;
   let dangTaiSan = false;
   const coWebGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
 
@@ -361,7 +416,7 @@ const COT = [
     ve();
     if (coWebGL && !san && !dangTaiSan) {
       dangTaiSan = true;
-      const { taoSan } = await import('../../../kho/da-3d');
+      const { taoSan } = await import('../kho/da-3d');
       san = taoSan(sanEl);
       san.batDau();
       icon.hidden = true;
@@ -400,9 +455,24 @@ const COT = [
   });
 
   cay.addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>('.tm');
-    if (b) moThuMuc(b.dataset.tm!);
+    const b = (e.target as HTMLElement).closest<HTMLElement>('.tm[data-tm]');
+    if (!b || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    moThuMuc(b.dataset.tm!);
   });
+
+  // Mở trang đá: ô xem trước (hoặc ô tệp) "bay" thành khung icon ở đầu trang đá (View Transitions giữa hai trang,
+  // chỉ khi người đọc bấm mở; Base.astro tắt hiệu ứng mờ chuyển cả trang và tắt hẳn khi giảm chuyển động).
+  addEventListener('pageswap', (e: any) => {
+    if (!e.viewTransition) return;
+    const den = e.activation?.entry?.url ? new URL(e.activation.entry.url).pathname.match(/^\/da\/([^/]+)\/$/)?.[1] : undefined;
+    if (!den) return;
+    const xemTruocHien = st.chon === den && getComputedStyle($('xem-truoc')).visibility !== 'hidden' && !kho.classList.contains('khong-xem-truoc');
+    const ungVien = xemTruocHien ? [$('san')] : [...(oCua.get(den)?.querySelectorAll<HTMLElement>('.to, .icon-nho') ?? [])];
+    const el = ungVien.find((x) => x.getBoundingClientRect().width > 0);
+    if (el) el.style.viewTransitionName = 'da-anh';
+  });
+  addEventListener('pageshow', () => document.querySelectorAll<HTMLElement>('[style*="view-transition-name"]').forEach((el) => (el.style.viewTransitionName = '')));
   $('nut-len').addEventListener('click', () => moThuMuc(''));
   tim.addEventListener('input', () => { st.q = tim.value.trim(); ve(); });
   selXem.addEventListener('change', () => { ghi('xem', selXem.value); ve(); });
@@ -447,8 +517,8 @@ const COT = [
 </script>
 
 <style>
-  .trang { width: min(84rem, 100% - 2rem); margin: 1rem auto 2.5rem; }
-  .ghi-chu-thu { margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--phu); }
+  /* Cùng bề rộng với .wrap (Base.astro) để thẳng mép với tiêu đề trang */
+  .trang { width: min(72rem, 100% - 2rem); margin: 0 auto 2.5rem; }
   .an { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   .cua-so {
@@ -504,6 +574,9 @@ const COT = [
   details .tm { padding-left: 1.4rem; }
   .tm:hover { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }
   .tm[aria-current] { background: color-mix(in oklab, var(--lien-ket) 16%, transparent); font-weight: 500; }
+  .tm span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tm:hover, .tm[aria-current] { color: var(--muc); }
+  .cay-tieu-de { margin: 0.9rem 0 0.2rem; padding: 0.6rem 0.5rem 0.2rem; border-top: 1px solid var(--ke); color: var(--phu); font-weight: 500; }
   .tm small { margin-left: auto; color: var(--phu); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
   /* Biểu tượng thư mục nhỏ vẽ bằng CSS: thân + mấu, tô màu theo loại */
   .o-tm { position: relative; flex: none; width: 1.1rem; height: 0.8rem; margin-top: 0.15rem; border-radius: 1px 3px 3px 3px; background: var(--c); }
@@ -632,7 +705,7 @@ const COT = [
   }
   /* Điện thoại: cây thư mục thành ngăn trượt từ trái, xem trước thành tấm trượt từ dưới lên */
   @media (max-width: 48rem) {
-    .trang { width: calc(100% - 1rem); margin-top: 0.5rem; }
+    .trang { width: calc(100% - 1rem); }
     .cua-so { height: calc(100dvh - 7rem); min-height: 30rem; }
     .nut-thu-muc { display: inline-flex; border: 1px solid var(--ke); }
     .nut-thu-muc span { display: none; }

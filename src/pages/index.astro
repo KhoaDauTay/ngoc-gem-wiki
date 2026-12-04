@@ -1,23 +1,13 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import GemSprite from '../components/GemSprite.astro';
+import Kho from '../components/Kho.astro';
 import { layDiem } from '../noi-xuat-hien';
 import { layKhu } from '../trang-chu-de';
 
 // Nội dung soạn trong Keystatic > Sắp xếp > Trang chủ (src/content/trang-chu.yaml).
+// V11: khay đá và danh sách nhóm nhường chỗ cho cửa sổ kho (Kho.astro); "Đá nổi bật" thành thư mục Nổi bật trong kho.
 const cauHinh = (await getCollection('trangChu'))[0]?.data;
-const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
-const nhom = (await getCollection('nhom'))
-  .map((n) => ({ ...n, da: da.filter((d) => d.data.nhom === n.id) }))
-  .sort((a, b) => b.da.length - a.da.length || a.data.ten.localeCompare(b.data.ten, 'vi'));
-// Khay chỉ bày tối đa 12 ô; nhiều đá hơn thì ô cuối dẫn sang trang danh sách.
-// Thứ tự: các mã trong "Đá trên khay", sau đó các viên còn lại theo ABC. Mã chưa có bài thì tự bỏ qua.
-const noiBat = cauHinh?.noiBat ?? [];
-const hang = (id: string) => { const i = noiBat.indexOf(id); return i < 0 ? noiBat.length : i; };
-const TOI_DA = 12;
-const theoThuTu = [...da].sort((a, b) => hang(a.id) - hang(b.id));
-const khay = da.length > TOI_DA ? theoThuTu.slice(0, TOI_DA - 1) : theoThuTu;
 const loiVao = cauHinh?.loiVao ?? [];
 const diem = await layDiem();
 const tatCaMo = await getCollection('mo');
@@ -28,8 +18,10 @@ const soChuDe = (await getCollection('chuDe')).length;
 ---
 <Base title="Ngọc — Sổ tay đá quý tiếng Việt" description="Sổ tay đá quý tiếng Việt: hơn 100 loại đá với thông số, cách nhận biết và mỏ ở Việt Nam, soạn theo GIA và sách ngọc học, có bản đồ mỏ và thuật ngữ.">
   <section class="hero wrap">
-    <h1>Sổ tay đá quý</h1>
-    <p class="dan">Kiến thức ngọc học từ sách và tài liệu GIA, viết bằng tiếng Việt: viên đá là khoáng vật gì, nhận biết ra sao, dễ nhầm với gì, khai thác ở đâu.</p>
+    <div>
+      <h1>Sổ tay đá quý</h1>
+      <p class="dan">Kiến thức ngọc học từ sách và tài liệu GIA, viết bằng tiếng Việt: viên đá là khoáng vật gì, nhận biết ra sao, dễ nhầm với gì, khai thác ở đâu.</p>
+    </div>
     <search>
       <form class="tim" action="/tim-kiem/">
         <label for="q" class="an">Tìm trong sổ tay</label>
@@ -39,20 +31,7 @@ const soChuDe = (await getCollection('chuDe')).length;
     </search>
   </section>
 
-  <section class="khay" aria-labelledby="khay-t">
-    <div class="wrap">
-      <h2 id="khay-t"><a href="/da/">{da.length} loại đá</a></h2>
-      <ul>
-        {khay.map((d) => (
-          <li style={`--gem:${d.data.mau}`}>
-            <a href={`/da/${d.id}/`}><GemSprite mau={d.data.mau} kieu={d.data.kieu} size={72} /><span>{d.data.ten}</span></a>
-          </li>
-        ))}
-        {khay.length < da.length && <li class="them"><a href="/da/"><span>Xem cả {da.length} loại</span></a></li>}
-      </ul>
-      <p><a href="/da/">Lọc theo màu, độ cứng, nhóm</a> hoặc <a href="/so-sanh/">so sánh hai loại đá</a>.</p>
-    </div>
-  </section>
+  <Kho />
 
   {loiVao.length > 0 && (
     <section class="wrap nhu-cau" aria-labelledby="nhu-cau-t">
@@ -76,73 +55,35 @@ const soChuDe = (await getCollection('chuDe')).length;
     </section>
   )}
 
-  <div class="wrap luoi">
-    <section aria-labelledby="nhom-t">
-      <h2 id="nhom-t"><a href="/nhom/">Nhóm khoáng vật</a></h2>
-      <p class="dan-nho">Hồng ngọc và sapphire là cùng một khoáng vật. Bắt đầu từ nhóm để hiểu vì sao.</p>
+  <section aria-labelledby="mo-t" class="wrap mo">
+    <h2 id="mo-t"><a href="/mo/">Mỏ đá quý</a></h2>
+    <p class="dan-nho">Từ Mogok, Muzo đến Lục Yên. Ở Việt Nam, đá quý tập trung ở vài vùng mỏ có tiếng:</p>
+    {moTieuBieu.length > 0 && (
       <ul class="ds">
-        {nhom.map((n) => (
-          <li><a href={`/nhom/${n.id}/`}>
-            <span class="ten">{n.data.ten}</span>
-            <span class="vien" aria-hidden="true">{n.da.map((d) => <GemSprite mau={d.data.mau} kieu={d.data.kieu} size={26} />)}</span>
-          </a></li>
+        {moTieuBieu.map((m) => (
+          <li><a href={`/mo/${m.id}/`}><span class="ten">{m.data.ten}</span>{m.data.tinh && m.data.tinh !== m.data.ten && <span class="dem">{m.data.tinh}</span>}</a></li>
         ))}
       </ul>
-    </section>
-
-    <section aria-labelledby="mo-t" class="mo">
-      <h2 id="mo-t"><a href="/mo/">Mỏ đá quý</a></h2>
-      <p class="dan-nho">Từ Mogok, Muzo đến Lục Yên. Ở Việt Nam, đá quý tập trung ở vài vùng mỏ có tiếng:</p>
-      {moTieuBieu.length > 0 && (
-        <ul class="ds">
-          {moTieuBieu.map((m) => (
-            <li><a href={`/mo/${m.id}/`}><span class="ten">{m.data.ten}</span>{m.data.tinh && m.data.tinh !== m.data.ten && <span class="dem">{m.data.tinh}</span>}</a></li>
-          ))}
-        </ul>
-      )}
-      <p class="ban-do"><a href="/mo/">Xem bản đồ {diem.length} nơi có đá quý trên thế giới</a></p>
-    </section>
-  </div>
+    )}
+    <p class="ban-do"><a href="/mo/">Xem bản đồ {diem.length} nơi có đá quý trên thế giới</a></p>
+  </section>
 </Base>
 
 <style>
-  .hero { padding: 3rem 0 2rem; }
-  .hero h1 { font-size: clamp(2.75rem, 8vw, 5.5rem); margin: 0 0 1rem; letter-spacing: -0.02em; }
-  .dan { max-width: 38rem; font-size: 1.2rem; color: var(--phu); margin: 0 0 1.5rem; }
+  /* Đầu trang gọn: tiêu đề + câu dẫn bên trái, ô tìm bên phải, để cửa sổ kho lọt vào màn hình đầu */
+  .hero { display: grid; gap: 1rem 2.5rem; align-items: end; padding: 1.5rem 0 1rem; }
+  @media (min-width: 60rem) { .hero { grid-template-columns: minmax(0, 1fr) 26rem; } }
+  .hero h1 { font-size: clamp(2.25rem, 5vw, 3.25rem); margin: 0 0 0.4rem; letter-spacing: -0.02em; }
+  .dan { max-width: 40rem; font-size: 1.05rem; color: var(--phu); margin: 0; }
   .an { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .tim { display: flex; max-width: 32rem; }
-  .tim input { flex: 1; min-width: 0; font: inherit; font-size: 1.05rem; padding: 0.65rem 0.9rem; border: 2px solid #788883; border-right: 0; border-radius: 6px 0 0 6px; background: white; color: var(--muc); }
+  .tim { display: flex; }
+  .tim input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; padding: 0.55rem 0.9rem; border: 2px solid #788883; border-right: 0; border-radius: 6px 0 0 6px; background: white; color: var(--muc); }
   .tim input:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; border-color: var(--lien-ket); }
   .tim button { font: 600 1rem var(--sans); padding: 0 1.25rem; border: 0; border-radius: 0 6px 6px 0; background: var(--lien-ket); color: white; cursor: pointer; }
-
-  /* Khay đá: khay nhung trưng bày, điểm nhấn duy nhất của trang. Mỗi ô là một hốc lõm có đèn rọi
-     pha màu viên đá; lưới tự xuống dòng, không còn thanh cuộn ngang. */
-  .khay { background: var(--muc); color: #fff; padding: 2.25rem 0 2rem; margin: 1rem 0 3.5rem; }
-  .khay h2 { margin: 0 0 1.25rem; font-size: 1.6rem; }
-  .khay h2 a { color: inherit; }
-  .khay ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr)); }
-  .khay li a {
-    display: grid; justify-items: center; align-content: center; gap: 0.5rem; height: 100%; min-height: 9rem; padding: 1rem 0.5rem 0.85rem;
-    color: #fff; border-radius: 10px;
-    background: radial-gradient(circle at 50% 36%, color-mix(in oklab, var(--gem) 34%, #22323b) 0, #1a2830 68%);
-    box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.5), inset 0 -1px 0 rgb(255 255 255 / 0.06);
-    transition: background 0.2s;
-  }
-  .khay li a:hover, .khay li a:focus-visible { color: #fff; background: radial-gradient(circle at 50% 36%, color-mix(in oklab, var(--gem) 55%, #22323b) 0, #1a2830 75%); }
-  .khay li span { font-size: 0.95rem; text-align: center; line-height: 1.3; }
-  @media (max-width: 30rem) {
-    .khay ul { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
-    .khay li a { min-height: 7rem; padding: 0.75rem 0.25rem 0.6rem; gap: 0.35rem; }
-    .khay li a :global(svg) { width: 48px; height: 48px; }
-    .khay li span { font-size: 0.82rem; }
-  }
-  .khay .them a { background: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25); font-weight: 600; }
-  .khay p { margin: 1.25rem 0 0; color: #c9d3d6; }
-  .khay p a { color: #fff; font-weight: 500; box-shadow: inset 0 -0.32em 0 rgb(246 240 25 / 0.35); }
-  .khay a:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }
+  @media (max-width: 48rem) { .hero { padding: 1rem 0 0.75rem; } .dan { font-size: 0.95rem; } }
 
   /* Bắt đầu theo nhu cầu: ba thẻ nhãn trắng (như thẻ danh sách), mỗi link là một hàng bấm được */
-  .nhu-cau { margin-bottom: 3.5rem; }
+  .nhu-cau { margin: 1rem auto 3.5rem; }
   .nhu-cau > h2 { font-size: 1.6rem; margin: 0 0 1rem; }
   .the-nhu-cau { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
   @media (min-width: 52rem) { .the-nhu-cau { grid-template-columns: repeat(3, 1fr); gap: 1rem; } }
@@ -157,11 +98,10 @@ const soChuDe = (await getCollection('chuDe')).length;
   .xem-ca a, .ban-do a { font-weight: 500; box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--lien-ket) 18%, transparent); }
   .ban-do { margin: 0.9rem 0 0; }
 
-  .luoi { display: grid; gap: 3rem 3.5rem; }
-  @media (min-width: 52rem) { .luoi { grid-template-columns: 1fr 1fr; } }
-  .luoi h2 { font-size: 1.6rem; margin: 0 0 0.5rem; }
-  .luoi h2 a { color: inherit; }
-  .luoi h2 a:hover { color: var(--lien-ket); }
+  .mo > :is(p, ul) { max-width: 40rem; }
+  .mo h2 { font-size: 1.6rem; margin: 0 0 0.5rem; }
+  .mo h2 a { color: inherit; }
+  .mo h2 a:hover { color: var(--lien-ket); }
   .dan-nho { color: var(--phu); margin: 0 0 0.75rem; }
   /* Danh sách dạng hàng: cả hàng bấm được, rê chuột thì hàng sáng lên */
   .ds { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--ke); }
@@ -170,7 +110,5 @@ const soChuDe = (await getCollection('chuDe')).length;
   .ds a:hover { background: var(--nhan); color: var(--muc); }
   .ds a:hover .ten { color: var(--lien-ket); }
   .ten { display: grid; font-weight: 500; }
-  .vien { display: flex; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 1; min-width: 0; max-width: 50%; }
-  .vien :global(svg) { margin-left: -6px; }
   .dem { flex-shrink: 0; padding: 0.1rem 0.6rem; font-size: 0.85rem; color: var(--phu); background: color-mix(in oklab, var(--ke) 45%, transparent); border-radius: 999px; }
 </style>

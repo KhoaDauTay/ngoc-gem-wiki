@@ -4,6 +4,13 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-04 — Áp kho thay trang chủ và trang Đá quý
+- **Bối cảnh:** Chủ dự án trả lời "Áp luôn" cho câu hỏi áp kho thay trang chủ và `/da/`.
+- **Quyết định:** Bản thử thành component `src/components/Kho.astro`, đặt ở `/` và `/da/`; `/thu-nghiem/kho/` chuyển hướng về `/da/`. Bộ lọc cũ của `/da/` thành thư mục ở cây trái: Nổi bật, Nhóm khoáng vật, Màu, Độ cứng (4 mức không chồng nhau), Hệ tinh thể, Mỏ Việt Nam; link cũ `/da/?mau=&nhom=&he=&cung=&ten=` tự đổi sang thư mục/ô tìm. Thư mục trong cây là link `?thu-muc=` thật. Khu "Trong sổ tay" ở cuối cây là link sang Chủ đề, Loạt bài, Nhóm, Mỏ và bản đồ, Thuật ngữ, So sánh. Trang chủ: đầu trang gọn (tiêu đề, câu dẫn, ô tìm cả sổ tay) → kho → "Bắt đầu theo nhu cầu" → "Mỏ đá quý"; bỏ khay đá và danh sách nhóm (đã có trong cây). Trường Keystatic "Đá trên khay" đổi nhãn thành "Đá nổi bật", nay là thư mục Nổi bật trong kho. Mở trang đá từ kho: ô xem trước (hoặc ô tệp) bay thành khung icon đầu trang đá bằng View Transitions giữa hai trang, 0,3 giây; mọi lượt chuyển trang khác đổi ngay, tắt hẳn khi giảm chuyển động. Bề rộng kho bằng `.wrap` (72rem) để thẳng mép tiêu đề.
+- **Lý do:** Giữ URL `/da/<slug>/`, giữ link cũ có bộ lọc, giữ nội dung Keystatic đang soạn (lời vào, mỏ tiêu biểu, đá nổi bật). Chủ đề và thuật ngữ không phải đá nên để thành link sang trang riêng thay vì tệp trong lưới đá (chủ dự án: "mỗi file là một ô đá").
+- **Phương án bỏ:** Chủ đề/thuật ngữ thành tệp trong kho (lẫn với ô đá, cột thông số không áp dụng); bỏ "Bắt đầu theo nhu cầu" (mất nội dung designer soạn); hiệu ứng mờ chuyển cho mọi trang (chủ dự án thấy hiệu ứng mệt).
+- **Đảo ngược:** Vừa — lấy lại `src/pages/index.astro` và `src/pages/da/index.astro` từ commit 55bd2a6.
+
 ### 2026-12-04 — Bản thử kho kiến thức: chi tiết dựng
 - **Bối cảnh:** Chủ dự án duyệt hướng ô tệp đá + thư mục, yêu cầu icon 2D (không ảnh thật) và nhiều kiểu xem như This PC.
 - **Quyết định:** 8 kiểu xem như Windows; đổi kiểu xem bằng CSS trên một danh sách link dựng sẵn từ server (tắt JS vẫn mở được trang đá); bấm một lần = chọn và xem trước, bấm đúp hoặc Enter = mở trang; thư mục ảo Nhóm / Màu / Mỏ chỉ lọc; nhãn ô tệp ghi tên nhóm (đá không nhóm ghi "Đá lẻ"); three.js 0.181 tải lười, chỉ ở khung xem trước; trang để noindex.

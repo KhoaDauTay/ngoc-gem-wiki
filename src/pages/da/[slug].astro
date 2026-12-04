@@ -211,7 +211,8 @@ const mucThem = [
     position: relative; display: grid; place-items: center; width: 14rem; padding: 0.75rem; margin: 7px 0 7px 7px;
     background: color-mix(in oklab, var(--gem) 18%, var(--nhan)); border-right: 1px solid color-mix(in oklab, var(--gem) 35%, var(--ke));
   }
-  .khung-anh { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; border-radius: 3px; }
+  /* view-transition-name: khung nhận ô đá "bay" từ kho khi mở trang (Kho.astro, Base.astro) */
+  .khung-anh { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; border-radius: 3px; view-transition-name: da-anh; }
   a.khung-anh { cursor: zoom-in; overflow: hidden; }
   a.khung-anh:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
   /* object-fit: contain để mẫu tinh thể không bị cắt mất viên đá; nền viền là màu pha của tấm */

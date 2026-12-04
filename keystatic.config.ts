@@ -87,9 +87,9 @@ export default config({
       format: 'yaml',
       schema: {
         noiBat: fields.multiRelationship({
-          label: 'Đá trên khay',
+          label: 'Đá nổi bật',
           collection: 'da',
-          description: 'Tối đa 11 viên, theo thứ tự. Ô thứ 12 luôn là "Xem cả … loại". Chọn ít hơn thì khay tự thêm đá còn lại theo ABC.',
+          description: 'Các đá trong thư mục "Nổi bật" của kho (trang chủ và trang Đá quý). Không chọn viên nào thì thư mục này ẩn.',
         }),
         loiVao: fields.array(
           fields.object({

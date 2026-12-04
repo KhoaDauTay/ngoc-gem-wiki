@@ -100,6 +100,14 @@ const loaiTrang = (
         theoDoi.observe(khung);
         theoDoi.observe(bang);
       }
+
+      // Hiệu ứng chuyển trang chỉ khi đi từ kho (trang chủ hoặc /da/) vào một trang đá; mọi lượt khác đổi trang ngay.
+      addEventListener('pageswap', (e: any) => {
+        if (!e.viewTransition) return;
+        const den = e.activation?.entry?.url ? new URL(e.activation.entry.url).pathname : '';
+        const tuKho = location.pathname === '/' || location.pathname === '/da/';
+        if (!(tuKho && /^\/da\/[^/]+\/$/.test(den))) e.viewTransition.skipTransition();
+      });
     </script>
   </body>
 </html>
@@ -144,6 +152,12 @@ const loaiTrang = (
   }
   ::placeholder { color: var(--phu); opacity: 1; }
   @media (prefers-reduced-motion: reduce) { *, ::before, ::after, ::backdrop { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+  /* View Transitions giữa hai trang: chỉ dùng khi mở trang đá từ kho (script cuối trang bỏ qua mọi lượt khác).
+     Cả trang đổi ngay, không mờ dần; chỉ khung icon/ảnh đá (tên da-anh) bay từ ô trong kho tới đầu trang đá. */
+  @view-transition { navigation: auto; }
+  @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  ::view-transition-group(da-anh) { animation-duration: 0.3s; animation-timing-function: cubic-bezier(0.2, 0, 0, 1); }
   img { max-width: 100%; height: auto; }
   h2, h3 { scroll-margin-top: 1.5rem; }
   dd, td { font-variant-numeric: tabular-nums; }

@@ -1,4 +1,4 @@
-// Viên đá 3D cho khung xem trước của Kho (/thu-nghiem/kho/). Khối dựng theo kiểu cắt `kieu` (KIEU_CAT),
+// Viên đá 3D cho khung xem trước của Kho (Kho.astro, trang chủ và /da/). Khối dựng theo kiểu cắt `kieu` (KIEU_CAT),
 // tô màu nhận diện của đá. Module này chỉ được import động khi người đọc chọn viên đầu tiên,
 // nên three.js không nằm trong lần tải trang đầu.
 import * as THREE from 'three';
