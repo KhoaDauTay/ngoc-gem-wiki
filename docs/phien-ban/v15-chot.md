@@ -72,16 +72,16 @@ Tiêu chí kiểm (đo được):
 | Khúc xạ kế, một vạch | `Khúc xạ kế: 1,544` |
 | Khúc xạ kế, hai vạch | `Khúc xạ kế: 1,762 – 1,770` |
 | Khúc xạ kế, vượt thang | `Khúc xạ kế: kết quả âm (trên 1,81)` (số lấy từ `dc.khucXaKe.gioiHan`) |
-| Khúc xạ kế, bài chưa ghi | `Khúc xạ kế: bài chưa ghi` |
 | Kính phân cực | `Phân cực: tối suốt vòng` / `Phân cực: sáng tối 4 lần mỗi vòng` |
 | Kính lưỡng sắc | `Lưỡng sắc: hai ô khác màu` / `Lưỡng sắc: hai ô cùng màu` / `Lưỡng sắc: tuỳ mẫu` |
 | Chất lỏng | `Chất lỏng 3,05: chìm` (nổi, lơ lửng, chìm) |
-| UV | `UV dài: trơ` / `UV dài: phát quang` / `UV dài: chưa rõ` (tương tự `UV ngắn`) |
+| UV | `UV dài: trơ` / `UV dài: phát quang` (tương tự `UV ngắn`) |
 | Kính lúp, cát khai | `Lúp: thấy cát khai` / `Lúp: không thấy cát khai` |
 | Kính lúp, bao thể | `Lúp: bao thể kim, bọt khí` (tên ngắn từ `KieuBaoThe`, ≤ 8 chữ) / `Lúp: không thấy bao thể` |
 | Chấu che | `Lúp: chấu che cạnh đá` (thay `CAU_CHAU_CHE`) |
 | Dấu vết (bước nguồn gốc) | `Lúp, soi lại: vân tăng trưởng cong, bọt khí` / `Lúp, soi lại: không thấy gì lạ` |
 
+- Bài không có số chiết suất, hay không xếp được trơ / phát quang cho một sóng UV: sổ không ghi dòng nào cho phép đo đó (dòng "chưa ghi", "chưa rõ" lộ đáp án qua ô trống của bảng số).
 - Bỏ trích "Bài viết ghi: “…”" trong sổ. Câu nguyên văn chỉ ở màn kết, trong `<details>`.
 - Vì sổ không còn diễn giải, hai lỗi `van-phong-lab.md` ghi cho `ban.ts`/`kiem-dinh.ts` (nhánh `'otl'` rơi vào "Chỉ một mép bóng"; hai bản câu đẳng hướng/dị hướng) được sửa luôn: khúc xạ kế vượt thang có dòng riêng, lưỡng chiết vượt thang không ghi dòng nào; phân cực chỉ còn một cặp chuỗi ở bảng trên. `kiem-dinh.ts` `moTaKetQua` (dùng ở màn kết) theo bảng 2.5 của `van-phong-lab.md`.
 - aria-live sau mỗi lần đo: `Đã ghi: ${cauSoNgan}` (dưới 15 chữ).

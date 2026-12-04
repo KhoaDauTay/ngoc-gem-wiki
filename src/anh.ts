@@ -28,3 +28,36 @@ export function anhThe(src: string | null | undefined) {
   const srcset = [240, 480].filter((w) => t.nho.includes(w)).map((w) => `${goc}-${w}.webp ${w}w`).join(', ');
   return { src: `${goc}-240.webp`, srcset, sizes: '5.5rem', width: t.w, height: t.h };
 }
+
+/** Loại ảnh Thư viện là tấm thiết kế có chữ (infographic): cần phóng để đọc, không cắt. */
+const LOAI_INFO = new Set(['the-thong-tin', 'tin-nguong', 'quang-hoc', 'bao-the']);
+export const laInfo = (loai: string | null | undefined) => !!loai && LOAI_INFO.has(loai);
+
+/**
+ * Dữ liệu cho hộp xem ảnh (HopAnh), gắn lên link a[data-i]:
+ * data-srcset = mọi bậc WebP + ảnh gốc làm bậc lớn nhất (chỉ tải khi người đọc phóng vượt bậc 1280),
+ * data-w/h = cỡ gốc, data-the = bản 240 cho dải ảnh nhỏ. `r` = tỉ lệ rộng/cao (không gắn lên HTML).
+ */
+export function duLieuXem(src: string | null | undefined) {
+  const t = src ? ds[src] : undefined;
+  if (!src || !t) return { r: undefined as number | undefined, data: {} as Record<string, string | number> };
+  const goc = src.replace(/\.(jpe?g|png)$/i, '');
+  const bac = t.nho.map((w) => [`${goc}-${w}.webp`, t.rong?.[w] ?? w] as const);
+  const lonNhat = Math.max(0, ...bac.map(([, w]) => w));
+  const srcset = [...bac, ...(lonNhat < t.w ? [[src, t.w] as const] : [])].map(([u, w]) => `${u} ${w}w`).join(', ');
+  return {
+    r: t.w / t.h,
+    data: {
+      'data-srcset': srcset,
+      'data-w': t.w,
+      'data-h': t.h,
+      ...(t.nho.includes(240) ? { 'data-the': `${goc}-240.webp` } : {}),
+    } as Record<string, string | number>,
+  };
+}
+
+/** Cỡ gốc của ảnh (undefined khi chưa chạy anh-nho). */
+export const coAnh = (src: string | null | undefined) => {
+  const t = src ? ds[src] : undefined;
+  return t ? { w: t.w, h: t.h } : undefined;
+};

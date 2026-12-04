@@ -199,10 +199,13 @@ export function taoXemTruoc(khung: HTMLElement): XemTruoc {
 
   // ---- Đổi viên đá ----
   let luot = 0;
+  // Biên dịch shader nối đuôi nhau; huỷ vật liệu chỉ sau khi lượt biên dịch đang chạy xong,
+  // nếu không three.js (checkMaterialsReady) đọc vật liệu đã huỷ khi đổi đá nhanh.
+  let dangBienDich: Promise<unknown> = Promise.resolve();
+  const sauBienDich = (fn: () => void) => { dangBienDich = dangBienDich.then(fn, fn); };
   const donVat = (m: THREE.Mesh | null, v: VatLieuDa | null, k: KhoiDa | null) => {
     if (m) nhom.remove(m);
-    v?.huy();
-    k?.hinh.dispose();
+    sauBienDich(() => { v?.huy(); k?.hinh.dispose(); });
   };
 
   async function hien(t: DaXemTruoc) {
@@ -227,10 +230,10 @@ export function taoXemTruoc(khung: HTMLElement): XemTruoc {
     // Biên dịch shader trước khi hiện (đá cũ vẫn ở trên sân khấu trong lúc chờ), lần đầu bấm không giật.
     m.visible = false;
     nhom.add(m);
-    try {
-      await chuanBiCanh(renderer, canh, may);
-    } catch { /* vẽ thẳng */ }
-    if (so !== luot || nc.daDung()) { nhom.remove(m); v.huy(); k.hinh.dispose(); return; }
+    const bienDich = dangBienDich.then(() => chuanBiCanh(renderer, canh, may)).catch(() => { /* vẽ thẳng */ });
+    dangBienDich = bienDich;
+    await bienDich;
+    if (so !== luot || nc.daDung()) { donVat(m, v, k); return; }
     donVat(vat, vl, khoi);
     m.visible = true;
     vat = m; vl = v; khoi = k;

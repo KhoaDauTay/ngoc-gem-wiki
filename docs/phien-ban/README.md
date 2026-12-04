@@ -67,6 +67,7 @@ Số đầu đếm ở commit `fedfd18` (trước V1) bằng `git ls-tree -r --n
 - V12 bàn thẩm định 3D cho Ca kiểm định (xem `v12.md`).
 - V13 bàn thẩm định: đá 3D khúc xạ, dụng cụ bày trên bàn, kính lúp lấy nét, ca trực 5 mẫu (xem `v13.md`).
 - V14 bàn thẩm định: bước nguồn gốc sau khi đúng loài, con dấu gửi lab, đèn UV hai sóng, âm thanh tắt mặc định, Esc huỷ thao tác, từ chối bằng hình (xem `v14.md`).
+- V15 bàn thẩm định: game không tự gạch, người chơi tự loại nghi vấn; chế độ tập trung; màn kết gọn, nguồn chỉ ở bài; 3D gom về `src/3d/` (bậc chất lượng, khúc xạ BVH ở bậc Cao); ca tập, mã ca, Sổ mẫu, link từ trang đá và Kho vào game (xem `v15.md`).
 - Trang riêng cho mỗi thuật ngữ.
 - Đánh dấu ô "chồng lấn hay tách biệt" trong bảng so sánh.
 - Trang mỏ mới ngoài 12 mỏ (Gia Kiệm – Đồng Nai, Quỳ Hợp, vùng zircon Kon Tum).

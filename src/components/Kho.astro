@@ -1,8 +1,12 @@
 ---
 // Kho đá (V11, docs/phien-ban/v11.md): cửa sổ kiểu trình duyệt tệp, dùng ở trang chủ và /da/.
-// Mỗi đá là một ô tệp (icon 2D tự vẽ), thư mục ở cây trái chỉ gom đá để lọc. 8 kiểu xem như "This PC".
+// Mỗi đá là một ô tệp (icon 2D tự vẽ), thư mục ở cây trái chỉ gom đá để lọc. Ba kiểu xem: Lưới, Danh sách, Bảng.
 // Danh sách dựng sẵn từ server dưới dạng link, nên tắt JS vẫn mở được từng trang đá; JS chỉ lo lọc,
-// sắp xếp, đổi kiểu xem và khung xem trước. Thư mục "Nổi bật" lấy từ Keystatic > Trang chủ > Đá nổi bật.
+// sắp xếp, đổi kiểu xem và khung xem trước. Thư mục "Nổi bật" lấy từ Keystatic > Trang chủ > Đá nổi bật
+// và là thư mục mở sẵn ở trang chủ.
+// Bàn phím (docs/kiem-tra/2026-12-04.md N6, N7, A1): danh sách dùng roving tabindex (một ô nhận Tab), mũi tên
+// đi giữa các ô và chọn ô, Enter mở trang đá. Chuột: bấm một lần xem trước, bấm đúp mở trang.
+// Màn hẹp hoặc cảm ứng: không có khung xem trước, bấm là mở trang.
 import { getCollection } from 'astro:content';
 import { MAU_SAC } from '../lua-chon';
 import { tanSacTuBai } from '../game/bang-kiem-dinh';
@@ -12,10 +16,9 @@ const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b
 const nhom = new Map((await getCollection('nhom')).map((n) => [n.id, n.data.ten]));
 const mo = new Map((await getCollection('mo')).map((m) => [m.id, m.data.ten]));
 const noiBat = ((await getCollection('trangChu'))[0]?.data.noiBat ?? []).filter((id) => da.some((d) => d.id === id));
-const soChuDe = (await getCollection('chuDe')).length;
-const soThuatNgu = (await getCollection('thuatNgu')).length;
-const soLoat = (await getCollection('loatBai')).length;
 const goc = Astro.url.pathname;
+// Trang chủ mở sẵn thư mục Nổi bật thay vì cả 107 ô.
+const macDinh = goc === '/' && noiBat.length > 0 ? 'noi-bat' : '';
 // Đá làm đáp án được ở Ca kiểm định: khung xem trước có link đo thử trên bàn thẩm định.
 const choiDuoc = await slugChoiDuoc();
 
@@ -23,35 +26,42 @@ const soDau = (s?: string) => {
   const m = (s ?? '').split('(')[0].replace(/,/g, '.').match(/\d+(\.\d+)?/);
   return m ? Number(m[0]) : '';
 };
-// Chữ trên nhãn màu: màu đá sáng thì chữ tối, còn lại chữ trắng.
-const chuTren = (hex: string) => {
+// Chữ trên nhãn màu: chọn chữ tối hay trắng theo tỷ lệ tương phản thật (WCAG), không theo ngưỡng độ sáng.
+const doSang = (hex: string) => {
   const m = hex.match(/^#([0-9a-f]{6})$/i);
-  if (!m) return '#fff';
+  if (!m) return null;
   const [r, g, b] = [0, 2, 4].map((i) => {
     const c = parseInt(m[1].slice(i, i + 2), 16) / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? '#13212a' : '#fff';
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const tuongPhan = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+const SANG_TOI = doSang('#13212a')!;
+const chuTren = (hex: string) => {
+  const L = doSang(hex);
+  if (L === null) return '#fff';
+  return tuongPhan(L, SANG_TOI) >= tuongPhan(L, 1) ? '#13212a' : '#fff';
 };
 
-// Mức độ cứng theo số đầu tiên (cận dưới); bốn mức không chồng nhau.
+// Mức độ cứng theo số đầu tiên (cận dưới); năm mức không chồng nhau.
 const MUC_CUNG = [
   { id: '8', ten: 'Từ 8 trở lên', khop: (c: number) => c >= 8 },
   { id: '7', ten: 'Từ 7 đến dưới 8', khop: (c: number) => c >= 7 && c < 8 },
-  { id: '5', ten: 'Từ 5 đến dưới 7', khop: (c: number) => c >= 5 && c < 7 },
+  { id: '6', ten: 'Từ 6 đến dưới 7', khop: (c: number) => c >= 6 && c < 7 },
+  { id: '5', ten: 'Từ 5 đến dưới 6', khop: (c: number) => c >= 5 && c < 6 },
   { id: 'duoi-5', ten: 'Dưới 5 (dễ trầy)', khop: (c: number) => c < 5 },
 ];
 const mucCung = (c: number | '') => (c === '' ? 'chua-ro' : MUC_CUNG.find((m) => m.khop(c))!.id);
 
 const tep = da.map((d) => {
   const t = d.data.thongSo;
-  const tenMo = d.data.mo.map((m) => mo.get(m)).filter(Boolean) as string[];
   return {
     id: d.id,
     ten: d.data.ten,
     tenEn: d.data.tenEn ?? '',
     nhom: d.data.nhom ?? '',
-    tenNhom: (d.data.nhom && nhom.get(d.data.nhom)) || 'Đá lẻ',
+    tenNhom: (d.data.nhom && nhom.get(d.data.nhom)) || '',
     mau: d.data.mau,
     chu: chuTren(d.data.mau),
     kieu: d.data.kieu,
@@ -65,14 +75,23 @@ const tep = da.map((d) => {
     thu: choiDuoc.has(d.id) ? urlThu(d.id) : '',
     tt: t.tyTrong ?? '',
     ttSo: soDau(t.tyTrong),
-    he: t.heTinhThe || 'Không xếp một hệ',
+    he: t.heTinhThe ?? '',
     heId: t.heTinhThe || 'khac',
     mucCung: mucCung(soDau(t.doCung)),
     mo: d.data.mo,
-    tenMo,
+    tenMo: d.data.mo.map((m) => mo.get(m)).filter(Boolean) as string[],
     moTa: d.data.moTa ?? '',
   };
 });
+// JSON cho JS chỉ giữ trường lọc, sắp và vẽ 3D; chữ hiển thị (tên, thông số, mô tả) JS đọc lại từ các ô đã dựng.
+const duLieu = {
+  noiBat,
+  mau: Object.fromEntries(MAU_SAC.map((m) => [m.value, m.label])),
+  ds: tep.map((t) => ({
+    id: t.id, en: t.tenEn, nhom: t.nhom, mauSac: t.mauSac, mo: t.mo, mucCung: t.mucCung, heId: t.heId,
+    cungSo: t.cungSo, csSo: t.csSo, ttSo: t.ttSo, mau: t.mau, kieu: t.kieu, tanSac: t.tanSac, thu: t.thu,
+  })),
+};
 
 const demNhom = [...nhom]
   .map(([id, ten]) => ({ id, ten, so: tep.filter((t) => t.nhom === id).length }))
@@ -85,30 +104,15 @@ const demMo = [...mo]
   .filter((m) => m.so)
   .sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
 const demCung = MUC_CUNG.map((m) => ({ ...m, so: tep.filter((t) => t.mucCung === m.id).length })).filter((m) => m.so);
-const demHe = [...new Map(tep.map((t) => [t.heId, t.he]))]
+const demHe = [...new Map(tep.map((t) => [t.heId, t.he || 'Chưa ghi hệ']))]
   .map(([id, ten]) => ({ id, ten, so: tep.filter((t) => t.heId === id).length }))
   .sort((a, b) => (a.id === 'khac' ? 1 : b.id === 'khac' ? -1 : a.ten.localeCompare(b.ten, 'vi')));
-// Thư mục dẫn sang phần khác của sổ tay (không phải đá): mở trang riêng.
-const LIEN_KET = [
-  { href: '/chu-de/', ten: 'Chủ đề', so: soChuDe, c: '#b8953f' },
-  { href: '/loat-bai/', ten: 'Loạt bài', so: soLoat, c: '#b8953f' },
-  { href: '/nhom/', ten: 'Nhóm khoáng vật', so: nhom.size, c: '#5f8f86' },
-  { href: '/mo/', ten: 'Mỏ và bản đồ', so: mo.size, c: '#4f7d5c' },
-  { href: '/thuat-ngu/', ten: 'Thuật ngữ', so: soThuatNgu, c: '#6d7c84' },
-  { href: '/so-sanh/', ten: 'So sánh hai đá', c: '#6d7c84' },
-];
-const tm = (ma: string) => (ma ? `${goc}?thu-muc=${encodeURIComponent(ma)}` : goc);
+// Link của thư mục: trang chủ "Tất cả đá" trỏ sang /da/ để tắt JS vẫn xem đủ; thư mục mặc định là chính trang.
+const tm = (ma: string) => (ma === macDinh ? goc : ma === '' ? '/da/' : `${goc}?thu-muc=${encodeURIComponent(ma)}`);
+const hienLuc = (id: string) => macDinh !== 'noi-bat' || noiBat.includes(id);
+const soHien = tep.filter((t) => hienLuc(t.id)).length;
+const ht = (ma: string) => (ma === macDinh ? 'page' : undefined);
 
-const KIEU_XEM = [
-  ['rat-lon', 'Biểu tượng rất lớn'],
-  ['lon', 'Biểu tượng lớn'],
-  ['vua', 'Biểu tượng vừa'],
-  ['nho', 'Biểu tượng nhỏ'],
-  ['danh-sach', 'Danh sách'],
-  ['chi-tiet', 'Chi tiết'],
-  ['o-xep', 'Ô xếp'],
-  ['noi-dung', 'Nội dung'],
-];
 const COT = [
   ['ten', 'Tên'],
   ['nhom', 'Nhóm'],
@@ -119,60 +123,51 @@ const COT = [
   ['he', 'Hệ tinh thể'],
   ['mo', 'Mỏ ở Việt Nam'],
 ];
+const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
 ---
 <div class="trang">
-    <section class="cua-so" id="kho" aria-label="Kho đá quý">
-      <div class="thanh">
-        <button type="button" class="nut nut-thu-muc" id="nut-thu-muc" aria-expanded="false" aria-controls="cay">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
-          <span>Thư mục</span>
-        </button>
-        <button type="button" class="nut" id="nut-len" aria-label="Lên thư mục trên" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
-        </button>
-        <nav class="duong" id="duong" aria-label="Đường dẫn thư mục"></nav>
-        <label class="tim">
-          <span class="an">Tìm đá</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="m20 20-4.5-4.5" /></svg>
-          <input type="search" id="tim" placeholder="Tìm đá" autocomplete="off" />
-        </label>
-      </div>
-      <div class="thanh thanh-xem">
-        <label>Xem
-          <select id="xem">{KIEU_XEM.map(([v, t]) => <option value={v} selected={v === 'lon'}>{t}</option>)}</select>
-        </label>
-        <label>Sắp xếp
-          <select id="xep">
-            <option value="ten">Tên (A–Z)</option>
-            <option value="-ten">Tên (Z–A)</option>
-            <option value="nhom">Nhóm</option>
-            <option value="cungSo">Độ cứng tăng dần</option>
-            <option value="-cungSo">Độ cứng giảm dần</option>
-            <option value="csSo">Chiết suất tăng dần</option>
-            <option value="-csSo">Chiết suất giảm dần</option>
-            <option value="ttSo">Tỷ trọng tăng dần</option>
-            <option value="-ttSo">Tỷ trọng giảm dần</option>
-          </select>
-        </label>
-        <label>Gom theo
-          <select id="gom">
-            <option value="">Không gom</option>
-            <option value="tenNhom">Nhóm khoáng vật</option>
-            <option value="he">Hệ tinh thể</option>
-            <option value="mucCung">Độ cứng</option>
-          </select>
-        </label>
-        <button type="button" class="nut nut-chu" id="nut-xem-truoc" aria-pressed="true">Khung xem trước</button>
+    <section class="cua-so" id="kho" aria-label="Kho đá quý" data-mac-dinh={macDinh}>
+      <div class="dau">
+        <div class="thanh">
+          <button type="button" class="nut nut-thu-muc" id="nut-thu-muc" aria-expanded="false" aria-controls="cay" aria-label="Thư mục">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
+          </button>
+          <nav class="duong" id="duong" aria-label="Đường dẫn thư mục"><span aria-current="location">{macDinh ? 'Nổi bật' : 'Tất cả đá'}</span></nav>
+          <label class="tim">
+            <span class="an">Lọc đá trong kho</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="m20 20-4.5-4.5" /></svg>
+            <input type="search" id="tim" placeholder="Lọc theo tên, màu, mỏ" autocomplete="off" />
+          </label>
+        </div>
+        <div class="thanh thanh-xem">
+          <label>Xem
+            <select id="xem">
+              <option value="luoi" selected>Lưới</option>
+              <option value="danh-sach">Danh sách</option>
+              <option value="bang">Bảng</option>
+            </select>
+          </label>
+          <label>Sắp theo
+            <select id="xep">
+              <option value="ten">Tên</option>
+              <option value="nhom">Nhóm</option>
+              <option value="cungSo">Độ cứng</option>
+              <option value="csSo">Chiết suất</option>
+              <option value="ttSo">Tỷ trọng</option>
+            </select>
+          </label>
+          <button type="button" class="nut nut-chu" id="nut-xem-truoc" aria-pressed="true">Khung xem trước</button>
+        </div>
       </div>
 
       <div class="than" id="than">
         <nav class="cay" id="cay" aria-label="Thư mục">
-          <a class="tm" href={tm('')} data-tm="" aria-current="true"><i class="o-tm" style="--c:#5f8f86"></i><span>Tất cả đá</span><small>{tep.length}</small></a>
-          {noiBat.length > 0 && <a class="tm" href={tm('noi-bat')} data-tm="noi-bat"><i class="o-tm" style="--c:#c9a227"></i><span>Nổi bật</span><small>{noiBat.length}</small></a>}
+          <a class="tm" href={tm('')} data-tm="" aria-current={ht('')}><i class="o-tm" style="--c:#5f8f86"></i><span>Tất cả đá</span><small>{tep.length}</small></a>
+          {noiBat.length > 0 && <a class="tm" href={tm('noi-bat')} data-tm="noi-bat" aria-current={ht('noi-bat')}><i class="o-tm" style="--c:#c9a227"></i><span>Nổi bật</span><small>{noiBat.length}</small></a>}
           <details open>
             <summary>Nhóm khoáng vật</summary>
             {demNhom.map((n) => <a class="tm" href={tm(`nhom:${n.id}`)} data-tm={`nhom:${n.id}`}><i class="o-tm" style="--c:#4f8a9a"></i><span>{n.ten}</span><small>{n.so}</small></a>)}
-            {soLe > 0 && <a class="tm" href={tm('nhom:')} data-tm="nhom:"><i class="o-tm" style="--c:#7b8c8a"></i><span>Đá lẻ</span><small>{soLe}</small></a>}
+            {soLe > 0 && <a class="tm" href={tm('nhom:')} data-tm="nhom:"><i class="o-tm" style="--c:#7b8c8a"></i><span>Loài riêng</span><small>{soLe}</small></a>}
           </details>
           <details>
             <summary>Màu</summary>
@@ -190,20 +185,20 @@ const COT = [
             <summary>Mỏ Việt Nam</summary>
             {demMo.map((m) => <a class="tm" href={tm(`mo:${m.id}`)} data-tm={`mo:${m.id}`}><i class="o-tm" style="--c:#4f7d5c"></i><span>{m.ten}</span><small>{m.so}</small></a>)}
           </details>
-          <p class="cay-tieu-de">Trong sổ tay</p>
-          {LIEN_KET.map((l) => <a class="tm tm-trang" href={l.href}><i class="o-tm" style={`--c:${l.c}`}></i><span>{l.ten}</span>{l.so && <small>{l.so}</small>}</a>)}
         </nav>
 
         <div class="giua" id="giua">
-          <div class="dau-cot" id="dau-cot" role="presentation">
-            {COT.map(([k, t]) => <button type="button" data-cot={k}>{t}</button>)}
+          <div class="dau-cot" id="dau-cot" role="group" aria-label="Sắp xếp theo cột">
+            {COT.map(([k, t]) => (COT_SAP.has(k)
+              ? <button type="button" data-cot={k}>{t}<span class="mui" aria-hidden="true"></span><span class="an trang-sap"></span></button>
+              : <span>{t}</span>))}
           </div>
-          <ul class="tep" id="tep" data-xem="lon">
+          <ul class="tep" id="tep" data-xem="luoi" aria-label="Danh sách đá">
             {tep.map((t) => (
-              <li data-id={t.id}>
-                <a class="o" href={`/da/${t.id}/`} title={t.ten}>
+              <li data-id={t.id} hidden={!hienLuc(t.id)}>
+                <a class="o" href={`/da/${t.id}/`}>
                   <span class="to" style={`--g:${t.mau};--chu:${t.chu}`}>
-                    <span class="nhan">{t.tenNhom}</span>
+                    {t.tenNhom && <span class="nhan" aria-hidden="true">{t.tenNhom}</span>}
                     <img class="icon-to" src={`/icon-da/${t.id}.svg`} alt="" width="64" height="64" loading="lazy" decoding="async" />
                   </span>
                   <img class="icon-nho" src={`/icon-da/${t.id}-nho.svg`} alt="" width="20" height="20" loading="lazy" decoding="async" />
@@ -222,233 +217,271 @@ const COT = [
               </li>
             ))}
           </ul>
-          <p class="trong" id="trong" hidden>Không có đá nào khớp. Thử tên khác hoặc chọn thư mục Tất cả đá.</p>
+          <div class="trong" id="trong" hidden>
+            <p>Không có đá nào khớp.</p>
+            <p class="trong-loi">
+              <button type="button" class="nut nut-vien" id="trong-tat-ca">Lọc trong Tất cả đá</button>
+              <a class="nut nut-vien" id="trong-tim" href="/tim-kiem/">Tìm trong cả sổ tay</a>
+            </p>
+          </div>
         </div>
 
         <aside class="xem-truoc" id="xem-truoc" aria-label="Xem trước">
-          <p class="chi-doc" id="xt-bao" aria-live="polite"></p>
-          <button type="button" class="nut dong" id="dong" aria-label="Đóng xem trước">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-          </button>
           <div class="san" id="san"><img id="san-icon" alt="" width="120" height="120" hidden /></div>
           <div id="xt-noi-dung">
-            <p class="goi-y">Chọn một ô đá để xem trước. Bấm đúp hoặc nhấn Enter để mở trang đá.</p>
+            <p class="goi-y">Chọn một viên để xem nhanh. Bấm đúp hoặc nhấn Enter để mở trang đá.</p>
           </div>
         </aside>
       </div>
-      <div class="trang-thai"><span id="trang-thai">{tep.length} đá</span><span>Kho Ngọc</span></div>
+      <div class="trang-thai"><span id="trang-thai" role="status">{soHien} đá{macDinh ? ' trong Nổi bật' : ''}</span><span>Kho Ngọc</span></div>
     </section>
   </div>
-<script type="application/json" id="du-lieu" set:html={JSON.stringify({ tep, noiBat })} />
+<script type="application/json" id="du-lieu" set:html={JSON.stringify(duLieu)} />
 
 <script>
   import { coWebGL2 } from '../3d/nen/kha-nang';
-  type Tep = {
-    id: string; ten: string; tenEn: string; nhom: string; tenNhom: string; mau: string; kieu: string;
-    mauSac: string[]; cong: string; cung: string; cungSo: number | ''; cs: string; csSo: number | '';
-    tanSac: number | null; thu: string; tt: string; ttSo: number | ''; he: string; heId: string; mucCung: string; mo: string[]; tenMo: string[]; moTa: string;
+  type Du = {
+    id: string; en: string; nhom: string; mauSac: string[]; mo: string[]; mucCung: string; heId: string;
+    cungSo: number | ''; csSo: number | ''; ttSo: number | ''; mau: string; kieu: string; tanSac: number | null; thu: string;
   };
+  type Tep = Du & { li: HTMLLIElement; a: HTMLAnchorElement; ten: string; tenNhom: string; tim: string };
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-  const { tep: ds, noiBat } = JSON.parse($('du-lieu').textContent!) as { tep: Tep[]; noiBat: string[] };
-  const theoId = new Map(ds.map((t) => [t.id, t]));
+  const duLieu = JSON.parse($('du-lieu').textContent!) as { ds: Du[]; noiBat: string[]; mau: Record<string, string> };
   const kho = $('kho'), ul = $<HTMLUListElement>('tep'), cay = $('cay');
-  const oCua = new Map([...ul.querySelectorAll<HTMLLIElement>('li[data-id]')].map((li) => [li.dataset.id!, li]));
-  const selXem = $<HTMLSelectElement>('xem'), selXep = $<HTMLSelectElement>('xep'), selGom = $<HTMLSelectElement>('gom');
+  const selXem = $<HTMLSelectElement>('xem'), selXep = $<HTMLSelectElement>('xep');
   const tim = $<HTMLInputElement>('tim');
+  const MAC_DINH = kho.dataset.macDinh ?? '';
   const hep = matchMedia('(max-width: 48rem)');
+  // Màn hẹp hoặc chỉ có cảm ứng: không có khung xem trước, bấm một lần là mở trang.
+  const moNgay = matchMedia('(max-width: 48rem), (hover: none) and (pointer: coarse)');
 
-  const st = { tm: '', q: '', chon: '' as string };
+  const bo = (s: string) => s.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+  const chuO = (li: HTMLElement, c: string) => li.querySelector(`.${c}`)?.textContent?.trim() ?? '';
+  const ds: Tep[] = duLieu.ds.map((d) => {
+    const li = ul.querySelector<HTMLLIElement>(`li[data-id="${CSS.escape(d.id)}"]`)!;
+    const ten = chuO(li, 'ten'), tenNhom = chuO(li, 'c-nhom');
+    const mau = d.mauSac.map((m) => duLieu.mau[m] ?? '').join(' ');
+    const tim = bo([ten, d.en, tenNhom, chuO(li, 'c-he'), chuO(li, 'c-mo'), chuO(li, 'mo-ta'), mau].join(' '));
+    return { ...d, li, a: li.querySelector<HTMLAnchorElement>('a.o')!, ten, tenNhom, tim };
+  });
+  const theoId = new Map(ds.map((t) => [t.id, t]));
+  const noiBat = new Set(duLieu.noiBat);
+
+  const st = { tm: MAC_DINH, q: '', chon: '', xep: 'ten', giam: false };
   const doc = (k: string) => { try { return localStorage.getItem('kho-' + k); } catch { return null; } };
   const ghi = (k: string, v: string) => { try { localStorage.setItem('kho-' + k, v); } catch {} };
 
+  // Kiểu xem cũ (8 kiểu, trước khi rút còn 3) trong URL hay localStorage được đổi sang kiểu mới.
+  const KIEU_CU: Record<string, string> = {
+    'rat-lon': 'luoi', lon: 'luoi', vua: 'luoi', 'o-xep': 'luoi', 'noi-dung': 'luoi', nho: 'danh-sach', 'chi-tiet': 'bang',
+  };
+  const kieuXem = (v: string | null) => (v && ['luoi', 'danh-sach', 'bang'].includes(v) ? v : (v && KIEU_CU[v]) || '');
+
   // Khôi phục từ URL (chia sẻ được), rồi tới lựa chọn đã nhớ.
   const url = new URL(location.href);
-  st.tm = url.searchParams.get('thu-muc') ?? '';
-  // Link cũ của trang /da/ có bộ lọc (?mau=, ?nhom=, ?he=, ?cung=, ?ten=): đổi sang thư mục tương ứng.
-  if (!st.tm) {
-    const p = url.searchParams;
-    const cung = p.get('cung') && ({ '6': '7', '9': '8' } as Record<string, string>)[p.get('cung')!] || p.get('cung');
-    st.tm = p.get('nhom') ? `nhom:${p.get('nhom')}` : p.get('mau') ? `mau:${p.get('mau')}` : p.get('he') ? `he:${p.get('he')}` : cung ? `cung:${cung}` : '';
+  const p = url.searchParams;
+  const tmUrl = p.get('thu-muc');
+  if (tmUrl !== null) st.tm = tmUrl === 'tat-ca' ? '' : tmUrl;
+  else {
+    // Link cũ của trang /da/ có bộ lọc (?mau=, ?nhom=, ?he=, ?cung=): đổi sang thư mục tương ứng.
+    const cung = (p.get('cung') && ({ '6': '7', '9': '8' } as Record<string, string>)[p.get('cung')!]) || p.get('cung');
+    const cu = p.get('nhom') ? `nhom:${p.get('nhom')}` : p.get('mau') ? `mau:${p.get('mau')}` : p.get('he') ? `he:${p.get('he')}` : cung ? `cung:${cung}` : '';
+    if (cu) st.tm = cu;
   }
   if (!cay.querySelector(`[data-tm="${CSS.escape(st.tm)}"]`)) st.tm = '';
-  st.q = url.searchParams.get('ten') ?? url.searchParams.get('q') ?? '';
+  st.q = (p.get('q') ?? p.get('ten') ?? '').trim();
   tim.value = st.q;
-  selXem.value = url.searchParams.get('xem') ?? doc('xem') ?? 'lon';
-  if (!selXem.value) selXem.value = 'lon';
-  selXep.value = doc('xep') ?? 'ten';
-  selGom.value = doc('gom') ?? '';
+  selXem.value = kieuXem(p.get('xem')) || kieuXem(doc('xem')) || 'luoi';
+  {
+    const x = doc('xep') ?? 'ten';
+    const k = x.replace(/^-/, '');
+    if ([...selXep.options].some((o) => o.value === k)) { st.xep = k; st.giam = x.startsWith('-'); }
+  }
+  selXep.value = st.xep;
 
-  function tenThuMuc(tm: string): string[] {
-    if (!tm) return ['Tất cả đá'];
-    if (tm === 'noi-bat') return ['Nổi bật'];
+  function tenThuMuc(tm: string): [string | null, string] {
+    if (!tm) return [null, 'Tất cả đá'];
+    if (tm === 'noi-bat') return [null, 'Nổi bật'];
     const [loai, id] = tm.split(':');
-    const nut = cay.querySelector<HTMLElement>(`[data-tm="${CSS.escape(tm)}"] span`);
-    const ten = nut?.textContent ?? id;
+    const ten = cay.querySelector<HTMLElement>(`[data-tm="${CSS.escape(tm)}"] span`)?.textContent ?? id;
     return [({ nhom: 'Nhóm khoáng vật', mau: 'Màu', mo: 'Mỏ Việt Nam', cung: 'Độ cứng', he: 'Hệ tinh thể' } as Record<string, string>)[loai] ?? loai, ten];
   }
 
   function khop(t: Tep) {
     if (st.tm) {
       const [loai, id] = st.tm.split(':');
-      if (loai === 'noi-bat' && !noiBat.includes(t.id)) return false;
+      if (loai === 'noi-bat' && !noiBat.has(t.id)) return false;
       if (loai === 'nhom' && t.nhom !== id) return false;
       if (loai === 'mau' && !t.mauSac.includes(id)) return false;
       if (loai === 'mo' && !t.mo.includes(id)) return false;
       if (loai === 'cung' && t.mucCung !== id) return false;
       if (loai === 'he' && t.heId !== id) return false;
     }
-    if (st.q) {
-      const q = st.q;
-      const bo = (s: string) => s.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
-      if (!bo(`${t.ten} ${t.tenEn} ${t.tenNhom}`).includes(bo(q))) return false;
-    }
+    // Tìm theo tên, tên tiếng Anh, nhóm, hệ, màu, mỏ, mô tả; mọi từ gõ vào đều phải có.
+    if (st.q) return bo(st.q).split(/\s+/).every((w) => t.tim.includes(w));
     return true;
   }
 
-  // Gom theo độ cứng: tên mức kèm số để các mức xếp đúng thứ tự cứng → mềm.
-  const TEN_CUNG: Record<string, string> = { '8': 'Độ cứng từ 8 trở lên', '7': 'Độ cứng từ 7 đến dưới 8', '5': 'Độ cứng từ 5 đến dưới 7', 'duoi-5': 'Độ cứng dưới 5', 'chua-ro': 'Chưa rõ độ cứng' };
-  const THU_TU_CUNG = Object.keys(TEN_CUNG);
-  const giaTriGom = (t: Tep, k: string) => (k === 'mucCung' ? TEN_CUNG[t.mucCung] : (t as any)[k] as string);
-  const soGom = (a: Tep, b: Tep, k: string) =>
-    k === 'mucCung' ? THU_TU_CUNG.indexOf(a.mucCung) - THU_TU_CUNG.indexOf(b.mucCung) : giaTriGom(a, k).localeCompare(giaTriGom(b, k), 'vi');
+  const giaTri = (t: Tep, k: string): string | number => (k === 'ten' ? t.ten : k === 'nhom' ? t.tenNhom : (t as any)[k]);
+  const dangHien = () => ds.filter((t) => !t.li.hidden);
 
-  function ve() {
+  // Lọc + sắp xếp: chỉ đổi thứ tự DOM khi thứ tự thật sự đổi, và trả focus nếu ô đang focus bị dời.
+  function veDanhSach() {
     const xem = selXem.value;
     ul.dataset.xem = xem;
     kho.dataset.xem = xem;
-    const [k0, giam] = selXep.value.startsWith('-') ? [selXep.value.slice(1), -1] : [selXep.value, 1];
+    const huong = st.giam ? -1 : 1;
     const sx = (a: Tep, b: Tep) => {
-      const x = (a as any)[k0], y = (b as any)[k0];
+      const x = giaTri(a, st.xep), y = giaTri(b, st.xep);
       if (x === '' && y !== '') return 1;
       if (y === '' && x !== '') return -1;
       const r = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'vi');
-      return r * giam || a.ten.localeCompare(b.ten, 'vi');
+      return r * huong || a.ten.localeCompare(b.ten, 'vi');
     };
     const hien = ds.filter(khop).sort(sx);
-    ul.querySelectorAll('.dau-nhom').forEach((e) => e.remove());
-    for (const li of oCua.values()) li.hidden = true;
-    const gom = selGom.value;
-    let nhomTruoc: string | null = null;
-    const nhomDem = new Map<string, number>();
-    if (gom) for (const t of hien) nhomDem.set(giaTriGom(t, gom), (nhomDem.get(giaTriGom(t, gom)) ?? 0) + 1);
-    const thuTu = gom ? [...hien].sort((a, b) => soGom(a, b, gom) || sx(a, b)) : hien;
-    for (const t of thuTu) {
-      const li = oCua.get(t.id)!;
-      if (gom && giaTriGom(t, gom) !== nhomTruoc) {
-        nhomTruoc = giaTriGom(t, gom);
-        const dau = document.createElement('li');
-        dau.className = 'dau-nhom';
-        dau.setAttribute('role', 'presentation');
-        dau.innerHTML = `<h2></h2>`;
-        dau.firstElementChild!.textContent = `${nhomTruoc} (${nhomDem.get(nhomTruoc)})`;
-        ul.append(dau);
-      }
-      li.hidden = false;
-      ul.append(li);
+    const conHien = new Set(hien);
+    for (const t of ds) t.li.hidden = !conHien.has(t);
+    const thuTuCu = [...ul.children].filter((li) => !(li as HTMLElement).hidden);
+    if (thuTuCu.length !== hien.length || hien.some((t, i) => thuTuCu[i] !== t.li)) {
+      const dangFocus = document.activeElement instanceof HTMLElement && ul.contains(document.activeElement) ? document.activeElement : null;
+      ul.append(...hien.map((t) => t.li));
+      dangFocus?.focus({ preventScroll: true });
     }
-    $('trong').hidden = hien.length > 0;
 
-    // Đường dẫn + cây thư mục
+    const trong = $('trong');
+    trong.hidden = hien.length > 0;
+    $('trong-tat-ca').hidden = !st.tm;
+    $<HTMLAnchorElement>('trong-tim').href = st.q ? `/tim-kiem/?q=${encodeURIComponent(st.q)}` : '/tim-kiem/';
+
+    // Tiêu đề cột: chỉ cột đang sắp có mũi tên và chữ cho trình đọc màn hình.
+    $('dau-cot').querySelectorAll<HTMLButtonElement>('button[data-cot]').forEach((b) => {
+      const dung = ({ ten: 'ten', nhom: 'nhom', cung: 'cungSo', cs: 'csSo', tt: 'ttSo' } as Record<string, string>)[b.dataset.cot!] === st.xep;
+      b.classList.toggle('dang-sap', dung);
+      b.querySelector('.mui')!.textContent = dung ? (st.giam ? '▼' : '▲') : '';
+      b.querySelector('.trang-sap')!.textContent = dung ? (st.giam ? ', đang sắp giảm dần' : ', đang sắp tăng dần') : '';
+    });
+
+    // Đường dẫn: Tất cả đá › loại thư mục › thư mục. Loại thư mục chỉ là chữ (không phải một thư mục để về).
     const duong = $('duong');
     duong.replaceChildren();
-    const phan = ['Kho Ngọc', 'Đá quý', ...tenThuMuc(st.tm)];
-    phan.forEach((p, i) => {
-      if (i) duong.append(Object.assign(document.createElement('span'), { className: 'ngan', textContent: '›', ariaHidden: 'true' }));
-      const cuoi = i === phan.length - 1;
-      const e = document.createElement(cuoi ? 'span' : 'button');
-      e.textContent = p;
-      if (cuoi) e.setAttribute('aria-current', 'location');
-      else { (e as HTMLButtonElement).type = 'button'; e.addEventListener('click', () => moThuMuc(i <= 2 ? '' : st.tm)); }
-      duong.append(e);
-    });
-    $<HTMLButtonElement>('nut-len').disabled = !st.tm;
-    cay.querySelectorAll<HTMLElement>('.tm').forEach((b) => b.toggleAttribute('aria-current', b.dataset.tm === st.tm));
-    const nutHien = cay.querySelector<HTMLElement>('.tm[aria-current]');
-    nutHien?.closest('details')?.setAttribute('open', '');
+    const [loai, ten] = tenThuMuc(st.tm);
+    const them = (e: HTMLElement, hepAn = false) => { if (hepAn) e.classList.add('bo-hep'); duong.append(e); };
+    const ngan = (hepAn = false) => them(Object.assign(document.createElement('span'), { className: 'ngan', textContent: '›', ariaHidden: 'true' }), hepAn);
+    if (st.tm) {
+      const goc = document.createElement('button');
+      goc.type = 'button';
+      goc.textContent = 'Tất cả đá';
+      goc.addEventListener('click', () => moThuMuc(''));
+      them(goc);
+      ngan();
+      if (loai) { them(Object.assign(document.createElement('span'), { className: 'loai', textContent: loai }), true); ngan(true); }
+    }
+    const cuoi = Object.assign(document.createElement('span'), { textContent: ten });
+    cuoi.setAttribute('aria-current', 'location');
+    them(cuoi);
 
-    const chon = st.chon && hien.some((t) => t.id === st.chon) ? theoId.get(st.chon) : undefined;
-    $('trang-thai').textContent = `${hien.length} đá${st.tm ? ` trong ${tenThuMuc(st.tm).at(-1)}` : ''}${chon ? `, đã chọn ${chon.ten}` : ''}`;
+    cay.querySelectorAll<HTMLElement>('.tm').forEach((b) => {
+      if (b.dataset.tm === st.tm) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    cay.querySelector<HTMLElement>('.tm[aria-current]')?.closest('details')?.setAttribute('open', '');
+
+    const tt = `${hien.length} đá${st.tm ? ` trong ${ten}` : ''}`;
+    const ttEl = $('trang-thai');
+    if (ttEl.textContent !== tt) ttEl.textContent = tt;
 
     const u = new URL(location.href);
-    for (const k of ['mau', 'nhom', 'he', 'cung', 'ten', 'sap', 'q']) u.searchParams.delete(k);
-    st.tm ? u.searchParams.set('thu-muc', st.tm) : u.searchParams.delete('thu-muc');
-    xem !== 'lon' ? u.searchParams.set('xem', xem) : u.searchParams.delete('xem');
-    history.replaceState(null, '', u);
+    for (const k of ['mau', 'nhom', 'he', 'cung', 'ten', 'sap']) u.searchParams.delete(k);
+    st.tm === MAC_DINH ? u.searchParams.delete('thu-muc') : u.searchParams.set('thu-muc', st.tm || 'tat-ca');
+    st.q ? u.searchParams.set('q', st.q) : u.searchParams.delete('q');
+    xem !== 'luoi' ? u.searchParams.set('xem', xem) : u.searchParams.delete('xem');
+    history.replaceState(history.state, '', u);
+
+    capNhatChon();
+  }
+
+  // Trạng thái chọn + roving tabindex: một ô nhận Tab (ô đang chọn nếu còn hiện, không thì ô đầu).
+  function capNhatChon() {
+    const hien = dangHien();
+    const dich = hien.find((t) => t.id === st.chon) ?? hien[0];
+    for (const t of ds) {
+      t.a.tabIndex = t === dich ? 0 : -1;
+      if (t.id === st.chon) t.a.setAttribute('aria-current', 'true');
+      else t.a.removeAttribute('aria-current');
+    }
   }
 
   function moThuMuc(tm: string) {
     st.tm = tm;
-    ve();
+    veDanhSach();
     if (hep.matches) datCay(false);
   }
 
   // ---- Chọn và xem trước ----
   let san: import('../3d/kho/xem-truoc').XemTruoc | null = null;
   let dangTaiSan = false;
-  const coWebGL = coWebGL2();
+  let sanTrongMan = true;
+  const tietKiem = (navigator as any).connection?.saveData === true;
+  const dung3D = coWebGL2() && !tietKiem;
+  const coXemTruoc = () => !moNgay.matches && !kho.classList.contains('khong-xem-truoc');
 
-  async function chon(id: string, moTam = true) {
+  function veSan() {
+    const t = theoId.get(st.chon);
+    if (t && san) san.hien({ mau: t.mau, kieu: t.kieu, ior: t.csSo === '' ? null : t.csSo, tanSac: t.tanSac });
+  }
+  // Không tải three.js trên màn hẹp/cảm ứng (không có khung xem trước) hay khi bật tiết kiệm dữ liệu.
+  async function tai3D() {
+    if (!dung3D || san || dangTaiSan || !coXemTruoc()) return;
+    dangTaiSan = true;
+    try {
+      const { taoXemTruoc } = await import('../3d/kho/xem-truoc');
+      san = taoXemTruoc($('san'));
+      san.chay(sanTrongMan && coXemTruoc());
+      veSan();
+    } catch {
+      dangTaiSan = false; // tải hỏng (mạng): giữ icon 2D, lần chọn sau thử lại
+    }
+  }
+
+  function chon(id: string) {
     const t = theoId.get(id);
     if (!t) return;
     st.chon = id;
-    ul.querySelectorAll('.o[aria-selected]').forEach((a) => a.removeAttribute('aria-selected'));
-    oCua.get(id)?.querySelector('.o')?.setAttribute('aria-selected', 'true');
+    capNhatChon();
     const nd = $('xt-noi-dung');
-    nd.innerHTML = `
-      <h2 class="xt-ten"></h2><p class="xt-en ten-kh"></p>
-      <dl>
-        <dt>Nhóm</dt><dd data-k="tenNhom"></dd>
-        <dt>Công thức</dt><dd data-k="cong"></dd>
-        <dt>Độ cứng</dt><dd data-k="cung"></dd>
-        <dt>Chiết suất</dt><dd data-k="cs"></dd>
-        <dt>Tỷ trọng</dt><dd data-k="tt"></dd>
-        <dt>Hệ tinh thể</dt><dd data-k="he"></dd>
-        <dt>Mỏ ở Việt Nam</dt><dd data-k="mo"></dd>
-      </dl>
-      <p class="xt-mo-ta"></p>
-      <p class="xt-lien-ket"><a class="mo-hs" href="/da/${t.id}/"></a></p>`;
-    nd.querySelector('.xt-ten')!.textContent = t.ten;
-    nd.querySelector('.xt-en')!.textContent = t.tenEn;
-    nd.querySelectorAll<HTMLElement>('dd').forEach((dd) => {
-      const k = dd.dataset.k!;
-      dd.textContent = (k === 'mo' ? t.tenMo.join(', ') : (t as any)[k]) || 'Chưa ghi';
-    });
-    nd.querySelector('.xt-mo-ta')!.textContent = t.moTa;
-    nd.querySelector('.mo-hs')!.textContent = `Mở trang ${t.ten}`;
-    if (t.thu) {
-      const a = document.createElement('a');
-      a.className = 'thu-ban';
-      a.href = t.thu;
-      a.textContent = 'Đặt lên bàn thẩm định';
-      nd.querySelector('.xt-lien-ket')!.append(a);
+    nd.replaceChildren();
+    const h = Object.assign(document.createElement('h2'), { className: 'xt-ten', textContent: t.ten });
+    nd.append(h);
+    if (t.en) nd.append(Object.assign(document.createElement('p'), { className: 'xt-en ten-kh', textContent: t.en }));
+    // Chỉ hiện dòng có dữ liệu (không in "Chưa ghi").
+    const dl = document.createElement('dl');
+    for (const [nhan, c] of [['Nhóm', 'c-nhom'], ['Công thức', 'c-cong'], ['Độ cứng', 'c-cung'], ['Chiết suất', 'c-cs'], ['Tỷ trọng', 'c-tt'], ['Hệ tinh thể', 'c-he'], ['Mỏ ở Việt Nam', 'c-mo']]) {
+      const v = chuO(t.li, c);
+      if (v) dl.append(Object.assign(document.createElement('dt'), { textContent: nhan }), Object.assign(document.createElement('dd'), { textContent: v }));
     }
-    $('xt-bao').textContent = t.ten;
-    const sanEl = $('san');
-    sanEl.style.setProperty('--g', t.mau);
+    if (dl.childElementCount) nd.append(dl);
+    const moTa = chuO(t.li, 'mo-ta');
+    if (moTa) nd.append(Object.assign(document.createElement('p'), { className: 'xt-mo-ta', textContent: moTa }));
+    const lk = Object.assign(document.createElement('p'), { className: 'xt-lien-ket' });
+    lk.append(Object.assign(document.createElement('a'), { className: 'mo-hs', href: t.a.href, textContent: `Mở trang ${t.ten}` }));
+    if (t.thu) lk.append(Object.assign(document.createElement('a'), { className: 'thu-ban', href: t.thu, textContent: 'Đặt lên bàn thẩm định' }));
+    nd.append(lk);
+    $('san').style.setProperty('--g', t.mau);
     // Icon 2D nằm dưới canvas: hiện trong lúc chờ three.js và khi không có WebGL2; ảnh 3D vẽ xong thì che kín nó.
     const icon = $<HTMLImageElement>('san-icon');
     icon.src = `/icon-da/${t.id}.svg`;
     icon.hidden = false;
-    if (hep.matches && moTam) kho.classList.add('mo-xem-truoc');
-    ve();
-    if (coWebGL && !san && !dangTaiSan) {
-      dangTaiSan = true;
-      try {
-        const { taoXemTruoc } = await import('../3d/kho/xem-truoc');
-        san = taoXemTruoc(sanEl);
-        san.chay(!kho.classList.contains('khong-xem-truoc'));
-      } catch {
-        dangTaiSan = false; // tải hỏng (mạng): giữ icon 2D, lần chọn sau thử lại
-      }
-    }
-    const cur = theoId.get(st.chon)!;
-    san?.hien({ mau: cur.mau, kieu: cur.kieu, ior: cur.csSo === '' ? null : cur.csSo, tanSac: cur.tanSac });
+    if (san) veSan();
+    else tai3D();
   }
 
   ul.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.o');
-    if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    // Enter trên link sinh click có detail 0: để trình duyệt mở trang. Màn hẹp/cảm ứng hay đã tắt xem trước: bấm là mở.
+    if (e.detail === 0 || !coXemTruoc()) return;
     e.preventDefault();
+    a.focus({ preventScroll: true });
     chon(a.closest('li')!.dataset.id!);
   });
   ul.addEventListener('dblclick', (e) => {
@@ -459,24 +492,27 @@ const COT = [
   // Phím mũi tên: di chuyển giữa các ô đang hiện (theo hàng/cột như trình duyệt tệp), ô được tới cũng được chọn.
   ul.addEventListener('keydown', (e) => {
     const k = e.key;
-    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(k)) return;
-    const os = [...ul.querySelectorAll<HTMLAnchorElement>('li:not([hidden]) > a.o')];
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(k) || e.altKey || e.ctrlKey || e.metaKey) return;
+    const os = dangHien().map((t) => t.a);
     const i = os.indexOf(document.activeElement as HTMLAnchorElement);
     if (i < 0) return;
     e.preventDefault();
-    const doc = ul.dataset.xem === 'danh-sach';
+    const doc = ul.dataset.xem === 'danh-sach'; // Danh sách xếp theo cột dọc
     const cung = (a: HTMLElement, b: HTMLElement) => (doc ? a.offsetLeft === b.offsetLeft : a.offsetTop === b.offsetTop);
     let buoc = 1;
     for (let j = 1; j < os.length && cung(os[j], os[0]); j++) buoc = j + 1;
-    const doc1 = { ArrowLeft: doc ? -buoc : -1, ArrowRight: doc ? buoc : 1, ArrowUp: doc ? -1 : -buoc, ArrowDown: doc ? 1 : buoc } as Record<string, number>;
-    const j = k === 'Home' ? 0 : k === 'End' ? os.length - 1 : Math.max(0, Math.min(os.length - 1, i + doc1[k]));
+    const doi = { ArrowLeft: doc ? -buoc : -1, ArrowRight: doc ? buoc : 1, ArrowUp: doc ? -1 : -buoc, ArrowDown: doc ? 1 : buoc } as Record<string, number>;
+    const j = k === 'Home' ? 0 : k === 'End' ? os.length - 1 : Math.max(0, Math.min(os.length - 1, i + doi[k]));
+    if (j === i) return;
+    const id = os[j].closest('li')!.dataset.id!;
+    if (coXemTruoc()) chon(id);
+    else { st.chon = id; capNhatChon(); }
     os[j].focus();
-    chon(os[j].closest('li')!.dataset.id!, false);
   });
 
   cay.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('.tm[data-tm]');
-    if (!b || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (!b || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     moThuMuc(b.dataset.tm!);
   });
@@ -487,53 +523,87 @@ const COT = [
     if (!e.viewTransition) return;
     const den = e.activation?.entry?.url ? new URL(e.activation.entry.url).pathname.match(/^\/da\/([^/]+)\/$/)?.[1] : undefined;
     if (!den) return;
-    const xemTruocHien = st.chon === den && getComputedStyle($('xem-truoc')).visibility !== 'hidden' && !kho.classList.contains('khong-xem-truoc');
-    const ungVien = xemTruocHien ? [$('san')] : [...(oCua.get(den)?.querySelectorAll<HTMLElement>('.to, .icon-nho') ?? [])];
+    const ungVien = [
+      ...(st.chon === den && coXemTruoc() ? [$('san')] : []),
+      ...(theoId.get(den)?.li.querySelectorAll<HTMLElement>('.to, .icon-nho') ?? []),
+    ];
     const el = ungVien.find((x) => x.getBoundingClientRect().width > 0);
     if (el) el.style.viewTransitionName = 'da-anh';
   });
   addEventListener('pageshow', () => document.querySelectorAll<HTMLElement>('[style*="view-transition-name"]').forEach((el) => (el.style.viewTransitionName = '')));
-  $('nut-len').addEventListener('click', () => moThuMuc(''));
-  tim.addEventListener('input', () => { st.q = tim.value.trim(); ve(); });
-  selXem.addEventListener('change', () => { ghi('xem', selXem.value); ve(); });
-  selXep.addEventListener('change', () => { ghi('xep', selXep.value); ve(); });
-  selGom.addEventListener('change', () => { ghi('gom', selGom.value); ve(); });
+
+  tim.addEventListener('input', () => { st.q = tim.value.trim(); veDanhSach(); });
+  selXem.addEventListener('change', () => { ghi('xem', selXem.value); veDanhSach(); });
+  function datXep(k: string, giam: boolean) {
+    st.xep = k;
+    st.giam = giam;
+    selXep.value = k;
+    ghi('xep', (giam ? '-' : '') + k);
+    veDanhSach();
+  }
+  // Đổi tiêu chí: tên, nhóm xếp A–Z; độ cứng, chiết suất, tỷ trọng xếp từ lớn tới nhỏ.
+  selXep.addEventListener('change', () => datXep(selXep.value, selXep.value.endsWith('So')));
   $('dau-cot').addEventListener('click', (e) => {
-    const k = (e.target as HTMLElement).closest<HTMLElement>('[data-cot]')?.dataset.cot;
+    const k = (e.target as HTMLElement).closest<HTMLElement>('button[data-cot]')?.dataset.cot;
     const map: Record<string, string> = { ten: 'ten', nhom: 'nhom', cung: 'cungSo', cs: 'csSo', tt: 'ttSo' };
     if (!k || !map[k]) return;
-    selXep.value = selXep.value === map[k] ? '-' + map[k] : map[k];
-    if (![...selXep.options].some((o) => o.value === selXep.value)) selXep.value = map[k];
-    ghi('xep', selXep.value);
-    ve();
+    datXep(map[k], st.xep === map[k] ? !st.giam : map[k].endsWith('So'));
   });
+  $('trong-tat-ca').addEventListener('click', () => { moThuMuc(''); tim.focus(); });
 
+  // Khung xem trước (máy bàn): khi bật mà chưa chọn đá thì chọn sẵn ô đầu để khung không trống.
+  function khoiDongXemTruoc() {
+    if (!coXemTruoc()) return;
+    if (!st.chon || !theoId.has(st.chon)) { const dau = dangHien()[0]; if (dau) chon(dau.id); }
+    else tai3D();
+  }
   function datXemTruoc(bat: boolean) {
     kho.classList.toggle('khong-xem-truoc', !bat);
     $('nut-xem-truoc').setAttribute('aria-pressed', String(bat));
-    san?.chay(bat);
+    san?.chay(bat && sanTrongMan && coXemTruoc());
+    if (bat) khoiDongXemTruoc();
   }
   $('nut-xem-truoc').addEventListener('click', () => {
     const bat = kho.classList.contains('khong-xem-truoc');
     datXemTruoc(bat);
     ghi('xem-truoc', bat ? '1' : '0');
   });
-  $('dong').addEventListener('click', () => kho.classList.remove('mo-xem-truoc'));
-
-  function datCay(bat: boolean) {
-    kho.classList.toggle('mo-cay', bat);
-    $('nut-thu-muc').setAttribute('aria-expanded', String(bat));
-  }
-  $('nut-thu-muc').addEventListener('click', () => datCay(!kho.classList.contains('mo-cay')));
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { datCay(false); kho.classList.remove('mo-xem-truoc'); }
-    if (e.key === 'Backspace' && st.tm && !(e.target as HTMLElement).closest('input, select')) moThuMuc('');
+  moNgay.addEventListener('change', () => {
+    san?.chay(sanTrongMan && coXemTruoc());
+    khoiDongXemTruoc();
   });
-  // Dừng vòng vẽ 3D khi khung xem trước ra khỏi màn hình hoặc tab bị ẩn.
-  new IntersectionObserver(([en]) => san?.chay(en.isIntersecting && !kho.classList.contains('khong-xem-truoc'))).observe($('san'));
 
-  if (doc('xem-truoc') === '0') datXemTruoc(false);
-  ve();
+  // Ngăn thư mục (điện thoại): mở thì đưa focus vào thư mục đang xem, đóng thì trả focus về nút.
+  const nutTm = $<HTMLButtonElement>('nut-thu-muc');
+  function datCay(bat: boolean, traFocus = true) {
+    const dangMo = kho.classList.contains('mo-cay');
+    kho.classList.toggle('mo-cay', bat);
+    nutTm.setAttribute('aria-expanded', String(bat));
+    if (bat && !dangMo) (cay.querySelector<HTMLElement>('.tm[aria-current]') ?? cay.querySelector<HTMLElement>('.tm'))?.focus();
+    if (!bat && dangMo && traFocus && hep.matches) nutTm.focus();
+  }
+  nutTm.addEventListener('click', () => datCay(!kho.classList.contains('mo-cay')));
+  document.addEventListener('pointerdown', (e) => {
+    const el = e.target as Node;
+    if (kho.classList.contains('mo-cay') && !cay.contains(el) && !nutTm.contains(el)) datCay(false, false);
+  });
+  // Phím tắt chỉ bắt trong kho, không bắt cả trang.
+  kho.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && kho.classList.contains('mo-cay')) { e.preventDefault(); datCay(false); }
+    if (e.key === 'Backspace' && st.tm && !(e.target as HTMLElement).closest('input, select, textarea')) { e.preventDefault(); moThuMuc(''); }
+  });
+  // Dừng vòng vẽ 3D khi khung xem trước ra khỏi màn hình.
+  new IntersectionObserver(([en]) => {
+    sanTrongMan = en.isIntersecting;
+    san?.chay(sanTrongMan && coXemTruoc());
+  }).observe($('san'));
+
+  if (doc('xem-truoc') === '0') { kho.classList.add('khong-xem-truoc'); $('nut-xem-truoc').setAttribute('aria-pressed', 'false'); }
+  veDanhSach();
+  // Máy bàn: chọn sẵn ô đầu và tải 3D lúc trình duyệt rảnh, không chặn lần vẽ đầu.
+  const ri = (window as any).requestIdleCallback as ((f: () => void, o?: { timeout: number }) => void) | undefined;
+  if (ri) ri(khoiDongXemTruoc, { timeout: 2500 });
+  else setTimeout(khoiDongXemTruoc, 1200);
 </script>
 
 <style>
@@ -542,29 +612,31 @@ const COT = [
   .an { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   .cua-so {
-    --toi: #2b3a46; --chu-toi: #e8eeec; --phu-toi: #b5c3c6; --ke-toi: #3d4f5c;
+    --toi: #2b3a46; --chu-toi: #e8eeec; --phu-toi: #b5c3c6; --ke-toi: #3d4f5c; --vien-o: #788883;
     position: relative; display: flex; flex-direction: column;
     height: clamp(32rem, calc(100dvh - 9rem), 52rem);
     background: var(--nhan); border: 1px solid var(--ke); border-radius: 12px; overflow: hidden;
     font-size: 0.9rem; line-height: 1.45;
   }
+  .dau { background: var(--nen); }
   .thanh { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: var(--nen); border-bottom: 1px solid var(--ke); }
   .thanh-xem { flex-wrap: wrap; gap: 0.5rem 1rem; padding-block: 0.4rem; }
   .thanh-xem label { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--phu); }
+  /* Viền ô nhập #788883: 3,6:1 trên nền trắng (--ke chỉ 1,6:1) */
   select, .tim input {
-    font: inherit; color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 6px; height: 2rem; padding: 0 0.5rem;
+    font: inherit; color: var(--muc); background: var(--nhan); border: 1px solid var(--vien-o); border-radius: 6px; height: 2rem; padding: 0 0.5rem;
   }
-  select:focus-visible, .tim input:focus-visible, .nut:focus-visible, .cay :is(button, summary):focus-visible, .duong :global(button:focus-visible) {
+  select:focus-visible, .tim input:focus-visible, .nut:focus-visible, .cay :is(a, summary):focus-visible, .duong :global(button:focus-visible) {
     outline: 2px solid var(--lien-ket); outline-offset: 2px;
   }
   .nut {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-width: 2rem; height: 2rem; padding: 0 0.4rem;
     font: inherit; color: var(--muc); background: transparent; border: 0; border-radius: 6px; cursor: pointer;
   }
+  .nut[hidden] { display: none; }
   .nut:hover:not(:disabled) { background: color-mix(in oklab, var(--lien-ket) 10%, transparent); }
-  .nut:disabled { opacity: 0.4; cursor: default; }
   .nut svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .nut-chu { border: 1px solid var(--ke); padding: 0 0.7rem; margin-left: auto; }
+  .nut-chu { border: 1px solid var(--vien-o); padding: 0 0.7rem; margin-left: auto; }
   .nut-chu[aria-pressed='true'] { background: var(--muc); color: #fff; border-color: var(--muc); }
   .nut-thu-muc { display: none; }
   .duong {
@@ -573,6 +645,7 @@ const COT = [
   }
   .duong :global(button) { font: inherit; color: var(--phu); background: none; border: 0; padding: 0.1rem 0.3rem; border-radius: 4px; cursor: pointer; }
   .duong :global(button:hover) { background: color-mix(in oklab, var(--lien-ket) 10%, transparent); color: var(--muc); }
+  .duong :global(.loai) { padding: 0 0.3rem; color: var(--phu); }
   .duong :global([aria-current]) { padding: 0 0.3rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
   .duong :global(.ngan) { color: var(--phu); }
   .tim { position: relative; display: flex; align-items: center; }
@@ -596,7 +669,6 @@ const COT = [
   .tm[aria-current] { background: color-mix(in oklab, var(--lien-ket) 16%, transparent); font-weight: 500; }
   .tm span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tm:hover, .tm[aria-current] { color: var(--muc); }
-  .cay-tieu-de { margin: 0.9rem 0 0.2rem; padding: 0.6rem 0.5rem 0.2rem; border-top: 1px solid var(--ke); color: var(--phu); font-weight: 500; }
   .tm small { margin-left: auto; color: var(--phu); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
   /* Biểu tượng thư mục nhỏ vẽ bằng CSS: thân + mấu, tô màu theo loại */
   .o-tm { position: relative; flex: none; width: 1.1rem; height: 0.8rem; margin-top: 0.15rem; border-radius: 1px 3px 3px 3px; background: var(--c); }
@@ -604,14 +676,16 @@ const COT = [
 
   .giua { position: relative; overflow: auto; background: var(--toi); color: var(--chu-toi); padding: 1rem; scrollbar-color: #5b6f7c var(--toi); }
   .trong { color: var(--phu-toi); }
+  .trong p { margin: 0 0 0.75rem; }
+  .trong-loi { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .nut-vien { border: 1px solid var(--phu-toi); color: var(--chu-toi); padding: 0 0.75rem; }
+  .nut-vien:hover { color: #fff; }
+  .giua .nut:focus-visible { outline-color: var(--vang); }
   .tep { list-style: none; margin: 0; padding: 0; }
   .tep li[hidden] { display: none; }
-  .tep :global(.dau-nhom) { grid-column: 1 / -1; break-inside: avoid; break-after: avoid; }
-  .tep :global(.dau-nhom h2) { margin: 0.75rem 0 0.4rem; padding-bottom: 0.3rem; font: 500 0.85rem/1.3 var(--sans); color: var(--phu-toi); border-bottom: 1px solid var(--ke-toi); }
-  .tep :global(.dau-nhom:first-child h2) { margin-top: 0; }
   .o { display: flex; color: var(--chu-toi); border-radius: 8px; outline-offset: 1px; }
   .o:hover { background: rgb(255 255 255 / 0.06); color: var(--chu-toi); }
-  .o[aria-selected] { background: rgb(246 240 25 / 0.12); box-shadow: inset 0 0 0 1px rgb(246 240 25 / 0.55); }
+  .o[aria-current] { background: rgb(246 240 25 / 0.12); box-shadow: inset 0 0 0 1px rgb(246 240 25 / 0.55); }
   .o:focus-visible { outline: 2px solid var(--vang); }
   .chu { min-width: 0; }
   .ten { overflow-wrap: anywhere; }
@@ -631,73 +705,47 @@ const COT = [
     content: ''; position: absolute; right: 0; top: 0; width: 30%; height: 24%; background: #cfd8dc; border-radius: 0 0 0 3px;
     clip-path: polygon(0 0, 100% 100%, 0 100%);
   }
+  /* Nhãn nhóm: chữ tối nhất 11px, màu chữ chọn theo tương phản với màu đá */
   .nhan {
-    position: absolute; z-index: 1; left: calc(var(--w) * -0.1); top: calc(var(--w) * 0.2); max-width: calc(var(--w) * 0.95);
+    position: absolute; z-index: 1; left: calc(var(--w) * -0.1); top: calc(var(--w) * 0.2); max-width: calc(var(--w) * 1.05);
     padding: 0.1rem 0.35rem; background: var(--g); color: var(--chu); border-radius: 2px;
-    font-size: calc(var(--w) * 0.13); font-weight: 600; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: max(11px, calc(var(--w) * 0.13)); font-weight: 600; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .icon-to { position: relative; width: 58%; height: auto; }
   .o:hover .to { translate: 0 -2px; }
   .to { transition: translate 0.15s; }
 
-  /* Biểu tượng rất lớn / lớn / vừa: lưới, tờ ở trên, tên ở dưới */
-  .tep:is([data-xem='rat-lon'], [data-xem='lon'], [data-xem='vua']) { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--o), 1fr)); gap: 0.75rem 0.5rem; }
-  .tep:is([data-xem='rat-lon'], [data-xem='lon'], [data-xem='vua']) .o { flex-direction: column; align-items: center; gap: 0.45rem; padding: 0.6rem 0.25rem 0.5rem; text-align: center; }
-  .tep[data-xem='rat-lon'] { --o: 10rem; }
-  .tep[data-xem='rat-lon'] .to { --w: 7.5rem; }
-  .tep[data-xem='lon'] { --o: 7rem; }
-  .tep[data-xem='vua'] { --o: 5.5rem; }
-  .tep[data-xem='vua'] .to { --w: 3.4rem; }
-  .tep[data-xem='vua'] .ten { font-size: 0.8rem; }
+  /* Lưới: tờ ở trên, tên ở dưới */
+  .tep[data-xem='luoi'] { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.75rem 0.5rem; }
+  .tep[data-xem='luoi'] .o { flex-direction: column; align-items: center; gap: 0.45rem; padding: 0.6rem 0.25rem 0.5rem; text-align: center; }
 
-  /* Biểu tượng nhỏ: theo hàng; Danh sách: theo cột dọc */
-  .tep:is([data-xem='nho'], [data-xem='danh-sach']) .to,
-  .tep[data-xem='chi-tiet'] .to { display: none; }
-  .tep:is([data-xem='nho'], [data-xem='danh-sach'], [data-xem='chi-tiet']) .icon-nho { display: block; flex: none; width: 1.25rem; height: 1.25rem; }
-  .tep:is([data-xem='nho'], [data-xem='danh-sach']) .o { align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; }
-  .tep:is([data-xem='nho'], [data-xem='danh-sach']) .ten { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
-  .tep[data-xem='nho'] { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.15rem 0.5rem; }
+  /* Danh sách: icon nhỏ + tên, xếp theo cột dọc */
+  .tep:is([data-xem='danh-sach'], [data-xem='bang']) .to { display: none; }
+  .tep:is([data-xem='danh-sach'], [data-xem='bang']) .icon-nho { display: block; flex: none; width: 1.25rem; height: 1.25rem; }
+  .tep[data-xem='danh-sach'] .o { align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; }
+  .tep[data-xem='danh-sach'] .ten { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
   .tep[data-xem='danh-sach'] { columns: 13rem; column-gap: 1rem; }
   .tep[data-xem='danh-sach'] li { break-inside: avoid; }
 
-  /* Chi tiết: bảng có cột, bấm tiêu đề cột để sắp xếp */
-  [data-xem='chi-tiet'] .dau-cot {
+  /* Bảng: có cột, bấm tiêu đề cột để sắp xếp */
+  [data-xem='bang'] .dau-cot {
     display: grid; position: sticky; top: -1rem; z-index: 2; margin: -1rem -1rem 0.25rem; padding: 0.4rem 1rem 0.4rem 2.75rem;
     background: var(--toi); border-bottom: 1px solid var(--ke-toi); min-width: 62rem;
   }
-  .dau-cot, .tep[data-xem='chi-tiet'] .chu { grid-template-columns: 11rem 9rem 10rem 6rem 8rem 6.5rem 7.5rem minmax(9rem, 1fr); column-gap: 0.75rem; }
-  .dau-cot button { font: 500 0.8rem/1.3 var(--sans); color: var(--phu-toi); text-align: left; background: none; border: 0; padding: 0.2rem 0; cursor: pointer; }
-  .dau-cot button:hover { color: #fff; }
-  .dau-cot button:not([data-cot='ten'], [data-cot='nhom'], [data-cot='cung'], [data-cot='cs'], [data-cot='tt']) { cursor: default; }
-  .tep[data-xem='chi-tiet'] { min-width: 62rem; }
-  .tep[data-xem='chi-tiet'] .o { align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; border-radius: 4px; }
-  .tep[data-xem='chi-tiet'] .chu { flex: 1; display: grid; align-items: center; }
-  .tep[data-xem='chi-tiet'] .cot { display: block; color: var(--phu-toi); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .tep[data-xem='chi-tiet'] li:nth-child(even of :not([hidden], .dau-nhom)) .o { background: rgb(255 255 255 / 0.025); }
-
-  /* Ô xếp: tờ vừa bên trái, tên + nhóm + độ cứng bên phải */
-  .tep[data-xem='o-xep'] { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.5rem; }
-  .tep[data-xem='o-xep'] .o { align-items: center; gap: 0.9rem; padding: 0.6rem 0.75rem 0.6rem 1rem; }
-  .tep[data-xem='o-xep'] .to { --w: 3.4rem; }
-  .tep[data-xem='o-xep'] .chu { display: flex; flex-direction: column; }
-  .tep[data-xem='o-xep'] :is(.c-nhom, .c-cung) { display: block; color: var(--phu-toi); font-size: 0.8rem; }
-  .tep[data-xem='o-xep'] .c-cung::before { content: 'Độ cứng '; }
-
-  /* Nội dung: mỗi đá một hàng có mô tả ngắn và thông số chính */
-  .tep[data-xem='noi-dung'] li { border-bottom: 1px solid var(--ke-toi); }
-  .tep[data-xem='noi-dung'] .o { align-items: center; gap: 1rem; padding: 0.75rem 0.75rem 0.75rem 1rem; border-radius: 0; }
-  .tep[data-xem='noi-dung'] .to { --w: 3.4rem; }
-  .tep[data-xem='noi-dung'] .chu { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 11rem; gap: 0.1rem 1.5rem; }
-  .tep[data-xem='noi-dung'] .ten { font-family: var(--serif); font-size: 1.05rem; font-weight: 500; }
-  .tep[data-xem='noi-dung'] .mo-ta { display: block; grid-column: 1; grid-row: 2 / span 3; color: var(--phu-toi); font-size: 0.85rem; }
-  .tep[data-xem='noi-dung'] :is(.c-cong, .c-cung, .c-cs) { display: block; grid-column: 2; color: var(--phu-toi); font-size: 0.8rem; }
-  .tep[data-xem='noi-dung'] .c-cong { grid-row: 1; }
-  .tep[data-xem='noi-dung'] .c-cung::before { content: 'Độ cứng '; }
-  .tep[data-xem='noi-dung'] .c-cs::before { content: 'Chiết suất '; }
+  .dau-cot, .tep[data-xem='bang'] .chu { grid-template-columns: 11rem 9rem 10rem 6rem 8rem 6.5rem 7.5rem minmax(9rem, 1fr); column-gap: 0.75rem; }
+  .dau-cot :is(button, span:not(.an, .mui)) { font: 500 0.8rem/1.3 var(--sans); color: var(--phu-toi); text-align: left; padding: 0.2rem 0; }
+  .dau-cot button { background: none; border: 0; border-radius: 3px; cursor: pointer; }
+  .dau-cot button:hover, .dau-cot button.dang-sap { color: #fff; }
+  .dau-cot button:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }
+  .dau-cot .mui { margin-left: 0.3rem; font-size: 0.7rem; }
+  .tep[data-xem='bang'] { min-width: 62rem; }
+  .tep[data-xem='bang'] .o { align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; border-radius: 4px; }
+  .tep[data-xem='bang'] .chu { flex: 1; display: grid; align-items: center; }
+  .tep[data-xem='bang'] .cot { display: block; color: var(--phu-toi); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tep[data-xem='bang'] li:nth-child(even of :not([hidden])) .o { background: rgb(255 255 255 / 0.025); }
 
   /* Khung xem trước */
   .xem-truoc { position: relative; overflow: auto; padding: 1rem; background: var(--nen); border-left: 1px solid var(--ke); }
-  .dong { display: none; position: absolute; right: 0.5rem; top: 0.5rem; z-index: 2; }
   .san {
     position: relative; display: grid; place-items: center; height: 13rem; margin-bottom: 1rem; border-radius: 10px; overflow: hidden;
     background: radial-gradient(60% 55% at 50% 42%, color-mix(in oklab, var(--g, #5f8f86) 35%, #13212a), #13212a 75%);
@@ -705,8 +753,8 @@ const COT = [
   .san :global(canvas) { position: absolute; inset: 0; }
   .san img { width: 7.5rem; height: auto; }
   .goi-y { color: var(--phu); font-size: 0.875rem; }
-  .xem-truoc :global(.xt-ten) { margin: 0; font-size: 1.35rem; }
-  .xem-truoc :global(.xt-en) { margin: 0.1rem 0 0.75rem; color: var(--phu); }
+  .xem-truoc :global(.xt-ten) { margin: 0 0 0.75rem; font-size: 1.35rem; }
+  .xem-truoc :global(.xt-en) { margin: -0.65rem 0 0.75rem; color: var(--phu); }
   .xem-truoc :global(dl) { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.75rem; margin: 0 0 0.75rem; font-size: 0.85rem; }
   .xem-truoc :global(dt) { color: var(--phu); }
   .xem-truoc :global(dd) { margin: 0; font-variant-numeric: tabular-nums; }
@@ -719,10 +767,10 @@ const COT = [
   .xem-truoc :global(.xt-lien-ket) { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
   .xem-truoc :global(.thu-ban) {
     display: inline-flex; align-items: center; height: 2.25rem; padding: 0 1rem; border-radius: 6px;
-    border: 1px solid var(--ke); background: var(--nhan); color: var(--muc); font-weight: 500;
+    border: 1px solid var(--vien-o); background: var(--nhan); color: var(--muc); font-weight: 500;
   }
   .xem-truoc :global(.thu-ban:hover) { border-color: var(--lien-ket); color: var(--lien-ket); }
-  .chi-doc { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .xem-truoc :global(a:focus-visible) { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
 
   .trang-thai { display: flex; justify-content: space-between; padding: 0.3rem 0.75rem; font-size: 0.78rem; color: var(--phu); background: var(--nen); border-top: 1px solid var(--ke); }
 
@@ -730,36 +778,32 @@ const COT = [
     .than { grid-template-columns: 13rem minmax(0, 1fr) 16rem; }
     .khong-xem-truoc .than { grid-template-columns: 13rem minmax(0, 1fr); }
   }
-  /* Điện thoại: cây thư mục thành ngăn trượt từ trái, xem trước thành tấm trượt từ dưới lên */
+  /* Màn cảm ứng (máy tính bảng): bấm là mở trang nên không có khung xem trước */
+  @media (hover: none) and (pointer: coarse) {
+    .than, .khong-xem-truoc .than { grid-template-columns: 13rem minmax(0, 1fr); }
+    .xem-truoc, .nut-chu { display: none; }
+  }
+  /* Điện thoại: kho cao theo nội dung (không cuộn lồng), thanh công cụ dính trên cùng, cây thư mục thành ngăn trượt từ trái */
   @media (max-width: 48rem) {
     .trang { width: calc(100% - 1rem); }
-    .cua-so { height: calc(100dvh - 7rem); min-height: 30rem; }
-    .nut-thu-muc { display: inline-flex; border: 1px solid var(--ke); }
-    .nut-thu-muc span { display: none; }
-    .tim input { width: 7.5rem; }
-    .nut-chu { display: none; }
-    .thanh-xem { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-    .thanh-xem label { flex: none; }
-    .than, .khong-xem-truoc .than { grid-template-columns: minmax(0, 1fr); }
+    .cua-so { height: auto; overflow: clip; }
+    .dau { position: sticky; top: 0; z-index: 3; }
+    .nut-thu-muc { display: inline-flex; border: 1px solid var(--vien-o); }
+    .duong :global(.bo-hep) { display: none; }
+    /* 16px: iOS không tự phóng to khi chạm ô nhập */
+    select, .tim input { font-size: 16px; }
+    .tim input { width: 8.5rem; }
+    .nut-chu, .xem-truoc { display: none; }
+    .than, .khong-xem-truoc .than { display: block; }
+    .giua { overflow: visible; }
+    [data-xem='bang'] .giua { overflow-x: auto; }
+    [data-xem='bang'] .dau-cot { position: static; }
     .cay {
-      position: absolute; z-index: 5; left: 0; top: 0; bottom: 0; width: min(17rem, 85%);
+      position: fixed; z-index: 50; left: 0; top: 0; bottom: 0; width: min(17rem, 85%);
       translate: -100% 0; visibility: hidden; transition: translate 0.2s, visibility 0.2s; box-shadow: 8px 0 24px rgb(19 33 42 / 0.25);
     }
     .mo-cay .cay { translate: 0 0; visibility: visible; }
-    .than { position: relative; }
-    .xem-truoc, .khong-xem-truoc .xem-truoc {
-      display: block; position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; max-height: 75%;
-      border-left: 0; border-top: 1px solid var(--ke); border-radius: 12px 12px 0 0; box-shadow: 0 -8px 24px rgb(19 33 42 / 0.25);
-      translate: 0 100%; visibility: hidden; transition: translate 0.2s, visibility 0.2s;
-    }
-    .mo-xem-truoc .xem-truoc { translate: 0 0; visibility: visible; }
-    .dong { display: inline-flex; }
-    .san { height: 10rem; }
-    .tep[data-xem='rat-lon'] { --o: 8rem; }
-    .tep[data-xem='rat-lon'] .to { --w: 6rem; }
-    .tep[data-xem='lon'] { --o: 6rem; }
-    .tep[data-xem='noi-dung'] .chu { grid-template-columns: minmax(0, 1fr); }
-    .tep[data-xem='noi-dung'] :is(.c-cong, .c-cung, .c-cs) { display: none; }
+    .tep[data-xem='luoi'] { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); }
   }
-  @media (prefers-reduced-motion: reduce) { .to, .cay, .xem-truoc { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .to, .cay { transition: none; } }
 </style>

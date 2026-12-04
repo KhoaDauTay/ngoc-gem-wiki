@@ -12,6 +12,7 @@ import {
 } from './kiem-dinh';
 import { kieuBaoThe, moTaDauVet } from './ban';
 import { layDiem } from '../noi-xuat-hien';
+import { taoTimNuoc } from './cat-du-lieu';
 
 // Đá tập hợp vi tinh thể hoặc đục: kính phân cực không cho kết quả tin cậy (bài Kiểm định 3: thể tập hợp
 // "luôn sáng", vật đục "giữ tối mà không đẳng hướng"). Tạm liệt kê ở đây cho tới khi có trường
@@ -47,7 +48,16 @@ function docChatLong(than: string | undefined): ChatLong[] {
 // Hai hằng của bước nguồn gốc (V14) đặt ở bang-kiem-dinh.ts để script kiểm trong Node đọc được; export lại ở đây.
 export { DOI_CHIEU_NGUON_GOC, BO_BIEN_THE };
 
-export async function taoDuLieuGame(): Promise<DuLieuGame> {
+// Dựng một lần mỗi lượt build: du-lieu.json, bốn file cắt theo chế độ (du-lieu-[cheDo].json) và slugChoiDuoc dùng chung.
+let daDung: Promise<DuLieuGame> | null = null;
+export function taoDuLieuGame(): Promise<DuLieuGame> {
+  // Lúc dev không nhớ: sửa bài thì lần tải sau thấy ngay.
+  if (import.meta.env.DEV) return dungDuLieuGame();
+  daDung ??= dungDuLieuGame();
+  return daDung;
+}
+
+async function dungDuLieuGame(): Promise<DuLieuGame> {
   const [da, nhom, mo, noi, thuatNgu, chuDe] = await Promise.all([
     getCollection('da'), getCollection('nhom'), getCollection('mo'),
     getCollection('noiXuatHien'), getCollection('thuatNgu'), getCollection('chuDe'),
@@ -71,6 +81,9 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
   const che = <L extends string>(v: DacTinh<L> | null) => (v ? { ...v, chu: cheTen(v.chu) } : null);
   const baiTyTrong = chuDe.find((c) => c.id === BAI_TY_TRONG && c.data.loai !== 'tin-nguong');
   const chatLong = docChatLong(baiTyTrong?.body);
+  const diemBanDo = await layDiem();
+  // N15: nước bài đá có nhắc thì không lấy làm phương án nhiễu ở "Đá này từ đâu?".
+  const timNuoc = taoTimNuoc(diemBanDo.filter((p) => p.da.length));
   if (!chatLong.length) canhBao.push(`không đọc được bảng chất lỏng nặng trong /chu-de/${BAI_TY_TRONG}/: tắt dụng cụ chất lỏng`);
 
   const dsDa: DaGame[] = da
@@ -101,6 +114,7 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
         phatQuangNgan: che(bang.phatQuangNgan),
         catKhai: che(bang.catKhai),
         baoThe: bang.baoThe.map(cheTen),
+        baoTheGoc: bang.baoThe,
       };
       const bienThe = docBienThe(e.id, e.body, d);
       // Tán sắc B–G từ hàng "Tán sắc" trong bảng của bài (đã có nguồn ở bài); không có số → null, cảnh 3D đặt 0.
@@ -136,6 +150,7 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
         xuLy: d.xuLy,
         mo: d.mo,
         noiXuatHien: noi.filter((n) => n.data.da.includes(e.id)).map((n) => n.id),
+        nuocNhac: timNuoc([e.body ?? '', d.moTa ?? '', d.xuLy ?? '', ...d.deNham.map((n) => `${n.ten} ${n.cachPhanBiet ?? ''}`)].join('\n')),
       } satisfies DaGame;
     })
     .sort((a, b) => a.slug.localeCompare(b.slug));
@@ -196,7 +211,7 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
       slug: n.id, ten: n.data.ten, quocGia: n.data.quocGia, viDo: n.data.viDo, kinhDo: n.data.kinhDo, da: n.data.da,
     })),
     // Mọi chấm của bản đồ thế giới (noiXuatHien + mỏ Việt Nam), cho chế độ "Đá này từ đâu?".
-    diem: (await layDiem()).map((d) => ({
+    diem: diemBanDo.map((d) => ({
       id: d.id, ten: d.ten, quocGia: d.quocGia, viDo: d.viDo, kinhDo: d.kinhDo, da: d.da, trang: d.trang,
     })),
     thuatNgu: thuatNgu.map((t) => ({ slug: t.id, ten: t.data.ten, tenEn: t.data.tenEn, dinhNghia: t.data.dinhNghia })),

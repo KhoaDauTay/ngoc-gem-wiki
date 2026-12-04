@@ -17,7 +17,9 @@ const tuSo = (await getCollection('thuatNgu'))
   .map((t) => ({ slug: t.id, ten: t.data.ten, dinhNghia: t.data.dinhNghia }));
 ---
 <Base title="Ca kiểm định — Phòng kiểm định — Ngọc" description="Bàn thẩm định ảo: đo một viên đá lạ bằng dụng cụ trên bàn, rồi gọi đúng tên.">
-  <div class="wrap pkd bt" data-pkd data-du-lieu="/phong-kiem-dinh/du-lieu.json">
+  <!-- P3, P6: bàn chỉ tải phần dữ liệu của bàn, tải trước từ head; module 3D tải song song (ban-tham-dinh.ts). -->
+  <link slot="head" rel="preload" href="/phong-kiem-dinh/du-lieu-ban.json" as="fetch" crossorigin="anonymous" />
+  <div class="wrap pkd bt" data-pkd data-du-lieu="/phong-kiem-dinh/du-lieu-ban.json">
     <header class="pkd-dau">
       <p class="pkd-ve"><a href="/phong-kiem-dinh/">Phòng kiểm định</a></p>
       <h1>Ca kiểm định</h1>
@@ -40,7 +42,7 @@ const tuSo = (await getCollection('thuatNgu'))
       <summary>Tuỳ chọn</summary>
       <div class="pkd-tuy-chon">
         <label><input type="checkbox" data-kho /> Ca khó (+50): nghi vấn dễ nhầm hơn</label>
-        <label class="bt-phim-so"><input type="checkbox" data-phim-so checked /> Phím 1–6 chuyển tới nghi vấn</label>
+        <label class="bt-phim-so"><input type="checkbox" data-phim-so checked /> Phím tắt số</label>
         <label><input type="checkbox" data-am-thanh /> Âm thanh</label>
         <fieldset>
           <legend>Hình:</legend>
@@ -62,8 +64,8 @@ const tuSo = (await getCollection('thuatNgu'))
           <span class="bt-kinh" aria-hidden="true"></span>
           <p class="bt-the-dc" data-the-dc aria-hidden="true">Chọn một dụng cụ trên giá.</p>
           <span class="bt-bat-sang" aria-hidden="true">Bắt sáng</span>
-          <div class="bt-bang" data-bang-dc hidden></div>
         </div>
+        <div class="bt-bang" data-bang-dc hidden></div>
         <h3 class="visually-hidden">Giá dụng cụ</h3>
         <ul class="bt-gia" data-gia></ul>
       </section>

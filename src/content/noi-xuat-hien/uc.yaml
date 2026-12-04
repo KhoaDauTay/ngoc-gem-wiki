@@ -5,9 +5,12 @@ kinhDo: 128.0
 da:
   - jasper
   - ngoc-bich
-moTa: "Các nguồn chỉ nêu tên nước: theo IGS, toàn bộ mookaite (một loại jasper) đến từ Úc; The Gemology Project kể Úc là nguồn nephrite đen. Chấm chỉ để tượng trưng, toạ độ ước lượng."
+  - sapphire
+moTa: "Toàn bộ mookaite (một loại jasper) đến từ Úc; Úc cũng là nguồn nephrite đen và sapphire."
 nguon:
   - sach: "Jasper Value, Price, and Jewelry Information (gemsociety.org/article/jasper-gem-information)"
     tacGia: "International Gem Society"
   - sach: "The Gemology Project – Nephrite (gemologyproject.com/wiki)"
     tacGia: "The Gemology Project"
+  - sach: "GIA – September Birthstones (gia.edu/birthstones/september-birthstones)"
+    tacGia: "GIA"

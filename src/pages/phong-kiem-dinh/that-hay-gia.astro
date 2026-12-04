@@ -1,9 +1,10 @@
 ---
-// Chế độ "Thật, tổng hợp, giả hay xử lý?": câu hỏi sinh từ deNham và mục bao thể (src/game/cau-hoi.ts).
+// Chế độ "Tự nhiên, tổng hợp, giả hay xử lý?" (U25: "Thật" đối lập "Giả" ngụ ý đá xử lý không thật).
+// Mục đề tính sẵn lúc build từ deNham và bao thể (src/game/cau-hoi.ts mucThatGia → du-lieu-that-gia.json).
 import KhungDoVui from '../../game/KhungDoVui.astro';
 ---
 <KhungDoVui
-  title="Thật, tổng hợp, giả hay xử lý?"
+  title="Tự nhiên, tổng hợp, giả hay xử lý?"
   description="Đọc đoạn mô tả mẫu đá, chọn: tự nhiên, tổng hợp, giả hay đã xử lý. Câu hỏi lấy từ các bài đá."
   cheDo="thatGia"
 >
@@ -24,14 +25,12 @@ import KhungDoVui from '../../game/KhungDoVui.astro';
 
 <script>
   import { khoiDongDoVui } from '../../game/do-vui';
-  import { mucThatGia, taoCauThatGia } from '../../game/cau-hoi';
-  import type { DuLieuGame } from '../../game/kiem-dinh';
+  import { taoCauThatGia, type MucThatGia } from '../../game/cau-hoi';
   const goc = document.querySelector<HTMLElement>('[data-pkd]');
-  let ds: ReturnType<typeof mucThatGia> | null = null;
   if (goc) {
-    khoiDongDoVui(goc, {
+    khoiDongDoVui<{ phienBan: number; mucThatGia: MucThatGia[] }>(goc, {
       cheDo: 'thatGia',
-      taoCau: (dl: DuLieuGame, rand, boQua) => taoCauThatGia(dl, rand, (ds ??= mucThatGia(dl)), boQua),
+      taoCau: (dl, rand, boQua) => taoCauThatGia(null, rand, dl.mucThatGia, boQua),
     });
   }
 </script>

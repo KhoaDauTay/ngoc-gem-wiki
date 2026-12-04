@@ -2,19 +2,47 @@
 // Mục lục: tiêu đề ## trong bài + các mục khung trang tự thêm (them: Dễ nhầm với, Xử lý…), đúng thứ tự trên trang.
 // Bài ít hơn 3 mục thì không hiện. mo = mở sẵn (cột bên trên màn rộng); trên điện thoại trang đá đặt
 // một bản gập (mo = false) trước Thông số.
+// theoDoi (mặc định = mo): đánh dấu mục đang đọc ở bản mở (cột bên trên màn rộng). Đổi tức thì, không hiệu ứng; không JS thì như cũ.
 interface Muc { slug: string; text: string }
-interface Props { headings: { depth: number; slug: string; text: string }[]; them?: Muc[]; mo?: boolean; demSo?: boolean; class?: string }
+interface Props { headings: { depth: number; slug: string; text: string }[]; them?: Muc[]; mo?: boolean; demSo?: boolean; theoDoi?: boolean; class?: string }
 const { them = [], mo = true, demSo = false, class: lop } = Astro.props;
+const theoDoi = Astro.props.theoDoi ?? mo;
 const muc: Muc[] = [...Astro.props.headings.filter((h) => h.depth === 2), ...them];
 ---
 {muc.length >= 3 && (
-  <nav class:list={['muc-luc', lop]} aria-label="Mục lục">
+  <nav class:list={['muc-luc', lop]} aria-label="Mục lục" data-theo-doi={theoDoi ? '' : undefined}>
     <details open={mo}>
       <summary>Mục lục{demSo && <>{' '}<span class="so">{muc.length} phần</span></>}</summary>
       <ol>{muc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
     </details>
   </nav>
 )}
+<script>
+  // Mục đang đọc: tiêu đề cuối cùng đã đi qua 1/4 trên của màn hình.
+  for (const nav of document.querySelectorAll<HTMLElement>('.muc-luc[data-theo-doi]')) {
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
+    const dich = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    if (!dich.some(Boolean)) continue;
+    let dang = -1;
+    const cap = () => {
+      const moc = innerHeight * 0.25;
+      let n = -1;
+      dich.forEach((d, i) => { if (d && d.getBoundingClientRect().top <= moc) n = i; });
+      if (n === dang) return;
+      if (dang >= 0) links[dang].removeAttribute('aria-current');
+      if (n >= 0) links[n].setAttribute('aria-current', 'true');
+      dang = n;
+    };
+    let cho = false;
+    addEventListener('scroll', () => {
+      if (cho) return;
+      cho = true;
+      requestAnimationFrame(() => { cho = false; cap(); });
+    }, { passive: true });
+    addEventListener('resize', cap);
+    cap();
+  }
+</script>
 <style>
   .muc-luc { font-size: 0.95rem; }
   summary { font: 600 1.1rem/1.3 var(--serif); cursor: pointer; padding: 0.25rem 0; border-radius: 2px; }
@@ -23,4 +51,5 @@ const muc: Muc[] = [...Astro.props.headings.filter((h) => h.depth === 2), ...the
   ol { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; border-left: 2px solid var(--ke); }
   a { display: block; padding: 0.3rem 0 0.3rem 0.9rem; margin-left: -2px; color: var(--phu); line-height: 1.4; border-left: 2px solid transparent; border-radius: 0; }
   a:hover, a:focus-visible { color: var(--muc); border-left-color: var(--gem, var(--lien-ket)); }
+  a[aria-current] { color: var(--muc); font-weight: 500; border-left-color: var(--gem, var(--lien-ket)); }
 </style>

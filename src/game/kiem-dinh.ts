@@ -63,6 +63,8 @@ export type DaGame = {
     phatQuangNgan?: DacTinh<LopUV> | null;
     catKhai: DacTinh<LopCatKhai> | null;
     baoThe: string[];
+    /** Bao thể nguyên văn (chưa che tên), chỉ để chế độ thật/giả tính lúc build; bản của bàn bỏ trường này. */
+    baoTheGoc?: string[];
   };
   /** Biến thể tổng hợp / đã xử lý cùng loài (V14). Không có = bài không có dữ liệu. */
   nguonGoc?: NguonGocDa;
@@ -75,6 +77,8 @@ export type DaGame = {
   xuLy?: string;
   mo: string[];
   noiXuatHien: string[];
+  /** Nước có chấm trên bản đồ mà bài đá có nhắc (thân bài, moTa, xuLy, deNham): không làm phương án nhiễu (N15). */
+  nuocNhac?: string[];
   /** Tán sắc B–G đọc từ bảng "Tán sắc" của bài (V15, P1 điền ở xuat-du-lieu.ts); không có số = null. */
   tanSac?: number | null;
 };
@@ -257,7 +261,10 @@ const TEN_NOI: Record<KetQuaNoi, string> = { noi: 'nổi', 'lo-lung': 'lơ lửn
 const noiDanh = (ds: string[]) => (ds.length < 2 ? ds.join('') : `${ds.slice(0, -1).join(', ')} hoặc ${ds.at(-1)}`);
 const trich = (chu: string) => `Bài ghi: “${chu}”.`;
 
-/** Câu kết quả hiển thị cho người chơi. Số dựng từ số đã phân tích; chữ trích đã được che tên lúc build. */
+/**
+ * @deprecated Không hiện cho người chơi (sổ ghi dùng cauSoNgan trong ban.ts). Chỉ scripts/game/bao-cao-thong-so.mjs còn
+ * gọi để kiểm chữ trích không lộ tên đáp án. Không nối lại vào giao diện: chữ ở đây có diễn giải (luật V15 cấm).
+ */
 export function moTaKetQua(da: DaGame, ma: MaPhepDo, dc: DungCu): string {
   const h = dauHieu(da, ma, dc);
   if (!h) {
@@ -282,8 +289,8 @@ export function moTaKetQua(da: DaGame, ma: MaPhepDo, dc: DungCu): string {
   if (h.loai === 'doan') return `Độ cứng Mohs khoảng ${noiDanh(h.doan.map((d) => doanViet(d)))}.`;
   if (h.loai === 'dangHuong') {
     return h.gt === 'dang-huong'
-      ? 'Tối suốt vòng xoay: đá đẳng hướng (hệ lập phương hoặc vô định hình), trừ khi bị căng.'
-      : 'Sáng tối bốn lần mỗi vòng: đá dị hướng (không thuộc hệ lập phương).';
+      ? 'Phân cực: tối suốt vòng.'
+      : 'Phân cực: sáng tối 4 lần mỗi vòng.';
   }
   if (h.loai === 'lop') {
     const l = h.lop?.length === 1 ? h.lop[0] : null;
@@ -300,7 +307,7 @@ export function moTaKetQua(da: DaGame, ma: MaPhepDo, dc: DungCu): string {
       cau.tro = `Mẫu trơ dưới UV sóng ${s}.`;
       cau['phat-quang'] = `Mẫu phát quang dưới UV sóng ${s}.`;
     }
-    const dau = l ? cau[l] : 'Tuỳ mẫu hoặc nguồn ghi khác nhau, chưa dùng để loại.';
+    const dau = l ? cau[l] : 'Tuỳ mẫu.';
     return `${dau} ${trich(h.chu)}`;
   }
   if (h.loai === 'chu') return `Dưới kính hiển vi: ${h.doan.join(' ')}`;

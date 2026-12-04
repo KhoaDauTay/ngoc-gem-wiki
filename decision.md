@@ -4,6 +4,55 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-04 — V15: sổ không ghi dòng "chưa ghi" khi bài không có dữ liệu (UV, khúc xạ kế)
+- **Bối cảnh:** Đặc tả `v15-chot.md` mục 1.2 có dòng `Khúc xạ kế: bài chưa ghi` và `UV dài: chưa rõ`. Bảng số tham chiếu cũng để ô trống cho đá bài không ghi, nên dòng sổ "chưa ghi" cho biết ngay đáp án là đá có ô trống.
+- **Quyết định:** Bài không có số chiết suất thì khúc xạ kế không ghi dòng nào. Một sóng UV không xếp được trơ / phát quang (`lopTheoSong` trả null) thì sóng đó không ghi dòng nào. Lưỡng chiết vượt thang cũng không ghi. Sửa hai dòng trong bảng của `v15-chot.md`.
+- **Lý do:** Sổ không được lộ đáp án (trụ cột "suy luận không đoán mò"); im lặng giống nhau cho mọi đá không có dữ liệu.
+- **Phương án bỏ:** Giữ dòng "chưa ghi" như V14 (lộ đáp án qua bảng số); bịa "trơ" cho đá không có dữ liệu (sai bài).
+- **Đảo ngược:** dễ: `cauSoNgan` trong `src/game/ban.ts`.
+
+### 2026-12-04 — V15: kết quả trong lịch sử: `tra` là sai hai lần, sai nguồn gốc là `sai`
+- **Bối cảnh:** Lịch sử kiểm định cần ba kết quả cho Sổ mẫu (lọc theo kết quả) và cho trọng số chọn đá.
+- **Quyết định:** `dung` = gọi đúng tên (kể cả con dấu gửi lab đúng); `sai` = đúng loài, sai nguồn gốc (giữ điểm loài, mất +30, chuỗi đúng không về 0); `tra` = chọn sai hai lần, trả mẫu (cùng chữ với con dấu "Trả mẫu"). Sổ mẫu lọc "Đúng / Sai nguồn gốc / Trả mẫu / Chưa thẩm định".
+- **Lý do:** Sai nguồn gốc vẫn là nhận ra loài (review B-14: bước nguồn gốc bớt khắt khe); trả mẫu là thất bại thật.
+- **Phương án bỏ:** Gộp `sai` và `tra` (mất phân biệt nhận ra loài hay không).
+- **Đảo ngược:** dễ: `KetQuaLichSu` trong `src/game/luu.ts`, chỗ gọi `ghiMau` trong `ban-tham-dinh.ts`.
+
+### 2026-12-04 — V15: lịch sử kiểm định và mã ca (hạt giống)
+- **Bối cảnh:** Sổ mẫu (review B-5) cần biết đá nào đã gặp, kết quả ra sao, và người chơi muốn làm lại đúng một ca.
+- **Quyết định:** Mỗi ca sinh từ một hạt giống 32 bit; 2 bit thấp gói hình thức mẫu, bit 2 gói ca khó, nên `?ca=<mã>&da=<slug>` dựng lại đúng ca (cùng nghi vấn, cùng giá trị đo, cùng lời khách) mà không cần nhớ tuỳ chọn. Lịch sử ở localStorage `ngoc-pkd-lich-su` (tối đa 500 dòng, đầy thì cắt nửa cũ): slug, lúc xong, kết quả, số phép đo, tối thiểu, điểm, khách khai, hình thức, nguồn gốc, mã ca. Ca thường và ca làm lại ghi lịch sử; ca tập và đo thử (`?thu=1`) không ghi. Trọng số chọn đáp án: chưa thẩm định 3, lần cuối sai hay trả mẫu 2, đã đúng 1, đúng từ 3 lần 0,5; có trong 5 mẫu gần nhất thì chia 10.
+- **Lý do:** Làm lại đúng ca là cách học từ lỗi; ưu tiên đá chưa gặp giúp đi hết 107 đá.
+- **Phương án bỏ:** Lưu cả object ca (nặng, vỡ khi đổi dữ liệu); mã ca dạng chuỗi riêng (thừa khi hạt giống đã đủ).
+- **Đảo ngược:** dễ: `goiHatGiong`, `taoCaBan` trong `ban.ts`; `ghiMau`, `trongSoChon` trong `luu.ts`.
+
+### 2026-12-04 — V15: nguồn chỉ in ở bài viết
+- **Bối cảnh:** Chủ dự án thấy Phòng lab in dòng "Nguồn: …" là thừa chữ.
+- **Quyết định:** Nguồn chỉ hiện ở trang đá và trang chủ đề. Game, trang thuật ngữ, so sánh không in danh sách nguồn, chỉ một link tới bài. Bỏ `nguon` khỏi `du-lieu.json` (phiên bản dữ liệu 2); `dungCu.*.nguon` đổi tên thành `bai`. Không đụng `nguon` trong `src/content/`.
+- **Lý do:** Bài là nơi kiểm chứng; game chỉ dùng lại số đã có nguồn ở bài, link về bài là đủ.
+- **Phương án bỏ:** Giữ nguồn trong `<details>` ở màn kết (vẫn thêm chữ, dữ liệu nặng hơn).
+- **Đảo ngược:** dễ: `xuat-du-lieu.ts`, `kiem-dinh.ts` (`PHIEN_BAN`).
+
+### 2026-12-04 — V15: bỏ tự gạch nghi vấn, người chơi tự loại
+- **Bối cảnh:** Từ V12, nghi vấn không khớp số đo tự bị gạch. Chủ dự án: game giải hộ thì người chơi không học gì.
+- **Quyết định:** Game không gạch, không đánh dấu khớp / không khớp trước khi đóng dấu. Sổ chỉ ghi kết quả đo ngắn (`cauSoNgan`). Thẻ nghi vấn có nút "Chọn" và "Loại" (ghi nháp); bảng số tham chiếu chỉ có cột kênh đã đo, không tô màu. Kết luận hai bước (Chọn, rồi "Đóng dấu: X"). Sai lần đầu chỉ báo "Sai: không phải X. Còn 1 lần.", không gợi ý dụng cụ. Bảng đối chiếu kênh nào loại nghi vấn nào chỉ hiện ở màn kết. Điểm 100 / 40 / 0, ca khó +50, nguồn gốc +30, bỏ thưởng chuỗi; 40 cho lần hai chọn theo mô phỏng (đoán bừa sau một phép đo kỳ vọng dưới 50).
+- **Lý do:** Yêu cầu chủ dự án; người chơi tự so số với bảng mới là học đọc số đo.
+- **Phương án bỏ:** Giữ gạch tự động (review D-1); thêm chế độ tự gạch tuỳ chọn (review C-2). Cả hai bác vì chủ dự án đã chốt.
+- **Đảo ngược:** vừa: lấy lại `lyDoLoai`, `st.gach` của V14 (commit `ccaf0db`).
+
+### 2026-12-04 — V15: gom toàn bộ 3D vào `src/3d/`
+- **Bối cảnh:** V14 có `src/game/ban-3d.ts` (1299 dòng, một hàm) và `src/kho/da-3d.ts` viết riêng, hai vòng vẽ khác nhau. Chủ dự án: "gom hết 3D về source dễ quản lý".
+- **Quyết định:** Cây `src/3d/`: `hop-dong.ts`, `hieu-nang.ts`, `nen/` (renderer, bậc, môi trường, đèn, hậu kỳ, vật liệu, chữ canvas, bóng, hoạt cảnh), `da/`, `ban/` (kèm `dung-cu/`), `hieu-ung/`, `kho/xem-truoc.ts`. Bàn và Kho dùng chung nền vẽ và viên đá. Cảnh 2D không phải 3D nên ở `src/game/ban-ui/`. Xoá `src/game/ban-3d.ts`, `src/kho/`.
+- **Lý do:** Một chỗ sửa vật liệu đá cho cả hai nơi; chia file được theo agent.
+- **Phương án bỏ:** Giữ 3D trong `src/game/` (review D-9).
+- **Đảo ngược:** khó (nhiều file); không có lý do đảo.
+
+### 2026-12-04 — V15: khúc xạ BVH chỉ ở bậc Cao (trái review)
+- **Bối cảnh:** Review A-1/A-2 đề nghị gỡ `three-mesh-bvh` hoặc dời BVH sang bản sau vì nặng và rủi ro.
+- **Quyết định:** Giữ khúc xạ BVH (three-mesh-bvh 0.10, MIT) nhưng chỉ cho đá giác trong suốt ở bậc Cao, chế độ thường (không ở phân cực, UV). Import động thành chunk riêng; bậc Vừa, Thấp và Kho dùng MeshPhysical; BVH lỗi thì giữ MeshPhysical.
+- **Lý do:** Khúc xạ theo chiết suất là chỗ đá "thật" nhất trên máy bàn; máy yếu không tải gói.
+- **Phương án bỏ:** Gỡ gói (mất hình ở máy bàn); BVH cho mọi bậc (điện thoại chậm).
+- **Đảo ngược:** dễ: `muonBvh` trong `src/3d/da/vat-lieu-da.ts`.
+
 ### 2026-12-04 — V14 sửa sau review: bước nguồn gốc nói đúng điều quan sát được, sổ không lộ đáp án
 - **Bối cảnh:** bốn agent review (logic, cảnh 3D, truy cập, ngọc học/thiết kế) thấy bước hai khẳng định quá điều bài viết nói và sổ ở bước loài lộ loài nào có biến thể.
 - **Quyết định:**

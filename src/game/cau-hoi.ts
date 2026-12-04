@@ -1,7 +1,7 @@
-// Sinh câu hỏi cho ba chế độ trắc nghiệm: "Thật, tổng hợp, giả hay xử lý?", "Ôn thuật ngữ", "Đá này từ đâu?".
+// Sinh câu hỏi cho ba chế độ trắc nghiệm: "Tự nhiên, tổng hợp, giả hay xử lý?", "Ôn thuật ngữ", "Đá này từ đâu?".
 // Thuần TS, chỉ đọc du-lieu.json, dùng chung cho trình duyệt và script tự kiểm.
 // Mỗi câu có đúng một đáp án đúng; luật bảo đảm điều đó nằm ngay trong hàm sinh và được script kiểm lại.
-import { AN_TEN, coTen, taoCheTen } from './bang-kiem-dinh.ts';
+import { AN_TEN, coTen, coTu, taoCheTen } from './bang-kiem-dinh.ts';
 import type { DaGame, DuLieuGame } from './kiem-dinh.ts';
 
 export type LuaChon = { ma: string; chu: string };
@@ -32,7 +32,7 @@ const chon1 = <T>(ds: T[], rand: () => number) => ds[Math.floor(rand() * ds.leng
 const thuong = (s: string) => s.normalize('NFC').toLocaleLowerCase('vi');
 
 // =====================================================================
-// (b) Thật, tổng hợp, giả hay xử lý? — bốn khả năng theo bài Kiểm định 7
+// (b) Tự nhiên, tổng hợp, giả hay xử lý? — bốn khả năng theo bài Kiểm định 7
 // =====================================================================
 export type Loai = 'tu-nhien' | 'tong-hop' | 'gia' | 'xu-ly';
 export const TEN_LOAI: Record<Loai, string> = {
@@ -42,8 +42,21 @@ export const TEN_LOAI: Record<Loai, string> = {
   'xu-ly': 'Đã xử lý',
 };
 const THU_TU_LOAI: Loai[] = ['tu-nhien', 'tong-hop', 'gia', 'xu-ly'];
-/** Tỷ lệ ra câu theo loại: dữ liệu nghiêng hẳn về "giả", nên chọn loại theo trọng số rồi mới chọn mục. */
-const TRONG_SO_LOAI: Record<Loai, number> = { gia: 0.4, 'tu-nhien': 0.2, 'tong-hop': 0.2, 'xu-ly': 0.2 };
+/**
+ * Trọng số chọn loại theo số mục (U22): căn bậc hai số mục của loại đó. Loại ít mục (tổng hợp, xử lý: vài mục)
+ * vẫn ra đủ để tập, nhưng không lặp một mục tới 20% số câu như khi chia đều bốn loại.
+ */
+const trongSoLoai = (soMuc: number) => Math.sqrt(soMuc);
+/**
+ * Mục bỏ tay vì xếp loại còn tranh cãi (U25): "thạch anh mắt mèo chiếu xạ" bán thay mắt hổ là đá khác biến thể
+ * được xử lý, vừa xử lý vừa giả.
+ */
+const BO_MUC = new Set(['mat-ho:Thạch anh mắt mèo chiếu xạ']);
+/** Đề phải có ít nhất một dấu hiệu quan sát/đo được; đoạn chỉ nói "cần phòng lab" thì không có gì để đoán (U22). */
+const CO_DAU_HIEU = /\d|thấy|soi|kính|phóng đại|bao thể|bọt khí|vân|sợi|(?<!\p{L})kim(?!\p{L})|tinh thể|vết|tụ|dải|vằn|hạt|ống|chấm|màng|chìm|nổi|lơ lửng|cát khai|chiết suất|tỷ trọng|độ cứng|phát quang|đa sắc|lưỡng sắc|phổ|ánh|bóng|màu/iu;
+const CHI_CAN_LAB = /phòng (?:kiểm định|lab|thí nghiệm|giám định)/iu;
+const CO_QUAN_SAT = /thấy|soi|dưới kính|kính lúp|phóng đại|\d,\d/iu;
+const coDauHieu = (s: string) => CO_DAU_HIEU.test(s) && !(CHI_CAN_LAB.test(s) && !CO_QUAN_SAT.test(s));
 
 /** Regex chỉ khớp từ đứng riêng: "giả" không khớp trong "giải". */
 const tuRieng = (ds: string, co = 'u') => new RegExp(String.raw`(?<!\p{L})(?:${ds})(?!\p{L})`, co);
@@ -54,7 +67,7 @@ const TU_GIA = tuRieng('thuỷ tinh|thủy tinh|nhựa|ghép|doublet|triplet|gol
 const TU_CHE = tuRieng('tự nhiên|tổng hợp|nhân tạo|thuỷ tinh|thủy tinh|nhựa|ghép|doublet|triplet|giả|mô phỏng|nhuộm|nung|tẩm|lấp|chiếu xạ|phủ|khuếch tán|xử lý|polymer|gốm|men sứ|goldstone|slocum|cubic zirconia|yag|verneuil|trợ dung|thuỷ nhiệt|thủy nhiệt|gilson|hpht|cvd|czochralski', 'giu');
 const AN_LOAI = '(ẩn)';
 
-const tenCua = (d: DaGame) => [d.ten, d.tenEn ?? ''].filter(Boolean);
+const tenCua = (d: Pick<DaGame, 'ten' | 'tenEn'>) => [d.ten, d.tenEn ?? ''].filter(Boolean);
 
 /**
  * Xếp một mục deNham vào đúng một loại, hoặc null nếu mơ hồ. Chỉ dựa vào chữ trong `ten`:
@@ -99,7 +112,23 @@ function cheDoan(chu: string, giu: DaGame, muc: { ten: string } | null, dl: DuLi
       .filter((x) => x.length >= 3 && ![...giuTen].some((t) => thuong(x).includes(t)))
     : [];
   const che = taoCheTen([...manh, ...tenKhac]);
-  return che(chu).replace(TU_CHE, AN_LOAI).replace(/(\(ẩn\)\s*){2,}/gu, `${AN_LOAI} `);
+  // Một ký hiệu che cho cả tên và từ chỉ loại (U22): hai ký hiệu khác nhau tự lộ chỗ nào là từ chỉ loại.
+  return che(boNguon(chu)).replaceAll(AN_TEN, AN_LOAI).replace(TU_CHE, AN_LOAI).replace(/(\(ẩn\)\s*){2,}/gu, `${AN_LOAI} `).trim();
+}
+
+/**
+ * Bỏ cụm trích nguồn khỏi đề (U22, F6: nguồn chỉ ở bài viết): "Theo phân loại Stockton và Manson (1985), …",
+ * "(theo GIA)", câu "… được Peretti xác định năm 1996 là …".
+ */
+export function boNguon(chu: string) {
+  return chu
+    .replace(/\s*\((?:theo\s+)?(?:GIA|G&G|Gems & Gemology|Handbook of Mineralogy|LMHC|Mindat)[^)]*\)/gu, '')
+    .replace(/(^|[.;]\s+)Theo (?:[^,.;]{1,60}?\(\d{4}\)|GIA|G&G|Gems & Gemology|LMHC|Handbook of Mineralogy),\s*(\p{L})/gu,
+      (_m, dau: string, chu1: string) => `${dau}${chu1.toLocaleUpperCase('vi')}`)
+    .split(/(?<=[.;])\s+/u)
+    .filter((cau) => !/\p{Lu}\p{Ll}+ (?:xác định|công bố|mô tả|ghi nhận) (?:năm|vào năm) \d{4}/u.test(cau))
+    .join(' ')
+    .trim();
 }
 
 const loCoLoai = (s: string) => {
@@ -116,38 +145,44 @@ const LO_QUA_DOI_CHIEU = /(?<!\p{L})(khỏi|trùng) đá \(ẩn\)/u;
 export const soChe = (s: string) => (s.match(/\(ẩn( tên)?\)/gu) ?? []).length;
 const dungDuoc = (doan: string) => doan.length <= DAI_TOI_DA && soChe(doan) <= CHE_TOI_DA && !LO_QUA_DOI_CHIEU.test(doan);
 
-export type MucThatGia = { da: DaGame; loai: Loai; ten: string; doan: string[]; goc: string };
+/** Mục thật/giả. Lúc build cắt `da` còn slug + tên (cat-du-lieu.ts) để trang không tải cả dữ liệu đá. */
+export type MucThatGia = { da: Pick<DaGame, 'slug' | 'ten'>; loai: Loai; ten: string; doan: string[]; goc: string };
+const chuCon = (s: string) => s.replace(/\(ẩn( tên)?\)/gu, '').trim();
 
-/** Mọi mục dùng được cho chế độ thật/giả. */
+/** Mọi mục dùng được cho chế độ thật/giả. Chạy lúc build (du-lieu-that-gia.json) và trong script tự kiểm. */
 export function mucThatGia(dl: DuLieuGame): MucThatGia[] {
   const ds: MucThatGia[] = [];
   for (const d of dl.da) {
     for (const n of d.deNham) {
-      if (!n.cachPhanBiet) continue;
+      if (!n.cachPhanBiet || BO_MUC.has(`${d.slug}:${n.ten}`)) continue;
       const loai = xepLoai(d, n, dl);
       if (!loai) continue;
       const doan = cheDoan(n.cachPhanBiet, d, n, dl);
-      if (doan.replace(/\(ẩn( tên)?\)/gu, '').trim().length < 60 || !dungDuoc(doan)) continue;
-      ds.push({ da: d, loai, ten: n.ten, doan: [doan], goc: n.cachPhanBiet });
+      if (chuCon(doan).length < 60 || !dungDuoc(doan) || !coDauHieu(doan)) continue;
+      ds.push({ da: d, loai, ten: n.ten, doan: [doan], goc: boNguon(n.cachPhanBiet) });
     }
-    // Câu "tự nhiên": bao thể tự nhiên của chính đá (bỏ dòng nhắc tổng hợp/xử lý/giả).
-    const bt = (d.kiemDinh?.baoThe ?? []).filter((x) => !/tổng hợp|nhân tạo|nung|xử lý|giả|nhuộm|tẩm|lấp|thuỷ tinh|thủy tinh|chiếu xạ|không mô tả|chưa (có|ghi)/iu.test(x));
-    const doanBt = bt.map((x) => cheDoan(x, d, null, dl));
-    if (bt.join(' ').replace(/\(ẩn tên\)/gu, '').length >= 60 && dungDuoc(doanBt.join(' '))) {
-      ds.push({ da: d, loai: 'tu-nhien', ten: `${d.ten} tự nhiên`, doan: doanBt, goc: bt.join(' ') });
+    // Câu "tự nhiên": bao thể tự nhiên của chính đá (bỏ dòng nhắc tổng hợp/xử lý/giả). Đọc bản chưa che
+    // (baoTheGoc) để giữ tên chính đá khách gọi, chỉ che tên đá khác (U22).
+    const bt = (d.kiemDinh?.baoTheGoc ?? d.kiemDinh?.baoThe ?? [])
+      .filter((x) => !/tổng hợp|nhân tạo|nung|xử lý|giả|nhuộm|tẩm|lấp|thuỷ tinh|thủy tinh|chiếu xạ|không mô tả|chưa (có|ghi)/iu.test(x));
+    const doanBt = bt.map((x) => cheDoan(x, d, null, dl)).filter(Boolean);
+    const noi = doanBt.join(' ');
+    if (chuCon(noi).length >= 60 && dungDuoc(noi) && coDauHieu(noi)) {
+      ds.push({ da: d, loai: 'tu-nhien', ten: `${d.ten} tự nhiên`, doan: doanBt, goc: boNguon(bt.join(' ')) });
     }
   }
   return ds;
 }
 
-export function taoCauThatGia(dl: DuLieuGame, rand: () => number = Math.random, ds = mucThatGia(dl), boQua?: string): Cau | null {
+export function taoCauThatGia(dl: unknown, rand: () => number = Math.random, ds = mucThatGia(dl as DuLieuGame), boQua?: string): Cau | null {
   if (!ds.length) return null;
-  // Chọn loại theo trọng số (TRONG_SO_LOAI), rồi chọn mục trong loại đó.
+  // Chọn loại theo trọng số (căn bậc hai số mục), rồi chọn mục trong loại đó.
   const coLoai = THU_TU_LOAI.filter((l) => ds.some((m) => m.loai === l));
-  const tongTrongSo = coLoai.reduce((s, l) => s + TRONG_SO_LOAI[l], 0);
+  const soMuc = (l: Loai) => ds.filter((m) => m.loai === l).length;
+  const tongTrongSo = coLoai.reduce((s, l) => s + trongSoLoai(soMuc(l)), 0);
   const chonLoai = () => {
     let r = rand() * tongTrongSo;
-    for (const l of coLoai) if ((r -= TRONG_SO_LOAI[l]) < 0) return l;
+    for (const l of coLoai) if ((r -= trongSoLoai(soMuc(l))) < 0) return l;
     return coLoai[coLoai.length - 1];
   };
   for (let lan = 0; lan < 10; lan++) {
@@ -196,7 +231,25 @@ const thuongChuDau = (s: string) => (/^\p{Lu}\p{Ll}/u.test(s) ? s[0].toLocaleLow
 /** Hai thuật ngữ "dính" nhau: tên của bên này xuất hiện trong định nghĩa bên kia → không làm phương án nhiễu. */
 const dinhNhau = (a: ThuatNgu, b: ThuatNgu) => !!coTen(a.dinhNghia, manhTen(b)) || !!coTen(b.dinhNghia, manhTen(a));
 
-export function taoCauThuatNgu(dl: DuLieuGame, rand: () => number = Math.random, boQua?: string): Cau | null {
+/**
+ * Đuôi tên (U23): tên ≥ 3 chữ thì che cả cụm sau chữ đầu ("Ánh kim cương" → "kim cương", "Hệ tinh thể" →
+ * "tinh thể"), vì định nghĩa hay viết lại đúng cụm đó ("ánh của kim cương").
+ */
+const duoiTen = (t: ThuatNgu) => {
+  const tu = t.ten.replace(/\s*\([^)]*\)/gu, '').split(/[\s,]+/u).filter(Boolean);
+  return tu.length >= 3 ? [tu.slice(1).join(' ')] : [];
+};
+/** Tên hai chữ, chữ sau ≥ 4 ký tự vẫn đứng riêng trong đề ("Ánh nhựa": "giống nhựa cây"): bỏ đề định nghĩa. */
+const loDuoi = (de: string, t: ThuatNgu) => {
+  const tu = t.ten.replace(/\s*\([^)]*\)/gu, '').split(/\s+/u).filter(Boolean);
+  return tu.length === 2 && tu[1].length >= 4 && coTu(de, tu[1]);
+};
+/** Cụm thường gặp không được che dù chứa tên thuật ngữ ngắn: "ánh sáng" không thành "(ẩn tên) sáng" (U23). */
+const GIU_NGUYEN = /(ánh sáng)/iu;
+const cheGiu = (che: (s: string) => string, s: string) =>
+  s.split(GIU_NGUYEN).map((x, i) => (i % 2 ? x : x.replace(/^(\s*)([\s\S]*?)(\s*)$/u, (_m, a, b, c) => `${a}${b ? che(b) : ''}${c}`))).join('');
+
+export function taoCauThuatNgu(dl: { thuatNgu?: unknown }, rand: () => number = Math.random, boQua?: string): Cau | null {
   const ds = (dl.thuatNgu as ThuatNgu[] | undefined) ?? [];
   if (ds.length < 4) return null;
   for (let lan = 0; lan < 20; lan++) {
@@ -222,11 +275,16 @@ export function taoCauThuatNgu(dl: DuLieuGame, rand: () => number = Math.random,
         giaiThich: { dong: [`${t.ten}: ${thuongChuDau(dau)}`], trich: trichDu(dau), lienKet },
       };
     }
-    const che = taoCheTen(manhTen(t));
+    const ten = [...manhTen(t), ...duoiTen(t)];
+    const giu = !ten.some((x) => GIU_NGUYEN.test(x));
+    const cheTen = taoCheTen(ten);
+    const che = (s: string) => (giu ? cheGiu(cheTen, s) : cheTen(s));
+    // Cụm giữ nguyên vẫn tính là lộ ("Ánh": "do ánh sáng phản xạ"): không che vỡ chữ, cũng không ra đề đó.
+    const lo = (s: string) => !!coTen(s, ten) || loDuoi(s, t);
     // Đề chỉ lấy câu đầu của định nghĩa; câu đầu quá ngắn sau khi che thì dùng cả định nghĩa.
     const deDau = che(dau);
-    const dinhNghia = deDau.replace(/\(ẩn tên\)/gu, '').trim().length >= 25 && !coTen(deDau, manhTen(t)) ? deDau : che(t.dinhNghia);
-    if (coTen(dinhNghia, manhTen(t)) || dinhNghia.replace(/\(ẩn tên\)/gu, '').trim().length < 25) continue;
+    const dinhNghia = deDau.replace(/\(ẩn tên\)/gu, '').trim().length >= 25 && !lo(deDau) ? deDau : che(t.dinhNghia);
+    if (lo(dinhNghia) || dinhNghia.replace(/\(ẩn tên\)/gu, '').trim().length < 25) continue;
     const coEn = t.tenEn && !thuong(t.ten).includes(thuong(t.tenEn));
     return {
       id, hoi: 'Đây là thuật ngữ nào?', trich: [dinhNghia], luaChon, dung: t.slug,
@@ -247,7 +305,7 @@ const tenNgan = (p: Diem) => {
   return ten === p.quocGia ? ten : `${ten}, ${p.quocGia}`;
 };
 /** Tên nơi lộ đáp án qua gốc tên đá ("Goshenite" ↔ "Goshen", "Tsavorite" ↔ "Tsavo"): hai từ chung ≥5 chữ đầu. */
-const loQuaTen = (d: DaGame, p: Diem) => {
+const loQuaTen = (d: DaNguonGoc, p: Diem) => {
   const tu = (s: string) => thuong(s).split(/[^\p{L}]+/u).filter((x) => x.length >= 5);
   const noi = tu(tenDiem(p));
   return tenCua(d).flatMap(tu).some((a) => noi.some((b) => a.slice(0, 5) === b.slice(0, 5)));
@@ -256,18 +314,24 @@ const loQuaTen = (d: DaGame, p: Diem) => {
 const lietKe = (ds: string[], n: number, donVi: string, ngan = '; ') =>
   ds.length <= n ? ds.join(ngan) : `${ds.slice(0, n).join(ngan)} và ${ds.length - n} ${donVi} khác`;
 
-export function taoCauNguonGoc(dl: DuLieuGame, rand: () => number = Math.random, boQua?: string): Cau | null {
+/** Đá ở chế độ "Đá này từ đâu?" (du-lieu-nguon-goc.json); bản đầy đủ du-lieu.json cũng khớp kiểu này. */
+export type DaNguonGoc = Pick<DaGame, 'slug' | 'ten' | 'tenEn' | 'nuocNhac'>;
+
+export function taoCauNguonGoc(dl: { da: DaNguonGoc[]; diem?: unknown }, rand: () => number = Math.random, boQua?: string): Cau | null {
   const diem = ((dl.diem as Diem[] | undefined) ?? []).filter((p) => p.da.length);
   const daCo = dl.da.filter((d) => diem.some((p) => p.da.includes(d.slug)));
   if (diem.length < 4 || daCo.length < 4) return null;
-  const nuocCo = (slug: string) => new Set(diem.filter((p) => p.da.includes(slug)).map((p) => p.quocGia));
+  // N15: nước có chấm ghi đá này, cộng nước bài đá có nhắc (bản đồ chưa ghi hết): không làm phương án nhiễu,
+  // để người biết đúng (vd. kim cương ở Nga) không bị chấm sai.
+  const nuocCo = (d: DaNguonGoc) =>
+    new Set([...diem.filter((p) => p.da.includes(d.slug)).map((p) => p.quocGia), ...(d.nuocNhac ?? [])]);
   for (let lan = 0; lan < 30; lan++) {
     if (rand() < 0.5) {
       // Kiểu 1: đá → nơi. Phương án nhiễu chỉ lấy ở nước không có điểm nào ghi đá này.
       const d = chon1(daCo, rand);
       const id = `ng:da:${d.slug}`;
       if (id === boQua) continue;
-      const co = nuocCo(d.slug);
+      const co = nuocCo(d);
       const coDung = diem.filter((p) => p.da.includes(d.slug) && !loQuaTen(d, p));
       if (!coDung.length) continue;
       const dung = chon1(coDung, rand);
@@ -303,16 +367,18 @@ export function taoCauNguonGoc(dl: DuLieuGame, rand: () => number = Math.random,
     if (!coO.length) continue;
     const dung = chon1(coO, rand);
     const trongNuoc = new Set(diem.filter((x) => x.quocGia === p.quocGia).flatMap((x) => x.da));
-    const nhieu = tron(daCo.filter((d) => !trongNuoc.has(d.slug)), rand).slice(0, 3);
+    const nhieu = tron(daCo.filter((d) => !trongNuoc.has(d.slug) && !d.nuocNhac?.includes(p.quocGia)), rand).slice(0, 3);
     if (nhieu.length < 3) continue;
     const tenDa = (slug: string) => dl.da.find((d) => d.slug === slug)?.ten ?? slug;
+    // U24: đáp án đứng đầu danh sách giải thích, kể cả khi nơi đó có hơn 5 đá.
+    const thuTu = [dung.slug, ...p.da.filter((s) => s !== dung.slug)];
     return {
       id,
       hoi: `Ở ${tenNgan(p)} có đá nào?`,
       luaChon: tron([dung, ...nhieu], rand).map((d) => ({ ma: d.slug, chu: d.ten })),
       dung: dung.slug,
       giaiThich: {
-        dong: [`${tenDiem(p)} có ${lietKe(p.da.map(tenDa), 5, 'đá', ', ')}.`],
+        dong: [`${tenDiem(p)} có ${lietKe(thuTu.map(tenDa), 5, 'đá', ', ')}.`],
         lienKet: [{ href: p.trang ?? `/mo/#noi-${p.id}`, chu: `Xem ${tenNgan(p)} trên bản đồ` }],
       },
       banDo: { diem: [p.id], noiBat: p.id },

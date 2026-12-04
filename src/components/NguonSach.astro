@@ -21,15 +21,14 @@ const nguon = [...gop.values()];
 )}
 <style>
   .nguon { margin-top: 2.5rem; border-top: 1px solid var(--ke); padding-top: 0.75rem; font-size: 0.9rem; overflow-wrap: anywhere; }
-  summary { display: flex; align-items: baseline; gap: 0.75rem; cursor: pointer; list-style: none; padding: 0.25rem 0; }
+  summary { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; cursor: pointer; list-style: none; padding: 0.25rem 0; }
   summary::-webkit-details-marker { display: none; }
-  summary::before { content: ''; inline-size: 0.5rem; block-size: 0.5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.15s; align-self: center; }
+  summary::before { content: ''; inline-size: 0.5rem; block-size: 0.5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); align-self: center; }
   .nguon[open] summary::before { transform: rotate(45deg); }
   summary h2 { margin: 0; font-size: 1.05rem; }
   .dem { color: var(--phu); }
   summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; border-radius: 4px; }
-  ol { margin: 0.6rem 0 0; padding-left: 1.25rem; color: var(--phu); line-height: 1.5; }
+  ol { max-width: 38rem; margin: 0.6rem 0 0; padding-left: 1.25rem; color: var(--phu); line-height: 1.5; }
   li + li { margin-top: 0.25rem; }
   cite { font-style: normal; color: var(--muc); }
-  @media (prefers-reduced-motion: reduce) { summary::before { transition: none; } }
 </style>

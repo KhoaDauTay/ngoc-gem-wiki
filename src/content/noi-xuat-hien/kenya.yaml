@@ -1,0 +1,16 @@
+ten: "Kenya"
+quocGia: "Kenya"
+viDo: 0.2
+kinhDo: 37.9
+da:
+  - hong-ngoc
+  - tourmaline
+  - aquamarine
+moTa: "Có hồng ngọc. Có tourmaline. Có aquamarine."
+nguon:
+  - sach: "GIA – Ruby, the July birthstone (gia.edu/birthstones/july-birthstones)"
+    tacGia: "GIA"
+  - sach: "GIA – October Birthstones (gia.edu/birthstones/october-birthstones)"
+    tacGia: "GIA"
+  - sach: "GIA – March Birthstones (gia.edu/birthstones/march-birthstones)"
+    tacGia: "GIA"

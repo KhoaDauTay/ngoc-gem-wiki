@@ -20,7 +20,12 @@ da:
   - sapphirine
   - dumortierite
   - hambergite
-moTa: "Các nguồn chỉ nêu tên nước hoặc nêu nhiều điểm rải rác, nên gộp vào một chấm: viên apatite lục lam trong bộ sưu tập Gübelin của GIA đến từ Madagascar; mỏ morganite đầu tiên (1910–1911) ở Madagascar vẫn là chuẩn màu dù nay chỉ là nguồn nhỏ; năm 1994 phát hiện một mỏ iolite đáng kể; Madagascar cũng cho thạch anh hồng. Handbook of Mineralogy ghi spessartine ở Tsilaizina và Anjanabonoina, titanite ở Maevatanana và Ambalavaokely; Laurs và Knox (2001) xếp Madagascar vào nguồn spessartite lịch sử; The Gemology Project coi Madagascar là nguồn titanite mài giác chính. Fernandes và Choudhary (2009) kể Madagascar trong các nguồn andalusite. GIA nêu Madagascar là một trong ba nguồn chính của tsavorite trên thị trường và là nơi khai thác sardonyx (onyx nhiều lớp); IGS liệt kê Madagascar trong các nguồn thạch anh khói và amazonite. Handbook of Mineralogy ghi tinh thể kornerupine chất lượng đá quý ở Itrongahy gần Betroka, và danburite tinh thể rất lớn ở Anjanabonoina, cùng Imalo và Sahasonjo. Chấm chỉ để tượng trưng, toạ độ ước lượng."
+  - sapphire
+  - hong-ngoc
+  - aquamarine
+  - topaz
+  - opal
+moTa: "Nhiều loại đá ở đây chỉ được ghi theo tên nước hoặc rải rác nhiều điểm. Mỏ morganite đầu tiên (1910–1911) vẫn là chuẩn màu dù nay chỉ là nguồn nhỏ; năm 1994 phát hiện một mỏ iolite đáng kể; có apatite lục lam và thạch anh hồng. Spessartine ở Tsilaizina và Anjanabonoina; titanite ở Maevatanana và Ambalavaokely, Madagascar là nguồn titanite mài giác chính. Một trong ba nguồn tsavorite chính trên thị trường; có sardonyx (onyx nhiều lớp), andalusite, thạch anh khói, amazonite. Kornerupine chất lượng đá quý ở Itrongahy gần Betroka; danburite tinh thể rất lớn ở Anjanabonoina, Imalo và Sahasonjo. Từ thập niên 1990, mỏ mới cho sapphire vàng, cam, hồng, tím. Có cả hồng ngọc, topaz, opal quý và aquamarine màu đậm cả ở viên dưới 5 ct."
 nguon:
   - sach: "GIA Gem Database, Edward J. Gübelin Collection – Apatite (mẫu số 34447, 35267, 35323)"
     tacGia: "GIA"
@@ -68,3 +73,13 @@ nguon:
     tacGia: "Muyal J."
   - sach: "Handbook of Mineralogy – Hambergite (Mineral Data Publishing)"
     tacGia: "Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C."
+  - sach: "GIA – September Birthstones (gia.edu/birthstones/september-birthstones)"
+    tacGia: "GIA"
+  - sach: "GIA – Ruby, the July birthstone (gia.edu/birthstones/july-birthstones)"
+    tacGia: "GIA"
+  - sach: "GIA – March Birthstones (gia.edu/birthstones/march-birthstones)"
+    tacGia: "GIA"
+  - sach: "GIA Gem Encyclopedia – Topaz (gia.edu/topaz)"
+    tacGia: "GIA"
+  - sach: "GIA – Opal, the October birthstone (gia.edu/birthstones/october-birthstones)"
+    tacGia: "GIA"

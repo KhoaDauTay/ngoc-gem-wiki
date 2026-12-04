@@ -12,26 +12,36 @@ const ke = viTri ? lanCan(viTri) : undefined;
 const loatChang = viTri?.vai === 'chang' ? viTri.khu.chang[viTri.chang!].id : undefined;
 type O = { href: string; ten: string; nhan: string; chang?: string };
 const tuBuoc = (b?: Buoc): O | undefined => (b ? { href: b.bai.href, ten: b.bai.ten, nhan: b.nhan, chang: b.chang } : undefined);
+// Loạt dài hơn GAP bài: trên điện thoại danh sách gập sau nút Bài trước / Bài sau (script dưới gập lúc tải trang).
+const GAP = 5;
 const khoiLoTrinh = viTri && viTri.vai !== 'chang' && loat.length === 0 ? viTri.khu : undefined;
 ---
 {loat.map((l) => {
   const laChang = l.id === loatChang && ke;
   const truoc: O | undefined = laChang ? tuBuoc(ke!.truoc) : l.bai[l.vt - 1] && { ...l.bai[l.vt - 1], nhan: 'Bài trước' };
   const sau: O | undefined = laChang ? tuBuoc(ke!.sau) : l.bai[l.vt + 1] && { ...l.bai[l.vt + 1], nhan: 'Bài sau' };
+  const ds = (
+    <ol>
+      {l.bai.map((b, i) => (
+        <li class={i === l.vt ? 'dang' : undefined}>{i === l.vt ? <strong aria-current="page">{b.ten}</strong> : <a class="bai" href={b.href}>{b.ten}</a>}</li>
+      ))}
+    </ol>
+  );
   return (
-    <nav class="loat" aria-label={`Loạt bài ${l.ten}`}>
+    <nav class="loat" id={`loat-${l.id}`} aria-label={`Loạt bài ${l.ten}`}>
       <h2>Trong loạt bài <a class="ten-loat" href={`/loat-bai/#${l.id}`}>{l.ten}</a></h2>
-      <ol>
-        {l.bai.map((b, i) => (
-          <li class={i === l.vt ? 'dang' : undefined}>{i === l.vt ? <strong aria-current="page">{b.ten}</strong> : <a class="bai" href={b.href}>{b.ten}</a>}</li>
-        ))}
-      </ol>
       {(truoc || sau) && (
         <div class="chuyen">
           {truoc ? <a href={truoc.href} rel="prev"><span>{truoc.nhan}</span>{' '}{truoc.chang && <span class="chang">{truoc.chang} </span>}{truoc.ten}</a> : <span />}
           {sau && <a href={sau.href} rel="next" class="sau"><span>{sau.nhan}</span>{' '}{sau.chang && <span class="chang">{sau.chang} </span>}{sau.ten}</a>}
         </div>
       )}
+      {l.bai.length > GAP ? (
+        <details class="ca-loat" open>
+          <summary>Cả loạt ({l.bai.length} bài)</summary>
+          {ds}
+        </details>
+      ) : ds}
     </nav>
   );
 })}
@@ -43,7 +53,12 @@ const khoiLoTrinh = viTri && viTri.vai !== 'chang' && loat.length === 0 ? viTri.
     </div>
   </nav>
 )}
+<script>
+  // Màn hẹp: gập sẵn danh sách loạt dài để nút Bài sau không bị đẩy xa. Không JS thì danh sách mở.
+  if (matchMedia('(max-width: 39.99rem)').matches) document.querySelectorAll<HTMLDetailsElement>('.loat .ca-loat').forEach((d) => (d.open = false));
+</script>
 <style>
+  .loat { scroll-margin-top: 1rem; }
   .loat { margin-top: 3rem; padding: 1.5rem 1.75rem; background: var(--muc); color: #e8eef0; border-radius: 10px; }
   @media (max-width: 30rem) { .loat { padding: 1.25rem 1rem; } }
   .loat h2 { font-size: 1.25rem; margin: 0 0 1rem; color: #fff; }
@@ -60,8 +75,25 @@ const khoiLoTrinh = viTri && viTri.vai !== 'chang' && loat.length === 0 ? viTri.
   li strong { color: #fff; }
   .bai { color: #e8eef0; padding: 0.2rem 0; }
   .bai:hover { color: #fff; box-shadow: inset 0 -0.32em 0 rgb(255 255 255 / 0.2); }
-  .chi-nut .chuyen { margin-top: 0; padding-top: 0; border-top: 0; }
-  .chuyen { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid rgb(255 255 255 / 0.15); }
+  /* Nút Bài trước / Bài sau ngay dưới tên loạt, danh sách bài ở sau */
+  .chuyen { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid rgb(255 255 255 / 0.15); }
+  .chi-nut .chuyen { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+  .ca-loat summary {
+    display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; cursor: pointer; list-style: none; color: #c9d3d6; border-radius: 4px;
+  }
+  .ca-loat summary::-webkit-details-marker { display: none; }
+  .ca-loat summary::before { content: ''; width: 0.5rem; height: 0.5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; rotate: -45deg; margin-right: 0.2rem; }
+  .ca-loat[open] summary::before { rotate: 45deg; }
+  .ca-loat summary:hover { color: #fff; }
+  .ca-loat summary:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }
+  /* Màn rộng: danh sách luôn mở, ẩn nút gập. Chỉ ẩn khi ép mở được nội dung (::details-content);
+     trình duyệt cũ giữ nút để không kẹt danh sách đã gập (vd. xoay máy từ dọc sang ngang). */
+  @media (min-width: 40rem) {
+    @supports selector(::details-content) {
+      .ca-loat summary { display: none; }
+      .ca-loat::details-content { content-visibility: visible; display: block; block-size: auto; }
+    }
+  }
   @media (max-width: 30rem) { .chuyen { gap: 0.5rem; } }
   .chuyen a { display: grid; align-content: start; padding: 0.6rem 0.8rem; font-weight: 600; color: #fff; border-radius: 6px; background: rgb(255 255 255 / 0.06); overflow-wrap: break-word; }
   .chuyen a:hover { background: rgb(255 255 255 / 0.12); color: #fff; }

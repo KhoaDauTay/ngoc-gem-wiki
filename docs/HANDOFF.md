@@ -1,6 +1,6 @@
 # Bàn giao cho phiên làm việc mới
 
-Cập nhật: 2026-12-04, commit cuối trên `main`: xem `git log -1`. Đọc theo thứ tự: file này → `CLAUDE.md` → `decision.md` (10 mục đầu) → `docs/phien-ban/README.md` → `docs/phien-ban/v11.md`.
+Cập nhật: 2026-12-04 tối, nhánh `v15-dang-lam`. Đọc theo thứ tự: file này (mục 5 trước) → `CLAUDE.md` → `decision.md` (10 mục đầu) → `docs/phien-ban/README.md` → `docs/phien-ban/v15-chot.md`.
 
 ## 1. Dự án và người dùng
 
@@ -41,19 +41,38 @@ cmd /c rmdir "$wt\node_modules"; git worktree remove --force $wt; git push -q or
 - Dev server: lần đầu import động `three` Vite tối ưu lại dep và tự tải lại trang (lỗi 504 "Outdated Optimize Dep" là bình thường).
 - Đo bố cục 320px chỉ đúng khi Browser pane đang hiện.
 
-## 5. Trạng thái hiện tại
+## 5. Trạng thái hiện tại (cập nhật 2026-12-04 tối)
 
-- **Lộ trình 10 phiên bản đã xong** (tổng kết trong `docs/phien-ban/README.md` mục "Tổng kết lộ trình 10 bản"). Số hiện có: đá 107, chủ đề 67, nhóm 13, mỏ 12, thuật ngữ 160, nơi xuất hiện 237, loạt bài 15, Thư viện ảnh 393.
-- **Dọn dẹp sau lộ trình (đã push)**: bảng Markdoc bọc `div.cuon-bang` từ server (`markdoc.config.mjs`); ghi công ảnh `data-pagefind-ignore`; `anh-nho.mjs` cảnh báo ảnh Thư viện < 480px (8 ảnh); ảnh cho mỏ Di Linh, Quỳ Châu, Thường Xuân; bù `trang` 186 nguồn G&G (bản sao lưu + script trong scratchpad của phiên cũ, không cần nữa).
-- **V11 — kho kiến thức kiểu "This PC" (đang làm, chờ chủ dự án duyệt)**:
-  - Ý chủ dự án theo thứ tự: tệp/thư mục lật mở → chê bản "tủ hồ sơ" sơ xài, dàn trải, muốn **một cửa sổ như This PC gói gọn nội dung** → **mỗi file là một ô đá, folder chỉ gom nhóm** (ảnh tham khảo: icon tệp trắng gập góc, nhãn màu, nền tối) → **icon 2D, không ảnh thật; nhiều kiểu xem như This PC**.
-  - Bản thử: `src/pages/thu-nghiem/kho/index.astro` (noindex, chưa vào menu) + `src/kho/da-3d.ts` (three.js 0.181, import động, ~126 KB gzip). 8 kiểu xem, sắp xếp, gom nhóm, tìm không dấu, phím mũi tên, URL giữ `?thu-muc=&xem=`, khung xem trước có đá 3D theo `kieu` (KIEU_CAT), điện thoại: cây thành ngăn trượt, xem trước thành tấm trượt dưới.
-  - Đã kiểm trên dev (rộng, 375px, bàn phím); **chưa xem trên site thật** sau deploy.
-  - Chưa làm: View Transitions khi mở trang đá; thư mục Chủ đề, Thuật ngữ, Loạt bài trong cây; áp thay trang chủ và `/da/`.
-  - **Câu hỏi đang treo với chủ dự án**: "Áp kho này thay trang chủ và trang Đá quý chứ?" (lựa chọn: xem thử trước / áp luôn). Chưa có trả lời.
-- **Việc còn lại khác**: danh sách "Sau lộ trình 10 bản" trong `docs/phien-ban/README.md` (mỏ Phú Thọ/Bình Thuận/Krông Năng chưa có ảnh, ảnh Thư viện nhỏ, Lighthouse/axe/trình đọc màn hình, kiểm form Keystatic cần chủ dự án đăng nhập…).
+**Nhánh làm việc: `v15-dang-lam`** (chưa merge vào `main`). `main` vẫn là V14 + commit dồn `910abf4 "update"`. Site thật vẫn chạy V14 vì `910abf4` có lỗi `moTa` làm `npm run kiem` chặn build. Nhánh này đã sửa lỗi đó.
+
+Trên nhánh `v15-dang-lam`, đã kiểm trên máy:
+- `npm run kiem`: 0 lỗi, 5 cảnh báo (cảnh báo mới của L6: 4 từ tín ngưỡng ngoài `tinNguong` ở carnelian, lapis-lazuli, prehnite, topaz; 1 moTa 161 ký tự ở chủ đề da-ghep).
+- `npm run build`: xanh, Pagefind 200 trang. `npm run quet`: 253 trang, 0 link hỏng.
+- `node scripts/game/mo-phong-ban.mts`: 5000 ca, 0 lỗi; 1000 ca thử mã ca (seed), 0 lỗi.
+- Không còn chữ "Gạch N", "Không khớp", "Còn khả năng", "Nguồn:" trong `src/game`, `src/pages/phong-kiem-dinh`.
+- **Chưa ai chạy V15 trên trình duyệt** (GPU thật, 375×667). Đây là việc chặn trước khi merge.
+
+### Đã xong trong đợt này
+- **V15 (bàn thẩm định "thật và đẹp")**: 3D gom về `src/3d/` (dùng chung cho bàn và xem trước ở Kho); 12 vai P1–P12 (đá, ánh sáng, dụng cụ, bàn, máy quay, Kho, giao diện bàn, Sổ mẫu + lịch sử kiểm định, hướng dẫn + màn kết, hiệu ứng, thao tác như thật, độ mượt). 45 lỗi do 4 agent kiểm tìm ra: 3 agent sửa (giao diện, 3D bàn, 3D chung) xác minh lại, phần 3D đã được sửa từ trước; phần giao diện sửa 7, bỏ 5 có lý do. Đặc tả: `docs/phien-ban/v15-chot.md`, `v15-review.md`, `van-phong-lab.md`.
+- **Luật game mới chủ dự án chốt**: game không tự gạch nghi vấn; sổ chỉ ghi kết quả đo ngắn; người chơi tự gạch; màn kết ≤3 dòng + 1 link; nguồn chỉ ở bài viết, Phòng lab không in nguồn; dụng cụ đang dùng nằm trên cùng (chế độ tập trung).
+- **Dữ liệu lab**: thêm 231 số đo có nguồn vào 107 bài đá (mỗi số có agent khác kiểm chéo), 17 thuật ngữ mới (177–178).
+- **Sửa web theo `docs/kiem-tra/2026-12-04.md`** (603 vấn đề): L2 khung site (404 tiếng Việt, cache, robots, sitemap, chuyển hướng), L3 thành phần bài (WebP ở hộp xem ảnh), L5 mỏ (Bảo Yên → rhodolite, thêm 24 file nơi xuất hiện theo quốc gia, bỏ `lao-cai`, `phu-tho` trùng), L6 cảnh báo trong `scripts/kiem-noi-dung.mjs`, L7–L10 cả 107 bài đá, L11–L13 chủ đề, L14 nhóm/thuật ngữ, trang chủ, `/da/`, `[slug]` trang đá/chủ đề. Mỗi lô có agent kiểm lại.
+- **Tài liệu mới (chỉ đọc, chưa làm)**: `docs/kiem-tra/nghi-van-xac-minh.md` (19 nghi vấn số liệu: 7 sai cần sửa, 8 đúng, 5 chưa rõ, thêm axinite), `docs/phien-ban/hieu-ung-3d-ke-hoach.md` (đợt nâng cấp hiệu ứng 3D, 10 agent), `docs/game/v16-dac-ta.md` (V16: căn cứ + sổ đối chiếu, ôn ngắt quãng, kính quang phổ + cân thuỷ tĩnh).
+
+### Đang dở (theo thứ tự làm)
+1. **Thử V15 trên trình duyệt** (máy có GPU): `npm run dev`, mở `/phong-kiem-dinh/ca-kiem-dinh/` và `?debug=tap-trung`, từng dụng cụ, rộng và 375×667; trang `/phong-kiem-dinh/so-mau/`; xem trước 3D ở Kho (`/da/`). Soát 4 lời chê của chủ dự án: UI đè dụng cụ, tự gạch, nguồn trong lab, màn kết dư chữ. Agent 3D nhắc kiểm: emissive UV ở `src/3d/da/vat-lieu-da.ts` và `src/3d/hieu-ung` cùng ghi mỗi khung (có thể nhảy sáng sau 450 ms); ruby bậc Vừa ở khúc xạ kế; đá đục trong chất lỏng.
+2. **Lô L1 Kho bàn phím/giao diện chưa xong**: lỗi nặng N6, N7 (Enter không mở trang, mất focus khi chọn đá), U1–U11, A1–A5, A8, A10, A15, P7, P8 trong `src/components/Kho.astro`. Hai agent bị dừng giữa chừng nên `Kho.astro` đã được trả về bản cũ. Làm lại bằng **một** agent (không chia hai agent cùng file).
+3. **Lô L4 game** của báo cáo (N15, U21–U25, U30, A16, F6, P3, P6 trong `src/game`, `src/pages/phong-kiem-dinh`) chưa làm; P3 = tách `du-lieu.json` 540 KB.
+4. **Tài liệu V15 chưa viết**: `docs/phien-ban/v15.md` (khuôn v14.md), dòng V15 trong `docs/phien-ban/README.md`, `CLAUDE.md` (thêm `src/3d/`, `src/kho/da-3d.ts` đã xoá, số lượng mới, quy tắc nguồn), `decision.md` (BVH chỉ ở bậc Cao; cây `src/3d/`; bỏ tự gạch; nguồn chỉ ở bài; lịch sử + mã ca; `tra` = sai hai lần, sai nguồn gốc = `sai`; UV không có dữ liệu thì không ghi sổ), `docs/game/thiet-ke-game.md` theo luật mới, `docs/game/lab-tuong-lai.md` (thiết kế phân cấp chất lượng, dựa trên `lab-tuong-lai-nghien-cuu.md`). Sửa thêm `v15-chot.md` dòng 75, 79 (bỏ "Khúc xạ kế: bài chưa ghi", "UV dài: chưa rõ").
+5. **Sửa 7 số liệu sai** theo `docs/kiem-tra/nghi-van-xac-minh.md` và xử lý 5 cảnh báo của `npm run kiem`.
+6. **Merge**: sau khi 1–4 xong, merge `v15-dang-lam` vào `main`, push (Vercel build), ghi "Nhận xét sau khi lên" vào `v15.md`.
+7. Sau đó: đợt nâng cấp hiệu ứng 3D theo `hieu-ung-3d-ke-hoach.md`, rồi V16 theo `v16-dac-ta.md`; V17–V18 trong `docs/game/co-che-moi.md`.
+
+### Ghi chú cho máy mới
+- Sau khi checkout nhánh: `npm ci` (cần `three-mesh-bvh`; thiếu thì build báo "failed to resolve import three-mesh-bvh").
+- Markdoc: đoạn văn **mới** mở đầu bằng `{% tu %}` có thể bị coi là thẻ khối và làm hỏng build ("'tu' tag should be inline"); viết lại câu để có chữ đứng trước thẻ.
+- Agent phiên trước (máy `F:\ngoc-gem-wiki`) bị cắt vì hết hạn mức; bản ghi của nó không cần nữa, mọi kết quả đã nằm trong repo và file này.
 
 ## 6. Bước tiếp theo đề xuất
 
-1. Mở https://ngoc-gem-wiki.vercel.app/thu-nghiem/kho/ kiểm bản deploy (8 kiểu xem, đá 3D, 375px).
-2. Chờ chủ dự án trả lời câu hỏi ở mục 5; nếu duyệt: viết `docs/phien-ban/v11.md` phần áp dụng, thêm thư mục Chủ đề/Mỏ/Thuật ngữ, View Transitions sang trang đá, thay `/` và `/da/` (giữ URL `/da/<slug>/`, giữ bộ lọc cũ hoặc chuyển thành thư mục), review UI/UX, build, push, ghi nhận xét sau khi lên.
+Làm mục "Đang dở" 1 → 6 theo thứ tự. Bước 1 cần trình duyệt có GPU; nếu thấy lỗi hình thì sửa trên nhánh `v15-dang-lam` trước khi merge.

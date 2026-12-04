@@ -28,9 +28,9 @@ if (KHONG_CHAN) {
 const loi = [];
 const canhBao = [];
 const tuongDoi = (p) => relative(GOC, p).replaceAll('\\', '/');
-const ghi = (ds, file, dong, thongDiep) => ds.push({ file: tuongDoi(file), dong, thongDiep });
+const ghi = (ds, file, dong, thongDiep, loai) => ds.push({ file: tuongDoi(file), dong, thongDiep, loai });
 const baoLoi = (f, d, m) => ghi(loi, f, d, m);
-const baoCanhBao = (f, d, m) => ghi(canhBao, f, d, m);
+const baoCanhBao = (f, d, m, loai = 'khác') => ghi(canhBao, f, d, m, loai);
 
 // ---------- Đọc file ----------
 const dsFile = (thuMuc, duoi) => {
@@ -162,6 +162,9 @@ function kiemDuLieuChung(file, chu, du) {
     if (k === 'trang' && typeof v === 'string' && /\d-\d/.test(v)) {
       baoCanhBao(file, dongKhoa(chu, k, v), `${duong}: "${v}" dùng gạch nối "-"; khoảng trang dùng gạch "–".`);
     }
+    if (k === 'trang' && typeof v === 'string' && /(^|[^\p{L}])(tr|pp)\./iu.test(v)) {
+      baoCanhBao(file, dongKhoa(chu, k, v), `${duong}: "${v}" có "tr."/"pp."; chỉ ghi số trang.`, 'trang có tr./pp.');
+    }
     if (TRUONG_CHU_THUAN.has(k) && typeof v === 'string' && (v.includes('](') || v.includes('**'))) {
       const dau = v.includes('](') ? '](' : '**';
       baoCanhBao(file, timDong(chu, dau) ?? dongKhoa(chu, k), `${duong}: trường chữ thuần có Markdown ("${dau}"); chữ này hiện nguyên dạng trên trang.`);
@@ -202,6 +205,64 @@ function kiemThanBai(file, than, lechDong) {
   }
 }
 
+// ---------- Luật văn phong (chỉ cảnh báo) ----------
+// Tên nguồn không chèn trong thongSo: nguồn chỉ nằm ở danh sách nguon cuối bài.
+const TEN_NGUON = /\b(GIA|LMHC|CIBJO|Gems\s*&\s*Gemology|Handbook|Mindat|Webster|O'Donoghue|Gemology Project|IGS|Gem Society)\b|\btheo\s+(sách|nguồn|bài)/i;
+// Từ khoá tín ngưỡng: chỉ được nằm trong tinNguong (bài đá).
+const TU_TIN_NGUONG = ['phơi trăng', 'năng lượng', 'chữa lành', 'hộ mệnh', 'vùi muối'];
+const viTri = (chu, i) => chu.slice(0, i).split('\n').length;
+
+// Bài thuộc loạt: "discriminant:slug".
+const TRONG_LOAT = new Set();
+for (const f of dsFile('loat-bai', '.yaml')) {
+  try {
+    for (const b of mang(parse(docChu(f))?.bai)) if (b?.discriminant && b?.value) TRONG_LOAT.add(`${b.discriminant}:${b.value}`);
+  } catch {}
+}
+
+function kiemVanPhong(file, ten, du, than, lechDong) {
+  const chuFile = docChu(file);
+  if (du) {
+    if (du.thongSo && typeof du.thongSo === 'object') {
+      diQua(du.thongSo, (k, v, duong) => {
+        if (typeof v === 'string' && TEN_NGUON.test(v)) {
+          baoCanhBao(file, timDong(chuFile, v.slice(0, 40)), `thongSo.${duong}: có tên nguồn ("${v.match(TEN_NGUON)[0]}"); nguồn chỉ để ở nguon.`, 'thongSo có tên nguồn');
+        }
+      });
+    }
+    if (typeof du.moTa === 'string' && [...du.moTa].length > 160) {
+      baoCanhBao(file, timDong(chuFile, /^moTa:/), `moTa dài ${[...du.moTa].length} ký tự (> 160).`, 'moTa > 160 ký tự');
+    }
+  }
+  const theoGia = [...chuFile.matchAll(/theo GIA/gi)];
+  if (theoGia.length >= 3) {
+    baoCanhBao(file, viTri(chuFile, theoGia[0].index), `${theoGia.length} lần "theo GIA" trong bài (≥ 3); nguồn để ở nguon.`, '≥3 "theo GIA"');
+  }
+  for (const m of chuFile.matchAll(/Các nguồn đã/g)) {
+    baoCanhBao(file, viTri(chuFile, m.index), 'Câu meta "Các nguồn đã…"; nên bỏ.', 'câu "Các nguồn đã…"');
+  }
+  if (TRONG_LOAT.has(`${ten}:${tenSlug(file)}`)) {
+    for (const m of than.matchAll(/Bài sau:/g)) {
+      baoCanhBao(file, viTri(than, m.index) + lechDong, '"Bài sau:" gõ tay trong bài thuộc loạt; loạt bài tự hiện bài trước/sau.', '"Bài sau:" trong loạt');
+    }
+  }
+  if (ten === 'da') {
+    const { tinNguong, nguon, ...conLai } = du ?? {}; // tên sách trong nguon không tính
+    const vungKiem = [];
+    diQua(conLai, (k, v, duong) => { if (typeof v === 'string') vungKiem.push([duong, v]); });
+    vungKiem.push(['thân bài', than]);
+    for (const [duong, chu] of vungKiem) {
+      const thuong = chu.toLowerCase();
+      for (const tu of TU_TIN_NGUONG) {
+        const i = thuong.indexOf(tu);
+        if (i < 0) continue;
+        const dong = duong === 'thân bài' ? viTri(chu, i) + lechDong : timDong(chuFile, chu.slice(0, 40));
+        baoCanhBao(file, dong, `${duong}: có từ tín ngưỡng "${tu}" ngoài tinNguong.`, 'tín ngưỡng ngoài tinNguong');
+      }
+    }
+  }
+}
+
 // ---------- Collection Markdoc ----------
 for (const [thuMuc, ten] of [['da', 'da'], ['chu-de', 'chuDe'], ['nhom', 'nhom'], ['mo', 'mo']]) {
   for (const f of dsFile(thuMuc, '.mdoc')) {
@@ -229,6 +290,7 @@ for (const [thuMuc, ten] of [['da', 'da'], ['chu-de', 'chuDe'], ['nhom', 'nhom']
       }
     }
     kiemThanBai(f, than, lechDong);
+    kiemVanPhong(f, ten, du, than, lechDong);
   }
 }
 
@@ -249,6 +311,9 @@ for (const f of dsFile('loat-bai', '.yaml')) {
   const { chu, du } = docYaml(f);
   if (!du) continue;
   kiemDuLieuChung(f, chu, du);
+  if (typeof du.moTa === 'string' && [...du.moTa].length > 160) {
+    baoCanhBao(f, dongKhoa(chu, 'moTa'), `moTa dài ${[...du.moTa].length} ký tự (> 160).`, 'moTa > 160 ký tự');
+  }
   mang(du.bai).forEach((b, i) => {
     const tap = b?.discriminant;
     if (!TAP[tap] || !['da', 'chuDe', 'nhom'].includes(tap)) {
@@ -312,6 +377,12 @@ if (dsLoi.length) {
 if (dsCanhBao.length) {
   console.log(`Cảnh báo (${dsCanhBao.length}):`);
   dsCanhBao.sort(sapXep).forEach((x) => console.log(inDong(x)));
+}
+if (dsCanhBao.length) {
+  const demLoai = {};
+  for (const x of dsCanhBao) demLoai[x.loai ?? 'khác'] = (demLoai[x.loai ?? 'khác'] ?? 0) + 1;
+  console.log('Cảnh báo theo loại:');
+  for (const [k, n] of Object.entries(demLoai).sort((a, b) => b[1] - a[1])) console.log(`  ${k}: ${n}`);
 }
 console.log(
   `Kiểm nội dung: ${DA.size} đá, ${CHU_DE.size} chủ đề, ${NHOM.size} nhóm, ${MO.size} mỏ, ${THUAT_NGU.size} thuật ngữ, ${THU_VIEN.size} ảnh thư viện, ${LOAT.size} loạt bài. ` +

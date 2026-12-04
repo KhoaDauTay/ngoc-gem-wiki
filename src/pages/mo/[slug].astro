@@ -1,5 +1,5 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { getCollection, getEntry, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import BanDoMo from '../../components/BanDoMo.astro';
 import LuoiDa from '../../components/LuoiDa.astro';
@@ -25,11 +25,15 @@ const nhanMo = [
   ['Kiểu mỏ', kieuMo.length ? kieuMo.join(', ') : undefined],
 ].filter(([, v]) => v) as [string, string][];
 
-// "Đọc thêm về mỏ này": chủ đề có link /mo/<slug>/ trong thân bài, bài nhắc nhiều lần xếp trước.
+// "Đọc thêm về mỏ này": chủ đề có link /mo/<slug>/ trong thân bài, bài nhắc nhiều lần xếp trước. Bài chỉ nhắc
+// lướt một lần (hiệu ứng sao, nhóm khoáng vật…) bị bỏ, trừ bài thuộc loạt "Đá quý Việt Nam".
 const lienKet = new RegExp(`/mo/${entry.id}(?=[/#)"'\\s]|$)`, 'g');
+const loatVN = new Set(
+  (await getEntry('loatBai', 'da-quy-viet-nam'))?.data.bai.filter((b) => b.discriminant === 'chuDe').map((b) => b.value) ?? [],
+);
 const chuDe = (await getCollection('chuDe'))
   .map((c) => ({ c, n: (c.body ?? '').match(lienKet)?.length ?? 0 }))
-  .filter((x) => x.n > 0)
+  .filter((x) => x.n > 1 || (x.n > 0 && loatVN.has(x.c.id)))
   .sort((a, b) => b.n - a.n || a.c.data.ten.localeCompare(b.c.data.ten, 'vi'))
   .map((x) => x.c);
 const CHIP_TOI_DA = 6;
@@ -71,7 +75,7 @@ const CHIP_TOI_DA = 6;
           <ul class="chip">{chuDe.slice(CHIP_TOI_DA).map((c) => <li><a class="the-chip" href={`/chu-de/${c.id}/`}>{c.data.ten}</a></li>)}</ul>
         </details>
       )}
-      <p class="dan">Các mỏ khác, lịch sử phát hiện và địa chất đá quý trong nước có trong loạt bài <a href="/loat-bai/#da-quy-viet-nam">Đá quý Việt Nam</a>.</p>
+      <p class="dan">Lịch sử và địa chất đá quý trong nước: loạt bài <a href="/loat-bai/#da-quy-viet-nam">Đá quý Việt Nam</a>.</p>
     </section>
     <div data-pagefind-ignore><NguonSach nguon={data.nguon} /></div>
   </article>

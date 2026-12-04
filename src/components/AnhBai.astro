@@ -1,8 +1,9 @@
 ---
-// Ảnh chèn trong thân bài Markdoc: figure + chú thích (lấy từ alt), bấm mở HopAnh.
-// Ảnh có giấy phép mở (thư viện ảnh có tacGia/giayPhep) hiện dòng ghi công dưới chú thích.
-import { thongTinAnh } from '../anh';
-import { layGhiCong, chuGhiCong } from '../ghi-cong-anh';
+// Ảnh chèn trong thân bài Markdoc: figure + chú thích (lấy từ alt), bấm mở HopAnh (một hộp cho cả trang).
+// Kiểu trình bày theo tỉ lệ và loại ảnh: ngang / vuông / dọc / infographic (info) / nhỏ (≤ 480px).
+// Ảnh có giấy phép mở hiện dòng ghi công ngắn, cả dòng là link tới trang Commons.
+import { thongTinAnh, duLieuXem, laInfo } from '../anh';
+import { layThongTinAnh } from '../thu-vien';
 interface Props { src: string; alt?: string; title?: string }
 const { src, alt = '', title } = Astro.props;
 // Trang đá đã kéo ảnh này lên nhãn mở đầu (Astro.locals.anhMoDau, đặt ở src/pages/da/[slug].astro):
@@ -10,27 +11,99 @@ const { src, alt = '', title } = Astro.props;
 const locals = Astro.locals as { anhMoDau?: string };
 const daKeoLen = locals.anhMoDau === src;
 if (daKeoLen) locals.anhMoDau = undefined;
-const anh = thongTinAnh(src);
-const gc = await layGhiCong(src);
-const chuGc = gc ? chuGhiCong(gc) : undefined;
+
+const { ghiCong, nguonAnh, loai } = await layThongTinAnh(src);
+const xem = duLieuXem(src);
+const r = xem.r ?? 1;
+const info = laInfo(loai);
+const kieu = r < 0.9 ? 'doc' : r <= 1.1 ? 'vuong' : 'ngang';
+const rong = Number(xem.data['data-w'] ?? 0);
+const nho = rong > 0 && rong <= 480;
+// sizes theo bề rộng hiển thị thật của từng kiểu (xem CSS bên dưới)
+const sizes =
+  kieu === 'ngang' && !info ? '(min-width: 48rem) 42rem, 100vw'
+  : kieu === 'doc' ? `(min-width: 48rem) ${info ? 24 : 22}rem, 100vw`
+  : `(min-width: 48rem) ${info ? 32 : 30}rem, 100vw`;
+const anh = thongTinAnh(src, sizes);
 // Có chú thích thì ảnh để alt rỗng (chú thích đã đọc trong figcaption); hộp xem ảnh lấy chữ ở data-chu-thich.
 const chuThich = title || alt;
 ---
 {!daKeoLen && (
-<figure class="anh-bai">
-  <a href={src} data-i data-ghi-cong={chuGc} data-chu-thich={chuThich || undefined} aria-label={chuThich ? `Phóng to: ${chuThich}` : 'Phóng to ảnh'}>
+<figure class:list={['anh-bai', kieu, { info, nho }]}>
+  <a
+    href={src}
+    data-i
+    {...xem.data}
+    data-chu-thich={chuThich || undefined}
+    data-ghi-cong={ghiCong}
+    data-nguon={ghiCong ? nguonAnh : undefined}
+    aria-label={chuThich ? `Phóng to: ${chuThich}` : 'Phóng to ảnh'}
+  >
     <img {...anh} alt={chuThich ? '' : alt} loading="lazy" decoding="async" style={anh.width && anh.width < 720 ? `max-width:min(100%,${anh.width}px)` : undefined} />
+    <span class="kinh-lup" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5M10.5 8v5M8 10.5h5" /></svg>
+    </span>
   </a>
-  {(chuThich || chuGc) && (
+  {(chuThich || ghiCong) && (
     <figcaption>
-      {chuThich}
-      {chuGc && <small class="ghi-cong" data-pagefind-ignore>{gc?.nguonAnh ? <a href={gc.nguonAnh} rel="noopener" target="_blank">{chuGc}</a> : chuGc}</small>}
+      {chuThich && <span class="chu">{chuThich}</span>}
+      {ghiCong && <small class="ghi-cong" data-pagefind-ignore>{nguonAnh ? <a href={nguonAnh} rel="noopener" target="_blank">{ghiCong}</a> : ghiCong}</small>}
     </figcaption>
   )}
 </figure>
 )}
+
 <style>
-  .ghi-cong { display: block; margin-top: 0.2rem; font-size: 0.78rem; color: var(--phu); }
+  .anh-bai { margin: 1.75rem 0; }
+  .anh-bai a[data-i] {
+    position: relative; display: block; width: fit-content; max-width: 100%;
+    cursor: zoom-in; border-radius: 6px; background: none;
+  }
+  .anh-bai a[data-i]:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 3px; }
+  .anh-bai img {
+    display: block; width: auto; height: auto; max-width: 100%; max-height: none;
+    border-radius: 6px; background: var(--nhan);
+  }
+
+  /* Ngang: cả cột, cao tự nhiên */
+  .ngang:not(.info) a[data-i] { width: 100%; }
+  .ngang:not(.info) img { width: 100%; }
+  .ngang.nho a[data-i], .ngang.nho img { width: auto; }
+  /* Vuông */
+  .vuong a[data-i] { max-width: min(100%, 30rem); }
+  /* Dọc: hẹp, trần cao theo màn */
+  .doc a[data-i] { max-width: min(100%, 22rem); }
+  .doc img { max-height: min(70vh, 34rem); }
+  /* Infographic: tấm thiết kế có chữ, viền mảnh để phân biệt với ảnh chụp */
+  .info img { border: 1px solid var(--ke); }
+  .info.doc a[data-i] { max-width: min(100%, 24rem); }
+  .info.vuong a[data-i], .info.ngang a[data-i] { max-width: min(100%, 32rem); }
+
+  figcaption { margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.5; color: var(--phu); max-width: 60ch; }
+  .chu { display: block; }
+  .ghi-cong { display: block; margin-top: 0.2rem; font-size: 0.75rem; line-height: 1.4; }
   .ghi-cong a { color: inherit; background: none; }
   .ghi-cong a:hover { color: var(--lien-ket); }
+
+  /* Ảnh dọc trên màn rộng: chú thích bên phải ảnh, sát đáy */
+  @media (min-width: 48rem) {
+    .doc:has(figcaption) {
+      display: grid; grid-template-columns: auto minmax(12rem, 1fr); align-items: end; column-gap: 1.25rem;
+    }
+    .doc figcaption { margin-top: 0; }
+  }
+
+  /* Dấu phóng to: luôn hiện trên cảm ứng, chuột thì hiện khi rê/focus */
+  .kinh-lup {
+    position: absolute; right: 0.5rem; bottom: 0.5rem;
+    display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+    background: rgb(255 255 255 / 0.9); border: 1px solid var(--ke); color: var(--muc);
+    pointer-events: none;
+  }
+  .kinh-lup svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  @media (hover: hover) {
+    .kinh-lup { opacity: 0; transition: opacity 120ms ease-out; }
+    a[data-i]:hover .kinh-lup, a[data-i]:focus-visible .kinh-lup { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { .kinh-lup { transition: none; } }
 </style>

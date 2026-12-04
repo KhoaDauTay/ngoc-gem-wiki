@@ -1,10 +1,8 @@
 ---
-import { existsSync } from 'node:fs';
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import BanDoTheGioi from '../../components/BanDoTheGioi.astro';
 import { layDiem, theoQuocGia, neo } from '../../noi-xuat-hien';
-import { chonAnhMoDau } from '../../trang-da';
 
 const diem = await layDiem();
 const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
@@ -22,27 +20,18 @@ const nutDau = daCoNoi.filter(({ d }) => noiBat.has(d.id));
 const nutThem = daCoNoi.filter(({ d }) => !noiBat.has(d.id));
 
 // Khối "Mỏ ở Việt Nam": lấy thẳng từ collection `mo` (cả mỏ chưa có toạ độ), đá theo trường "Mỏ ở Việt Nam"
-// của từng trang đá. Mỏ có nhiều đá đứng trước. Ảnh thẻ là bản 240px của ảnh mở đầu trang đá; chưa có ảnh
-// thì dùng chấm màu nhận diện (icon SVG của mỗi đá nặng 1–3 KB, quá nặng cho trang này).
-const anhNho = async (d: (typeof da)[number]) => {
-  const a = await chonAnhMoDau(d);
-  if (!a || !a.src.startsWith('/')) return undefined;
-  const nho = a.src.replace(/\.(jpe?g|png|webp)$/i, '-240.webp');
-  return existsSync(`public${nho}`) ? nho : undefined;
-};
-const moVN = (
-  await Promise.all(
-    (await getCollection('mo')).map(async (m) => {
-      const cua = da.filter((d) => d.data.mo.includes(m.id));
-      return {
-        id: m.id,
-        ten: m.data.ten,
-        tinh: m.data.tinh && m.data.tinh !== m.data.ten ? m.data.tinh : undefined,
-        da: await Promise.all(cua.map(async (d) => ({ ten: d.data.ten, mau: d.data.mau, anh: await anhNho(d) }))),
-      };
-    }),
-  )
-).sort((a, b) => b.da.length - a.da.length || a.ten.localeCompare(b.ten, 'vi'));
+// của từng trang đá. Mỏ có nhiều đá đứng trước. Mỗi đá một chấm màu nhận diện: ảnh đá (cùng một ảnh lặp ở
+// nhiều mỏ) nặng mà không thêm thông tin.
+const moVN = (await getCollection('mo'))
+  .map((m) => ({
+    id: m.id,
+    ten: m.data.ten,
+    tinh: m.data.tinh && m.data.tinh !== m.data.ten ? m.data.tinh : undefined,
+    da: da.filter((d) => d.data.mo.includes(m.id)).map((d) => ({ ten: d.data.ten, mau: d.data.mau })),
+  }))
+  .sort((a, b) => b.da.length - a.da.length || a.ten.localeCompare(b.ten, 'vi'));
+// Đá chưa có nơi nào trên bản đồ: trang đá vẫn có thể dẫn tới /mo/?da=…, khi đó báo rõ thay vì im lặng.
+const daKhongNoi = Object.fromEntries(da.filter((d) => !diem.some((p) => p.da.includes(d.id))).map((d) => [d.id, d.data.ten]));
 
 // Nguồn: một danh sách đánh số chung cho cả trang, mỗi tài liệu (cùng tên sách + tác giả) một lần, giữ đủ
 // các số trang; mỗi nơi ghi số tài liệu sau mô tả, vd. [3, 17]. Gom theo từng nước vẫn lặp lại cùng một
@@ -55,7 +44,8 @@ for (const { diem: ds } of nuoc)
     for (const n of p.nguon) {
       const chu = `${n.sach}${n.tacGia && n.tacGia !== 'GIA' ? ` (${n.tacGia})` : ''}`;
       const t = taiLieu.get(chu) ?? { so: taiLieu.size + 1, chu, trang: [] };
-      if (n.trang && !t.trang.includes(n.trang)) t.trang.push(n.trang);
+      // Tách "168, 170–172" thành từng mục để cùng số trang ở nhiều nơi chỉ ghi một lần.
+      for (const x of n.trang?.split(/,\s*/) ?? []) if (x && !t.trang.includes(x)) t.trang.push(x);
       taiLieu.set(chu, t);
       if (!so.includes(t.so)) so.push(t.so);
     }
@@ -63,10 +53,10 @@ for (const { diem: ds } of nuoc)
   }
 const dsTaiLieu = [...taiLieu.values()].map((t) => (t.trang.length ? `${t.chu}, tr. ${t.trang.join(', ')}` : t.chu));
 
-// Lọc bằng CSS :has() theo ô radio đang chọn, nên vẫn chạy khi tắt JavaScript; mặc định "Tất cả" hiện hết.
+// Lọc bằng CSS :has() (gói trong .loc-ban-do, không phải body) theo ô radio đang chọn, nên vẫn chạy khi tắt JavaScript; mặc định "Tất cả" hiện hết.
 const cssLoc = daCoNoi
   .map(({ d }) => {
-    const chon = `body:has(#loc-${d.id}:checked)`;
+    const chon = `.loc-ban-do:has(#loc-${d.id}:checked)`;
     return `${chon} :is(.diem,.noi,.nuoc):not([data-da~="${d.id}"]){display:none}${chon} .diem{--c:${d.data.mau}}`;
   })
   .join('\n');
@@ -74,11 +64,11 @@ const cssLoc = daCoNoi
 <Base title="Mỏ đá quý trên thế giới — Ngọc" description="Bản đồ các mỏ và vùng có đá quý trên thế giới: hồng ngọc, ngọc lục bảo, thạch anh tím, topaz, opal… kèm các mỏ ở Việt Nam như Lục Yên, Quỳ Châu, Thường Xuân.">
   <div class="wrap trang-mo">
     <h1>Mỏ đá quý trên thế giới</h1>
-    <p class="dan">Mỗi loại đá chỉ hình thành ở một số nơi có điều kiện địa chất phù hợp. Bản đồ ghi những vùng mỏ được GIA và tạp chí Gems &amp; Gemology nêu tên, cùng các mỏ ở Việt Nam.</p>
+    <p class="dan">Mỗi loại đá chỉ hình thành ở một số nơi có điều kiện địa chất phù hợp. Bản đồ ghi các vùng mỏ trên thế giới và ở Việt Nam.</p>
 
     <section class="mo-vn" aria-labelledby="mo-vn">
       <h2 id="mo-vn">{moVN.length} mỏ ở Việt Nam</h2>
-      <div class="dan dan-mo-vn"><p>Lịch sử và địa chất của các vùng mỏ này được kể theo thứ tự trong loạt bài <a href="/loat-bai/#da-quy-viet-nam">Đá quý Việt Nam</a>, mở đầu bằng bài <a href="/chu-de/lich-su-phat-hien-da-quy-viet-nam/">Lịch sử phát hiện đá quý Việt Nam</a>.</p></div>
+      <div class="dan dan-mo-vn"><p>Lịch sử và địa chất các vùng mỏ: loạt bài <a href="/loat-bai/#da-quy-viet-nam">Đá quý Việt Nam</a>.</p></div>
       <ul class="the-mo">
         {moVN.map((m) => (
           <li><a href={`/mo/${m.id}/`}>
@@ -86,7 +76,7 @@ const cssLoc = daCoNoi
             {m.tinh && <span class="tinh">{m.tinh}</span>}
             {m.da.length > 0 && (
               <span class="da-mo">{m.da.map((d) => (
-                <span style={`--gem:${d.mau}`}>{d.anh ? <img src={d.anh} alt="" width="240" height="240" decoding="async" /> : <i />}{d.ten}</span>
+                <span style={`--gem:${d.mau}`}><i />{d.ten}</span>
               ))}</span>
             )}
           </a></li>
@@ -95,7 +85,7 @@ const cssLoc = daCoNoi
     </section>
 
     <Fragment set:html={`<style>${cssLoc}</style>`} />
-    <div class="loc-ban-do">
+    <div class="loc-ban-do" data-khong-noi={JSON.stringify(daKhongNoi)}>
       <fieldset class="loc">
         <legend>Lọc theo đá</legend>
         <div class="chon">
@@ -125,10 +115,11 @@ const cssLoc = daCoNoi
 
       <a class="bo-qua-ban-do" href="#theo-nuoc">Bỏ qua bản đồ, đến danh sách theo quốc gia</a>
       <BanDoTheGioi diem={diem} tenDa={tenDa} cungTrang />
+      <p class="chu-ban-do">Vị trí chấm là ước lượng: nhiều nguồn chỉ ghi tên vùng, tỉnh hay nước.</p>
 
       <section class="ds" aria-labelledby="theo-nuoc">
         <h2 id="theo-nuoc">Theo quốc gia</h2>
-        <p class="goi-y">Đang xem gọn. Chọn một loại đá ở trên để đọc mô tả và nguồn của từng nơi.</p>
+        <p class="goi-y">Chọn một loại đá ở trên để đọc mô tả và nguồn của từng nơi.</p>
         {nuoc.map(({ quocGia, diem: ds }) => (
           <section class="nuoc" data-da={[...new Set(ds.flatMap((p) => p.da))].join(' ')}>
             <h3>{quocGia}</h3>
@@ -183,6 +174,9 @@ const cssLoc = daCoNoi
     let moTuDong = false;
     const tuDiaChi = new URLSearchParams(location.search).get('da');
     const o = tuDiaChi ? document.getElementById(`loc-${tuDiaChi}`) : null;
+    // Đá không có nơi nào trên bản đồ (không có nút lọc): nói rõ thay vì im lặng hiện tất cả.
+    const khongNoi: Record<string, string> = JSON.parse(khung.dataset.khongNoi ?? '{}');
+    const baoKhong = tuDiaChi && !o && khongNoi[tuDiaChi] ? `Chưa có nơi xuất hiện của ${khongNoi[tuDiaChi].toLocaleLowerCase('vi')} trên bản đồ. ` : '';
     if (o instanceof HTMLInputElement) {
       o.checked = true;
       const mo = o.closest('details');
@@ -201,6 +195,7 @@ const cssLoc = daCoNoi
       capNhat();
     });
     capNhat();
+    if (baoKhong) dem.textContent = baoKhong + dem.textContent;
     // Sau khi chọn lọc từ địa chỉ, cuộn lại tới mục #noi-… nếu có.
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }
@@ -228,7 +223,6 @@ const cssLoc = daCoNoi
   .trang-mo .tinh { color: var(--phu); font-size: 0.92rem; }
   .trang-mo .da-mo { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; margin-top: 0.45rem; font-size: 0.92rem; }
   .trang-mo .da-mo span { display: inline-flex; align-items: center; gap: 0.4rem; }
-  .trang-mo .da-mo img { width: 2rem; height: 2rem; object-fit: cover; border-radius: 3px; background: color-mix(in oklab, var(--gem) 16%, var(--nhan)); }
   .trang-mo .da-mo i { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--gem); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); }
 
   .trang-mo .loc { border: 0; padding: 0; margin: 0 0 0.5rem; min-width: 0; }
@@ -257,6 +251,7 @@ const cssLoc = daCoNoi
   .trang-mo .chon input:checked + span small { color: #c9d3d6; }
   .trang-mo .chon input:focus-visible + span { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
   .trang-mo .dem { margin: 0 0 1rem; color: var(--phu); font-size: 0.95rem; }
+  .trang-mo .chu-ban-do { margin: 0.4rem 0 0; color: var(--phu); font-size: 0.85rem; }
   /* Link bỏ qua bản đồ: chấm không vào thứ tự Tab, nhưng link này cho người dùng bàn phím biết danh sách
      theo quốc gia là bản tương đương. Chỉ hiện khi được focus (giống .bo-qua của Base). */
   .trang-mo .bo-qua-ban-do:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

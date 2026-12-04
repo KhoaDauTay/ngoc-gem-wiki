@@ -27,10 +27,10 @@
 .bt-ban {
   display: grid; gap: 0.75rem; padding: 0.75rem; border-radius: 12px; min-width: 0;
   background: var(--ban-nen); color: var(--ban-chu);
-  grid-template-columns: minmax(0, 1fr); grid-template-areas: 'phieu' 'san' 'gia';
+  grid-template-columns: minmax(0, 1fr); grid-template-areas: 'phieu' 'san' 'bang' 'gia';
 }
 @media (min-width: 48rem) {
-  .bt-ban { grid-template-columns: minmax(0, 1fr) 15rem; grid-template-areas: 'phieu phieu' 'san gia'; }
+  .bt-ban { grid-template-columns: minmax(0, 1fr) 15rem; grid-template-areas: 'phieu phieu' 'san gia' 'bang gia'; grid-template-rows: auto auto 1fr; }
 }
 
 /* Phiếu khách: nhãn mẫu vật */
@@ -140,21 +140,20 @@
 .bt-dc-ghi { margin-left: auto; font-size: 0.8125rem; font-weight: 400; color: var(--ban-phu); }
 .bt-dc[aria-pressed='true'] .bt-dc-ghi { color: var(--ban-ke); }
 
-/* Bảng điều khiển: đè mép dưới sân khấu, một hàng; chiều cao báo cho cảnh (datVungTrong) */
+/* Bảng điều khiển: ngay dưới sân khấu, không đè cảnh (chủ dự án: "UI bị đè lên") */
 .bt-bang {
-  position: absolute; z-index: var(--z-bang); inset-inline: 0; bottom: 0; max-height: 30%; overflow: auto;
-  display: flex; align-items: center; gap: 0.5rem 0.75rem; padding: 0.4rem 0.6rem;
-  background: rgba(28, 23, 18, 0.94); border-top: 1px solid var(--ban-ke); color: var(--ban-chu);
+  grid-area: bang; position: relative; min-width: 0; align-self: start;
+  display: flex; align-items: center; gap: 0.5rem 0.75rem; padding: 0.5rem 0.75rem;
+  background: rgba(28, 23, 18, 0.94); border: 1px solid var(--ban-ke); border-radius: 8px; color: var(--ban-chu);
 }
 .bt-bang[hidden] { display: none; }
-@media (min-width: 48rem) { .bt-bang { max-height: 40%; padding: 0.5rem 0.9rem; } }
+@media (min-width: 48rem) { .bt-bang { padding: 0.6rem 0.9rem; } }
 .bt-bang a { color: var(--ban-nhan); font-weight: 500; }
 .bt-bang-dau { display: flex; align-items: center; gap: 0.25rem 0.5rem; flex: none; }
 .bt-bang-ten { margin: 0; font-size: 0.95rem; font-weight: 600; white-space: nowrap; }
 .bt-tien { margin: 0; font-size: 0.875rem; color: var(--ban-phu); min-width: 0; }
 @media (max-width: 47.99rem) { .bt-bang-dau .bt-tien { display: none; } }
 .bt-dk { display: flex; flex: 1; align-items: center; gap: 0.5rem 0.75rem; min-width: 0; flex-wrap: wrap; }
-@media (max-width: 47.99rem) { .bt-dk { flex-wrap: nowrap; } }
 /* "?": cách dùng và link bài, mở thành ô phủ đúng bảng điều khiển (không phủ sân khấu, không đè mẫu); Esc đóng */
 .bt-hoi summary {
   list-style: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
@@ -245,10 +244,10 @@
 .bt-bang-so .bt-hang-mau { background: var(--ban-giay); }
 .bt-bang-so tr[data-loai] th { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--phu); }
 
-/* Nút Đóng dấu dính đáy màn hình khi đang chọn */
-.bt-dong-dau { position: sticky; bottom: 0.5rem; z-index: 5; margin-top: 0.75rem; }
+/* Nút Đóng dấu nằm ngay dưới danh sách nghi vấn (bỏ sticky: thanh dính đáy đè lên các nghi vấn cuối) */
+.bt-dong-dau { margin-top: 0.75rem; }
 .bt-dong-dau[hidden] { display: none; }
-.bt-nut-dau { width: 100%; min-height: 48px; justify-content: center; box-shadow: 0 4px 14px rgba(19, 33, 42, 0.25); }
+.bt-nut-dau { width: 100%; min-height: 48px; justify-content: center; }
 
 /* Dấu kết luận trên phiếu */
 .bt-dau {
