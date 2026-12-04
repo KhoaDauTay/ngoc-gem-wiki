@@ -9,7 +9,7 @@ Mục tiêu của chủ dự án: "game mode về kiểm thử đá quý dựa t
 | Chế độ | Đường dẫn | Dữ liệu | Luật chính |
 |---|---|---|---|
 | Trang chọn chế độ | `/phong-kiem-dinh/` | — | Bốn link thường, có điểm cao và chuỗi đúng đã lưu |
-| (a) Phòng kiểm định | `/phong-kiem-dinh/ca-kiem-dinh/` | `thongSo` + bảng "Nhận biết & kiểm định" trong thân bài | Dụng cụ mở theo 7 bước của loạt `kiem-dinh-*`; mỗi dụng cụ link sang bài của bước đó |
+| (a) Phòng kiểm định | `/phong-kiem-dinh/ca-kiem-dinh/` | `thongSo` + bảng "Nhận biết & kiểm định" trong thân bài | Từ Phiên bản 12: bàn thẩm định 3D (`docs/phien-ban/v12.md`) — hình thức mẫu chặn dụng cụ, đo không giới hạn, không mở khoá theo bước; mỗi dụng cụ link sang bài của bước đó |
 | (b) Thật, tổng hợp, giả hay xử lý? | `/phong-kiem-dinh/that-hay-gia/` | `deNham` (tên + `cachPhanBiet`), mục "Bao thể" trong thân bài | Bốn khả năng theo bảng của bài Kiểm định 7 |
 | (c) Ôn thuật ngữ | `/phong-kiem-dinh/thuat-ngu/` | `thuatNgu` | Định nghĩa → thuật ngữ, hoặc tên tiếng Anh → thuật ngữ |
 | (d) Đá này từ đâu? | `/phong-kiem-dinh/nguon-goc/` | `noiXuatHien` + `mo` | "Theo bản đồ của trang"; sau khi trả lời hiện các điểm trên bản đồ |
@@ -27,7 +27,7 @@ Mục tiêu của chủ dự án: "game mode về kiểm thử đá quý dựa t
 
 - **Không bịa:** chữ trong bảng chỉ được xếp lớp theo danh sách từ đóng ("Không", "Trơ", "Mạnh", "Hoàn toàn"…). Câu rào đón hay hai nguồn mâu thuẫn ("thường", "có thể", "tuỳ", "GIA ghi…") vẫn hiện cho người đọc nhưng **không loại** nghi vấn. Đá không có hàng nào thì dụng cụ đó báo "bài chưa ghi" (`choiDuoc` = false).
 - **Không lộ tên:** chữ trích từ bài được che tên mọi loại đá và nhóm ("(ẩn tên)"), bỏ phần trong ngoặc; script tự kiểm không câu nào còn tên đáp án.
-- **Mở khoá:** bắt đầu với bước 1–2; cứ giải đúng 2 ca thì mở thêm một bước. Có nút "Mở mọi dụng cụ". Ca ở mỗi cấp phải giải được chỉ bằng dụng cụ đã mở.
+- **Mở khoá (đã bỏ ở Phiên bản 12, giữ để tham khảo):** bắt đầu với bước 1–2; cứ giải đúng 2 ca thì mở thêm một bước. Có nút "Mở mọi dụng cụ". Ca ở mỗi cấp phải giải được chỉ bằng dụng cụ đã mở.
 - **Độ khó:** ca thường lấy nghi vấn ngoài danh sách dễ nhầm; ca khó lấy ít nhất hai nghi vấn từ `deNham` (cả hai chiều). Wiki không có dữ liệu "đá phổ biến" nên không dùng tiêu chí đó.
 - **Chế độ b:** câu hỏi là "theo bài viết, đoạn này ứng với khả năng nào", vì bao thể tự nhiên vẫn còn sau nhiều kiểu xử lý; đoạn bị che quá 4 chỗ thì bỏ. Chỉ dùng mục `deNham` mà tên khớp **đúng một** lớp: tổng hợp (tên có "tổng hợp" và là chính loài đó), xử lý (nhuộm, nung, tẩm, lấp, chiếu xạ, phủ…), giả (thuỷ tinh, nhựa, ghép… hoặc khoáng vật tự nhiên khác loài, khác nhóm, đúng định nghĩa "đá giả" của wiki). Câu "tự nhiên" dùng mục bao thể của chính đá. Mục khớp hai lớp (vd. "Spinel tổng hợp, thuỷ tinh") bị bỏ; vật liệu khác bị nhuộm để giả đá (howlite nhuộm bán như ngọc lam) cũng bị bỏ vì vừa "giả" vừa "xử lý". Trường `xuLy` không dùng (văn xuôi gộp nhiều phương pháp). Đoạn đề che tên đá giả và mọi từ chỉ ra đáp án ("tổng hợp", "nhuộm", "thuỷ tinh"…) thành "(ẩn)", chỉ khớp từ đứng riêng.
 - **Điểm, chuỗi đúng, lưu:** mỗi chế độ có điểm, chuỗi đúng hiện tại và kỷ lục; lưu `localStorage` khoá `ngoc-pkd-v2`, bọc try/catch, lỗi thì chỉ nhớ trong phiên.

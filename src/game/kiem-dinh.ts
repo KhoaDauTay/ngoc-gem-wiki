@@ -283,7 +283,8 @@ export function daDeNham(dl: DuLieuGame, da: DaGame): string[] {
   return [...s];
 }
 
-export type TuyChonCa = { buoc?: number; kho?: boolean };
+/** cho: danh sách phép đo được dùng, thay cho "mọi phép đo tới bước buoc" (bàn thẩm định: theo hình thức mẫu). */
+export type TuyChonCa = { buoc?: number; kho?: boolean; cho?: MaPhepDo[] };
 
 /**
  * Chọn đáp án + 3–5 nghi vấn sai, chỉ dùng dụng cụ của các bước đã mở. Quy tắc:
@@ -297,7 +298,7 @@ export function taoCa(dl: DuLieuGame, rand: () => number = Math.random, dapAnCho
   const dc = dl.dungCu;
   const buoc = tuyChon.buoc ?? BUOC_CUOI;
   const kho = !!tuyChon.kho;
-  const cho = phepDoDenBuoc(dc, buoc).map((p) => p.ma);
+  const cho = tuyChon.cho ?? phepDoDenBuoc(dc, buoc).map((p) => p.ma);
   const ungVien = dl.da.filter(coTheLamDapAn);
   const thuTu = dapAnChon ? ungVien.filter((d) => d.slug === dapAnChon) : tron(ungVien, rand);
   for (const dapAn of thuTu) {

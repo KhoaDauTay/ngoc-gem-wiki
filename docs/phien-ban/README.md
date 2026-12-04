@@ -63,7 +63,8 @@ Số đầu đếm ở commit `fedfd18` (trước V1) bằng `git ls-tree -r --n
 ### Sau lộ trình 10 bản
 
 - 8 ảnh Thư viện hẹp hơn 480px (build in danh sách): tìm bản lớn hơn.
-- Bản thử V11 kho kiến thức (`/thu-nghiem/kho/`, xem `v11.md`): chờ chủ dự án duyệt rồi thay trang chủ và `/da/`.
+- V11 kho kiến thức: đã áp ở trang chủ và `/da/` (xem `v11.md`).
+- V12 bàn thẩm định 3D cho Ca kiểm định (xem `v12.md`).
 - Trang riêng cho mỗi thuật ngữ.
 - Đánh dấu ô "chồng lấn hay tách biệt" trong bảng so sánh.
 - Trang mỏ mới ngoài 12 mỏ (Gia Kiệm – Đồng Nai, Quỳ Hợp, vùng zircon Kon Tum).

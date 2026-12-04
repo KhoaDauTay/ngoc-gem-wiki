@@ -14,7 +14,7 @@ function giacTron(soMat: number) {
   return new THREE.LatheGeometry(p, soMat);
 }
 
-function khoi(kieu: Kieu): { hinh: THREE.BufferGeometry; mai: boolean } {
+export function khoi(kieu: Kieu): { hinh: THREE.BufferGeometry; mai: boolean } {
   if (kieu === 'ngoc-trai') return { hinh: new THREE.SphereGeometry(0.85, 48, 32), mai: true };
   if (MAI_TRON.has(kieu)) {
     const h = new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2);

@@ -4,6 +4,19 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-04 — Bàn thẩm định 3D thay trắc nghiệm ở chế độ Ca kiểm định
+- **Bối cảnh:** Chủ dự án thấy Ca kiểm định chỉ là trắc nghiệm, muốn trực quan theo cơ chế game Godot "Nhà Thẩm Định" của mình, dùng Three.js.
+- **Quyết định:** Thay chế độ (a) ngay tại `/phong-kiem-dinh/ca-kiem-dinh/` bằng bàn thẩm định 3D: hình thức mẫu chặn dụng cụ (có lý do), mỗi dụng cụ là một thao tác tay, đo không giới hạn, sổ ghi + gạch nghi vấn theo giá trị đo, lời khách. Bỏ mở khoá theo bước, bỏ ngân sách 4 lượt, bỏ thử độ cứng; chất lỏng nặng thay cân thuỷ tĩnh; kính lúp gộp cát khai + bao thể. Chi tiết `docs/phien-ban/v12.md`.
+- **Lý do:** Đúng cơ chế chủ dự án thiết kế (thứ tự đo là kỹ năng, hình thức mẫu là ràng buộc); chất lỏng nặng khớp bài Kiểm định 4 trên trang; không cào đá đã mài.
+- **Phương án bỏ:** Giữ trắc nghiệm và thêm bàn thành chế độ thứ năm (hai chế độ trùng việc); Babylon/PlayCanvas (nặng hơn, chủ dự án chọn Three.js); giữ ngân sách lượt đo (ngược ý "đo miễn phí").
+- **Đảo ngược:** Vừa — lấy lại `ca-kiem-dinh.astro` và `src/game/tro-choi.ts` từ commit 1dc59e5.
+
+### 2026-12-04 — Kho đá trải theo bề rộng màn hình
+- **Bối cảnh:** Chủ dự án: kho "co cụm lại", dư khoảng trống hai bên.
+- **Quyết định:** Kho rộng bằng màn hình trừ lề 1rem mỗi bên (thay cho 72rem của `.wrap`); phần chữ trên trang giữ cột 72rem. Thay dòng "Bề rộng kho bằng `.wrap`" ở mục áp kho bên dưới.
+- **Lý do:** Kho là cửa sổ làm việc, cần chỗ cho cây, lưới và khung xem trước; chữ thì cần cột hẹp để đọc.
+- **Đảo ngược:** Dễ — `.trang` trong `Kho.astro` về `min(72rem, 100% - 2rem)`.
+
 ### 2026-12-04 — Áp kho thay trang chủ và trang Đá quý
 - **Bối cảnh:** Chủ dự án trả lời "Áp luôn" cho câu hỏi áp kho thay trang chủ và `/da/`.
 - **Quyết định:** Bản thử thành component `src/components/Kho.astro`, đặt ở `/` và `/da/`; `/thu-nghiem/kho/` chuyển hướng về `/da/`. Bộ lọc cũ của `/da/` thành thư mục ở cây trái: Nổi bật, Nhóm khoáng vật, Màu, Độ cứng (4 mức không chồng nhau), Hệ tinh thể, Mỏ Việt Nam; link cũ `/da/?mau=&nhom=&he=&cung=&ten=` tự đổi sang thư mục/ô tìm. Thư mục trong cây là link `?thu-muc=` thật. Khu "Trong sổ tay" ở cuối cây là link sang Chủ đề, Loạt bài, Nhóm, Mỏ và bản đồ, Thuật ngữ, So sánh. Trang chủ: đầu trang gọn (tiêu đề, câu dẫn, ô tìm cả sổ tay) → kho → "Bắt đầu theo nhu cầu" → "Mỏ đá quý"; bỏ khay đá và danh sách nhóm (đã có trong cây). Trường Keystatic "Đá trên khay" đổi nhãn thành "Đá nổi bật", nay là thư mục Nổi bật trong kho. Mở trang đá từ kho: ô xem trước (hoặc ô tệp) bay thành khung icon đầu trang đá bằng View Transitions giữa hai trang, 0,3 giây; mọi lượt chuyển trang khác đổi ngay, tắt hẳn khi giảm chuyển động. Bề rộng kho bằng `.wrap` (72rem) để thẳng mép tiêu đề.
