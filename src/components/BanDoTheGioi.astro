@@ -48,8 +48,8 @@ const vien = `${id}-vien`;
 // Nhãn Hoàng Sa, Trường Sa bằng HTML cho khung bản đồ hẹp (≤ 600px): nhãn SVG trong the-gioi.svg chỉ 9 đơn vị,
 // trên điện thoại còn khoảng 3px nên file SVG ẩn nó đi và hai nhãn này hiện thay (chữ 0,75rem, không co theo ảnh).
 // Hoàng Sa đặt phía trên các đảo, mép trái ở phía đông mọi chấm Việt Nam (chấm xa nhất ở kinh độ khoảng 108,4° Đ),
-// không kẹp vào trong khung: ở 320px nhãn lấn vài px sang lề trang, vẫn không gây cuộn ngang. Trường Sa đặt dưới
-// các đảo, thấp hơn chấm phía nam nhất (khoảng 10,9° B), nên được kẹp lùi vào trong khung. Vị trí theo phần trăm
+// và được kẹp lùi vào trong khung (ở 320px nếu không kẹp nhãn lố mép khung khoảng 4px). Trường Sa đặt dưới
+// các đảo, thấp hơn chấm phía nam nhất (khoảng 10,9° B), cũng được kẹp lùi vào trong khung. Vị trí theo phần trăm
 // của khung, tính bằng cùng phép chiếu.
 const pt = (n: number, tong: number) => `${Math.round((n / tong) * 1000) / 10}%`;
 const [hsX, hsY] = theGioi(112.7, 17.2);
@@ -64,7 +64,7 @@ const [tsX, tsY] = theGioi(112.6, 7.4);
         <a class="diem" href={href(d)} data-da={d.da.join(' ')} tabindex="-1"><title>{nhan(d)}</title><circle class="cham" cx={r1(x)} cy={r1(y)} r="4" /></a>
       ); })}
     </svg>
-    <span class="nhan-dao tren" aria-hidden="true" style={`left:${pt(hsX, RONG)};top:${pt(hsY, CAO)}`}>Hoàng Sa</span>
+    <span class="nhan-dao tren" aria-hidden="true" style={`left:min(${pt(hsX, RONG)}, 100% - 4.9em);top:${pt(hsY, CAO)}`}>Hoàng Sa</span>
     <span class="nhan-dao duoi-dao" aria-hidden="true" style={`left:min(${pt(tsX, RONG)}, 100% - 5.4em);top:${pt(tsY, CAO)}`}>Trường Sa</span>
   </div>
   <div class="duoi">
@@ -91,7 +91,7 @@ const [tsX, tsY] = theGioi(112.6, 7.4);
   .the-gioi .lop svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .the-gioi .cham { fill: var(--c, #b3203a); stroke: var(--vien); stroke-width: 10; paint-order: stroke; }
   .the-gioi .diem:hover .cham, .the-gioi .diem:focus-visible .cham { r: 6; }
-  .the-gioi .diem:focus-visible { outline: none; }
+  .the-gioi .diem:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
   /* Màn hẹp: bản đồ thu nhỏ, phóng chấm và vùng bấm lên để còn thấy và chạm được (vùng bấm bán kính 20) */
   @media (max-width: 40rem) {
     .the-gioi .lon .cham, .the-gioi .lon .diem:hover .cham { r: 8; stroke-width: 24; }
@@ -104,7 +104,8 @@ const [tsX, tsY] = theGioi(112.6, 7.4);
     font-size: 0.75rem; font-style: italic; line-height: 1.25; color: var(--lien-ket);
     padding: 0 0.15em; border-radius: 3px; background: color-mix(in srgb, var(--nen) 78%, transparent);
   }
-  .the-gioi .nhan-dao.tren { transform: translateY(-100%); }
+  /* Đệm hẹp hơn để nhãn (rộng 4,9em) vừa khoảng giữa chấm Việt Nam xa nhất về phía đông và mép khung ở 320px */
+  .the-gioi .nhan-dao.tren { transform: translateY(-100%); padding: 0 0.1em; }
   @container (width > 600px) { .the-gioi .nhan-dao { display: none; } }
   .the-gioi .duoi { display: grid; gap: 0.75rem 1.5rem; margin-top: 0.75rem; }
   .the-gioi .dna { max-width: 22rem; border-radius: 4px; overflow: hidden; }

@@ -4,6 +4,33 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-04 — Chiết suất chalcedony thống nhất, chấp nhận game còn 80 ca khó
+- **Bối cảnh:** Thống nhất dải chính 1,535–1,539 (The Gemology Project) cho 5 đá chalcedony làm jasper và chrysoprase không còn tách khỏi mã não, carnelian, onyx bằng chiết suất; game "ca khó" giảm 82 → 80/107.
+- **Quyết định:** Giữ dải thống nhất; jasper, chrysoprase ghi thêm "IGS ghi 1,540–1,553" trong ngoặc. Độ cứng jasper "6,5–7 (IGS ghi 7)", nên bộ lọc `/da/` chuyển jasper sang nhóm "5 đến dưới 7".
+- **Lý do:** Cùng một vật liệu, hai dải chỉ là khác nguồn; game phân biệt bằng dải sai là dạy sai.
+- **Phương án bỏ:** Để jasper, chrysoprase ở dải IGS cho game giữ 82 ca.
+- **Đảo ngược:** Dễ, sửa `thongSo.chietSuat` hai đá.
+
+### 2026-12-04 — Phiên bản 10: rà soát cuối
+- **Bối cảnh:** Kế hoạch `docs/phien-ban/v10.md` (Product Design) cần chốt 13 điểm trước khi giao 10 agent đợt 1.
+- **Quyết định:**
+  1. V10 chỉ rà soát; mọi việc là tính năng mới ghi "sau lộ trình 10 bản".
+  2. Quy ước `trang` (Q1): luôn là chuỗi, giá trị chỉ gồm chữ số phải có nháy; gạch "–", không "tr."/"pp."; bài tạp chí ghi trang được dẫn hoặc khoảng của cả bài, có thể `'233–245 (tr. 237)'`; không bù số trang hàng loạt.
+  3. Hai nguồn khác nhau thì ghi cả hai, có tên nguồn, ở cả trang nhóm và trang đá; trong `thongSo` số chính đứng đầu chuỗi (bộ lọc, so sánh, game đọc số đầu), không ghi năm.
+  4. Ngọc lục bảo: một cách nói theo CIBJO (crom quyết định, có thể kèm vanadi). Bảng beryl bỏ "bixbite" hoặc ghi là tên không khuyến khích.
+  5. Lệnh kiểm nội dung chặn build khi có lỗi tham chiếu, cảnh báo không chặn, trong dev chỉ in ra. Đánh đổi: designer lưu bài hỏng tham chiếu thì Vercel giữ bản cũ.
+  6. Quét link chạy trên bản build, không nối vào lệnh build.
+  7. `yaml` thành devDependency trực tiếp; không thêm gói khác.
+  8. Bảng khi tắt JS không đẩy trang tràn ngang; người có JS không bị đổi bố cục.
+  9. Thẻ `LuoiDa`: link chỉ bọc tên đá, phủ cả thẻ bằng `::after`.
+  10. Đóng việc "trang chủ và `/thuat-ngu/` nặng" (nặng do nội dung, đã nén còn 20–37 KB).
+  11. Ảnh topaz Xuân Lẹ (404): tìm lại trên Commons, không có thì xoá dòng ảnh.
+  12. Đổi `ten` chủ đề `nhom-khoang-vat` để tiêu đề khác `/nhom/`; slug giữ nguyên.
+  13. CLAUDE.md không quá 15.030 byte; danh sách slug thay bằng số đếm.
+- **Lý do:** Theo quyết định V9 (bản 10 là bản rà soát); lỗi V9 (build hỏng vì `trang` là số) cho thấy cần lệnh kiểm tự động.
+- **Phương án bỏ:** Thêm tính năng mới ở bản cuối; kiểm nội dung chỉ cảnh báo, không chặn build.
+- **Đảo ngược:** Dễ; bỏ bước kiểm khỏi `prebuild` trong `package.json` nếu muốn build luôn chạy.
+
 ### 2026-12-04 — Phiên bản 9: chi tiết các agent tự chọn
 - **Bối cảnh:** Các agent V9 gặp lựa chọn nhỏ khi viết 12 mỏ, mục Việt Nam bài đá, 7 nhóm, loạt bài, ảnh, giao diện mỏ/nhóm.
 - **Quyết định:**

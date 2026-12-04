@@ -1,0 +1,320 @@
+// Kiểm nội dung trong src/content trước khi build: những lỗi Zod không thấy được
+// (slug sai, ảnh không có file, mã thuật ngữ không có, link nội bộ hỏng…).
+//
+//   node scripts/kiem-noi-dung.mjs              in lỗi + cảnh báo; có lỗi thì thoát mã 1
+//   node scripts/kiem-noi-dung.mjs --chat       cảnh báo cũng tính là lỗi
+//   node scripts/kiem-noi-dung.mjs --khong-chan chỉ in, luôn thoát mã 0 (dùng cho npm run dev)
+//
+// Chạy trước scripts/anh-nho.mjs, nên không được đòi file -480.webp / -960.webp.
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { join, relative, basename, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parse } from 'yaml';
+
+const GOC = fileURLToPath(new URL('..', import.meta.url));
+const ND = join(GOC, 'src', 'content');
+const PUBLIC = join(GOC, 'public');
+const coCo = (c) => process.argv.includes(c);
+const CHAT = coCo('--chat');
+const KHONG_CHAN = coCo('--khong-chan');
+if (KHONG_CHAN) {
+  // Chế độ dev: script hỏng cũng không được chặn astro dev.
+  process.on('uncaughtException', (e) => {
+    console.error(`Kiểm nội dung bị lỗi, bỏ qua: ${e?.stack ?? e}`);
+    process.exit(0);
+  });
+}
+
+const loi = [];
+const canhBao = [];
+const tuongDoi = (p) => relative(GOC, p).replaceAll('\\', '/');
+const ghi = (ds, file, dong, thongDiep) => ds.push({ file: tuongDoi(file), dong, thongDiep });
+const baoLoi = (f, d, m) => ghi(loi, f, d, m);
+const baoCanhBao = (f, d, m) => ghi(canhBao, f, d, m);
+
+// ---------- Đọc file ----------
+const dsFile = (thuMuc, duoi) => {
+  const p = join(ND, thuMuc);
+  return existsSync(p) ? readdirSync(p).filter((f) => f.endsWith(duoi)).map((f) => join(p, f)) : [];
+};
+const tenSlug = (p) => basename(p, extname(p));
+const docChu = (p) => readFileSync(p, 'utf8').replace(/^\uFEFF/, '');
+
+// Tìm số dòng (1-based) của lần xuất hiện đầu tiên khớp `mau` trong `chu`, bắt đầu từ dòng `tuDong`.
+function timDong(chu, mau, tuDong = 1) {
+  const dong = chu.split(/\r?\n/);
+  for (let i = tuDong - 1; i < dong.length; i++) {
+    if (typeof mau === 'string' ? dong[i].includes(mau) : mau.test(dong[i])) return i + 1;
+  }
+  return undefined;
+}
+const thoatRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Dòng của "khoa: giaTri" trong frontmatter/YAML.
+const dongKhoa = (chu, khoa, giaTri) =>
+  timDong(chu, new RegExp(`(^|[\\s-])${thoatRegex(khoa)}:\\s*['"]?${giaTri === undefined ? '' : thoatRegex(giaTri)}`)) ??
+  (giaTri !== undefined ? timDong(chu, String(giaTri)) : undefined);
+// Dòng của một mục trong danh sách (vd. "- luc-yen" dưới "mo:") hoặc giá trị bất kỳ.
+const dongGiaTri = (chu, giaTri) =>
+  timDong(chu, new RegExp(`(^|[\\s:\\[,-])['"]?${thoatRegex(giaTri)}['"]?\\s*(,|\\]|$)`)) ?? timDong(chu, String(giaTri));
+
+function docYaml(p) {
+  const chu = docChu(p);
+  try {
+    return { chu, du: parse(chu) ?? {} };
+  } catch (e) {
+    baoLoi(p, e.linePos?.[0]?.line, `YAML không đọc được: ${e.message.split('\n')[0]}`);
+    return { chu, du: null };
+  }
+}
+
+function docMdoc(p) {
+  const chu = docChu(p);
+  const m = chu.match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
+  if (!m) {
+    baoLoi(p, 1, 'Không có frontmatter (khối --- ở đầu file).');
+    return { chu, fm: '', du: null, than: chu, lechDong: 0 };
+  }
+  const fm = m[1];
+  const than = chu.slice(m[0].length);
+  const lechDong = m[0].split(/\r?\n/).length - 1; // số dòng trước thân bài
+  try {
+    return { chu, fm, du: parse(fm) ?? {}, than, lechDong };
+  } catch (e) {
+    const d = e.linePos?.[0]?.line;
+    baoLoi(p, d ? d + 1 : undefined, `Frontmatter không đọc được: ${e.message.split('\n')[0]}`);
+    return { chu, fm, du: null, than, lechDong };
+  }
+}
+
+const mang = (x) => [].concat(x ?? []).filter((v) => v !== null && v !== undefined && String(v).trim() !== '');
+
+// ---------- Tập slug ----------
+const DA = new Set(dsFile('da', '.mdoc').map(tenSlug));
+const NHOM = new Set(dsFile('nhom', '.mdoc').map(tenSlug));
+const MO = new Set(dsFile('mo', '.mdoc').map(tenSlug));
+const CHU_DE = new Set(dsFile('chu-de', '.mdoc').map(tenSlug));
+const THUAT_NGU = new Set(dsFile('thuat-ngu', '.yaml').map(tenSlug));
+const THU_VIEN = new Set(dsFile('thu-vien', '.yaml').map(tenSlug));
+const LOAT = new Set(dsFile('loat-bai', '.yaml').map(tenSlug));
+const TAP = { da: DA, nhom: NHOM, mo: MO, 'chu-de': CHU_DE, chuDe: CHU_DE, 'loat-bai': LOAT };
+const TEN_TAP = { da: 'đá', nhom: 'nhóm', mo: 'mỏ', 'chu-de': 'chủ đề', chuDe: 'chủ đề', 'loat-bai': 'loạt bài' };
+
+// URL cũ còn chuyển hướng (src/pages/[...cu].astro): link tới đây vẫn hợp lệ.
+const CHUYEN_HUONG = new Set();
+try {
+  const cu = readFileSync(join(GOC, 'src', 'pages', '[...cu].astro'), 'utf8');
+  for (const m of cu.matchAll(/'([a-z0-9-]+\/[a-z0-9-]+)'\s*:/g)) CHUYEN_HUONG.add(m[1]);
+} catch {}
+
+function kiemSlug(file, chu, giaTri, tap, truong) {
+  for (const v of mang(giaTri)) {
+    if (typeof v !== 'string') {
+      baoLoi(file, dongKhoa(chu, truong.split(/[.[]/)[0]), `${truong}: giá trị "${JSON.stringify(v)}" phải là slug (chuỗi).`);
+    } else if (!TAP[tap].has(v)) {
+      baoLoi(file, dongGiaTri(chu, v), `${truong}: không có ${TEN_TAP[tap]} "${v}" (src/content/${tap === 'chuDe' ? 'chu-de' : tap}/).`);
+    }
+  }
+}
+
+function kiemThuVien(file, chu, giaTri, truong) {
+  for (const v of mang(giaTri)) {
+    if (!THU_VIEN.has(String(v))) baoLoi(file, dongGiaTri(chu, v), `${truong}: không có ảnh Thư viện mã "${v}" (src/content/thu-vien/).`);
+  }
+}
+
+// Đường dẫn /images/... → file trong public/.
+const ANH_SINH = /-(480|960)\.webp$/i;
+function kiemFileAnh(file, dong, duongDan, truong) {
+  const p = duongDan.split(/[?#]/)[0];
+  if (ANH_SINH.test(p)) {
+    baoLoi(file, dong, `${truong}: dẫn ảnh sinh tự động "${p}". Hãy dẫn ảnh gốc, trang tự chọn cỡ.`);
+    return;
+  }
+  let giai = p;
+  try { giai = decodeURIComponent(p); } catch {}
+  if (!existsSync(join(PUBLIC, giai)) && !existsSync(join(PUBLIC, p))) {
+    baoLoi(file, dong, `${truong}: ảnh "${p}" không có file trong public/.`);
+  }
+}
+
+// Đi qua mọi khoá trong object, gọi ham(khoa, giaTri, duongDan).
+function diQua(obj, ham, duong = '') {
+  if (Array.isArray(obj)) obj.forEach((v, i) => diQua(v, ham, `${duong}[${i}]`));
+  else if (obj && typeof obj === 'object') {
+    for (const [k, v] of Object.entries(obj)) {
+      const d = duong ? `${duong}.${k}` : k;
+      ham(k, v, d);
+      diQua(v, ham, d);
+    }
+  }
+}
+
+const TRUONG_CHUOI = new Set(['trang', 'chietSuat', 'tyTrong', 'doCung']);
+const TRUONG_CHU_THUAN = new Set(['moTa', 'cachPhanBiet', 'dinhNghia', 'xuLy', 'tinNguong', 'chuThich', 'ten']);
+
+// Luật chung cho dữ liệu (frontmatter hay YAML).
+function kiemDuLieuChung(file, chu, du) {
+  diQua(du, (k, v, duong) => {
+    if (TRUONG_CHUOI.has(k) && typeof v !== 'string') {
+      const goiY = typeof v === 'number' ? ` Đặt trong nháy: ${k}: '${v}'.` : '';
+      baoLoi(file, dongKhoa(chu, k, v ?? undefined), `${duong}: phải là chuỗi, đang là ${v === null ? 'rỗng' : typeof v} (${JSON.stringify(v)}).${goiY}`);
+    }
+    if (k === 'trang' && typeof v === 'string' && /\d-\d/.test(v)) {
+      baoCanhBao(file, dongKhoa(chu, k, v), `${duong}: "${v}" dùng gạch nối "-"; khoảng trang dùng gạch "–".`);
+    }
+    if (TRUONG_CHU_THUAN.has(k) && typeof v === 'string' && (v.includes('](') || v.includes('**'))) {
+      const dau = v.includes('](') ? '](' : '**';
+      baoCanhBao(file, timDong(chu, dau) ?? dongKhoa(chu, k), `${duong}: trường chữ thuần có Markdown ("${dau}"); chữ này hiện nguyên dạng trên trang.`);
+    }
+    // Ảnh /images/... trong các trường ảnh của frontmatter (anh, thongSo.anh, boAnh[].anh).
+    if (k === 'anh' && typeof v === 'string' && v.startsWith('/images/')) kiemFileAnh(file, dongKhoa(chu, k, v), v, duong);
+  });
+}
+
+// Link nội bộ /da|chu-de|nhom|mo/<slug>/ trong một chuỗi.
+const LINK = /(?:\]\(|href=["']|duongDan:\s*['"]?|^\s*)\/(da|chu-de|nhom|mo)\/([a-z0-9-]+)(?=\/|#|\)|["'?\s]|$)/gm;
+function kiemLink(file, chu, noiDung, lechDong = 0, truong = 'link') {
+  for (const m of noiDung.matchAll(LINK)) {
+    const [, loai, slug] = m;
+    if (TAP[loai].has(slug) || CHUYEN_HUONG.has(`${loai}/${slug}`)) continue;
+    const dong = noiDung.slice(0, m.index).split('\n').length + lechDong;
+    baoLoi(file, dong, `${truong}: /${loai}/${slug}/ dẫn tới ${TEN_TAP[loai]} không có.`);
+  }
+}
+
+// Thân bài Markdoc.
+function kiemThanBai(file, than, lechDong) {
+  const dongCua = (i) => than.slice(0, i).split('\n').length + lechDong;
+  for (const m of than.matchAll(/\{%\s*tu\b[^%]*?muc=["']([^"']*)["']/g)) {
+    if (!THUAT_NGU.has(m[1])) baoLoi(file, dongCua(m.index), `{% tu muc="${m[1]}" %}: không có thuật ngữ này (src/content/thuat-ngu/).`);
+  }
+  for (const m of than.matchAll(/\{%\s*theDa\b[^%]*?da=["']([^"']*)["']/g)) {
+    if (!DA.has(m[1])) baoLoi(file, dongCua(m.index), `{% theDa da="${m[1]}" %}: không có đá này.`);
+  }
+  for (const m of than.matchAll(/\{%\s*soSanh\b[^%]*?da=\[([^\]]*)\]/g)) {
+    for (const s of m[1].matchAll(/["']([^"']+)["']/g)) {
+      if (!DA.has(s[1])) baoLoi(file, dongCua(m.index), `{% soSanh %}: không có đá "${s[1]}".`);
+    }
+  }
+  kiemLink(file, than, than, lechDong, 'Link trong thân bài');
+  for (const m of than.matchAll(/(?:\]\(|=["'])(\/images\/[^)\s"']+)/g)) {
+    kiemFileAnh(file, dongCua(m.index), m[1], 'Ảnh trong thân bài');
+  }
+}
+
+// ---------- Collection Markdoc ----------
+for (const [thuMuc, ten] of [['da', 'da'], ['chu-de', 'chuDe'], ['nhom', 'nhom'], ['mo', 'mo']]) {
+  for (const f of dsFile(thuMuc, '.mdoc')) {
+    const { fm, du, than, lechDong } = docMdoc(f);
+    // Số dòng trong frontmatter lệch 1 vì dòng "---" đầu file.
+    const chuFm = '\n' + fm;
+    if (du) {
+      kiemDuLieuChung(f, chuFm, du);
+      if (ten === 'da') {
+        kiemSlug(f, chuFm, du.nhom, 'nhom', 'nhom');
+        kiemSlug(f, chuFm, du.mo, 'mo', 'mo');
+        mang(du.deNham).forEach((d, i) => {
+          if (d && typeof d === 'object') {
+            kiemSlug(f, chuFm, d.da, 'da', `deNham[${i}].da`);
+            kiemSlug(f, chuFm, d.nhom, 'nhom', `deNham[${i}].nhom`);
+          }
+        });
+        kiemThuVien(f, chuFm, du.anhThe, 'anhThe');
+      }
+      if (ten === 'nhom') kiemSlug(f, chuFm, du.nhomCha, 'nhom', 'nhomCha');
+      if (ten === 'chuDe') kiemSlug(f, chuFm, du.daLienQuan, 'da', 'daLienQuan');
+      if (ten === 'da' || ten === 'chuDe') {
+        kiemThuVien(f, chuFm, du.anhBia, 'anhBia');
+        kiemThuVien(f, chuFm, du.thuVien, 'thuVien');
+      }
+    }
+    kiemThanBai(f, than, lechDong);
+  }
+}
+
+// ---------- Collection YAML ----------
+for (const f of dsFile('thuat-ngu', '.yaml')) {
+  const { chu, du } = docYaml(f);
+  if (du) kiemDuLieuChung(f, chu, du);
+}
+
+for (const f of dsFile('noi-xuat-hien', '.yaml')) {
+  const { chu, du } = docYaml(f);
+  if (!du) continue;
+  kiemDuLieuChung(f, chu, du);
+  kiemSlug(f, chu, du.da, 'da', 'da');
+}
+
+for (const f of dsFile('loat-bai', '.yaml')) {
+  const { chu, du } = docYaml(f);
+  if (!du) continue;
+  kiemDuLieuChung(f, chu, du);
+  mang(du.bai).forEach((b, i) => {
+    const tap = b?.discriminant;
+    if (!TAP[tap] || !['da', 'chuDe', 'nhom'].includes(tap)) {
+      baoLoi(f, dongGiaTri(chu, String(tap)), `bai[${i}]: loại "${tap}" không hợp lệ (da, chuDe, nhom).`);
+    } else kiemSlug(f, chu, b.value, tap, `bai[${i}]`);
+  });
+}
+
+for (const f of dsFile('thu-vien', '.yaml')) {
+  const { chu, du } = docYaml(f);
+  if (!du) continue;
+  kiemDuLieuChung(f, chu, du);
+  const laCommons = /^File:/.test(String(du.fileGoc ?? '')) || /wikimedia\.org/.test(String(du.nguonAnh ?? ''));
+  if (laCommons) {
+    if (!du.tacGia) baoLoi(f, undefined, 'Ảnh Commons thiếu tacGia (giấy phép bắt buộc ghi công).');
+    if (!du.giayPhep) baoLoi(f, undefined, 'Ảnh Commons thiếu giayPhep.');
+  }
+  if (typeof du.anh !== 'string' || !du.anh) baoLoi(f, dongKhoa(chu, 'anh'), 'Thiếu đường dẫn ảnh (anh).');
+}
+
+// ---------- Singleton ----------
+{
+  const f = join(ND, 'trang-chu.yaml');
+  if (existsSync(f)) {
+    const { chu, du } = docYaml(f);
+    if (du) {
+      kiemDuLieuChung(f, chu, du);
+      kiemSlug(f, chu, du.noiBat, 'da', 'noiBat');
+      kiemSlug(f, chu, du.moTieuBieu, 'mo', 'moTieuBieu');
+      kiemLink(f, chu, chu, 0, 'loiVao.lienKet');
+    }
+  }
+}
+{
+  const f = join(ND, 'trang-chu-de.yaml');
+  if (existsSync(f)) {
+    const { chu, du } = docYaml(f);
+    if (du) {
+      kiemDuLieuChung(f, chu, du);
+      mang(du.khu).forEach((k, i) => {
+        kiemSlug(f, chu, k.loat, 'loat-bai', `khu[${i}].loat`);
+        kiemSlug(f, chu, k.moDau, 'chu-de', `khu[${i}].moDau`);
+        kiemSlug(f, chu, k.baiLe, 'chu-de', `khu[${i}].baiLe`);
+        kiemSlug(f, chu, k.docThem, 'chu-de', `khu[${i}].docThem`);
+      });
+      kiemLink(f, chu, chu, 0, 'khu.lienKet');
+    }
+  }
+}
+
+// ---------- In kết quả ----------
+const inDong = (x) => `  ${x.file}${x.dong ? `:${x.dong}` : ''}  ${x.thongDiep}`;
+const sapXep = (a, b) => a.file.localeCompare(b.file) || (a.dong ?? 0) - (b.dong ?? 0);
+const dsLoi = CHAT ? [...loi, ...canhBao] : loi;
+const dsCanhBao = CHAT ? [] : canhBao;
+
+if (dsLoi.length) {
+  console.log(`Lỗi (${dsLoi.length}):`);
+  dsLoi.sort(sapXep).forEach((x) => console.log(inDong(x)));
+}
+if (dsCanhBao.length) {
+  console.log(`Cảnh báo (${dsCanhBao.length}):`);
+  dsCanhBao.sort(sapXep).forEach((x) => console.log(inDong(x)));
+}
+console.log(
+  `Kiểm nội dung: ${DA.size} đá, ${CHU_DE.size} chủ đề, ${NHOM.size} nhóm, ${MO.size} mỏ, ${THUAT_NGU.size} thuật ngữ, ${THU_VIEN.size} ảnh thư viện, ${LOAT.size} loạt bài. ` +
+    `${dsLoi.length} lỗi, ${dsCanhBao.length} cảnh báo${CHAT ? ' (--chat: cảnh báo tính là lỗi)' : ''}.`,
+);
+if (dsLoi.length && !KHONG_CHAN) process.exitCode = 1;

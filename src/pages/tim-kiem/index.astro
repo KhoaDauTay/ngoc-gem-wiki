@@ -61,4 +61,6 @@ const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
   .goi-y a { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.2rem 0.8rem; font-weight: 500; color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px; }
   .goi-y a:hover { border-color: var(--lien-ket); color: var(--lien-ket); }
   .chua { color: var(--phu); }
+  /* Pagefind UI mặc định đậm 700; site không dùng 700 (font chỉ nạp tới 600, 700 sẽ thành đậm giả). */
+  #tim :global(:is(.pagefind-ui__result-link, .pagefind-ui__result-title, .pagefind-ui__message, .pagefind-ui__filter-name, .pagefind-ui__search-input, .pagefind-ui__button)) { font-weight: 600; }
 </style>

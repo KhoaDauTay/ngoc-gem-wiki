@@ -46,7 +46,18 @@ nguon:
     trang: '12–15'
 ---
 ```
-(Số trên chỉ minh hoạ định dạng — luôn thay bằng số trong sách.) `deNham` và `xuLy` đã là trường riêng thì thân bài chỉ viết thêm chi tiết, không lặp lại.
+(Số trên chỉ minh hoạ định dạng — luôn thay bằng số trong sách.)
+
+**Quy ước trường `trang`:**
+- Luôn là chuỗi. Giá trị chỉ gồm chữ số **bắt buộc** có nháy (`trang: '142'`), vì không nháy thì YAML đọc thành số và build hỏng. Khoảng trang dùng gạch "–" (en dash), không dùng "-", không viết "tr." hay "pp." ở đầu: `'233–245'`.
+- Bài tạp chí: biết trang chứa ý được dẫn thì ghi trang đó; dẫn cả bài thì ghi khoảng trang của bài; ghi cả hai thì `'233–245 (tr. 237)'`.
+- Sách: ghi trang được dẫn.
+- Nguồn không có số trang (trang web GIA, LMHC Information Sheet, văn bản pháp luật) thì bỏ trường `trang`.
+- Chỉ ghi số trang đã thấy tận mắt trong bản gốc; không thấy thì để trống.
+
+Chạy `npm run kiem` trước khi lưu bài (phải không có lỗi).
+
+`deNham` và `xuLy` đã là trường riêng thì thân bài chỉ viết thêm chi tiết, không lặp lại.
 
 ## Khung phần thân (giữ thứ tự, dùng `##` cho từng mục)
 Thông số, tín ngưỡng và nguồn đã là trường riêng, **không** viết lại trong thân bài.

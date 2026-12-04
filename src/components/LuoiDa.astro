@@ -52,19 +52,17 @@ const lech = (a: (typeof anh)[number]) => !!a && (a.width / a.height < 0.7 || a.
     const mohs = chuNgan(ts.doCung);
     return (
       <li style={`--gem:${data.mau}`} {...loc}>
-        <a href={`/da/${id}/`}>
-          <span class={lech(a) ? 'tam vua' : 'tam'}>
-            {a
-              ? <img {...a} alt="" loading={i < 6 ? 'eager' : 'lazy'} decoding="async" />
-              : <GemSprite mau={data.mau} kieu={data.kieu} size={64} />}
-          </span>
-          <span class="chu">
-            <strong>{data.ten}</strong>
-            {data.tenEn && data.tenEn !== data.ten && <span class="en ten-kh" lang="en">{data.tenEn}</span>}
-            {data.moTa && <span class="mo-ta">{boLoc ? ngan(data.moTa) : data.moTa}</span>}
-            {(mohs || boLoc) && <span class="so" hidden={!mohs}>{mohs && `Mohs ${mohs}`}</span>}
-          </span>
-        </a>
+        <span class={lech(a) ? 'tam vua' : 'tam'}>
+          {a
+            ? <img {...a} alt="" loading={i < 6 ? 'eager' : 'lazy'} decoding="async" />
+            : <GemSprite mau={data.mau} kieu={data.kieu} size={64} />}
+        </span>
+        <span class="chu">
+          <a href={`/da/${id}/`}><strong>{data.ten}</strong></a>
+          {data.tenEn && data.tenEn !== data.ten && <span class="en ten-kh" lang="en">{data.tenEn}</span>}
+          {data.moTa && <span class="mo-ta">{boLoc ? ngan(data.moTa) : data.moTa}</span>}
+          {(mohs || boLoc) && <span class="so" hidden={!mohs}>{mohs && `Mohs ${mohs}`}</span>}
+        </span>
       </li>
     );
   })}
@@ -77,13 +75,19 @@ const lech = (a: (typeof anh)[number]) => !!a && (a.width / a.height < 0.7 || a.
   }
   .luoi-da > li[hidden] { display: none; }
   /* Thẻ nhãn mẫu vật thu nhỏ: tấm vuông màu đá bên trái (ảnh hoặc icon), chữ trên nền giấy nhãn */
-  .luoi-da a {
-    display: grid; grid-template-columns: 6.1rem 1fr; align-items: start; height: 100%;
-    color: inherit; text-decoration: none; background: var(--nhan);
-    border: 1px solid var(--ke); border-radius: 4px;
+  /* Link chỉ bọc tên đá (tên link ngắn cho trình đọc màn hình); ::after phủ cả thẻ để bấm chỗ nào cũng mở trang đá. */
+  .luoi-da > li {
+    position: relative;
+    display: grid; grid-template-columns: 6.1rem 1fr; align-items: start;
+    background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px;
   }
-  .luoi-da a:hover { border-color: color-mix(in oklab, var(--gem) 70%, var(--muc)); }
-  .luoi-da a:hover strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  .luoi-da a, .luoi-da a:hover { color: inherit; }
+  .luoi-da a::after { content: ''; position: absolute; inset: 0; border-radius: 4px; }
+  .luoi-da > li:has(a:hover) { border-color: color-mix(in oklab, var(--gem) 70%, var(--muc)); }
+  .luoi-da a:hover strong { color: var(--lien-ket); }
+  /* Vòng focus bao cả thẻ, không bao riêng chữ tên. */
+  .luoi-da a:focus-visible { outline: none; }
+  .luoi-da a:focus-visible::after { outline: 2px solid var(--lien-ket); outline-offset: 3px; }
   .luoi-da .tam {
     display: grid; place-items: center; width: 5.5rem; aspect-ratio: 1; margin: 0.6rem 0 0.6rem 0.6rem; overflow: hidden;
     background: color-mix(in oklab, var(--gem) 16%, var(--nhan));

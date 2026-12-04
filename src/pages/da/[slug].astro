@@ -81,7 +81,7 @@ const mucThem = [
           <dl class="du-kien">
             {nhanMau.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
             {mo.length > 0 && (
-              <div><dt>Mỏ ở Việt Nam</dt><dd>{mo.map((m, i) => <>{i > 0 && ', '}<a href={`/mo/${m.id}/`}>{m.data.ten}</a></>)}</dd></div>
+              <div class:list={['mo-vn', { nhieu: mo.length > 1 }]}><dt>Mỏ ở Việt Nam</dt><dd>{mo.map((m, i) => <>{i > 0 && ', '}<a href={`/mo/${m.id}/`}>{m.data.ten}</a></>)}</dd></div>
             )}
           </dl>
         )}
@@ -251,6 +251,8 @@ const mucThem = [
     .chu { padding: 1rem 1.25rem 1.25rem; }
     /* Ba dữ kiện xếp hai cột để nhãn không dài quá một màn hình điện thoại */
     .du-kien { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1rem; margin-top: 0.9rem; padding-top: 0.75rem; }
+    /* Nhiều mỏ: ô mỏ chiếm cả hàng, không dồn tên mỏ vào nửa bề rộng */
+    .du-kien .mo-vn.nhieu { grid-column: 1 / -1; }
     .mo-ta { font-size: 1.05rem; margin-top: 1rem; }
   }
   .bai { display: grid; gap: 3rem; grid-template-columns: minmax(0, 1fr); padding-top: 2.5rem; }

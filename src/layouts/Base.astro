@@ -161,6 +161,13 @@ const loaiTrang = (
   .noi-dung th, .noi-dung td { overflow-wrap: break-word; text-align: left; vertical-align: top; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--ke); }
   @media (max-width: 40rem) { .noi-dung th, .noi-dung td { padding: 0.5rem 0.4rem; } }
   .noi-dung th { font-weight: 600; }
+  /* Dự phòng khi trình duyệt không chạy JS (script bọc bảng ở cuối trang không chạy): bảng tự cuộn ngang
+     thay vì đẩy cả trang tràn. Chỉ bật trong (scripting: none) để người có JS không thấy bảng hẹp mất
+     bề rộng 100% rồi nhảy lại khi script bọc khung. */
+  @media (scripting: none) {
+    .noi-dung table:not(.cuon *, .cuon-bang > table) { display: block; max-width: 100%; overflow-x: auto; scrollbar-width: thin; }
+  }
+  strong, b { font-weight: 600; }
   main { min-height: 70vh; }
   .wrap { width: min(72rem, 100% - 2rem); margin-inline: auto; }
   .site-header {

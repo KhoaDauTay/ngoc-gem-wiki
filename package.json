@@ -6,10 +6,12 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "dev": "node scripts/anh-nho.mjs && astro dev",
-    "build": "node scripts/anh-nho.mjs && astro build && pagefind --site .vercel/output/static",
+    "dev": "node scripts/kiem-noi-dung.mjs --khong-chan && node scripts/anh-nho.mjs && astro dev",
+    "build": "node scripts/kiem-noi-dung.mjs && node scripts/anh-nho.mjs && astro build && pagefind --site .vercel/output/static",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "kiem": "node scripts/kiem-noi-dung.mjs",
+    "quet": "node scripts/quet-lien-ket.mjs"
   },
   "dependencies": {
     "@astrojs/markdoc": "^2.1.6",
@@ -24,6 +26,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "pagefind": "^1.6.0"
+    "pagefind": "^1.6.0",
+    "yaml": "^2.9.1"
   }
 }

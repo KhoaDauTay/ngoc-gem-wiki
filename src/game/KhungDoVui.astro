@@ -9,6 +9,12 @@ interface Props {
   cheDo: 'thatGia' | 'thuatNgu' | 'nguonGoc';
 }
 const { title, description, cheDo } = Astro.props;
+// Bài đọc liên quan cho người tắt JavaScript.
+const baiDoc = {
+  thatGia: { href: '/chu-de/kiem-dinh-7-tong-hop-va-xu-ly/', ten: 'Kiểm định 7: Tự nhiên, tổng hợp, giả hay đã xử lý' },
+  thuatNgu: { href: '/thuat-ngu/', ten: 'Thuật ngữ' },
+  nguonGoc: { href: '/mo/', ten: 'Mỏ và nơi xuất hiện' },
+}[cheDo];
 ---
 <Base title={`${title} — Phòng kiểm định — Ngọc`} description={description}>
   <div class="wrap pkd pkd-do-vui" data-pkd data-che-do={cheDo} data-du-lieu="/phong-kiem-dinh/du-lieu.json">
@@ -24,11 +30,11 @@ const { title, description, cheDo } = Astro.props;
       <label><input type="checkbox" data-phim-so checked /> Dùng phím số để chuyển tới phương án</label>
     </fieldset>
     <p data-dang-tai class="pkd-dang-tai">Đang chuẩn bị câu hỏi…</p>
-    <noscript><p>Trò chơi cần bật JavaScript.</p></noscript>
+    <noscript><p>Trò chơi cần bật JavaScript. Bạn vẫn đọc được bài liên quan: <a href={baiDoc.href}>{baiDoc.ten}</a>.</p></noscript>
 
     <section data-khu-choi hidden class="pkd-o" aria-labelledby="pkd-hoi">
       <p class="pkd-dem-cau">Câu <span data-so-cau>1</span></p>
-      <h2 id="pkd-hoi" class="pkd-hoi" data-hoi tabindex="-1"></h2>
+      <h2 id="pkd-hoi" class="pkd-hoi" data-hoi tabindex="-1">Đang tải câu hỏi…</h2>
       <div class="pkd-trich" data-trich hidden></div>
       <p class="pkd-goi-y" data-goi-y-phim>Phím số chuyển tới phương án, Enter để chọn.</p>
       <ol class="pkd-lua-chon" data-lua-chon></ol>
