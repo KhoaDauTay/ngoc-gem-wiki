@@ -16,21 +16,13 @@ const loat = await getCollection('loatBai');
 const khuChuDe = (await layKhu()).filter((k) => !k.tuDong);
 const soChuDe = (await getCollection('chuDe')).length;
 ---
-<Base title="Ngọc — Sổ tay đá quý tiếng Việt" description="Sổ tay đá quý tiếng Việt: hơn 100 loại đá với thông số, cách nhận biết và mỏ ở Việt Nam, soạn theo GIA và sách ngọc học, có bản đồ mỏ và thuật ngữ.">
+<Base title="Ngọc — Sổ tay đá quý tiếng Việt" description="Sổ tay đá quý tiếng Việt: hơn 100 loại đá với thông số, cách nhận biết, đá dễ nhầm, mỏ ở Việt Nam và bản đồ nơi có đá quý.">
   <section class="hero wrap">
-    <div>
-      <h1>Sổ tay đá quý</h1>
-      <p class="dan">Kiến thức ngọc học từ sách và tài liệu GIA, viết bằng tiếng Việt: viên đá là khoáng vật gì, nhận biết ra sao, dễ nhầm với gì, khai thác ở đâu.</p>
-    </div>
-    <search>
-      <form class="tim" action="/tim-kiem/">
-        <label for="q" class="an">Tìm trong sổ tay</label>
-        <input id="q" name="q" type="search" placeholder="Tìm đá, hiệu ứng, thuật ngữ…" autocomplete="off" spellcheck="false" enterkeyhint="search" />
-        <button type="submit">Tìm</button>
-      </form>
-    </search>
+    <h1>Sổ tay đá quý</h1>
+    <p class="dan">Viên đá là khoáng vật gì, nhận biết ra sao, dễ nhầm với gì, khai thác ở đâu.</p>
   </section>
 
+  <h2 class="an-chu">Kho đá quý</h2>
   <Kho />
 
   {loiVao.length > 0 && (
@@ -57,7 +49,7 @@ const soChuDe = (await getCollection('chuDe')).length;
 
   <section aria-labelledby="mo-t" class="wrap mo">
     <h2 id="mo-t"><a href="/mo/">Mỏ đá quý</a></h2>
-    <p class="dan-nho">Từ Mogok, Muzo đến Lục Yên. Ở Việt Nam, đá quý tập trung ở vài vùng mỏ có tiếng:</p>
+    {moTieuBieu.length > 0 && <p class="dan-nho">Vùng mỏ có tiếng ở Việt Nam:</p>}
     {moTieuBieu.length > 0 && (
       <ul class="ds">
         {moTieuBieu.map((m) => (
@@ -70,16 +62,10 @@ const soChuDe = (await getCollection('chuDe')).length;
 </Base>
 
 <style>
-  /* Đầu trang gọn: tiêu đề + câu dẫn bên trái, ô tìm bên phải, để cửa sổ kho lọt vào màn hình đầu */
-  .hero { display: grid; gap: 1rem 2.5rem; align-items: end; padding: 1.5rem 0 1rem; }
-  @media (min-width: 60rem) { .hero { grid-template-columns: minmax(0, 1fr) 26rem; } }
+  /* Đầu trang gọn: tiêu đề + câu dẫn, để cửa sổ kho lọt vào màn hình đầu. Ô tìm nằm ở đầu trang (Base.astro), không lặp ở đây */
+  .hero { padding: 1.5rem 0 1rem; }
   .hero h1 { font-size: clamp(2.25rem, 5vw, 3.25rem); margin: 0 0 0.4rem; letter-spacing: -0.02em; }
   .dan { max-width: 40rem; font-size: 1.05rem; color: var(--phu); margin: 0; }
-  .an { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .tim { display: flex; }
-  .tim input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; padding: 0.55rem 0.9rem; border: 2px solid #788883; border-right: 0; border-radius: 6px 0 0 6px; background: white; color: var(--muc); }
-  .tim input:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; border-color: var(--lien-ket); }
-  .tim button { font: 600 1rem var(--sans); padding: 0 1.25rem; border: 0; border-radius: 0 6px 6px 0; background: var(--lien-ket); color: white; cursor: pointer; }
   @media (max-width: 48rem) { .hero { padding: 1rem 0 0.75rem; } .dan { font-size: 0.95rem; } }
 
   /* Bắt đầu theo nhu cầu: ba thẻ nhãn trắng (như thẻ danh sách), mỗi link là một hàng bấm được */

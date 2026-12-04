@@ -321,7 +321,7 @@ export function cauSoNgan(da: DaGame, ma: MaPhepDo, qs: QuanSat, dc: DungCu): st
     const m = ma as 'phatQuangDai' | 'phatQuangNgan';
     const ten = song === 'dai' ? 'UV dài' : 'UV ngắn';
     const o = qs[m];
-    if (!o) return `${ten}: chưa rõ`;
+    if (!o) return ''; // bài không ghi sóng này: không ghi ("chưa rõ" lộ đáp án qua ô '–' của bảng số, như khúc xạ kế)
     if (o === 'tro') return `${ten}: trơ`;
     const mau = tenMauPhatQuang((coDuLieuSong(da, song) ? kd?.[m]?.chu : undefined) ?? kd?.phatQuang?.chu);
     return mau ? `${ten}: phát quang ${mau}` : `${ten}: phát quang`;

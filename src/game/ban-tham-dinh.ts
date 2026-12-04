@@ -1639,7 +1639,7 @@ export async function khoiDongBan(goc: HTMLElement) {
       const gon = !sai && st.thuTu.length <= ca.doKho;
       dau.replaceChildren(ket === 'lab' ? `Chưa đủ căn cứ, gửi phòng lab: ${dapAn.ten}`
         : ket === 'dung' ? `Đã thẩm định: ${dapAn.ten}${st.chonNguonGoc ? `, ${thuong(TEN_KET_LUAN_NG[st.chonNguonGoc])}` : ''}`
-        : ket === 'sai-ng' ? `${dapAn.ten}: sai nguồn gốc, trả mẫu`
+        : ket === 'sai-ng' ? `${dapAn.ten}: sai nguồn gốc`
         : 'Trả mẫu, chưa kết luận',
       gon ? tao('small', { class: 'bt-gon' }, ' Giải gọn') : '');
       if (!giam() && !sai) dau.animate([{ scale: '1.25', opacity: 0 }, { scale: '1', opacity: 1 }], { duration: 110, easing: 'ease-in' });

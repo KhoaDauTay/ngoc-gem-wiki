@@ -13,6 +13,7 @@ import { LOAI_CHU_DE } from '../../lua-chon';
 import { layAnhThuVien } from '../../thu-vien';
 import { thongTinAnh } from '../../anh';
 import { lienKetChuDe } from '../../game/lien-ket-game';
+import { daTrongChuDe } from '../../trang-da';
 
 export async function getStaticPaths() {
   return (await getCollection('chuDe')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
@@ -20,7 +21,11 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const { data } = entry;
 const { Content, headings } = await render(entry);
-const da = (await getCollection('da')).filter((d) => data.daLienQuan.includes(d.id));
+// Chỉ đá mà thân bài thật sự nói tới (link, thẻ đá hoặc nhắc tên); đá gắn mà bài không nhắc thì không hiện.
+const da = await daTrongChuDe(entry);
+const tinNguong = data.loai === 'tin-nguong';
+// Mục lục chỉ hiện khi có từ 3 mục (như MucLuc); ít hơn thì không đặt cột bên rỗng.
+const coMucLuc = headings.filter((h) => h.depth === 2).length >= 3;
 const boAnh = [
   ...(await layAnhThuVien(data.thuVien)),
   ...data.boAnh.flatMap((a) => (a.anh ? [{ src: a.anh, alt: a.chuThich || data.ten }] : [])),
@@ -41,14 +46,15 @@ const khu = vt && !vt.khu.tuDong ? vt.khu : undefined;
         {vt && khu?.kieu === 'lo-trinh' && <ThanhLoTrinh vt={vt} />}
         <h1>{data.ten}</h1>
         {data.moTa && <p class="mo-ta">{data.moTa}</p>}
-        {data.loai === 'tin-nguong' && <p class="luu-y">Phần này ghi lại quan niệm dân gian, không phải kết luận khoa học.</p>}
       </div>
-      {bia && <img class="bia" {...thongTinAnh(bia, '(min-width: 52rem) 16rem, 0px')} alt="" loading="lazy" />}
+      {bia && <img class="bia" {...thongTinAnh(bia, '(min-width: 52rem) 16rem, 0px')} alt="" fetchpriority="high" decoding="async" />}
     </header>
 
-    <div class="than">
-      <aside class="ben"><MucLuc headings={headings} /></aside>
-      <div class="noi-dung"><div data-bo-anh data-pagefind-body><Content /><HopAnh /></div>{thuBan && <p class="thu-ban"><a class="nut-thu" href={thuBan.href}>{thuBan.chu}</a></p>}<LoatBai loai="chuDe" id={entry.id} viTri={khu?.kieu === 'lo-trinh' ? vt : undefined} /></div>
+    <div class:list={['than', { 'khong-ben': !coMucLuc }]}>
+      <!-- Điện thoại: mục lục gập, có đếm số phần (như trang đá); màn rộng dùng bản mở trong cột bên -->
+      <MucLuc headings={headings} mo={false} demSo class="ml-hep" />
+      {coMucLuc && <aside class="ben"><MucLuc headings={headings} /></aside>}
+      <div class="noi-dung"><div class:list={[{ 'tin-nguong': tinNguong }]} data-bo-anh data-pagefind-body>{tinNguong && <p class="luu-y" data-pagefind-ignore>Phần này ghi lại quan niệm dân gian, không phải kết luận khoa học.</p>}<Content /><HopAnh /></div>{thuBan && <p class="thu-ban"><a class="nut-thu" href={thuBan.href}>{thuBan.chu}</a></p>}<LoatBai loai="chuDe" id={entry.id} viTri={khu?.kieu === 'lo-trinh' ? vt : undefined} /></div>
     </div>
 
     <BoAnh anh={boAnh} />
@@ -85,11 +91,20 @@ const khu = vt && !vt.khu.tuDong ? vt.khu : undefined;
   h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 0.25rem 0 0.5rem; }
   .mo-ta { max-width: 42rem; font-size: 1.15rem; margin: 0; }
   .luu-y { color: var(--phu); font-style: italic; }
+  /* Bài tín ngưỡng: nền giấy ấm + dải trái nét đứt, như khung Tín ngưỡng ở trang đá */
+  .tin-nguong { margin-top: 1.5rem; padding: 1.5rem 1.75rem; background: #f7f3ea; border-left: 3px dashed #b39a62; border-radius: 0 8px 8px 0; }
+  .tin-nguong > .luu-y { margin-top: 0; }
+  .tin-nguong > :global(h2:first-of-type) { margin-top: 1.5rem; }
+  @media (max-width: 40rem) { .tin-nguong { padding: 1rem 1.1rem; } }
   .noi-dung { max-width: 42rem; min-width: 0; }
   .than { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr); }
   .ben { padding-top: 1.5rem; }
+  .than > :global(.ml-hep) { margin-top: 1.5rem; padding: 0.5rem 0.9rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
+  @media (max-width: 65.99rem) { .ben { display: none; } }
   @media (min-width: 66rem) {
+    .than > :global(.ml-hep) { display: none; }
     .than { grid-template-columns: minmax(0, 42rem) 15rem; justify-content: space-between; }
+    .than.khong-ben { grid-template-columns: minmax(0, 42rem); }
     .ben { grid-column: 2; grid-row: 1; position: sticky; top: 1.5rem; align-self: start; padding-top: 2.5rem; max-height: calc(100dvh - 3rem); overflow-y: auto; overscroll-behavior: contain; }
   }
   .noi-dung :global(h2), h2 { font-size: 1.6rem; margin-top: 2.5rem; }

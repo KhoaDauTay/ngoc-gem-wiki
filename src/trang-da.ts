@@ -119,6 +119,23 @@ export async function khopDeNham(entry: CollectionEntry<'da'>) {
   });
 }
 
+// Thân bài bỏ đường dẫn ảnh/link và thẻ Markdoc, để "ruby" trong "/images/thu-vien/ruby-…/" không bị tính là nhắc tên.
+const chuThan = (b: string) => chuan(b.replace(/\]\([^)]*\)/g, ']').replace(/\{%[^%]*%\}/g, ' '));
+const coTu = (than: string, t: string) =>
+  new RegExp(`(?<![\\p{L}\\p{N}])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u').test(than);
+
+/**
+ * Mức một bài (chủ đề) nói về một đá: 2 = có link tới trang đá hoặc chèn thẻ đá/bảng so sánh của đá,
+ * 1 = chỉ nhắc tên (tiếng Việt hoặc tiếng Anh, trọn từ), 0 = không nhắc.
+ */
+export function mucNhacDa(body: string | undefined, da: CollectionEntry<'da'>): 0 | 1 | 2 {
+  const b = body ?? '';
+  const the = b.match(/\{%\s*(?:theDa|soSanh)[^%]*%\}/g) ?? [];
+  if (b.includes(`/da/${da.id}/`) || b.includes(`/da/${da.id})`) || the.some((x) => x.includes(`"${da.id}"`))) return 2;
+  const than = chuThan(b);
+  return [da.data.ten, da.data.tenEn].some((t) => t && coTu(than, chuan(t))) ? 1 : 0;
+}
+
 /**
  * Chủ đề liên quan theo độ cụ thể: chủ đề dẫn link tới trang đá lên đầu, rồi chủ đề nhắc tên đá trong thân bài,
  * rồi chủ đề có ít đá liên quan hơn (bài chung như "Đá quý là gì" gắn hàng chục đá thì xuống cuối).
@@ -127,15 +144,9 @@ export async function khopDeNham(entry: CollectionEntry<'da'>) {
  */
 const CHU_DE_TOI_DA = 8;
 export async function sapChuDe(entry: CollectionEntry<'da'>) {
-  const ten = chuan(entry.data.ten);
-  const nhac = (c: CollectionEntry<'chuDe'>) => {
-    const b = c.body ?? '';
-    // Có link tới trang đá = nói thẳng về đá này (2); chỉ nhắc tên (1).
-    return b.includes(`/da/${entry.id}/`) ? 2 : chuan(b).includes(ten) ? 1 : 0;
-  };
   const ds = (await getCollection('chuDe'))
     .filter((c) => c.data.daLienQuan.includes(entry.id))
-    .map((c) => ({ c, nhac: nhac(c), so: c.data.daLienQuan.length }))
+    .map((c) => ({ c, nhac: mucNhacDa(c.body, entry), so: c.data.daLienQuan.length }))
     .sort((a, b) => b.nhac - a.nhac || a.so - b.so || a.c.data.ten.localeCompare(b.c.data.ten, 'vi'));
   const muc = ds[0]?.nhac ?? 0;
   const chon = ds.filter((x) => x.nhac === muc).slice(0, CHU_DE_TOI_DA).map((x) => x.c);
@@ -144,6 +155,19 @@ export async function sapChuDe(entry: CollectionEntry<'da'>) {
     (c): c is CollectionEntry<'chuDe'> => c !== undefined,
   );
   return { ds: md, macDinh: true };
+}
+
+/**
+ * Khối "Đá liên quan" ở trang chủ đề: chỉ đá trong daLienQuan mà thân bài thật sự nói tới (link, thẻ đá
+ * hoặc nhắc tên), đá có link lên trước. Đá gắn nhầm (bài ngũ hành gắn topaz mà không nhắc) không hiện.
+ */
+export async function daTrongChuDe(c: CollectionEntry<'chuDe'>) {
+  return (await getCollection('da'))
+    .filter((d) => c.data.daLienQuan.includes(d.id))
+    .map((d) => ({ d, nhac: mucNhacDa(c.body, d) }))
+    .filter((x) => x.nhac > 0)
+    .sort((a, b) => b.nhac - a.nhac || a.d.data.ten.localeCompare(b.d.data.ten, 'vi'))
+    .map((x) => x.d);
 }
 
 /** "A", "A và B", "A, B và C". */

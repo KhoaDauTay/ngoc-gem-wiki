@@ -191,8 +191,9 @@ export const taoManKet: TaoManKet = (k: KetQuaMau, hd) => {
     if (cau) khoi.append(tao('p', {}, cau));
   }
 
-  // Đã đoán sai: một câu cách phân biệt (nguyên văn deNham), gập lại.
-  const sai = k.doanSai.map((s) => ca.nghiVan.find((x) => x.slug === s)).find(Boolean);
+  // Đã đoán sai: một câu cách phân biệt (nguyên văn deNham), gập lại. Tối đa 3 dòng chữ: chỉ khi chưa có câu kênh
+  // phân biệt (cau) và không có bước nguồn gốc (đã có lý do + Trích bài).
+  const sai = coNguonGoc || cau ? undefined : k.doanSai.map((s) => ca.nghiVan.find((x) => x.slug === s)).find(Boolean);
   const pb = sai ? doanPhanBiet(dapAn, sai).find((t) => t.cachPhanBiet) : undefined;
   if (pb) {
     khoi.append(tao('details', { class: 'mk-gap' }, tao('summary', {}, 'Cách phân biệt'),
