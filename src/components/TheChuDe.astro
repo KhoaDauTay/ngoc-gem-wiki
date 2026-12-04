@@ -1,0 +1,53 @@
+---
+// Thẻ một bài chủ đề, dùng ở /chu-de/ và khối "Đọc tiếp" cuối bài chủ đề.
+// Màn rộng: ảnh 3:2 trên đầu (cắt quanh 1/3 trên để giữ phần hình của infographic), tên, mô tả cắt 3 dòng.
+// Màn hẹp (< 40rem): một hàng, ảnh vuông 3.5rem bên trái, tên bên phải, ẩn mô tả.
+// so: số thứ tự trong loạt (đè góc ảnh, hoặc vòng tròn bên trái khi thẻ không có ảnh).
+import { thongTinAnh } from '../anh';
+import type { Bai } from '../trang-chu-de';
+interface Props { bai: Bai; anh?: boolean; so?: number; quanNiem?: boolean }
+const { bai, anh = true, so, quanNiem = false } = Astro.props;
+const coAnh = anh && !!bai.bia;
+---
+<a class:list={['the-chu-de', { 'co-anh': coAnh, 'co-so': so, 'tin-nguong': bai.loai === 'tin-nguong' }]} href={bai.href}>
+  {coAnh && <img {...thongTinAnh(bai.bia, '(min-width: 40rem) 17rem, 3.5rem')} alt="" loading="lazy" decoding="async" />}
+  {so && <span class="so" aria-hidden="true">{so}</span>}
+  <strong>{bai.ten}</strong>
+  {bai.moTa && <span class="mt">{bai.moTa}</span>}
+  {quanNiem && bai.loai === 'tin-nguong' && <span class="quan-niem">Quan niệm dân gian</span>}
+</a>
+<style>
+  .the-chu-de {
+    position: relative; display: grid; align-content: start; gap: 0.3rem; height: 100%; padding: 1rem;
+    color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; overflow: hidden;
+  }
+  .the-chu-de:hover { border-color: var(--lien-ket); color: var(--muc); }
+  .the-chu-de:hover strong { color: var(--lien-ket); }
+  .the-chu-de:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  strong { font: 600 1.15rem/1.3 var(--serif); }
+  .mt { font-size: 0.95rem; color: var(--phu); line-height: 1.55; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+  .so {
+    position: absolute; left: 0.9rem; top: 1rem; display: grid; place-items: center; width: 1.6rem; height: 1.6rem;
+    font: 600 0.8rem/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--phu); background: var(--nen); border: 1px solid var(--ke); border-radius: 50%;
+  }
+  .co-so:not(.co-anh) { padding-left: 3.25rem; }
+  .tin-nguong { border-style: dashed; border-color: #b39a62; }
+  .quan-niem { font-size: 0.85rem; color: #6b5a2e; font-style: italic; }
+
+  /* Có ảnh: ảnh sát mép thẻ, chữ đệm bên dưới */
+  .co-anh { padding: 0 0 1rem; }
+  .co-anh > :not(img, .so) { margin-inline: 1rem; }
+  .co-anh img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: center 35%; margin-bottom: 0.5rem; background: var(--nen); }
+  .co-anh .so { left: 0.6rem; top: 0.6rem; background: var(--nhan); color: var(--muc); }
+
+  @media (max-width: 39.99rem) {
+    .the-chu-de { min-height: 44px; padding: 0.75rem 0.9rem; align-content: center; }
+    .co-so:not(.co-anh) { padding-left: 3rem; }
+    .so { left: 0.75rem; top: 50%; translate: 0 -50%; }
+    .mt { display: none; }
+    .co-anh { grid-template-columns: 3.5rem 1fr; column-gap: 0.75rem; align-items: center; padding: 0.5rem; }
+    .co-anh > :not(img, .so) { margin: 0; grid-column: 2; }
+    .co-anh img { grid-column: 1; grid-row: 1 / span 2; width: 3.5rem; aspect-ratio: 1; margin: 0; border-radius: 4px; }
+    .co-anh .so { left: 0.2rem; top: 0.2rem; translate: none; width: 1.35rem; height: 1.35rem; font-size: 0.72rem; }
+  }
+</style>

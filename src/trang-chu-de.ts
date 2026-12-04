@@ -9,7 +9,7 @@ import { LOAI_CHU_DE } from './lua-chon';
 //  - Một bài xuất hiện hai lần: chỉ hiện lần đầu (in cảnh báo khi chạy npm run dev).
 //  - Mã bài hay mã loạt không còn tồn tại: bỏ qua.
 
-export type Bai = { id: string; ten: string; moTa?: string; loai: string; bia?: string | null; href: string };
+export type Bai = { id: string; ten: string; moTa?: string; loai: string; bia?: string | null; href: string; da: string[] };
 export type Chang = { id: string; ten: string; moTa?: string; bai: Bai[] };
 export type Khu = {
   ten: string;
@@ -50,6 +50,7 @@ export async function layKhu(): Promise<Khu[]> {
         loai: c.data.loai,
         bia: (c.data.anhBia && tv.get(c.data.anhBia)) || c.data.anh,
         href: `/chu-de/${c.id}/`,
+        da: c.data.daLienQuan,
       },
     ]),
   );
@@ -182,4 +183,35 @@ export function lanCan(v: ViTri): { truoc?: Buoc; sau?: Buoc } {
   // Các bài Học tiếp đều lùi về bài cuối của chặng cuối, không nối với nhau.
   if (ciNay === nC) return { truoc: buoc([...chuoi].reverse().find((x) => x.ci < nC), 'truoc') };
   return { truoc: buoc(chuoi[i - 1], 'truoc'), sau: buoc(chuoi[i + 1], 'sau') };
+}
+
+// Khối "Đọc tiếp" cuối bài chủ đề: tối đa 3 bài. Ưu tiên bài cùng khu nhưng khác loạt (theo thứ tự trong khu),
+// rồi bài chung nhiều đá liên quan nhất. Bỏ bài đang đọc và mọi bài cùng loạt với nó (đã có trong khối loạt).
+// Bài thuộc khu lộ trình không có khối này (đã có nút sang chặng sau).
+export async function baiDocTiep(ds: Khu[], id: string, toiDa = 3): Promise<Bai[]> {
+  const vt = timViTri(ds, id);
+  if (vt?.khu.kieu === 'lo-trinh') return [];
+  const loatBai = await getCollection('loatBai');
+  const bo = new Set([id]);
+  for (const l of loatBai) {
+    const cd = l.data.bai.filter((b) => b.discriminant === 'chuDe').map((b) => b.value);
+    if (cd.includes(id)) cd.forEach((x) => bo.add(x));
+  }
+  const tatCa = (k: Khu) => [...(k.moDau ? [k.moDau] : []), ...k.chang.flatMap((c) => c.bai), ...k.baiLe];
+  const moi = ds.flatMap(tatCa);
+  const nay = moi.find((b) => b.id === id);
+  const ket: Bai[] = [];
+  const them = (b: Bai) => {
+    if (ket.length < toiDa && !bo.has(b.id)) { ket.push(b); bo.add(b.id); }
+  };
+  if (vt) tatCa(vt.khu).forEach(them);
+  if (nay?.da.length) {
+    const daNay = new Set(nay.da);
+    moi
+      .map((b) => ({ b, chung: b.da.filter((d) => daNay.has(d)).length }))
+      .filter((x) => x.chung > 0)
+      .sort((a, b) => b.chung - a.chung)
+      .forEach((x) => them(x.b));
+  }
+  return ket;
 }

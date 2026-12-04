@@ -4,6 +4,7 @@ import { LOAI_CHU_DE } from '../../lua-chon';
 import { thongTinAnh } from '../../anh';
 import { layKhu, type Bai } from '../../trang-chu-de';
 import TheLienKet from '../../components/TheLienKet.astro';
+import TheChuDe from '../../components/TheChuDe.astro';
 
 // Các khu, thứ tự, bài mở đầu, bài lẻ và "Đọc thêm" do designer sắp trong Keystatic > Sắp xếp > Trang Chủ đề.
 const khu = await layKhu();
@@ -15,33 +16,57 @@ for (const l of LOAI_CHU_DE) {
   if (k) neoCu.set(k.ma, [...(neoCu.get(k.ma) ?? []), l.value]);
 }
 const loiVao = khu.filter((k) => k.loiVao);
+// Khu không có thẻ lối vào lớn: hiện thành chip "Cũng có" (bỏ khu tự động "Khác").
+const cungCo = khu.filter((k) => !k.loiVao && !k.tuDong);
 const anh = (b: Bai, sizes: string) => (b.bia ? thongTinAnh(b.bia, sizes) : undefined);
 const tongBai = khu.reduce((n, k) => n + k.soBai, 0);
+// Chữ để ô lọc khớp: tên + mô tả của bài (bỏ dấu ở trình duyệt).
+const loc = (b: Bai) => `${b.ten} ${b.moTa ?? ''}`;
 ---
 <Base title="Chủ đề — Ngọc" description="Kiến thức chung cho nhiều loại đá, sắp theo việc bạn cần làm: kiến thức nền, lộ trình học kiểm định, mua và chăm sóc trang sức, ánh sáng và màu sắc, đá quý Việt Nam, văn hoá và tín ngưỡng.">
   <div class="wrap">
     <h1>Chủ đề</h1>
-    <p class="dan">Kiến thức chung cho nhiều loại đá, sắp theo việc bạn cần làm: mới bắt đầu, học kiểm định, sắp mua đá hay muốn đọc chuyện văn hoá.</p>
-    <p class="phu-dan"><a href="/loat-bai/">Xem mọi loạt bài, kể cả loạt về từng loại đá</a></p>
+    <p class="dan">Kiến thức chung cho nhiều loại đá, sắp theo việc bạn cần: mới bắt đầu, học kiểm định, sắp mua đá hay muốn đọc chuyện văn hoá.</p>
+    <p class="phu-dan" data-an-khi-loc><a href="/loat-bai/">Xem mọi loạt bài, kể cả loạt về từng loại đá</a></p>
     {tongBai === 0 && <p>Chưa có chủ đề nào. Thêm ở mục "Chủ đề" trong <a href="/keystatic">trang soạn bài</a>.</p>}
 
-    {loiVao.length > 0 && (
-      <nav class="loi-vao" aria-label="Lối vào theo nhu cầu">
-        <ul>
-          {loiVao.map((k) => (
-            <li class:list={{ toi: k.kieu === 'lo-trinh' }}>
-              <a href={`#${k.ma}`}>
-                <strong>{k.tenLoiVao}</strong>{' '}
-                <span class="so">{k.kieu === 'lo-trinh' ? <><b>{k.soBai}</b> bài, {k.chang.length} chặng</> : <>{k.soBai} bài</>}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+    {tongBai > 0 && (
+      <search class="loc" hidden>
+        <label for="o-loc" class="an-chu">Lọc chủ đề</label>
+        <input id="o-loc" type="search" placeholder="Lọc chủ đề: bao thể, chứng thư…" autocomplete="off" spellcheck="false" />
+        <p class="dem-loc" aria-live="polite"></p>
+      </search>
+    )}
+    <p class="khong-khop" hidden>Không có chủ đề nào khớp. <a href="/tim-kiem/">Tìm trong toàn trang</a></p>
+
+    {(loiVao.length > 0 || cungCo.length > 0) && (
+      <nav class="loi-vao" aria-label="Lối vào theo nhu cầu" data-an-khi-loc>
+        {loiVao.length > 0 && (
+          <ul class="lon">
+            {loiVao.map((k) => (
+              <li class:list={{ toi: k.kieu === 'lo-trinh' }}>
+                <a href={`#${k.ma}`}>
+                  <strong>{k.tenLoiVao}</strong>{' '}
+                  {k.danhCho && <span class="cho">{k.danhCho}</span>}{' '}
+                  <span class="so">{k.kieu === 'lo-trinh' ? <><b>{k.soBai}</b> bài, {k.chang.length} chặng</> : <>{k.soBai} bài</>}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        {cungCo.length > 0 && (
+          <div class="cung-co">
+            <span id="cung-co">Cũng có:</span>
+            <ul aria-labelledby="cung-co">
+              {cungCo.map((k) => <li><a href={`#${k.ma}`}>{k.tenLoiVao || k.ten}</a></li>)}
+            </ul>
+          </div>
+        )}
       </nav>
     )}
 
     {khu.map((k) => (
-      <section class:list={['khu', `kieu-${k.kieu}`, { 'co-tin-nguong': k.coTinNguong, 'co-anh': k.coAnh }]} id={k.ma} aria-labelledby={`t-${k.ma}`}>
+      <section class:list={['khu', `kieu-${k.kieu}`, { 'co-tin-nguong': k.coTinNguong }]} id={k.ma} aria-labelledby={`t-${k.ma}`} data-loc-nhom>
         {neoCu.get(k.ma)?.map((n) => <span class="neo-cu" id={n} />)}
         <header class="dau-khu">
           <h2 id={`t-${k.ma}`}>{k.ten}</h2>
@@ -53,127 +78,174 @@ const tongBai = khu.reduce((n, k) => n + k.soBai, 0);
         {k.kieu === 'lo-trinh' ? (
           <div class="lo-trinh">
             {k.moDau && (
-              <a class="mo-dau" href={k.moDau.href}>
+              <a class="mo-dau" href={k.moDau.href} data-loc={loc(k.moDau)}>
                 <span class="nhan">Mở đầu</span>{' '}
                 <strong>{k.moDau.ten}</strong>
                 {k.moDau.moTa && <span class="mt">{k.moDau.moTa}</span>}
-                {k.moDau.bia && <img {...anh(k.moDau, '(min-width: 40rem) 9rem, 0px')} alt="" loading="lazy" decoding="async" />}
+                {k.moDau.bia && <img {...anh(k.moDau, '(min-width: 40rem) 9rem, 3.5rem')} alt="" loading="lazy" decoding="async" />}
               </a>
             )}
             <ol class="cac-chang">
               {k.chang.map((c, ci) => (
-                <li class="chang">
+                <li class="chang" data-loc-nhom>
                   <h3 id={`chang-${k.ma}-${ci + 1}`}><span class="so-chang">Chặng {ci + 1}</span>{' '}{c.ten}</h3>
                   <details open>
                     <summary><span>{c.bai.length} bài</span></summary>
                     <ol class="ray">
-                      {c.bai.map((b) => <li><a href={b.href}>{b.ten}</a></li>)}
+                      {c.bai.map((b) => <li data-loc={loc(b)}><a href={b.href}>{b.ten}</a></li>)}
                     </ol>
                   </details>
                 </li>
               ))}
             </ol>
-            {k.lienKet.length > 0 && <TheLienKet ds={k.lienKet} />}
-            {k.docThem.length > 0 && (
-              <p class="doc-them">Đọc thêm: {k.docThem.map((b, i) => <>{i > 0 && '; '}<a href={b.href}>{b.ten}</a></>)}</p>
-            )}
+            {k.lienKet.length > 0 && <div data-an-khi-loc><TheLienKet ds={k.lienKet} /></div>}
             {k.baiLe.length > 0 && (
-              <ul class="hoc-tiep">
+              <ul class="hoc-tiep" data-loc-nhom>
                 {k.baiLe.map((b) => (
-                  <li><a href={b.href}><span class="nhan">Học tiếp</span>{' '}<strong>{b.ten}</strong>{' '}{b.moTa && <span class="mt">{b.moTa}</span>}</a></li>
+                  <li data-loc={loc(b)}><a href={b.href}><span class="nhan">Học tiếp</span>{' '}<strong>{b.ten}</strong>{' '}{b.moTa && <span class="mt">{b.moTa}</span>}</a></li>
                 ))}
               </ul>
+            )}
+            {k.docThem.length > 0 && (
+              <p class="doc-them" data-an-khi-loc>Đọc thêm: {k.docThem.map((b, i) => <>{i > 0 && '; '}<a href={b.href}>{b.ten}</a></>)}</p>
             )}
           </div>
         ) : (
           <>
             {k.moDau && (
-              <a class="mo-dau sang" href={k.moDau.href}><span class="nhan">Mở đầu</span>{' '}<strong>{k.moDau.ten}</strong>{' '}{k.moDau.moTa && <span class="mt">{k.moDau.moTa}</span>}</a>
+              <a class="mo-dau sang" href={k.moDau.href} data-loc={loc(k.moDau)}><span class="nhan">Mở đầu</span>{' '}<strong>{k.moDau.ten}</strong>{' '}{k.moDau.moTa && <span class="mt">{k.moDau.moTa}</span>}</a>
             )}
             {k.chang.map((c) => (
-              <div class="nhom-loat">
-                {k.chang.length > 1 || k.tuDong ? (
-                  <h3 class="ten-loat"><a href={`/loat-bai/#${c.id}`}>{c.ten}</a>{' '}<span class="dem">{c.bai.length} bài</span></h3>
-                ) : (
-                  <p class="ten-loat">Loạt bài <a href={`/loat-bai/#${c.id}`}>{c.ten}</a>{' '}<span class="dem">{c.bai.length} bài</span></p>
-                )}
-                <ol class="luoi co-so">
-                  {c.bai.map((b) => (
-                    <li class:list={{ 'tin-nguong': b.loai === 'tin-nguong', 'khong-anh': !b.bia }}>
-                      <a href={b.href}>
-                        {k.coAnh && b.bia && <img {...anh(b, '(min-width: 40rem) 16rem, 4rem')} alt="" loading="lazy" decoding="async" />}
-                        <strong>{b.ten}</strong>
-                        {b.moTa && <span class="mt">{b.moTa}</span>}
-                        {b.loai === 'tin-nguong' && !k.coTinNguong && <span class="quan-niem">Quan niệm dân gian</span>}
-                      </a>
-                    </li>
+              <div class="nhom-loat" data-loc-nhom>
+                <div class="dau-loat">
+                  <h3 class="ten-loat"><a href={`/loat-bai/#${c.id}`}>{c.ten}</a></h3>
+                  <span class="dem">{c.bai.length} bài</span>
+                  {c.bai.length > 1 && <a class="nut-doc" href={c.bai[0].href} data-an-khi-loc>Đọc từ bài 1</a>}
+                </div>
+                <ol class="luoi">
+                  {c.bai.map((b, i) => (
+                    <li data-loc={loc(b)}><TheChuDe bai={b} anh={k.coAnh} so={i + 1} quanNiem={!k.coTinNguong} /></li>
                   ))}
                 </ol>
               </div>
             ))}
             {k.baiLe.length > 0 && (
-              <div class="nhom-loat">
-                {(k.chang.length > 0 || k.tuDong) && <h3 class="ten-loat">{k.tuDong ? 'Bài lẻ' : 'Thêm trong khu này'}</h3>}
+              <div class="nhom-loat" data-loc-nhom>
+                {(k.chang.length > 0 || k.tuDong) && <h3 class="ten-loat le">{k.tuDong ? 'Bài lẻ' : 'Thêm trong khu này'}</h3>}
                 <ul class="luoi">
                   {k.baiLe.map((b) => (
-                    <li class:list={{ 'tin-nguong': b.loai === 'tin-nguong', 'khong-anh': !b.bia }}>
-                      <a href={b.href}>
-                        {k.coAnh && b.bia && <img {...anh(b, '(min-width: 40rem) 16rem, 4rem')} alt="" loading="lazy" decoding="async" />}
-                        <strong>{b.ten}</strong>
-                        {b.moTa && <span class="mt">{b.moTa}</span>}
-                        {b.loai === 'tin-nguong' && !k.coTinNguong && <span class="quan-niem">Quan niệm dân gian</span>}
-                      </a>
-                    </li>
+                    <li data-loc={loc(b)}><TheChuDe bai={b} anh={k.coAnh} quanNiem={!k.coTinNguong} /></li>
                   ))}
                 </ul>
               </div>
             )}
             {k.docThem.length > 0 && (
-              <p class="doc-them">Đọc thêm: {k.docThem.map((b, i) => <>{i > 0 && '; '}<a href={b.href}>{b.ten}</a></>)}</p>
+              <p class="doc-them" data-an-khi-loc>Đọc thêm: {k.docThem.map((b, i) => <>{i > 0 && '; '}<a href={b.href}>{b.ten}</a></>)}</p>
             )}
-            {k.lienKet.length > 0 && <TheLienKet ds={k.lienKet} />}
+            {k.lienKet.length > 0 && <div data-an-khi-loc><TheLienKet ds={k.lienKet} /></div>}
           </>
         )}
       </section>
     ))}
   </div>
   <script>
-    // Màn rộng: các chặng xếp ba cột và mở hết. Màn hẹp: giữ nguyên trạng thái (chặng 1 mở sẵn).
-    const rong = matchMedia('(min-width: 64rem)');
-    const moHet = () => { if (rong.matches) document.querySelectorAll<HTMLDetailsElement>('.chang details').forEach((d) => (d.open = true)); };
-    moHet();
-    rong.addEventListener('change', moHet);
+    // Ô lọc nhanh: khớp tên + mô tả, không phân biệt dấu, mọi từ gõ vào đều phải có. Không JS thì ô lọc ẩn.
+    const khung = document.querySelector<HTMLElement>('.loc');
+    const o = khung?.querySelector('input');
+    if (khung && o) {
+      const boDau = (s: string) => s.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+      const muc = [...document.querySelectorAll<HTMLElement>('[data-loc]')].map((el) => ({ el, chu: boDau(el.dataset.loc ?? '') }));
+      // Nhóm trong cùng xét trước, nhóm ngoài sau: khu chỉ ẩn khi mọi bài bên trong đã ẩn.
+      const nhom = [...document.querySelectorAll<HTMLElement>('[data-loc-nhom]')].reverse();
+      const anKhiLoc = document.querySelectorAll<HTMLElement>('[data-an-khi-loc]');
+      const dsChang = document.querySelectorAll<HTMLDetailsElement>('.chang details');
+      const dem = khung.querySelector('.dem-loc')!;
+      const khongKhop = document.querySelector<HTMLElement>('.khong-khop')!;
+      const linkTim = khongKhop.querySelector('a')!;
+      const loc = () => {
+        const q = o.value.trim();
+        const tu = boDau(q).split(/\s+/).filter(Boolean);
+        let so = 0;
+        for (const m of muc) {
+          m.el.hidden = tu.length > 0 && !tu.every((t) => m.chu.includes(t));
+          if (!m.el.hidden) so++;
+        }
+        for (const n of nhom) n.hidden = tu.length > 0 && !n.querySelector('[data-loc]:not([hidden])');
+        anKhiLoc.forEach((el) => (el.hidden = tu.length > 0));
+        // Chặng đang gập (điện thoại) thì mở ra, kẻo bài khớp nằm khuất trong khối gập.
+        if (tu.length) dsChang.forEach((d) => (d.open = true));
+        dem.textContent = tu.length ? `${so} bài khớp` : '';
+        khongKhop.hidden = !tu.length || so > 0;
+        linkTim.textContent = `Tìm “${q}” trong toàn trang`;
+        linkTim.href = `/tim-kiem/?q=${encodeURIComponent(q)}`;
+        const url = new URL(location.href);
+        if (q) url.searchParams.set('q', q);
+        else url.searchParams.delete('q');
+        history.replaceState(history.state, '', url);
+      };
+      khung.hidden = false;
+      const dau = new URLSearchParams(location.search).get('q');
+      if (dau) { o.value = dau; loc(); }
+      o.addEventListener('input', loc);
+    }
   </script>
 </Base>
 <style>
   h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 0.5rem; }
   .dan { max-width: 40rem; color: var(--phu); font-size: 1.15rem; margin-bottom: 0.5rem; }
-  .phu-dan { margin: 0 0 2rem; }
+  .phu-dan { margin: 0 0 1.5rem; }
   .phu-dan a { font-weight: 500; box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--lien-ket) 18%, transparent); }
+  [hidden] { display: none !important; }
 
-  /* Hàng lối vào: bốn thẻ nhảy tới khu. Thẻ lộ trình kiểm định nền tối, số bài màu vàng logo. */
-  .loi-vao ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
-  .loi-vao a {
+  /* Ô lọc nhanh */
+  .loc { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 1.5rem; }
+  .loc input {
+    width: min(100%, 24rem); min-height: 44px; padding: 0.5rem 1rem; border: 1px solid #788883; border-radius: 999px;
+    background: var(--nhan); color: var(--muc); font: 400 16px/1.4 var(--sans);
+  }
+  .loc input:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .dem-loc { margin: 0; color: var(--phu); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+  .dem-loc:empty { display: none; }
+  .khong-khop { margin: 0 0 2rem; }
+  .khong-khop a { font-weight: 500; box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--lien-ket) 18%, transparent); }
+  @media (max-width: 40rem) { .loc input { width: 100%; } }
+
+  /* Lối vào: bốn thẻ lớn nhảy tới khu (thẻ lộ trình kiểm định nền tối, số bài màu vàng logo) + chip cho các khu còn lại. */
+  .loi-vao ul { list-style: none; margin: 0; padding: 0; }
+  .lon { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+  .lon a {
     display: grid; align-content: start; gap: 0.3rem; height: 100%; min-height: 44px; padding: 1rem 1.1rem;
     color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px;
   }
-  .loi-vao a:hover { border-color: var(--lien-ket); color: var(--muc); }
-  .loi-vao strong { font: 600 1.25rem/1.25 var(--serif); }
-  .loi-vao .so { font-size: 0.9rem; color: var(--phu); margin-top: auto; padding-top: 0.25rem; }
-  .loi-vao .toi a { background: var(--muc); border-color: var(--muc); color: #fff; }
-  .loi-vao .toi a:hover { background: color-mix(in oklab, var(--muc) 88%, var(--lien-ket)); }
-  .loi-vao .toi .so { color: #c9d3d6; }
-  .loi-vao .toi b { color: var(--vang); font-weight: 600; }
-  .loi-vao .toi a:focus-visible { outline-color: var(--muc); }
+  .lon a:hover { border-color: var(--lien-ket); color: var(--muc); }
+  .lon strong { font: 600 1.25rem/1.25 var(--serif); }
+  .lon .cho { font-size: 0.9rem; line-height: 1.45; color: var(--phu); }
+  .lon .so { font-size: 0.9rem; color: var(--phu); margin-top: auto; padding-top: 0.25rem; }
+  .lon .toi a { background: var(--muc); border-color: var(--muc); color: #fff; }
+  .lon .toi a:hover { background: color-mix(in oklab, var(--muc) 88%, var(--lien-ket)); }
+  .lon .toi .so, .lon .toi .cho { color: #c9d3d6; }
+  .lon .toi b { color: var(--vang); font-weight: 600; }
+  .lon .toi a:focus-visible { outline-color: var(--muc); }
   @media (max-width: 40rem) {
-    .loi-vao ul { gap: 0.5rem; }
-    .loi-vao a { grid-template-columns: 1fr auto; align-items: center; padding: 0.7rem 0.9rem; }
-    .loi-vao strong { font-size: 1.1rem; }
-    .loi-vao .so { margin: 0; padding: 0; white-space: nowrap; }
+    .lon { gap: 0.5rem; }
+    .lon a { grid-template-columns: 1fr auto; align-items: center; padding: 0.7rem 0.9rem; }
+    .lon strong { font-size: 1.1rem; }
+    .lon .cho { display: none; }
+    .lon .so { margin: 0; padding: 0; white-space: nowrap; }
   }
+  .cung-co { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1rem; }
+  .cung-co > span { color: var(--phu); margin-right: 0.25rem; }
+  .cung-co ul { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .cung-co a {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0.3rem 1rem;
+    color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px;
+  }
+  .cung-co a:hover { border-color: var(--lien-ket); color: var(--muc); }
+  .cung-co a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
 
   /* Khu */
   .khu { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid var(--ke); scroll-margin-top: 1rem; }
+  .loi-vao + .khu { border-top: 0; padding-top: 0; }
   .neo-cu { display: block; scroll-margin-top: 1rem; }
   .dau-khu { display: grid; gap: 0.25rem 2rem; margin-bottom: 1.25rem; }
   .dau-khu h2 { font-size: clamp(1.6rem, 4vw, 2.1rem); margin: 0; }
@@ -186,68 +258,38 @@ const tongBai = khu.reduce((n, k) => n + k.soBai, 0);
   }
   .luu-y { color: var(--phu); font-style: italic; margin: -0.5rem 0 1rem; }
 
-  .ten-loat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.6rem; margin: 0 0 0.75rem; font: 400 0.95rem/1.5 var(--sans); color: var(--phu); }
-  h3.ten-loat { font: 600 1.2rem/1.3 var(--serif); color: var(--muc); }
-  .ten-loat a { font-weight: 500; }
-  h3.ten-loat a { font-weight: 600; color: inherit; }
-  h3.ten-loat a:hover { color: var(--lien-ket); }
-  .dem { font: 400 0.85rem var(--sans); color: var(--phu); padding: 0.05rem 0.6rem; background: color-mix(in oklab, var(--ke) 45%, transparent); border-radius: 999px; }
-  .nhom-loat + .nhom-loat { margin-top: 1.5rem; }
+  /* Đầu loạt: tên loạt + số bài + nút đọc từ bài 1, đọc ra là một đường học */
+  .dau-loat { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0 0 0.75rem; }
+  .ten-loat { margin: 0; font: 600 1.2rem/1.3 var(--serif); color: var(--muc); }
+  .ten-loat.le { margin-bottom: 0.75rem; }
+  .ten-loat a { color: inherit; }
+  .ten-loat a:hover { color: var(--lien-ket); }
+  .dem { font: 400 0.85rem var(--sans); color: var(--phu); padding: 0.1rem 0.6rem; background: color-mix(in oklab, var(--ke) 45%, transparent); border-radius: 999px; }
+  .nut-doc {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0.3rem 1rem; margin-left: auto;
+    border: 1px solid var(--ke); border-radius: 999px; background: var(--nhan); color: var(--lien-ket); font-size: 0.95rem;
+  }
+  .nut-doc:hover { background: color-mix(in oklab, var(--lien-ket) 8%, var(--nhan)); border-color: var(--lien-ket); }
+  .nut-doc:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  @media (max-width: 40rem) { .nut-doc { margin-left: 0; } }
+  .nhom-loat + .nhom-loat { margin-top: 2rem; }
 
-  /* Lưới thẻ chữ; trong loạt có số thứ tự trong vòng tròn */
+  /* Lưới thẻ (TheChuDe): màn hẹp thành danh sách hàng */
   .luoi { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
-  .co-so { counter-reset: so; }
-  .co-so > li { counter-increment: so; }
-  .luoi a {
-    position: relative; display: grid; align-content: start; gap: 0.3rem; height: 100%; padding: 1rem;
-    color: inherit; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px;
-  }
-  .co-so a { padding-left: 3.25rem; }
-  .co-so a::before {
-    content: counter(so); position: absolute; left: 0.9rem; top: 1rem; display: grid; place-items: center; width: 1.6rem; height: 1.6rem;
-    font: 600 0.8rem/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--phu); background: var(--nen); border: 1px solid var(--ke); border-radius: 50%;
-  }
-  .luoi a:hover { border-color: var(--lien-ket); color: inherit; }
-  .luoi a:hover strong { color: var(--lien-ket); }
-  .luoi strong { font: 600 1.15rem/1.3 var(--serif); }
-  .luoi .mt { font-size: 0.95rem; color: var(--phu); line-height: 1.55; }
-  .tin-nguong a { border-style: dashed; border-color: #b39a62; }
-  .quan-niem { font-size: 0.85rem; color: #6b5a2e; font-style: italic; }
-
-  /* Khu có ảnh bìa: ảnh trên đầu thẻ, số thứ tự đè lên góc ảnh */
-  .co-anh .luoi li:not(.khong-anh) a { padding: 0 0 1rem; overflow: hidden; }
-  .co-anh .luoi li:not(.khong-anh) a > :not(img) { margin-inline: 1rem; }
-  .co-anh .luoi img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: top; margin-bottom: 0.5rem; background: var(--nen); }
-  .co-anh .co-so li:not(.khong-anh) a::before { left: 0.6rem; top: 0.6rem; background: var(--nhan); color: var(--muc); }
+  @media (max-width: 39.99rem) { .luoi { gap: 0.5rem; } }
 
   /* Khu tín ngưỡng: nền giấy ấm, dải trái nét đứt (cùng motif khung tín ngưỡng ở trang đá) */
   .co-tin-nguong { padding: 1.5rem 1.25rem 1.5rem 1.5rem; background: #f7f3ea; border-top: 0; border-left: 3px dashed #b39a62; border-radius: 0 8px 8px 0; }
+  .loi-vao + .co-tin-nguong { padding-top: 1.5rem; }
+  @media (max-width: 40rem) { .co-tin-nguong { padding: 1.25rem 0.75rem 1.25rem 1rem; } }
 
   .doc-them { margin: 1rem 0 0; color: var(--phu); }
   .doc-them a { font-weight: 500; box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--lien-ket) 18%, transparent); }
 
-  @media (max-width: 40rem) {
-    /* Khu lưới không ảnh: danh sách hàng, ẩn mô tả để trang không quá dài */
-    .khu:not(.co-anh) .luoi { gap: 0; border-top: 1px solid var(--ke); }
-    .khu:not(.co-anh) .luoi a { border: 0; border-bottom: 1px solid var(--ke); border-radius: 0; background: none; padding-block: 0.7rem; }
-    .khu:not(.co-anh) .co-so a::before { top: 0.75rem; }
-    .khu:not(.co-anh) .luoi .mt { display: none; }
-    .khu:not(.co-anh) .tin-nguong a { border-bottom-style: dashed; }
-    /* Khu có ảnh: ảnh vuông 64px bên trái */
-    .co-anh .luoi { gap: 0.5rem; }
-    .co-anh .luoi li:not(.khong-anh) a { grid-template-columns: 4rem 1fr; column-gap: 0.75rem; align-items: center; padding: 0.5rem; }
-    .co-anh .luoi li:not(.khong-anh) a > :not(img) { margin: 0; grid-column: 2; }
-    .co-anh .luoi img { grid-column: 1; grid-row: 1 / span 3; width: 4rem; aspect-ratio: 1; margin: 0; border-radius: 4px; }
-    .co-anh .luoi .mt { display: none; }
-    .co-anh .co-so li:not(.khong-anh) a::before { left: 0.15rem; top: 0.15rem; width: 1.4rem; height: 1.4rem; font-size: 0.75rem; }
-    .co-anh .co-so li.khong-anh a { padding-block: 0.75rem; }
-    .co-anh .co-so li.khong-anh a::before { top: 0.75rem; }
-    .co-tin-nguong { padding: 1.25rem 0.75rem 1.25rem 1rem; }
-  }
-
   /* Khu lộ trình: khối tối như khối loạt bài, các chặng có đường ray đánh số */
   .kieu-lo-trinh { border-top: 0; padding-top: 0; }
   .kieu-lo-trinh .dau-khu { padding-top: 1.5rem; border-top: 1px solid var(--ke); }
+  .loi-vao + .kieu-lo-trinh .dau-khu { padding-top: 0; border-top: 0; }
   .lo-trinh { padding: 1.25rem; background: var(--muc); color: #e8eef0; border-radius: 10px; }
   @media (min-width: 40rem) { .lo-trinh { padding: 1.75rem; } }
   .lo-trinh a { color: #fff; }
@@ -260,11 +302,14 @@ const tongBai = khu.reduce((n, k) => n + k.soBai, 0);
   .mo-dau:hover, .hoc-tiep a:hover { background: rgb(255 255 255 / 0.11); color: #fff; }
   .mo-dau strong, .hoc-tiep strong { font: 600 1.35rem/1.25 var(--serif); }
   .mo-dau .mt, .hoc-tiep .mt { color: #c9d3d6; font-size: 0.95rem; line-height: 1.55; max-width: 44rem; }
-  .mo-dau img { display: none; }
+  /* Ảnh mở đầu: vuông 3.5rem bên phải tên trên điện thoại, 9rem trên màn rộng */
+  .mo-dau:has(img) { grid-template-columns: 1fr 3.5rem; column-gap: 1rem; }
+  .mo-dau:has(img) > :not(img) { grid-column: 1; }
+  .mo-dau img { grid-column: 2; grid-row: 1 / span 3; width: 3.5rem; aspect-ratio: 1; object-fit: cover; object-position: center 35%; border-radius: 6px; align-self: start; }
+  @media (max-width: 39.99rem) { .mo-dau .mt { display: none; } }
   @media (min-width: 40rem) {
     .mo-dau:has(img) { grid-template-columns: 1fr 9rem; column-gap: 1.5rem; }
-    .mo-dau:has(img) > :not(img) { grid-column: 1; }
-    .mo-dau img { display: block; grid-column: 2; grid-row: 1 / span 3; width: 9rem; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: 6px; align-self: center; }
+    .mo-dau img { width: 9rem; align-self: center; }
   }
   .mo-dau.sang { background: var(--nhan); border-color: var(--ke); color: var(--muc); margin-bottom: 1rem; }
   .mo-dau.sang .nhan, .mo-dau.sang .mt { color: var(--phu); }
@@ -280,7 +325,7 @@ const tongBai = khu.reduce((n, k) => n + k.soBai, 0);
   summary::-webkit-details-marker { display: none; }
   summary::before {
     content: ''; width: 0.5rem; height: 0.5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
-    rotate: -45deg; margin-right: 0.35rem; transition: rotate 0.2s;
+    rotate: -45deg; margin-right: 0.35rem;
   }
   details[open] > summary::before { rotate: 45deg; }
   summary:hover { color: #fff; }
@@ -299,13 +344,13 @@ const tongBai = khu.reduce((n, k) => n + k.soBai, 0);
   .lo-trinh .doc-them a { color: #fff; box-shadow: inset 0 -0.32em 0 rgb(246 240 25 / 0.35); }
   .hoc-tiep { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.75rem; }
 
-  /* Từ 64rem: ba chặng thành ba cột, mở hết, ẩn nút thu gọn (trình duyệt hỗ trợ ::details-content) */
-  @media (min-width: 64rem) {
-    .cac-chang { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+  /* Từ 52rem: các chặng xếp hai cột, mở hết, ẩn nút thu gọn (trình duyệt hỗ trợ ::details-content).
+     Bốn cột hẹp làm tên bài dài xuống ba dòng nên giữ hai cột ở mọi màn rộng hơn. */
+  @media (min-width: 52rem) {
+    .cac-chang { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     @supports selector(::details-content) {
       .chang summary { display: none; }
       .chang details::details-content { content-visibility: visible; display: block; block-size: auto; }
     }
   }
-  @media (prefers-reduced-motion: reduce) { summary::before { transition: none; } }
 </style>
