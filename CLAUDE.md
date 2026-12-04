@@ -53,6 +53,7 @@ Người đăng bài là **designer, không viết code** → mọi nội dung p
 | https://www.gia.edu/library-recommended-books-gemology | Danh sách sách nguồn → `.claude/skills/viet-bai-da-quy/sach-tham-khao.md` |
 
 ## Skill và quy trình
+- **Bàn giao giữa các phiên**: đọc `docs/HANDOFF.md` trước (trạng thái hiện tại, việc đang treo, cách làm việc với chủ dự án).
 - **tu-quyet-dinh** (`.claude/skills/tu-quyet-dinh/SKILL.md`) — mọi lựa chọn thường ngày (phạm vi, tên, nguồn mâu thuẫn, thiết kế): tự quyết (hỏi advisor nếu lớn), ghi vào `decision.md` ở gốc repo, không hỏi chủ dự án.
 - **viet-bai-da-quy** — viết/sửa bài về một loại đá hay chủ đề ngọc học.
 - **frontend-design** — dựng hoặc đổi giao diện. **modern-web-guidance** (user-level) — tra best practice HTML/CSS/JS trước khi viết code web. **web-design-guidelines** — review UI sau khi dựng.
