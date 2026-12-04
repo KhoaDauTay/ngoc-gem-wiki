@@ -140,12 +140,15 @@ export const taoThiKinh: TaoThiKinh = (ui, khung) => {
       }
       thang.innerHTML = vach;
     }
-    nen.innerHTML = `<rect width="100" height="100" fill="rgb(${xam},${xam},${Math.min(255, xam + 6)})"/>`;
+    // Không phủ kín mẫu (chủ dự án: "UI bị đè lên"): chỉ một lớp tối trong suốt theo độ sáng,
+    // đá 3D vẫn hiện sáng/tối xuyên qua; kim chỉ góc và số lần tắt nằm ở vành.
+    void xam;
+    nen.innerHTML = `<rect width="100" height="100" fill="#000" fill-opacity="${(0.8 * (1 - k)).toFixed(2)}"/>`;
     const r = (tt.goc * Math.PI) / 180;
-    const chu = xam > 130 ? '#13212a' : '#f3ece2';
-    dong.innerHTML = `<line x1="50" y1="50" x2="${(50 + 38 * Math.sin(r)).toFixed(2)}" y2="${(50 - 38 * Math.cos(r)).toFixed(2)}" stroke="${chu}" stroke-width="1.2" stroke-linecap="round"/>`
-      + `<circle cx="50" cy="50" r="12" fill="${xam > 130 ? '#f3ece2' : '#13212a'}" fill-opacity=".85"/>`
-      + `<text x="50" y="53.2" text-anchor="middle" font-size="9" fill="${chu}">${tt.lanTat}/${tt.can}</text>`;
+    const s = Math.sin(r), c = Math.cos(r);
+    dong.innerHTML = `<line x1="${(50 + 30 * s).toFixed(2)}" y1="${(50 - 30 * c).toFixed(2)}" x2="${(50 + 40 * s).toFixed(2)}" y2="${(50 - 40 * c).toFixed(2)}" stroke="#ffd27a" stroke-width="1.6" stroke-linecap="round"/>`
+      + `<rect x="39" y="86" width="22" height="9" rx="4.5" fill="#13212a" fill-opacity=".85"/>`
+      + `<text x="50" y="92.6" text-anchor="middle" font-size="6.5" fill="#f3ece2">${tt.lanTat}/${tt.can}</text>`;
   }
 
   function ve(tt: TrangThaiThiKinh) {

@@ -103,6 +103,11 @@ type CheDoCa = 'thuong' | 'thu' | 'lam-lai' | 'tap';
 export async function khoiDongBan(goc: HTMLElement) {
   const dangTai = $('[data-dang-tai]', goc);
   dangTai.textContent = 'Đang tải dữ liệu…';
+  // P6: tải module 3D (và three) song song với dữ liệu thay vì sau đó. Gần như cùng điều kiện với hinhMacDinh() bên dưới
+  // (không gọi chonBac ở đây; máy cảm ứng bậc Thấp có thể tải thừa). Lỗi tải để dung3D báo khi thật sự dựng.
+  if (new URLSearchParams(location.search).get('canh') !== '2d' && docHinh() === '3d' && coWebGL2()) {
+    import('../3d/ban').catch(() => undefined);
+  }
   const dlTai = await taiDuLieu(goc);
   if (!dlTai) {
     // Lỗi tải (mạng, trang vừa cập nhật): một nút thử lại, không bắt người chơi tìm nút tải lại của trình duyệt.
@@ -1688,7 +1693,8 @@ export async function khoiDongBan(goc: HTMLElement) {
   /** Báo cảnh phần sân khấu bị nhãn trên và bảng điều khiển che, để mẫu nằm giữa phần còn lại. */
   function baoVungTrong() {
     const tren = theDc.hidden ? 0 : theDc.offsetTop + theDc.offsetHeight;
-    const duoi = bangDc.hidden ? 0 : sanKhau.clientHeight - bangDc.offsetTop;
+    // Bảng điều khiển nằm dưới sân khấu (không đè cảnh) thì không che gì.
+    const duoi = bangDc.hidden || !sanKhau.contains(bangDc) ? 0 : sanKhau.clientHeight - bangDc.offsetTop;
     canh.datVungTrong?.({ tren, duoi: Math.max(0, duoi) });
     sanKhau.style.setProperty('--tren', `${Math.round(tren)}px`);
     sanKhau.style.setProperty('--duoi', `${Math.max(0, Math.round(duoi))}px`);

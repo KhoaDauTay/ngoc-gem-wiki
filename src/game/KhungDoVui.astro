@@ -1,6 +1,7 @@
 ---
 // Khung trang chung cho ba chế độ trắc nghiệm. Nội dung câu hỏi do src/game/do-vui.ts dựng.
 import Base from '../layouts/Base.astro';
+import { SO_CAU_LUOT } from './do-vui';
 import './phong-kiem-dinh.css';
 
 interface Props {
@@ -15,9 +16,12 @@ const baiDoc = {
   thuatNgu: { href: '/thuat-ngu/', ten: 'Thuật ngữ' },
   nguonGoc: { href: '/mo/', ten: 'Mỏ và nơi xuất hiện' },
 }[cheDo];
+// P3: mỗi chế độ chỉ tải phần dữ liệu của mình (src/pages/phong-kiem-dinh/du-lieu-[cheDo].json.ts).
+const duLieu = `/phong-kiem-dinh/du-lieu-${{ thatGia: 'that-gia', thuatNgu: 'thuat-ngu', nguonGoc: 'nguon-goc' }[cheDo]}.json`;
 ---
 <Base title={`${title} — Phòng kiểm định — Ngọc`} description={description}>
-  <div class="wrap pkd pkd-do-vui" data-pkd data-che-do={cheDo} data-du-lieu="/phong-kiem-dinh/du-lieu.json">
+  <link slot="head" rel="preload" href={duLieu} as="fetch" crossorigin="anonymous" />
+  <div class="wrap pkd pkd-do-vui" data-pkd data-che-do={cheDo} data-du-lieu={duLieu}>
     <header class="pkd-dau">
       <p class="pkd-ve"><a href="/phong-kiem-dinh/">Phòng kiểm định</a></p>
       <h1>{title}</h1>
@@ -34,7 +38,7 @@ const baiDoc = {
     <noscript><p>Trò chơi cần bật JavaScript. Bạn vẫn đọc được bài liên quan: <a href={baiDoc.href}>{baiDoc.ten}</a>.</p></noscript>
 
     <section data-khu-choi hidden class="pkd-o" aria-labelledby="pkd-hoi">
-      <p class="pkd-dem-cau">Câu <span data-so-cau>1</span></p>
+      <p class="pkd-dem-cau">Câu <span data-so-cau>1</span>/{SO_CAU_LUOT}</p>
       <h2 id="pkd-hoi" class="pkd-hoi" data-hoi tabindex="-1">Đang tải câu hỏi…</h2>
       <div class="pkd-trich" data-trich hidden></div>
       <p class="pkd-goi-y" data-goi-y-phim>Phím 1–4 để chuyển, Enter để chọn.</p>
@@ -43,6 +47,5 @@ const baiDoc = {
       <slot />
     </section>
 
-    <p class="visually-hidden" aria-live="polite" data-thong-bao></p>
   </div>
 </Base>

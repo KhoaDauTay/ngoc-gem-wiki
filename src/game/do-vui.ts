@@ -1,7 +1,7 @@
 // Khung chạy chung cho ba chế độ trắc nghiệm (thật/giả, thuật ngữ, nguồn gốc).
 // Vanilla TS, dựng DOM bằng textContent (không innerHTML với dữ liệu).
 import { PHIEN_BAN, type DuLieuGame } from './kiem-dinh';
-import { ghiNhan, docTienDo, docPhimSo, ghiPhimSo, type CheDo, type TienDo } from './luu';
+import { ghiNhan, docPhimSo, ghiPhimSo, type CheDo, type TienDo } from './luu';
 import type { Cau } from './cau-hoi';
 
 export const $ = <T extends HTMLElement>(sel: string, goc: ParentNode = document) => goc.querySelector<T>(sel)!;
@@ -12,13 +12,13 @@ export function tao<K extends keyof HTMLElementTagNameMap>(the: K, thuocTinh: Re
   return el;
 }
 
-/** Tải du-lieu.json; lỗi thì ghi vào ô [data-dang-tai] và trả null. */
-export async function taiDuLieu(goc: HTMLElement): Promise<DuLieuGame | null> {
+/** Tải file dữ liệu ở data-du-lieu (mỗi chế độ một file, P3); lỗi thì ghi vào ô [data-dang-tai] và trả null. */
+export async function taiDuLieu<T extends { phienBan: number } = DuLieuGame>(goc: HTMLElement): Promise<T | null> {
   const dangTai = $('[data-dang-tai]', goc);
   try {
     const r = await fetch(goc.dataset.duLieu!);
     if (!r.ok) throw new Error(String(r.status));
-    const dl: DuLieuGame = await r.json();
+    const dl: T = await r.json();
     if (dl.phienBan !== PHIEN_BAN) {
       dangTai.textContent = 'Trang vừa cập nhật. Tải lại để chơi tiếp.';
       return null;
@@ -33,7 +33,7 @@ export async function taiDuLieu(goc: HTMLElement): Promise<DuLieuGame | null> {
 /** Điểm mỗi câu đúng: 10, cộng thưởng chuỗi (1 điểm mỗi câu đúng liên tiếp trước đó, tối đa 10). */
 export const diemCau = (chuoiTruoc: number) => 10 + Math.min(chuoiTruoc, 10);
 
-export function veBangDiem(el: HTMLElement, td: TienDo) {
+export function veBangDiem(el: HTMLElement, td: Pick<TienDo, 'diem' | 'dung' | 'tong' | 'chuoi'>) {
   el.replaceChildren(
     tao('span', { class: 'visually-hidden' }, 'Tiến độ: '),
     tao('span', {}, `Điểm ${td.diem}`),
@@ -86,21 +86,19 @@ export function ganPhimSo(goc: HTMLElement, khu: HTMLElement, ds: HTMLElement, t
   });
 }
 
-export type TuyChonDoVui = {
+/** Số câu một lượt (U21): hết lượt thì tổng kết, không chạy vô tận. */
+export const SO_CAU_LUOT = 10;
+
+export type TuyChonDoVui<T> = {
   cheDo: CheDo;
-  taoCau: (dl: DuLieuGame, rand: () => number, boQua?: string) => Cau | null;
+  taoCau: (dl: T, rand: () => number, boQua?: string) => Cau | null;
   /** Gọi sau khi trả lời (chế độ bản đồ dùng để hiện chấm). */
   sauTraLoi?: (cau: Cau | null) => void;
 };
 
-export async function khoiDongDoVui(goc: HTMLElement, tc: TuyChonDoVui) {
-  const dl = await taiDuLieu(goc);
+export async function khoiDongDoVui<T extends { phienBan: number }>(goc: HTMLElement, tc: TuyChonDoVui<T>) {
+  const dl = await taiDuLieu<T>(goc);
   if (!dl) return;
-  const thongBao = $('[data-thong-bao]', goc);
-  const bao = (chu: string) => {
-    thongBao.textContent = '';
-    setTimeout(() => (thongBao.textContent = chu), 60);
-  };
   const khu = $('[data-khu-choi]', goc);
   const tieuDe = $('[data-hoi]', goc);
   const trichEl = $('[data-trich]', goc);
@@ -112,8 +110,18 @@ export async function khoiDongDoVui(goc: HTMLElement, tc: TuyChonDoVui) {
   let soCau = 0;
   let cau: Cau | null = null;
   let xong = false;
+  // Bảng điểm chỉ tính lượt đang chơi (U21); tổng cộng dồn vẫn ghi vào localStorage cho trang chọn chế độ.
+  let luot = { diem: 0, dung: 0, tong: 0, chuoi: 0 };
 
-  veBangDiem(diemEl, docTienDo(tc.cheDo));
+  veBangDiem(diemEl, luot);
+
+  function luotMoi() {
+    luot = { diem: 0, dung: 0, tong: 0, chuoi: 0 };
+    soCau = 0;
+    veBangDiem(diemEl, luot);
+    cauMoi();
+    tieuDe.focus();
+  }
 
   function cauMoi() {
     let c: Cau | null = null;
@@ -131,6 +139,7 @@ export async function khoiDongDoVui(goc: HTMLElement, tc: TuyChonDoVui) {
     soCau++;
     xong = false;
     soCauEl.textContent = String(soCau);
+    soCauEl.parentElement!.hidden = false;
     tieuDe.textContent = c.hoi;
     trichEl.replaceChildren(...(c.trich ?? []).map((t) => tao('p', {}, t)));
     trichEl.hidden = !c.trich?.length;
@@ -154,10 +163,12 @@ export async function khoiDongDoVui(goc: HTMLElement, tc: TuyChonDoVui) {
     if (xong || !cau) return;
     xong = true;
     const dung = ma === cau.dung;
-    const truoc = docTienDo(tc.cheDo);
-    const cong = dung ? diemCau(truoc.chuoi) : 0;
-    const td = ghiNhan(tc.cheDo, dung, cong);
-    veBangDiem(diemEl, td);
+    const cong = dung ? diemCau(luot.chuoi) : 0;
+    ghiNhan(tc.cheDo, dung, cong);
+    luot = { diem: luot.diem + cong, dung: luot.dung + (dung ? 1 : 0), tong: luot.tong + 1, chuoi: dung ? luot.chuoi + 1 : 0 };
+    const td = luot;
+    veBangDiem(diemEl, luot);
+    const hetLuot = soCau >= SO_CAU_LUOT;
     const tenDung = cau.luaChon.find((x) => x.ma === cau!.dung)!.chu;
     for (const nut of dsEl.querySelectorAll<HTMLButtonElement>('button')) {
       nut.setAttribute('aria-disabled', 'true');
@@ -182,8 +193,9 @@ export async function khoiDongDoVui(goc: HTMLElement, tc: TuyChonDoVui) {
       khoi.append(tao('details', { class: 'pkd-trich-bai' }, tao('summary', {}, 'Trích bài'),
         tao('blockquote', {}, tao('p', {}, cau.giaiThich.trich.chu))));
     }
-    const tiep = tao('button', { type: 'button', class: 'pkd-nut pkd-chinh' }, 'Câu tiếp');
+    const tiep = tao('button', { type: 'button', class: 'pkd-nut pkd-chinh' }, hetLuot ? 'Xem kết quả lượt' : 'Câu tiếp');
     tiep.addEventListener('click', () => {
+      if (hetLuot) return tongKet();
       cauMoi();
       tieuDe.focus();
     });
@@ -194,8 +206,25 @@ export async function khoiDongDoVui(goc: HTMLElement, tc: TuyChonDoVui) {
     phanHoi.replaceChildren(khoi);
     phanHoi.hidden = false;
     tc.sauTraLoi?.(cau);
+    // A16: chỉ đưa tiêu điểm tới kết quả (trình đọc màn hình đọc một lần), không báo thêm qua vùng live.
     h.focus();
-    bao(`${h.textContent}. ${cau.giaiThich.dong.join(' ')}`);
+  }
+
+  /** Hết lượt: một dòng kết quả, nút chơi lượt mới, link về Phòng kiểm định. */
+  function tongKet() {
+    cau = null;
+    xong = true;
+    tieuDe.textContent = `Hết lượt: đúng ${luot.dung}/${luot.tong}, ${luot.diem} điểm`;
+    trichEl.hidden = true;
+    soCauEl.parentElement!.hidden = true;
+    dsEl.replaceChildren();
+    tc.sauTraLoi?.(null);
+    const lai = tao('button', { type: 'button', class: 'pkd-nut pkd-chinh' }, 'Chơi lượt mới');
+    lai.addEventListener('click', luotMoi);
+    phanHoi.replaceChildren(tao('div', { class: 'pkd-ket' },
+      tao('p', { class: 'pkd-hang' }, lai, tao('a', { href: '/phong-kiem-dinh/', class: 'pkd-lien' }, 'Về Phòng kiểm định'))));
+    phanHoi.hidden = false;
+    tieuDe.focus();
   }
 
   ganPhimSo(goc, khu, dsEl, 9);

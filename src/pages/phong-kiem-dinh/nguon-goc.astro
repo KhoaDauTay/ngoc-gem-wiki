@@ -40,7 +40,7 @@ const [tsX, tsY] = chieu(112.6, 7.4);
       <span class="pkd-nhan-dao pkd-tren" aria-hidden="true" style={`left:${pt(hsX, RONG)};top:${pt(hsY, CAO)}`}>Hoàng Sa</span>
       <span class="pkd-nhan-dao" aria-hidden="true" style={`left:min(${pt(tsX, RONG)}, 100% - 5.4em);top:${pt(tsY, CAO)}`}>Trường Sa</span>
     </div>
-    <figcaption>Chấm viền trắng: đáp án. Chấm đỏ: nơi khác có cùng đá. Vị trí gần đúng. Quần đảo Hoàng Sa và Trường Sa là của Việt Nam.</figcaption>
+    <figcaption><span data-chu-thich></span> Vị trí gần đúng. Quần đảo Hoàng Sa và Trường Sa là của Việt Nam.</figcaption>
   </figure>
 </KhungDoVui>
 
@@ -58,18 +58,25 @@ const [tsX, tsY] = chieu(112.6, 7.4);
 
 <script>
   import { khoiDongDoVui } from '../../game/do-vui';
-  import { taoCauNguonGoc } from '../../game/cau-hoi';
+  import { taoCauNguonGoc, type DaNguonGoc } from '../../game/cau-hoi';
   const goc = document.querySelector<HTMLElement>('[data-pkd]');
   const banDo = document.querySelector<HTMLElement>('[data-ban-do]');
+  const chuThich = banDo?.querySelector<HTMLElement>('[data-chu-thich]');
   if (goc && banDo) {
     const cham = [...banDo.querySelectorAll<SVGCircleElement>('[data-diem]')];
-    khoiDongDoVui(goc, {
+    khoiDongDoVui<{ phienBan: number; da: DaNguonGoc[]; diem: unknown }>(goc, {
       cheDo: 'nguonGoc',
       taoCau: taoCauNguonGoc,
       sauTraLoi: (cau) => {
         banDo.hidden = !cau?.banDo;
         if (!cau?.banDo) return;
         const hien = new Set(cau.banDo.diem);
+        // U24: chú thích theo câu. Hỏi đá → nhiều chấm (đáp án + nơi khác); hỏi nơi → chỉ một chấm.
+        if (chuThich) {
+          chuThich.textContent = cau.banDo.diem.length > 1
+            ? 'Chấm viền trắng: đáp án. Chấm đỏ: nơi khác có cùng đá.'
+            : 'Chấm viền trắng: nơi được hỏi.';
+        }
         for (const c of cham) {
           const id = c.dataset.diem!;
           c.classList.toggle('pkd-an', !hien.has(id));

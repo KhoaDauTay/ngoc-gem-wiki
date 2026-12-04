@@ -38,7 +38,6 @@
 .pkd-phieu-cd a:focus-visible { outline: none; }
 .pkd-phieu-cd p { margin: 0; line-height: 1.6; }
 .pkd-phieu-cd .pkd-tien-do { color: var(--phu); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
-.pkd-phieu-cd .pkd-du-lieu { font-size: 0.875rem; color: var(--phu); }
 .pkd-xoa { margin-top: 1.5rem; font-size: 0.9rem; color: var(--phu); }
 
 /* ---------- Bảng điểm ---------- */

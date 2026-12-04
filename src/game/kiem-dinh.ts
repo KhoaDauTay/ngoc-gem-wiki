@@ -63,6 +63,8 @@ export type DaGame = {
     phatQuangNgan?: DacTinh<LopUV> | null;
     catKhai: DacTinh<LopCatKhai> | null;
     baoThe: string[];
+    /** Bao thể nguyên văn (chưa che tên), chỉ để chế độ thật/giả tính lúc build; bản của bàn bỏ trường này. */
+    baoTheGoc?: string[];
   };
   /** Biến thể tổng hợp / đã xử lý cùng loài (V14). Không có = bài không có dữ liệu. */
   nguonGoc?: NguonGocDa;
@@ -75,6 +77,8 @@ export type DaGame = {
   xuLy?: string;
   mo: string[];
   noiXuatHien: string[];
+  /** Nước có chấm trên bản đồ mà bài đá có nhắc (thân bài, moTa, xuLy, deNham): không làm phương án nhiễu (N15). */
+  nuocNhac?: string[];
   /** Tán sắc B–G đọc từ bảng "Tán sắc" của bài (V15, P1 điền ở xuat-du-lieu.ts); không có số = null. */
   tanSac?: number | null;
 };

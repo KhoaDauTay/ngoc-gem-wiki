@@ -16,5 +16,5 @@ import KhungDoVui from '../../game/KhungDoVui.astro';
   import { khoiDongDoVui } from '../../game/do-vui';
   import { taoCauThuatNgu } from '../../game/cau-hoi';
   const goc = document.querySelector<HTMLElement>('[data-pkd]');
-  if (goc) khoiDongDoVui(goc, { cheDo: 'thuatNgu', taoCau: taoCauThuatNgu });
+  if (goc) khoiDongDoVui<{ phienBan: number; thuatNgu?: unknown }>(goc, { cheDo: 'thuatNgu', taoCau: taoCauThuatNgu });
 </script>

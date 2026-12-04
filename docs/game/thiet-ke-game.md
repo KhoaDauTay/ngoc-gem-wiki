@@ -8,7 +8,8 @@ Mục tiêu của chủ dự án: "game mode về kiểm thử đá quý dựa t
 
 | Chế độ | Đường dẫn | Dữ liệu | Luật chính |
 |---|---|---|---|
-| Trang chọn chế độ | `/phong-kiem-dinh/` | — | Bốn link thường, có điểm cao và chuỗi đúng đã lưu |
+| Trang chọn chế độ | `/phong-kiem-dinh/` | — | Nút chính "Chơi ca tập" (lần đầu) hay vào ca thường; bốn chế độ, mỗi chế độ một câu; dòng "Đã nhận ra N/… loại đá" và link Sổ mẫu; điểm là dòng phụ |
+| Sổ mẫu (V15) | `/phong-kiem-dinh/so-mau/` | lịch sử ở trình duyệt | Lưới đá chơi được (chưa gặp thì mờ), bảng các ca đã qua lọc theo nhóm, màu, kết quả, nguồn gốc; mỗi ca có nút "Làm lại ca này" |
 | (a) Phòng kiểm định | `/phong-kiem-dinh/ca-kiem-dinh/` | `thongSo` + bảng "Nhận biết & kiểm định" trong thân bài | Từ Phiên bản 12: bàn thẩm định 3D (`docs/phien-ban/v12.md`) — hình thức mẫu chặn dụng cụ, đo không giới hạn, không mở khoá theo bước; mỗi dụng cụ link sang bài của bước đó. Từ V14 (`v14.md`): đúng loài thì có bước hai về nguồn gốc (6 đá có dữ liệu), con dấu "Chưa đủ căn cứ, gửi phòng lab", đèn UV hai sóng. Từ V15: game không tự gạch nghi vấn (luật ở mục 0.1) |
 | (b) Thật, tổng hợp, giả hay xử lý? | `/phong-kiem-dinh/that-hay-gia/` | `deNham` (tên + `cachPhanBiet`), mục "Bao thể" trong thân bài | Bốn khả năng theo bảng của bài Kiểm định 7 |
 | (c) Ôn thuật ngữ | `/phong-kiem-dinh/thuat-ngu/` | `thuatNgu` | Định nghĩa → thuật ngữ, hoặc tên tiếng Anh → thuật ngữ |
@@ -25,7 +26,7 @@ Mục tiêu của chủ dự án: "game mode về kiểm thử đá quý dựa t
 | 5. Đèn UV | Đèn UV (từ V14: sóng dài, sóng ngắn) | hàng "Phát quang" hoặc "Huỳnh quang", gạch đầu dòng "Phát quang:" (chỉ phần nói về UV, bỏ phần tia X, lân quang); tách theo sóng | Có (trơ / phát quang, theo từng sóng bài ghi riêng) |
 | 6. Kính hiển vi | Bao thể | mục "Bao thể…" trong thân bài | **Không**: chỉ là manh mối chữ, người chơi tự đọc |
 
-- **Không bịa:** chữ trong bảng chỉ được xếp lớp theo danh sách từ đóng ("Không", "Trơ", "Mạnh", "Hoàn toàn"…). Câu rào đón hay hai nguồn mâu thuẫn ("thường", "có thể", "tuỳ", "GIA ghi…") vẫn hiện cho người đọc nhưng **không loại** nghi vấn. Đá không có hàng nào thì dụng cụ đó báo "bài chưa ghi" (`choiDuoc` = false).
+- **Không bịa:** chữ trong bảng chỉ được xếp lớp theo danh sách từ đóng ("Không", "Trơ", "Mạnh", "Hoàn toàn"…). Câu rào đón hay hai nguồn mâu thuẫn ("thường", "có thể", "tuỳ", "GIA ghi…") **không loại** nghi vấn. Đá không có hàng nào thì dụng cụ đó không dùng được cho đá này (`choiDuoc` = false). Trên bàn (V15), phép đo bài không có dữ liệu (chiết suất, một sóng UV) không ghi dòng nào vào sổ: dòng "bài chưa ghi" sẽ lộ đáp án.
 - **Không lộ tên:** chữ trích từ bài được che tên mọi loại đá và nhóm ("(ẩn tên)"), bỏ phần trong ngoặc; script tự kiểm không câu nào còn tên đáp án.
 - **Mở khoá (đã bỏ ở Phiên bản 12, giữ để tham khảo):** bắt đầu với bước 1–2; cứ giải đúng 2 ca thì mở thêm một bước. Có nút "Mở mọi dụng cụ". Ca ở mỗi cấp phải giải được chỉ bằng dụng cụ đã mở.
 - **Độ khó:** ca thường lấy nghi vấn ngoài danh sách dễ nhầm; ca khó lấy ít nhất hai nghi vấn từ `deNham` (cả hai chiều). Wiki không có dữ liệu "đá phổ biến" nên không dùng tiêu chí đó.
@@ -42,7 +43,9 @@ Thay luật "nghi vấn không khớp tự bị gạch" của V12–V14 (chủ d
 - **(b) Người chơi tự loại.** Mỗi thẻ nghi vấn có số + tên, nút "Chọn" và nút "Loại" (bật tắt, `aria-pressed`). Loại chỉ là ghi nháp, không ảnh hưởng điểm. Phím 1–6 tới thẻ, Delete hoặc x bật tắt Loại.
 - **(c) Bảng số tham chiếu.** Dưới thẻ có bảng: hàng "Mẫu" (kết quả đo) và một hàng mỗi nghi vấn, **chỉ cột của kênh đã đo**, số lấy từ `doan` của bài (không câu nguồn). Không tô màu, không ký hiệu khớp: người chơi tự so.
 - **(d) Kết luận hai bước.** "Chọn" một thẻ, rồi nút dính đáy "Đóng dấu: X". Sai lần đầu chỉ báo "Sai: không phải X." và "Còn 1 lần."; không gợi ý dụng cụ, không link; thẻ X tự chuyển sang Loại (là kết quả của lần chọn, không phải game giải hộ). Sai lần hai: trả mẫu.
-- **(e) Nguồn gốc giữ như V14** (đúng loài mới mở; một lần chọn; gửi phòng lab là kết luận đúng khi chưa đủ căn cứ). Game không in nguồn sách; nguồn nằm trong bài.
+- **(e) Nguồn gốc giữ như V14** (đúng loài mới mở; một lần chọn; gửi phòng lab là kết luận đúng khi chưa đủ căn cứ). Sai nguồn gốc vẫn giữ điểm loài.
+- **(f) Nguồn chỉ ở bài.** Game (mọi chế độ) không in nguồn sách, chỉ một link tới bài; `du-lieu.json` không có trường `nguon`.
+- **(g) Màn kết.** Tối đa 3 dòng chữ, bảng đối chiếu (hàng Mẫu + nghi vấn, cột kênh đã đo, ô loại có ✕), một link bài, nút "Mẫu tiếp". Đã sai một lần thì thêm `<details>` "Cách phân biệt" với một câu `cachPhanBiet`.
 
 **Điểm** (`ban.ts` `DIEM`, `diemLoai`):
 
@@ -68,7 +71,9 @@ Thay luật "nghi vấn không khớp tự bị gạch" của V12–V14 (chủ d
 
 Số ứng viên còn lại trung bình: 4,9 / 3,8 / 3,0. Chọn 40 cho lần hai: đoán bừa sau một phép đo vẫn dưới 50, đo đủ rồi chốt luôn có lợi hơn. Số trên dao động ±1 giữa các lần chạy.
 
-**Chọn mẫu trong ca trực** (`chonCaTruc`): mẫu 1–2 đá rời, `doKho` ≤ 2; mẫu 3–4 mọi hình thức; mẫu 5 ca khó. Trọng số `luu.ts trongSoChon` ưu tiên đá chưa gặp hay đã sai; không lặp đá trong ca trực và trong 10 mẫu gần nhất (nếu còn đá khác); tuỳ chọn "Luyện" lọc theo nhóm hay một loại đá. Mỗi ca có hạt giống (gói cả hình thức và ca khó) để `?ca=<hạt giống>&da=<slug>` dựng lại đúng ca. Lần đầu vào là **ca tập** (spinel hay thạch anh, đá rời, 4 nghi vấn, giải được bằng khúc xạ kế + kính phân cực).
+**Chọn mẫu trong ca trực** (`chonCaTruc`): mẫu 1–2 đá rời, `doKho` ≤ 2; mẫu 3–4 mọi hình thức; mẫu 5 ca khó. Trọng số `luu.ts trongSoChon` ưu tiên đá chưa gặp hay đã sai; không lặp đá trong ca trực và trong 10 mẫu gần nhất (nếu còn đá khác); tuỳ chọn "Luyện" lọc theo nhóm hay một loại đá. Mỗi ca có mã ca (hạt giống 32 bit, gói cả hình thức và ca khó) để `?ca=<mã>&da=<slug>` dựng lại đúng ca.
+
+**Lịch sử và Sổ mẫu** (`luu.ts`): mỗi mẫu xong ghi một dòng vào localStorage `ngoc-pkd-lich-su` (tối đa 500): đá, kết quả, số phép đo, tối thiểu, điểm, khách khai, hình thức, nguồn gốc, mã ca. Kết quả: `dung` (gọi đúng tên, kể cả gửi lab đúng), `sai` (đúng loài, sai nguồn gốc), `tra` (sai hai lần, trả mẫu). Ca tập và đo thử không ghi lịch sử. Ca đang dở lưu ở sessionStorage `ngoc-pkd-ca` nên rời sang bài rồi quay lại không mất ca. Lần đầu vào là **ca tập** (spinel hay thạch anh, đá rời, 4 nghi vấn, giải được bằng khúc xạ kế + kính phân cực).
 
 ## 1. Ý tưởng, người chơi, mục tiêu học
 
