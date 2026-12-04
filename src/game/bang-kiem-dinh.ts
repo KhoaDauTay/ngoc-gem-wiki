@@ -7,6 +7,7 @@
 //   - `lop`: lớp thô để loại nghi vấn, CHỈ xếp theo danh sách từ đóng. Câu rào đón, hai nguồn mâu thuẫn
 //     hay không khớp danh sách → `lop` = null: vẫn hiện cho người chơi đọc nhưng không loại nghi vấn nào.
 import { docThongSo, type GiaTriSo } from './doc-thong-so.ts';
+import type { BienThe, DauHieuNguonGoc, DungCuDauHieu, LoaiBienThe } from './kiem-dinh.ts';
 
 export type LopDaSac = 'co' | 'khong';
 export type LopUV = 'tro' | 'phat-quang';
@@ -20,6 +21,9 @@ export type DacTinh<L extends string> = {
 export type BangKiemDinh = {
   daSac: DacTinh<LopDaSac> | null;
   phatQuang: DacTinh<LopUV> | null;
+  /** Riêng từng sóng UV; null = bài không nói tới sóng đó. lop null = có nói nhưng không xếp được. */
+  phatQuangDai: DacTinh<LopUV> | null;
+  phatQuangNgan: DacTinh<LopUV> | null;
   catKhai: DacTinh<LopCatKhai> | null;
   luongChiet: GiaTriSo | null;
   /** Các gạch đầu dòng/đoạn của mục bao thể (chưa che tên). */
@@ -135,7 +139,8 @@ export function chuUV(chu: string): string {
     .trim();
 }
 export function lopUV(chuDaLoc: string): LopUV[] | null {
-  const t = thuong(boNgoac(chuDaLoc)).replace(/[.\s]+$/, '');
+  // "cực tím" là tên tia, không phải màu "tím" (L-UV1: sugilite "Trơ với tia cực tím…" trước đây không xếp được).
+  const t = thuong(boNgoac(chuDaLoc)).replace(/(tia )?cực tím/gu, 'uv').replace(/[.\s]+$/, '');
   if (!t) return null;
   if (RAO_DON.test(t)) return null;
   const menh = tachMenh(t);
@@ -227,17 +232,147 @@ function docBaoThe(muc: string, hang: Hang[]): string[] {
   return h ? [h.o.map((x) => x.chu).join('. ')] : [];
 }
 
+/** L-UV3: bài không có hàng bảng thì đọc gạch đầu dòng mở đầu bằng "Phát quang:" (không đọc đoạn văn tự do). */
+function docGachPhatQuang(muc: string): Hang | undefined {
+  for (const d of muc.split('\n')) {
+    if (!/^\s*[-*] /.test(d)) continue;
+    const m = lamSach(d.replace(/^\s*[-*] /, '')).match(/^Phát quang:\s*(.+)$/u);
+    if (m) return { nhan: 'Phát quang', o: [{ cot: '', chu: m[1] }] };
+  }
+  return undefined;
+}
+
+// ---------- Đèn UV theo sóng (V14, F3) ----------
+const RE_SONG_DAI = /sóng dài|(?:và|lẫn|hoặc|hơn)\s+(?:cả\s+)?(?:sóng\s+)?dài(?!\p{L})/u;
+const RE_SONG_NGAN = /sóng ngắn|(?:và|lẫn|hoặc|hơn)\s+(?:cả\s+)?(?:sóng\s+)?ngắn(?!\p{L})/u;
+const coSong = (t: string) => RE_SONG_DAI.test(t) || RE_SONG_NGAN.test(t);
+/** Mệnh đề nói về một giống / một màu đá ("Đá lam: …", "đá đỏ …"): các giống được hợp lớp, không tính là trái nhau. */
+const RE_GIONG = /^(?:đá|mẫu)\s+(?:lam|đỏ|vàng|lục|hồng|tím|trắng|cam|nâu|xanh)(?!\p{L})/u;
+/** Rào đón thêm cho từng sóng: số đo trên một vài viên không đại diện cho loài. */
+const RAO_SO_VIEN = /(^|[^\p{L}])(một viên|hai viên|ba viên|\d+ viên|viên \d|một mẫu)($|[^\p{L}])/u;
+/** Cả ô rào đón: nguồn mâu thuẫn, hoặc ô chỉ tả một viên ("Viên 84,23 ct: …"). */
+const RAO_CA_O = /khác nhau|không khớp|mâu thuẫn|^(?:viên|mẫu)\s[^:]*:/u;
+/** Mệnh đề bỏ: chỉ nói tia X / lân quang / nhiệt phát quang; hoặc nói về chất lấp, đá xử lý, đồ giả (không phải đá tự nhiên). */
+const boMenhSong = (t: string) =>
+  (/tia x|lân quang|nhiệt phát quang/u.test(t) && !/uv|cực tím|sóng (?:dài|ngắn)/u.test(t))
+  || /(^|[^\p{L}])(chất lấp|lấp|tẩm|nhuộm|ép|xử lý|tổng hợp|giả|polymer)($|[^\p{L}])/u.test(t);
+
+/** Bỏ chữ chỉ sóng, tên tia, tiền tố giống/nguồn để còn lại phần kết quả cho lopUV. */
+const boChuSong = (m: string) =>
+  thuong(m)
+    .replace(/(tia )?cực tím/gu, 'uv')
+    .replace(/(?:(?:dưới|với|ở|trong)\s+)?(?:cả\s+)?(?:(?:đèn\s+)?uv\s+)?sóng\s+(?:dài|ngắn)(?:\s*(?:và|lẫn|hoặc|hơn)\s*(?:cả\s+)?(?:sóng\s+)?(?:dài|ngắn))?/gu, ' ')
+    .replace(/(?:(?:dưới|với)\s+)?(?:đèn\s+)?uv(?!\p{L})/gu, ' ')
+    .replace(/ở cả hai/gu, ' ')
+    .replace(/^\s*(?:đá|mẫu)\s+(?:lam|đỏ|vàng|lục|hồng|tím|trắng|cam|nâu|xanh)\s*:?\s*/u, '')
+    .replace(/^[^:]{1,40}:\s*/u, '')
+    .replace(/^[\p{L}&\s]+ ghi\s+/u, '')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s,;:.]+|[\s,;:.]+$/gu, '');
+
+/** Tách ô thành mệnh đề: theo ';', theo dấu chấm trước chữ hoa, theo dấu phẩy khi cả hai phía đều nói tới sóng (hoặc giống đá). */
+function chiaMenhSong(s: string): string[] {
+  const kq: string[] = [];
+  for (const m of tachMenh(s).flatMap((x) => x.split(/(?<=\.)\s+(?=\p{Lu})/u))) {
+    const doan = m.split(/,\s*/u);
+    let hien = doan[0];
+    for (const d of doan.slice(1)) {
+      const t = thuong(d);
+      const moi = coSong(t) || RE_GIONG.test(t);
+      if (moi && (coSong(thuong(hien)) || RE_GIONG.test(thuong(hien)))) {
+        kq.push(hien);
+        hien = d;
+      } else hien = `${hien}, ${d}`;
+    }
+    kq.push(hien);
+  }
+  return kq.map((x) => x.replace(/[.;,\s]+$/u, '').trim()).filter(Boolean);
+}
+
+type KetSong = { lop: LopUV[] | null; chu: string };
+/** Quy tắc a–e (báo cáo du-lieu-uv). undefined = ô không nói tới sóng đó. */
+function tachSongCT(chuO: string): { dai: KetSong | undefined; ngan: KetSong | undefined } {
+  const goc = boNgoac(chuO);
+  const caO = RAO_CA_O.test(thuong(goc));
+  type Gom = { co: boolean; nul: boolean; chung: Set<LopUV>; giong: Set<LopUV>; chu: string[] };
+  const moi = (): Gom => ({ co: false, nul: false, chung: new Set(), giong: new Set(), chu: [] });
+  const g = { dai: moi(), ngan: moi() };
+  let chungNull = false;
+  const chung = new Set<LopUV>();
+  for (const m of chiaMenhSong(goc)) {
+    const t = thuong(m);
+    if (boMenhSong(t)) continue;
+    const s = boChuSong(m);
+    const lop = s && !RAO_SO_VIEN.test(s) ? lopUV(s) : null;
+    const dai = RE_SONG_DAI.test(t);
+    const ngan = RE_SONG_NGAN.test(t);
+    if (!dai && !ngan) {
+      // Mệnh đề không nêu sóng: không gán, nhưng nếu nêu kết quả (màu, trơ, rào đón) thì dùng để soát mâu thuẫn.
+      const coKetQua = MAU.test(s) || /trơ|không/u.test(s) || RAO_DON.test(s) || RAO_SO_VIEN.test(s);
+      if (coKetQua) {
+        if (lop) lop.forEach((l) => chung.add(l));
+        else chungNull = true;
+      }
+      continue;
+    }
+    const giong = RE_GIONG.test(t);
+    for (const [k, co] of [['dai', dai], ['ngan', ngan]] as const) {
+      if (!co) continue;
+      const x = g[k];
+      x.co = true;
+      x.chu.push(m);
+      if (!lop) x.nul = true;
+      else lop.forEach((l) => (giong ? x.giong : x.chung).add(l));
+    }
+  }
+  const ket = (x: Gom): KetSong | undefined => {
+    if (!x.co) return undefined;
+    const chu = x.chu.join('; ');
+    // Hai mệnh đề (không phải hai giống) trái lớp → null.
+    if (caO || x.nul || chungNull || x.chung.size > 1) return { lop: null, chu };
+    const lop = [...new Set([...x.chung, ...x.giong])];
+    return { lop: lop.length ? lop : null, chu };
+  };
+  const dai = ket(g.dai);
+  const ngan = ket(g.ngan);
+  // Mệnh đề chung trái với mọi sóng đã đọc → không tin sóng nào.
+  const daDoc = new Set([...(dai?.lop ?? []), ...(ngan?.lop ?? [])]);
+  if ([...chung].some((l) => !daDoc.has(l))) {
+    return { dai: dai && { ...dai, lop: null }, ngan: ngan && { ...ngan, lop: null } };
+  }
+  return { dai, ngan };
+}
+
+/** undefined = mệnh đề không nói tới sóng đó; null = nói nhưng không xếp được. */
+export function tachSongUV(chu: string): { dai: LopUV[] | null | undefined; ngan: LopUV[] | null | undefined } {
+  const r = tachSongCT(chu);
+  return { dai: r.dai ? r.dai.lop : undefined, ngan: r.ngan ? r.ngan.lop : undefined };
+}
+
+/** Nhiều cột: cột không nói gì về sóng thì sóng đó null (giống gop). */
+function docSong(o: Hang['o'], song: 'dai' | 'ngan'): DacTinh<LopUV> | null {
+  const cot = o.map((x) => ({ cot: x.cot, r: tachSongCT(x.chu)[song] }));
+  const co = cot.filter((c) => c.r);
+  if (!co.length) return null;
+  const lop = cot.some((c) => !c.r || c.r.lop === null) ? null : [...new Set(co.flatMap((c) => c.r!.lop!))];
+  const chu = o.length === 1 ? co[0].r!.chu : co.map((c) => `${c.cot || 'Cột khác'}: ${c.r!.chu}`).join('. ');
+  return { chu, lop };
+}
+
 export function docBangKiemDinh(than: string | undefined): BangKiemDinh {
   const muc = mucNhanBiet(than);
   const hang = docHang(muc);
   const daSacH = timHang(hang, /đa sắc/iu);
-  const uvH = timHang(hang, /^phát quang/iu);
+  // L-UV2: nhận cả nhãn "Huỳnh quang"; L-UV3: không có hàng thì đọc gạch đầu dòng "Phát quang:".
+  const uvH = timHang(hang, /^(phát quang|huỳnh quang)/iu) ?? docGachPhatQuang(muc);
   const catKhaiH = timHang(hang, /^cát khai/iu);
   const lcH = timHang(hang, /^lưỡng chiết/iu);
   const sach = (s: string) => boNgoac(s);
   return {
     daSac: daSacH ? gop(daSacH.o, lopDaSac, sach) : null,
     phatQuang: uvH ? gop(uvH.o, (c) => lopUV(c), (c) => sach(chuUV(c))) : null,
+    phatQuangDai: uvH ? docSong(uvH.o, 'dai') : null,
+    phatQuangNgan: uvH ? docSong(uvH.o, 'ngan') : null,
     catKhai: catKhaiH ? gop(catKhaiH.o, lopCatKhai, sach) : null,
     luongChiet: docLuongChiet(lcH),
     baoThe: docBaoThe(muc, hang),
@@ -276,4 +411,200 @@ export function coTen(s: string, tenList: string[]): string | null {
     if (x.length >= 5 && !/\s/.test(x) && t.includes(x)) return ten;
   }
   return null;
+}
+
+/** Tên `tu` đứng thành từ riêng trong `chu` (không phân biệt hoa thường). Dùng chung với xuat-du-lieu.ts. */
+export const coTu = (chu: string, tu: string) =>
+  new RegExp(String.raw`(^|[^\p{L}])${thoat(thuong(tu))}($|[^\p{L}])`, 'u').test(thuong(chu));
+
+// ---------- Nguồn gốc: biến thể tổng hợp / đã xử lý cùng loài (V14, F1) ----------
+/** Khớp cả cụm, không khớp giữa từ ("tụ" không khớp "liên tục", "nổi" không khớp "nổi tiếng"). */
+const cum = (s: string) => new RegExp(String.raw`(?<!\p{L})(?:${s})(?!\p{L})`, 'iu');
+const RE_LAB = cum(String.raw`phòng (?:lab|kiểm định|giám định|thí nghiệm)|FTIR|Raman|LA-ICP-MS|SIMS|DiamondView|phân tích (?:hoá học|hóa học|nguyên tố)|phổ (?:hồng ngoại|hấp thụ)|quang phổ|ngâm|nhúng|nam châm|hình giao thoa|trục quang|vạch hấp thụ|kính lọc Chelsea`);
+const RE_KHONG_PHAT_HIEN = /không (thể )?phát hiện được|không tách được|không phân biệt được|thường không phát hiện|chưa có cách phát hiện/iu;
+const RE_UV_NG = cum('UV|tia cực tím|phát quang|lân quang|huỳnh quang');
+const RE_PHAN_CUC_NG = cum('tabby|vằn tối|phân cực');
+const RE_KHUC_XA_NG = /chiết suất|lưỡng chiết|\b1,[4-9]\d\d/u;
+const RE_CHAT_LONG_NG = cum('tỷ trọng|tỉ trọng|chìm|nổi(?! (?:tiếng|bật|rõ|lên|lềnh|màu))');
+const RE_KINH_LUP_NG = cum(
+  'kính (?:lúp|phóng đại|hiển vi)|soi|phóng đại|vân tăng trưởng|bọt khí|tàn dư|chất trợ dung|lo[eé] màu|ánh loé|tụ|dồn|đọng|đốm đen'
+  + '|lưới gà|da rắn|cấu trúc cột|kim uốn lượn|đầu đinh|vết nứt đã hàn|quầng nứt|tơ tan|mạng nhện|vệt chảy|cạnh bên|ba lớp|hai lớp'
+  + '|lớp ghép|doublet|triplet|lỗ khoan|giao giữa các mặt giác|tấm mầm|vệt hai pha|mảnh (?:vàng|bạch kim)',
+);
+const RE_CANH_NG = cum('cạnh bên|nhìn từ cạnh|ba lớp|hai lớp|lớp ghép|doublet|triplet|lỗ khoan');
+/**
+ * Câu chỉ nói biến thể GIỐNG đá tự nhiên ("Cùng chiết suất, tỷ trọng với đá tự nhiên"): không phải dấu hiệu,
+ * và không mâu thuẫn với việc mẫu đo theo khoảng số của bài, nên bỏ thay vì xếp vào khúc xạ / tỷ trọng.
+ */
+const RE_GIONG_TU_NHIEN = /^(?:có )?cùng (?:thành phần, )?(?:chiết suất|tỷ trọng)|(?:cùng|giống|trùng)[^.]*(?:đá|loại|viên) tự nhiên/iu;
+const RE_XU_LY_TEN = cum('nhuộm|lấp|tẩm|ghép|phủ|ép|chiếu xạ|nung|xử lý|composite');
+const RE_CACH_XU_LY = cum('nhuộm|lấp|tẩm|phủ|nung|chiếu xạ|khuếch tán|ghép|tẩy trắng|composite');
+const RE_PHUONG_PHAP = /^(Nung[^:.]*|Lấp[^:.]*|Nhuộm|Tẩm[^:.]*|Khuếch tán|Chiếu xạ|Phủ[^:.]*|Ép[^:.]*|Ghép[^:.]*|Xử lý \S+)/u;
+/**
+ * Câu kính lúp không tả điều thấy trên một mẫu: lời dặn ("cần soi kỹ") hay liệt kê phương pháp khác ("ngoài ra còn có
+ * phương pháp kéo…"). Không làm dấu hiệu (V14 sửa: một mẫu không thể vừa Verneuil vừa trợ dung).
+ */
+const RE_KHONG_QUAN_SAT = /cần soi kỹ|ngoài ra còn có/iu;
+
+type Nhanh = 'canLab' | 'khongPhatHien' | DungCuDauHieu | null;
+function xepCau(c: string): Nhanh {
+  if (RE_LAB.test(c)) return 'canLab';
+  if (RE_KHONG_PHAT_HIEN.test(c)) return 'khongPhatHien';
+  if (RE_GIONG_TU_NHIEN.test(c)) return null;
+  if (RE_UV_NG.test(c)) return 'uv';
+  if (RE_PHAN_CUC_NG.test(c)) return 'phanCuc';
+  if (RE_KHUC_XA_NG.test(c)) return 'khucXa';
+  if (RE_CHAT_LONG_NG.test(c)) return 'chatLong';
+  if (RE_KINH_LUP_NG.test(c)) return 'kinhLup';
+  return null;
+}
+
+/**
+ * Bỏ ngoặc chỉ nguồn (có năm, tên viết tắt in hoa, "theo …", "xem …"); giữ ngoặc mang nội dung quan sát
+ * ("(loé màu, bọt khí)"): bỏ hết như boNgoac thì câu dấu hiệu còn trơ "Dễ nhận ra dưới kính hiển vi."
+ */
+const boNgoacNguon = (s: string) =>
+  s
+    .replace(/\s*\(([^()]*)\)/g, (m, x: string) => (/\d{4}|^[A-Z&\s.,]+$|^(theo|xem) /u.test(x.trim()) ? '' : m))
+    .replace(/\s+([,;.])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const tachCau = (s: string) => s.split(/(?<=[.!?])\s+(?=\p{Lu})/u).map((x) => x.trim()).filter(Boolean);
+
+function taoBienThe(slug: string, tu: BienThe['tu'], i: number | string, loai: LoaiBienThe, ten: string, doan: string[]): BienThe {
+  const b: BienThe = { id: `${slug}:${tu}:${i}`, loai, ten, tu, dauHieu: [], canLab: false, khongPhatHien: false, cauLab: [] };
+  const daCo = new Set<string>();
+  for (const d of doan) {
+    for (const cau of tachCau(d)) {
+      const c = boNgoacNguon(cau);
+      if (!c || daCo.has(c)) continue;
+      daCo.add(c);
+      const n = xepCau(c);
+      if (!n) continue;
+      if (n === 'canLab' || n === 'khongPhatHien') {
+        b[n] = true;
+        b.cauLab.push(c);
+        continue;
+      }
+      if (n === 'kinhLup' && RE_KHONG_QUAN_SAT.test(c)) continue;
+      const dh: DauHieuNguonGoc = { dungCu: n, viTri: n === 'kinhLup' && RE_CANH_NG.test(c) ? 'canh' : 'mat', chu: c, chuGoc: c };
+      b.dauHieu.push(dh);
+    }
+  }
+  return b;
+}
+
+/**
+ * Đá dự kiến có biến thể chơi được (khảo sát V14, đã đối chiếu với kết quả trích thật). Lệch → canhBao, không hỏng build.
+ * Đặt ở đây (không phải xuat-du-lieu.ts, file đó import astro:content) để script kiểm trong Node dùng được; xuat-du-lieu.ts export lại.
+ */
+export const DOI_CHIEU_NGUON_GOC: string[] = [
+  'aventurine', 'heliodor', 'hong-ngoc', 'ngoc-luc-bao', 'sapphire', 'tsavorite',
+];
+/**
+ * Câu "không phát hiện được" nằm ở chỗ bộ trích không đọc (mục deNham trỏ sang đá khác, câu tổng hợp ở xuLy).
+ * Thêm thành một biến thể khongPhatHien, nguyên văn; build kiểm câu còn trong bài (thiếu thì bỏ, không bịa).
+ */
+export const THEM_KHONG_PHAT_HIEN: Record<string, { ten: string; cau: string }[]> = {
+  heliodor: [{
+    ten: 'Chiếu xạ',
+    cau: 'Các nguồn đã tham khảo không nêu cách phát hiện heliodor do chiếu xạ aquamarine; với goshenite chiếu xạ thành vàng, IGS ghi màu bền và không phát hiện được.',
+  }],
+};
+/** Bỏ tay biến thể trích sai (id → lý do, trích câu bài). */
+export const BO_BIEN_THE: Record<string, string> = {
+  'tanzanite:nhanBiet:0':
+    'Mục "Đá tổng hợp và đá giả" ghi "Đến nay chưa có tanzanite tổng hợp được biết đến"; chữ "triplet" trong câu là đồ giả khác loài (spinel tổng hợp, thuỷ tinh coban), không phải tanzanite đã xử lý.',
+  'ammolite:xuLy:0.1':
+    'Câu "Ổn định hoá bằng nhựa epoxy (polymer) được dùng cho một phần ammolite nguyên khối và viên ghép hai lớp…" nói cách ổn định hoá, không nêu dấu hiệu nhìn được; "hai lớp" chỉ là tên loại viên ghép.',
+  'rhodolite:xuLy:0.1':
+    'Bài ghi rhodolite "từng bị nung đến màu nâu kèm lớp phủ oxit kim loại", "hiếm gặp": màu mẫu trên bàn không đổi theo biến thể (vẫn tím đỏ), và bài còn ghi "Garnet đôi khi được lấp vết nứt" mà không nêu cách nhận ra, nên không chơi bước hai.',
+  'howlite:xuLy:0':
+    'Bài ghi howlite nhuộm xanh hoặc đỏ ("Mọi màu xanh, đỏ rực trên thị trường đều là howlite đã nhuộm"), mẫu trên bàn vẫn vẽ màu trắng xám; và "Ở phần lớn vật liệu" là rào đón: không thấy màu tụ chưa đủ để nói chưa nhuộm.',
+  'thach-anh-tim:xuLy:1.1':
+    'Câu "Thạch anh không màu được làm nứt nhiệt rồi nhuộm tím để giả thạch anh tím" tả đồ giả, không phải thạch anh tím đã xử lý.',
+  'howlite:nhanBiet:0':
+    'Câu "phòng giám định" ở mục này nói phép cạo thử độ cứng làm hỏng mẫu ("thử cạo sẽ để lại vết, nên chỉ phòng giám định mới làm ở chỗ khuất"), không phải nhuộm cần lab mới thấy; dấu hiệu "thuốc nhuộm tụ dày trong vết nứt" đã có ở biến thể xuLy "Nhuộm".',
+};
+
+type MucDeNham = { ten: string; cachPhanBiet?: string; da?: string | string[] | null; nhom?: string | null };
+
+/**
+ * Biến thể cùng loài (tổng hợp / đã xử lý), chữ CHƯA che tên (chu === chuGoc; xuat-du-lieu che sau).
+ * Ba nguồn: deNham (mục mang tên chính đá này, không trỏ sang đá/nhóm khác), đoạn xuLy mở đầu bằng phương pháp,
+ * mục ### tổng hợp/xử lý trong "Nhận biết & kiểm định". Đã lọc: chỉ giữ biến thể có dấu hiệu, cần lab
+ * hoặc bài ghi không phát hiện được.
+ */
+export function docNguonGoc(
+  than: string | undefined,
+  fm: { ten: string; tenEn?: string | null; deNham: MucDeNham[]; xuLy?: string | null },
+  slug = '',
+): BienThe[] {
+  const ds: BienThe[] = [];
+  const tenDa = [fm.ten, fm.tenEn].filter((t): t is string => !!t);
+  const mangTen = (s: string) => tenDa.some((t) => coTu(s, t));
+
+  // 1. deNham
+  fm.deNham.forEach((n, i) => {
+    const daKhac = Array.isArray(n.da) ? n.da.length > 0 : !!n.da;
+    if (daKhac || n.nhom || !n.cachPhanBiet || !mangTen(n.ten)) return;
+    const loai: LoaiBienThe | null = /tổng hợp/iu.test(n.ten) ? 'tong-hop' : RE_XU_LY_TEN.test(n.ten) ? 'xu-ly' : null;
+    if (loai) ds.push(taoBienThe(slug, 'deNham', i, loai, lamSach(n.ten), [lamSach(n.cachPhanBiet)]));
+  });
+
+  // 2. xuLy: đoạn mở đầu bằng phương pháp (cả đoạn là một biến thể).
+  //    Đoạn không mở đầu bằng phương pháp: gom theo câu, mỗi câu nêu một cách xử lý (hoặc "tổng hợp") mở một
+  //    nhóm mới, câu sau không nêu cách nào thì thuộc nhóm trước (vd. "Hiếm khi gặp đá lấp vết nứt, nhận ra qua…").
+  (fm.xuLy ?? '').split('\n').forEach((p, i) => {
+    const s = lamSach(p);
+    if (!s) return;
+    const m = s.match(RE_PHUONG_PHAP);
+    if (m) {
+      ds.push(taoBienThe(slug, 'xuLy', i, /tổng hợp/iu.test(s) ? 'tong-hop' : 'xu-ly', m[1].trim(), [s]));
+      return;
+    }
+    const nhom: { loai: LoaiBienThe; ten: string; cau: string[] }[] = [];
+    for (const c of tachCau(s)) {
+      // Chỉ câu nói đá NÀY tổng hợp ("alexandrite tổng hợp", "đá tổng hợp"), không phải "mặt spinel tổng hợp" của viên ghép.
+      const th = tenDa.some((t) => coTu(c, `${t} tổng hợp`)) || /(?<!\p{L})đá tổng hợp/iu.test(c);
+      const xl = c.match(RE_CACH_XU_LY);
+      if (th || xl) nhom.push({ loai: th ? 'tong-hop' : 'xu-ly', ten: th ? 'tổng hợp' : xl![0].toLocaleLowerCase('vi'), cau: [c] });
+      else nhom.at(-1)?.cau.push(c);
+    }
+    nhom.forEach((n, g) => ds.push(taoBienThe(slug, 'xuLy', `${i}.${g + 1}`, n.loai, n.ten, n.cau)));
+  });
+
+  // 3. Mục ### tổng hợp / xử lý / giả trong "Nhận biết & kiểm định" (phần docBaoThe bỏ qua)
+  let k = 0;
+  for (const p of mucNhanBiet(than).split(/^### /m).slice(1)) {
+    const [dau, ...than3] = p.split('\n');
+    const ten = lamSach(dau);
+    if (!/tổng hợp|xử lý|giả/iu.test(ten)) continue;
+    const coTH = /tổng hợp/iu.test(ten);
+    const coXL = /xử lý|nhuộm|lấp|tẩm/iu.test(ten);
+    // Mục chỉ nói đồ giả (không tổng hợp, không xử lý) mà không mang tên đá này: đồ giả khác loài, bỏ.
+    if (!coTH && !coXL && !mangTen(ten)) continue;
+    // Mục gộp "Tự nhiên, tổng hợp hay đã xử lý?": chỉ nhắc lại các phương pháp đã có ở deNham / xuLy, tên mục là
+    // một câu hỏi chứ không phải tên biến thể; tạo biến thể từ đây thì lặp và lệch xác suất (V14 sửa). Bỏ.
+    if (coTH && /xử lý/iu.test(ten)) continue;
+    const loaiMuc: LoaiBienThe = coXL ? 'xu-ly' : 'tong-hop';
+    const cau: string[] = [];
+    for (const dong of than3) {
+      const d = dong.trim();
+      if (!d || d.startsWith('|') || d.startsWith('!')) continue;
+      const s = lamSach(d.replace(/^(?:[-*]|\d+\.)\s+/, ''));
+      if (s) cau.push(s);
+    }
+    if (cau.length) ds.push(taoBienThe(slug, 'nhanBiet', k++, loaiMuc, ten, cau));
+  }
+
+  // 4. Câu "không phát hiện được" thêm tay (có trong bài mới thêm).
+  const toanBai = thuong([than ?? '', fm.xuLy ?? '', ...fm.deNham.map((n) => n.cachPhanBiet ?? '')].join('\n'));
+  (THEM_KHONG_PHAT_HIEN[slug] ?? []).forEach((t, i) => {
+    if (!toanBai.includes(thuong(t.cau))) return;
+    ds.push({ id: `${slug}:them:${i}`, loai: 'xu-ly', ten: t.ten, tu: 'deNham', dauHieu: [], canLab: false, khongPhatHien: true, cauLab: [t.cau] });
+  });
+
+  return ds.filter((b) => b.dauHieu.length > 0 || b.canLab || b.khongPhatHien);
 }

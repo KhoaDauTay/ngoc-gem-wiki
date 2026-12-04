@@ -9,7 +9,7 @@ Mục tiêu của chủ dự án: "game mode về kiểm thử đá quý dựa t
 | Chế độ | Đường dẫn | Dữ liệu | Luật chính |
 |---|---|---|---|
 | Trang chọn chế độ | `/phong-kiem-dinh/` | — | Bốn link thường, có điểm cao và chuỗi đúng đã lưu |
-| (a) Phòng kiểm định | `/phong-kiem-dinh/ca-kiem-dinh/` | `thongSo` + bảng "Nhận biết & kiểm định" trong thân bài | Từ Phiên bản 12: bàn thẩm định 3D (`docs/phien-ban/v12.md`) — hình thức mẫu chặn dụng cụ, đo không giới hạn, không mở khoá theo bước; mỗi dụng cụ link sang bài của bước đó |
+| (a) Phòng kiểm định | `/phong-kiem-dinh/ca-kiem-dinh/` | `thongSo` + bảng "Nhận biết & kiểm định" trong thân bài | Từ Phiên bản 12: bàn thẩm định 3D (`docs/phien-ban/v12.md`) — hình thức mẫu chặn dụng cụ, đo không giới hạn, không mở khoá theo bước; mỗi dụng cụ link sang bài của bước đó. Từ V14 (`v14.md`): đúng loài thì có bước hai về nguồn gốc (6 đá có dữ liệu), con dấu "Chưa đủ căn cứ, gửi phòng lab", đèn UV hai sóng |
 | (b) Thật, tổng hợp, giả hay xử lý? | `/phong-kiem-dinh/that-hay-gia/` | `deNham` (tên + `cachPhanBiet`), mục "Bao thể" trong thân bài | Bốn khả năng theo bảng của bài Kiểm định 7 |
 | (c) Ôn thuật ngữ | `/phong-kiem-dinh/thuat-ngu/` | `thuatNgu` | Định nghĩa → thuật ngữ, hoặc tên tiếng Anh → thuật ngữ |
 | (d) Đá này từ đâu? | `/phong-kiem-dinh/nguon-goc/` | `noiXuatHien` + `mo` | "Theo bản đồ của trang"; sau khi trả lời hiện các điểm trên bản đồ |
@@ -22,7 +22,7 @@ Mục tiêu của chủ dự án: "game mode về kiểm thử đá quý dựa t
 | 2. Khúc xạ kế | Chiết suất; lưỡng chiết | `thongSo.chietSuat`; hàng "Lưỡng chiết" | Có. Lưỡng chiết gộp thành một khoảng bao (min–max của mọi số trong ô); không đọc được khi chiết suất vượt 1,81 |
 | 3. Phân cực, lưỡng sắc | Kính phân cực; kính lưỡng sắc | `heTinhThe`; hàng "Đa sắc" | Có (đa sắc: có / không) |
 | 4. Tỷ trọng | 5 chất lỏng nặng | `thongSo.tyTrong`; bảng chất lỏng của bài Kiểm định 4 | Có |
-| 5. Đèn UV | Đèn UV | hàng "Phát quang" (chỉ phần nói về UV, bỏ phần tia X) | Có (trơ / phát quang) |
+| 5. Đèn UV | Đèn UV (từ V14: sóng dài, sóng ngắn) | hàng "Phát quang" hoặc "Huỳnh quang", gạch đầu dòng "Phát quang:" (chỉ phần nói về UV, bỏ phần tia X, lân quang); tách theo sóng | Có (trơ / phát quang, theo từng sóng bài ghi riêng) |
 | 6. Kính hiển vi | Bao thể | mục "Bao thể…" trong thân bài | **Không**: chỉ là manh mối chữ, người chơi tự đọc |
 
 - **Không bịa:** chữ trong bảng chỉ được xếp lớp theo danh sách từ đóng ("Không", "Trơ", "Mạnh", "Hoàn toàn"…). Câu rào đón hay hai nguồn mâu thuẫn ("thường", "có thể", "tuỳ", "GIA ghi…") vẫn hiện cho người đọc nhưng **không loại** nghi vấn. Đá không có hàng nào thì dụng cụ đó báo "bài chưa ghi" (`choiDuoc` = false).
@@ -32,7 +32,7 @@ Mục tiêu của chủ dự án: "game mode về kiểm thử đá quý dựa t
 - **Chế độ b:** câu hỏi là "theo bài viết, đoạn này ứng với khả năng nào", vì bao thể tự nhiên vẫn còn sau nhiều kiểu xử lý; đoạn bị che quá 4 chỗ thì bỏ. Chỉ dùng mục `deNham` mà tên khớp **đúng một** lớp: tổng hợp (tên có "tổng hợp" và là chính loài đó), xử lý (nhuộm, nung, tẩm, lấp, chiếu xạ, phủ…), giả (thuỷ tinh, nhựa, ghép… hoặc khoáng vật tự nhiên khác loài, khác nhóm, đúng định nghĩa "đá giả" của wiki). Câu "tự nhiên" dùng mục bao thể của chính đá. Mục khớp hai lớp (vd. "Spinel tổng hợp, thuỷ tinh") bị bỏ; vật liệu khác bị nhuộm để giả đá (howlite nhuộm bán như ngọc lam) cũng bị bỏ vì vừa "giả" vừa "xử lý". Trường `xuLy` không dùng (văn xuôi gộp nhiều phương pháp). Đoạn đề che tên đá giả và mọi từ chỉ ra đáp án ("tổng hợp", "nhuộm", "thuỷ tinh"…) thành "(ẩn)", chỉ khớp từ đứng riêng.
 - **Điểm, chuỗi đúng, lưu:** mỗi chế độ có điểm, chuỗi đúng hiện tại và kỷ lục; lưu `localStorage` khoá `ngoc-pkd-v2`, bọc try/catch, lỗi thì chỉ nhớ trong phiên.
 - **Kiểm:** `node scripts/game/bao-cao-thong-so.mjs` in độ phủ từng dụng cụ, từng dòng xếp lớp, số ca sinh được ở mỗi cấp mở khoá, và tự kiểm mọi chế độ (đáp án đúng duy nhất, khớp dữ liệu, không lộ tên).
-- **Chưa làm:** kính quang phổ và kính lọc Chelsea (dữ liệu là chữ tự do, chưa xếp lớp được); 3D; âm thanh; trường Keystatic ở mục 5.
+- **Chưa làm:** kính quang phổ và kính lọc Chelsea (dữ liệu là chữ tự do, chưa xếp lớp được); trường Keystatic ở mục 5. (3D có từ V12, âm thanh có từ V14.)
 
 ## 1. Ý tưởng, người chơi, mục tiêu học
 
@@ -166,6 +166,8 @@ Mục tiêu đề xuất: đá giác ≤ 3.000 tam giác, cabochon ≤ 1.500; �
 ### Âm thanh
 
 Năm tiếng ngắn: chạm dụng cụ, kết quả, loại nghi vấn, đúng, sai. Mặc định **tắt**, có nút bật. Không nhạc nền ở MVP.
+
+Đã làm ở V14 (`src/game/am-thanh.ts`): 10 tiếng Web Audio tự tổng hợp, tắt mặc định, công tắc "Âm thanh dụng cụ" trên bàn. Không tiếng nào đổi theo dữ liệu ẩn, và đoán sai không có tiếng. Chưa có nhạc nền.
 
 ### Bản quyền
 

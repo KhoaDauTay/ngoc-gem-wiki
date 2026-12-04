@@ -4,6 +4,49 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-04 — V14 sửa sau review: bước nguồn gốc nói đúng điều quan sát được, sổ không lộ đáp án
+- **Bối cảnh:** bốn agent review (logic, cảnh 3D, truy cập, ngọc học/thiết kế) thấy bước hai khẳng định quá điều bài viết nói và sổ ở bước loài lộ loài nào có biến thể.
+- **Quyết định:**
+  - Nhãn "Tự nhiên" đổi thành "Không thấy dấu hiệu tổng hợp hay xử lý" (Kiểm định 7: tin "không phát hiện xử lý" nghĩa là "chưa xử lý" là lỗi hay gặp). Dấu hiệu bài nêu có rào đón ("có thể chứa", "ở phần lớn vật liệu") thì mẫu không dấu vết ra "Chưa đủ căn cứ". Heliodor thêm câu bài "IGS ghi màu bền và không phát hiện được" (chiếu xạ) qua `THEM_KHONG_PHAT_HIEN`, build bỏ câu nếu bài không còn.
+  - Đá ghép (doublet, triplet) không chơi ở bước hai (`laDaGhep`): Kiểm định 7 tách đá giả / đã xử lý, bài opal ghi đá ghép "không phải opal nguyên khối". Không thêm kết luận thứ năm "Đá ghép" (để sau nếu muốn).
+  - Bỏ khỏi bước hai (`BO_BIEN_THE`, có trích câu): thạch anh tím nhuộm (bài tả đồ giả thạch anh tím), howlite nhuộm (bài ghi nhuộm xanh/đỏ, mẫu vẫn vẽ trắng; "phần lớn" là rào đón), rhodolite nung (màu nâu, hiếm, garnet lấp vết nứt không nêu cách nhận). Mục gộp "Tự nhiên, tổng hợp hay đã xử lý?" (hồng ngọc) không tạo biến thể; câu kính lúp "cần soi kỹ", "ngoài ra còn có…" không làm dấu hiệu. Còn 6 đá có bước hai: aventurine, heliodor, hồng ngọc, ngọc lục bảo, sapphire, tsavorite.
+  - Bước loài: sổ và hình chỉ có bao thể tự nhiên; câu chấu che theo hình thức (mọi mẫu gắn chấu che). Bước hai mới hiện dấu vết trên mẫu và phải soi kính lúp lại (dòng "dauVet"). Sổ ghi mô tả trung tính rút từ câu bài ("vân tăng trưởng cong, bọt khí"), câu nguyên văn chỉ ở bảng bước hai và lời giải.
+  - Đèn UV: bàn không ghi dòng gộp; mỗi sóng luôn một dòng cùng khuôn ("Dưới UV sóng …: mẫu trơ / mẫu phát quang / chưa đủ để nói…") theo đúng quy tắc loại nghi vấn (`lopTheoSong`). Đá chỉ phát sáng ở sóng bài ghi riêng là phát quang. Thay phần "không có thì ghi dòng gộp như cũ" của mục F3.
+  - Biến thể bài ghi "hiếm" ra ít hơn (0,4 lần). Độ khó "giải được với ít nhất N" tính theo phép ghi được thật trên mẫu.
+  - Âm thanh giữ tắt mặc định, lệch có chủ đích so với C6/tt4/tt10 của thiết kế gốc: trang là nơi đọc, tiếng bất ngờ khi mở trang làm phiền người đọc; công tắc ở ngay trên bàn. Âm nền (tt6) vẫn treo.
+- **Lý do:** trụ cột "không khoa học giả" và "suy luận không đoán mò"; mô phỏng thêm phép đo độ lộ (khuôn dòng sổ không được chỉ thuộc nhóm đáp án có bước hai).
+- **Đảo ngược:** `ban.ts` (`TEN_KET_LUAN_NG`, `raoDon`, `moTaDauVet`, `TRONG_SO_HIEM`), `kiem-dinh.ts` (`laDaGhep`), `bang-kiem-dinh.ts` (`BO_BIEN_THE`, `THEM_KHONG_PHAT_HIEN`).
+
+### 2026-12-04 — V14 F1: kết luận nguồn gốc chỉ bằng kính lúp, là bước hai sau khi đúng loài
+- **Bối cảnh:** v13 treo việc "tự nhiên / tổng hợp / đã xử lý"; khảo sát 107 bài cho thấy khoảng 20 đá có dấu hiệu nhìn được trên bàn, phần lớn bằng kính lúp.
+- **Quyết định:** Bước hai chỉ hỏi khi đáp án có ít nhất một biến thể (đá tổng hợp hoặc đã xử lý, cùng loài) mà **mọi** dấu hiệu bài ghi đều là quan sát kính lúp, không cần lab, không ghi "không phát hiện được". Biến thể có dấu hiệu bằng số (chiết suất, tỷ trọng), đèn UV hay kính phân cực thì chưa đưa vào ca (vì mẫu vẫn đo theo khoảng số của đá tự nhiên, sẽ mâu thuẫn với bài). Dấu hiệu lấy tự động từ `deNham`, `xuLy` và mục `###` tổng hợp/xử lý của Nhận biết, kèm danh sách đối chiếu trong `xuat-du-lieu.ts` (lệch thì ghi `canhBao`). Chấm theo cặp: đúng loài mà sai nguồn gốc thì mẫu không tính (một lần chọn, không đoán lại). Tỷ lệ: đáp án có bước hai thì 50% tự nhiên, 50% chia đều cho các biến thể chơi được.
+- **Lý do:** Đúng thiết kế gốc (R4 danh tính là cặp, R7/Q11 trục nguồn gốc giải bằng kính lúp, kênh thứ hai để sau); không bịa số cho đá tổng hợp.
+- **Phương án bỏ:** Hỏi nguồn gốc cho mọi đá (khoảng 70 bài không có dữ liệu); dùng số chiết suất/tỷ trọng của đá tổng hợp (phải đổi cách lấy mẫu, rủi ro mâu thuẫn); hỏi cùng lúc với loài (lộ loài nào có biến thể).
+- **Đảo ngược:** dễ: `choiDuocBienThe` trong `kiem-dinh.ts`, `XAC_SUAT_TU_NHIEN` trong `ban.ts`.
+
+### 2026-12-04 — V14 F2: con dấu "Chưa đủ căn cứ, gửi phòng lab", lệch có chủ đích khỏi R8
+- **Bối cảnh:** Thiết kế gốc (R8/D11) bắt mọi ca phải giải được, không có lựa chọn "không kết luận".
+- **Quyết định:** Giữ R8 cho bước loài (vẫn luôn giải được). Con dấu chỉ có ở bước nguồn gốc và chỉ đúng khi tính được là bàn không đủ căn cứ: (a) loài có biến thể bài ghi cần lab (FTIR, phổ, phân tích nguyên tố, ngâm, nam châm, phòng kiểm định) hoặc "không phát hiện được", nên mẫu không thấy dấu vết vẫn không chứng minh được là tự nhiên; (b) mẫu gắn nhẫn chấu che mà dấu hiệu chỉ thấy từ cạnh bên (lớp ghép, quanh lỗ khoan). Sổ ghi luôn nêu lý do (câu trích của bài hoặc "chấu che kín cạnh"), nút chỉ mở sau khi đã soi kính lúp: người chơi chứng minh được là thiếu căn cứ, không đoán.
+- **Lý do:** Đúng nghề thật (đá tự nhiên chưa xử lý thường phải có giấy lab); vẫn giữ trụ cột "suy luận không đoán mò" vì đáp án suy ra được từ sổ.
+- **Phương án bỏ:** Không làm F2 (bỏ mất bài học "kính lúp có giới hạn"); cho con dấu ở bước loài (phá R8, phải sinh ca không giải được).
+- **Đảo ngược:** dễ: `ketLuanNguonGocDung` trong `ban.ts`.
+
+### 2026-12-04 — V14 F3: tách đèn UV sóng dài/sóng ngắn, luôn hiện cả hai nút
+- **Bối cảnh:** Chỉ khoảng 13 bài ghi riêng từng sóng; 3 đá (andalusite, benitoite, danburite) có hai sóng khác nhau.
+- **Quyết định:** Làm, giá rẻ: sửa lỗi "cực tím" khớp màu "tím", đọc nhãn "Huỳnh quang" và gạch đầu dòng "Phát quang:". Bàn luôn có hai nút sóng (không chỉ hiện khi đáp án có dữ liệu, để khỏi lộ). Đáp án có dữ liệu riêng sóng nào thì sổ ghi dòng sóng đó và không ghi dòng gộp; không có thì ghi dòng gộp như cũ. "Trơ" không kèm sóng áp cho cả hai sóng khi loại nghi vấn; "phát quang" không kèm sóng thì không suy ra từng sóng.
+- **Lý do:** Bài viết là nguồn duy nhất; thiết kế gốc coi tách LW/SW là nửa sức mạnh của đèn UV.
+- **Phương án bỏ:** Chỉ hiện công tắc khi có dữ liệu (lộ đáp án); bỏ F3 (mất 3 ca quyết định và 13 đá đọc được thêm).
+- **Đảo ngược:** dễ: `lopTheoSong` trong `kiem-dinh.ts`.
+
+### 2026-12-04 — V14 F4–F6: âm thanh tắt mặc định, Esc huỷ kéo, từ chối bằng hình
+- **Quyết định:** Âm thanh Web Audio tự tổng hợp trong `src/game/am-thanh.ts` (10 tiếng, tắt mặc định, lưu trong localStorage riêng của module), không tiếng nào đổi theo dữ liệu ẩn; tiếng chạm sợi chỉ chỉ phát sau khi bấm đọc đúng; tiếng từ chối và dấu nhẹ không to hơn tiếng dụng cụ (tt5), đoán sai không có tiếng. Esc hoặc chuột phải lúc đang kéo trả góc/nét về lúc bắt đầu, không ghi; mất focus cửa sổ vẫn là kết thúc (giữ giá trị); Esc khi rảnh thì cất dụng cụ. Từ chối: dụng cụ vẫn tiến vào, đá thử áp rồi lùi ra (đá thô bập bênh tắt dần không nảy, chấu chạm kính hở khe sáng, nhẫn dừng ở miệng cốc loé kim loại), kèm dòng chữ; giảm chuyển động thì giữ một khung tĩnh 1 giây.
+- **Bỏ:** âm nền tiệm, thanh âm lượng, tiếng gõ đá (không có dữ liệu); phím tắt chữ cái A–F (đụng phím số nghi vấn) nên bỏ chữ cái trên nút.
+- **Đảo ngược:** dễ, mỗi việc nằm gọn trong một file.
+
+### 2026-12-04 — V14: chia 4 agent theo file, F7 vào file chủ
+- **Quyết định:** LOGIC (`ban.ts`, `kiem-dinh.ts`, `xuat-du-lieu.ts`, `bang-kiem-dinh.ts`), CANH3D (`ban-3d.ts`), GIAODIEN (`ban-tham-dinh.ts/.css`, hai trang astro), AMTHANH (`am-thanh.ts` mới). Hợp đồng API chốt trong đặc tả V14; không agent nào build, kiểm tích hợp làm một lần sau cùng. Không làm `InstancedMesh`/`compileAsync` (lợi nhỏ, rủi ro); có làm vẽ theo yêu cầu, bỏ MSAA khung mặc định, transmission chỉ trên đá, tầng máy nhẹ.
+- **Đảo ngược:** dễ.
+
 ### 2026-12-04 — Bàn thẩm định 3D thay trắc nghiệm ở chế độ Ca kiểm định
 - **Bối cảnh:** Chủ dự án thấy Ca kiểm định chỉ là trắc nghiệm, muốn trực quan theo cơ chế game Godot "Nhà Thẩm Định" của mình, dùng Three.js.
 - **Quyết định:** Thay chế độ (a) ngay tại `/phong-kiem-dinh/ca-kiem-dinh/` bằng bàn thẩm định 3D: hình thức mẫu chặn dụng cụ (có lý do), mỗi dụng cụ là một thao tác tay, đo không giới hạn, sổ ghi + gạch nghi vấn theo giá trị đo, lời khách. Bỏ mở khoá theo bước, bỏ ngân sách 4 lượt, bỏ thử độ cứng; chất lỏng nặng thay cân thuỷ tĩnh; kính lúp gộp cát khai + bao thể. Chi tiết `docs/phien-ban/v12.md`.

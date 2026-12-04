@@ -8,6 +8,35 @@ import type { DacTinh, LopCatKhai, LopDaSac, LopUV } from './bang-kiem-dinh.ts';
 export const PHIEN_BAN = 1;
 
 export type DangHuong = 'dang-huong' | 'di-huong';
+
+// ---------- Nguồn gốc: tự nhiên / tổng hợp / đã xử lý (V14, F1) ----------
+export type SongUV = 'dai' | 'ngan';
+export type LoaiBienThe = 'tong-hop' | 'xu-ly';
+export type DungCuDauHieu = 'kinhLup' | 'uv' | 'khucXa' | 'chatLong' | 'phanCuc';
+export type DauHieuNguonGoc = {
+  dungCu: DungCuDauHieu;
+  /** 'canh': chỉ thấy khi nhìn từ cạnh bên / quanh lỗ khoan; bị chấu che ở 'gan-che'. */
+  viTri: 'mat' | 'canh';
+  /** Câu trích đã che tên (hiện trước khi kết luận loài). */
+  chu: string;
+  /** Câu trích nguyên văn (chỉ hiện sau khi đã kết luận đúng loài). */
+  chuGoc: string;
+};
+export type BienThe = {
+  /** `${slug}:${tu}:${i}` */
+  id: string;
+  loai: LoaiBienThe;
+  /** Nguyên văn: tên mục deNham / tiêu đề ### / phương pháp đầu đoạn xuLy. */
+  ten: string;
+  tu: 'deNham' | 'xuLy' | 'nhanBiet';
+  dauHieu: DauHieuNguonGoc[];
+  canLab: boolean;
+  khongPhatHien: boolean;
+  /** Nguyên văn. */
+  cauLab: string[];
+};
+export type NguonGocDa = { bienThe: BienThe[] };
+
 export type DaGame = {
   slug: string;
   ten: string;
@@ -29,12 +58,18 @@ export type DaGame = {
     luongChiet: GiaTriSo | null;
     daSac: DacTinh<LopDaSac> | null;
     phatQuang: DacTinh<LopUV> | null;
+    /** Dữ liệu riêng từng sóng UV (V14). Khác null = bài ghi riêng sóng đó (lop có thể null: tuỳ mẫu). */
+    phatQuangDai?: DacTinh<LopUV> | null;
+    phatQuangNgan?: DacTinh<LopUV> | null;
     catKhai: DacTinh<LopCatKhai> | null;
     baoThe: string[];
   };
+  /** Biến thể tổng hợp / đã xử lý cùng loài (V14). Không có = bài không có dữ liệu. */
+  nguonGoc?: NguonGocDa;
   choiDuoc: {
     doCung: boolean; chietSuat: boolean; tyTrong: boolean; phanCuc: boolean;
     luongChiet?: boolean; daSac?: boolean; phatQuang?: boolean; catKhai?: boolean; baoThe?: boolean;
+    phatQuangDai?: boolean; phatQuangNgan?: boolean; nguonGoc?: boolean;
   };
   deNham: { ten: string; cachPhanBiet?: string; daKhop: string[] }[];
   xuLy?: string;
@@ -78,8 +113,10 @@ export const buocDaMo = (caDung: number, moHet = false) =>
 
 // ---------- Phép đo ----------
 export type MaPhepDo =
-  | 'chietSuat' | 'luongChiet' | 'doCung' | 'catKhai' | 'phanCuc' | 'daSac' | 'phatQuang' | 'baoThe'
-  | `chatLong-${number}`;
+  | 'chietSuat' | 'luongChiet' | 'doCung' | 'catKhai' | 'phanCuc' | 'daSac' | 'phatQuang'
+  | 'phatQuangDai' | 'phatQuangNgan' | 'baoThe' | `chatLong-${number}`
+  /** Chỉ ở bàn thẩm định, bước nguồn gốc: soi lại kính lúp tìm dấu vết tổng hợp / xử lý (không loại nghi vấn). */
+  | 'dauVet';
 export type NhomPhepDo = 'khucXa' | 'doCung' | 'phanCuc' | 'chatLong' | 'quanSat' | 'uv' | 'hienVi';
 export type PhepDo = { ma: MaPhepDo; ten: string; nhom: NhomPhepDo; buoc: number; loaiTru: boolean };
 
@@ -98,9 +135,40 @@ export const cacPhepDo = (dc: DungCu): PhepDo[] => [
     loaiTru: true,
   })),
   { ma: 'phatQuang', ten: 'Đèn UV', nhom: 'uv', buoc: 5, loaiTru: true },
+  { ma: 'phatQuangDai', ten: 'Đèn UV sóng dài', nhom: 'uv', buoc: 5, loaiTru: true },
+  { ma: 'phatQuangNgan', ten: 'Đèn UV sóng ngắn', nhom: 'uv', buoc: 5, loaiTru: true },
   { ma: 'baoThe', ten: 'Soi bao thể', nhom: 'hienVi', buoc: 6, loaiTru: false },
 ];
 export const phepDoDenBuoc = (dc: DungCu, buoc: number) => cacPhepDo(dc).filter((p) => p.buoc <= buoc);
+
+// ---------- Đèn UV theo sóng (V14, F3) ----------
+const maSong = (song: SongUV) => (song === 'dai' ? 'phatQuangDai' : 'phatQuangNgan');
+/** Bài có ghi riêng sóng này không (không tính suy từ "trơ" của dòng gộp). */
+export const coDuLieuSong = (d: DaGame, song: SongUV): boolean => !!d.kiemDinh?.[maSong(song)];
+/**
+ * Lớp dùng để loại nghi vấn ở một sóng: dữ liệu riêng sóng nếu có; không có thì "trơ" của dòng gộp
+ * áp cho cả hai sóng; "phát quang" không kèm sóng thì không suy ra từng sóng (null).
+ */
+export function lopTheoSong(d: DaGame, song: SongUV): DacTinh<LopUV> | null {
+  const kd = d.kiemDinh;
+  const rieng = kd?.[maSong(song)];
+  if (rieng) return rieng;
+  const gop = kd?.phatQuang;
+  if (gop?.lop?.length === 1 && gop.lop[0] === 'tro') return gop;
+  return null;
+}
+
+// ---------- Biến thể chơi được (V14, F1) ----------
+/**
+ * Đá ghép (doublet, triplet) không phải "đã xử lý": bài Kiểm định 7 tách tự nhiên / tổng hợp / giả / đã xử lý, và bài
+ * opal ghi đá ghép "không phải opal nguyên khối". Bước hai chỉ có bốn kết luận nên không chơi biến thể ghép (V14, decision.md).
+ */
+export const laDaGhep = (b: BienThe): boolean =>
+  /(?<!\p{L})(?:ghép|doublet|triplet)(?!\p{L})/iu.test([b.ten, ...b.dauHieu.map((d) => d.chuGoc)].join(' '));
+/** Chỉ biến thể mà mọi dấu hiệu bài ghi đều nhìn được bằng kính lúp, không cần lab, không "không phát hiện được", không phải đá ghép. */
+export const choiDuocBienThe = (b: BienThe): boolean =>
+  !b.canLab && !b.khongPhatHien && b.dauHieu.length > 0 && b.dauHieu.every((d) => d.dungCu === 'kinhLup') && !laDaGhep(b);
+export const bienTheChoiDuoc = (d: DaGame): BienThe[] => (d.nguonGoc?.bienThe ?? []).filter(choiDuocBienThe);
 
 type KetQuaNoi = 'noi' | 'lo-lung' | 'chim';
 type DauHieu =
@@ -139,6 +207,10 @@ export function dauHieu(da: DaGame, ma: MaPhepDo, dc: DungCu): DauHieu | null {
   if (ma === 'phanCuc') return da.dangHuong ? { loai: 'dangHuong', gt: da.dangHuong } : null;
   if (ma === 'daSac' || ma === 'phatQuang' || ma === 'catKhai') {
     const v = kd?.[ma];
+    return v ? { loai: 'lop', lop: v.lop, chu: v.chu } : null;
+  }
+  if (ma === 'phatQuangDai' || ma === 'phatQuangNgan') {
+    const v = lopTheoSong(da, ma === 'phatQuangDai' ? 'dai' : 'ngan');
     return v ? { loai: 'lop', lop: v.lop, chu: v.chu } : null;
   }
   if (ma === 'baoThe') return kd?.baoThe.length ? { loai: 'chu', doan: kd.baoThe } : null;
@@ -221,6 +293,11 @@ export function moTaKetQua(da: DaGame, ma: MaPhepDo, dc: DungCu): string {
       ro: 'Thấy mặt cát khai phẳng dưới kính lúp: cát khai rõ.',
       'khong-ro': 'Không thấy mặt cát khai rõ.',
     };
+    if (ma === 'phatQuangDai' || ma === 'phatQuangNgan') {
+      const s = ma === 'phatQuangDai' ? 'dài' : 'ngắn';
+      cau.tro = `Mẫu trơ dưới UV sóng ${s}.`;
+      cau['phat-quang'] = `Mẫu phát quang dưới UV sóng ${s}.`;
+    }
     const dau = l ? cau[l] : 'Kết quả tuỳ mẫu hoặc các nguồn ghi khác nhau, chưa dùng để loại nghi vấn.';
     return `${dau} ${trich(h.chu)}`;
   }
@@ -304,11 +381,12 @@ export function taoCa(dl: DuLieuGame, rand: () => number = Math.random, dapAnCho
   const thuTu = dapAnChon ? ungVien.filter((d) => d.slug === dapAnChon) : tron(ungVien, rand);
   for (const dapAn of thuTu) {
     const nham = new Set(daDeNham(dl, dapAn));
+    // Không đổi giữa các lần thử: tính một lần cho mỗi đáp án (L-7b).
+    const pool = dl.da.filter((d) => d.slug !== dapAn.slug && phanBietDuoc(dapAn, d, dc, cho));
+    const cungMau = (d: DaGame) => d.mauSac.some((m) => dapAn.mauSac.includes(m));
+    const khac = pool.filter((d) => !nham.has(d.slug));
     for (let lan = 0; lan < 8; lan++) {
       const soSai = 3 + Math.floor(rand() * 3);
-      const pool = dl.da.filter((d) => d.slug !== dapAn.slug && phanBietDuoc(dapAn, d, dc, cho));
-      const cungMau = (d: DaGame) => d.mauSac.some((m) => dapAn.mauSac.includes(m));
-      const khac = pool.filter((d) => !nham.has(d.slug));
       const xepThuong = [...tron(khac.filter(cungMau), rand), ...tron(khac.filter((d) => !cungMau(d)), rand)];
       const xep = kho ? [...tron(pool.filter((d) => nham.has(d.slug)), rand), ...xepThuong] : xepThuong;
       const chon: DaGame[] = [dapAn];

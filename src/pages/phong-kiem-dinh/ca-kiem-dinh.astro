@@ -1,7 +1,8 @@
 ---
-// Phòng kiểm định, chế độ Ca kiểm định: bàn thẩm định trực quan (Phiên bản 12, docs/phien-ban/v12.md).
+// Phòng kiểm định, chế độ Ca kiểm định: bàn thẩm định trực quan (Phiên bản 12–14, docs/phien-ban/v12.md … v14.md).
 // Logic ở src/game/ban.ts + kiem-dinh.ts, giao diện ở src/game/ban-tham-dinh.ts, cảnh 3D ở src/game/ban-3d.ts
-// (three.js tải lười; trình duyệt không có WebGL2 thì vẽ icon 2D /icon-da/<slug>.svg).
+// (three.js tải lười; không có WebGL2, mất context hay ?canh=2d thì vẽ cảnh 2D bằng icon tự vẽ của src/icon-da.ts).
+// Âm thanh dụng cụ ở src/game/am-thanh.ts, tắt mặc định.
 import Base from '../../layouts/Base.astro';
 import '../../game/phong-kiem-dinh.css';
 import '../../game/ban-tham-dinh.css';
@@ -14,8 +15,10 @@ import '../../game/ban-tham-dinh.css';
       <p class="pkd-mo-dau">
         Một khách mang tới viên đá và nói tên của nó. Dùng dụng cụ trên bàn để đo, kết quả tự ghi vào sổ,
         nghi vấn nào không khớp sẽ bị gạch. Đo bao nhiêu lần cũng được; xem hình thức mẫu trước, vì đá thô
-        hay đá gắn nhẫn không dùng được mọi dụng cụ. Cách đo theo loạt bài
-        <a href="/chu-de/kiem-dinh-da-quy/">Kiểm định đá quý</a>.
+        hay đá gắn nhẫn không dùng được mọi dụng cụ. Với một số loại đá, gọi đúng tên rồi còn bước nguồn gốc:
+        tự nhiên, tổng hợp hay đã xử lý. Khi trên bàn chưa đủ căn cứ, con dấu “Chưa đủ căn cứ, gửi phòng lab”
+        cũng là một kết luận đúng (xem <a href="/chu-de/kiem-dinh-7-tong-hop-va-xu-ly/">Kiểm định 7</a>).
+        Cách đo theo loạt bài <a href="/chu-de/kiem-dinh-da-quy/">Kiểm định đá quý</a>.
       </p>
     </header>
 
@@ -24,6 +27,7 @@ import '../../game/ban-tham-dinh.css';
       <legend class="visually-hidden">Tuỳ chọn</legend>
       <label><input type="checkbox" data-kho /> Ca khó: nghi vấn là những đá dễ nhầm với mẫu (+50 điểm)</label>
       <label><input type="checkbox" data-phim-so checked /> Dùng phím số 1–6 để chuyển tới nghi vấn</label>
+      <label><input type="checkbox" data-am-thanh /> Âm thanh dụng cụ</label>
     </fieldset>
 
     <p data-dang-tai class="pkd-dang-tai">Đang dọn bàn thẩm định…</p>

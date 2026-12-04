@@ -24,7 +24,8 @@
     "astro": "^7.4.14",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.181.0"
+    "three": "^0.181.0",
+    "three-mesh-bvh": "^0.10.0"
   },
   "devDependencies": {
     "pagefind": "^1.6.0",

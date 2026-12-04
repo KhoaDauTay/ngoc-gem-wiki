@@ -4,8 +4,13 @@
 // Đá nào thiếu/sai số thì chỉ tắt dụng cụ đó và ghi vào canhBao; không bao giờ làm hỏng build.
 import { getCollection } from 'astro:content';
 import { docThongSo } from './doc-thong-so';
-import { docBangKiemDinh, taoCheTen, type DacTinh } from './bang-kiem-dinh';
-import { PHIEN_BAN, CAC_BUOC, type DaGame, type DangHuong, type DuLieuGame, type ChatLong } from './kiem-dinh';
+import {
+  docBangKiemDinh, docNguonGoc, taoCheTen, coTen, coTu, BO_BIEN_THE, DOI_CHIEU_NGUON_GOC, THEM_KHONG_PHAT_HIEN, type DacTinh,
+} from './bang-kiem-dinh';
+import {
+  PHIEN_BAN, CAC_BUOC, bienTheChoiDuoc, choiDuocBienThe, type BienThe, type DaGame, type DangHuong, type DuLieuGame, type ChatLong,
+} from './kiem-dinh';
+import { kieuBaoThe, moTaDauVet } from './ban';
 import { layDiem } from '../noi-xuat-hien';
 
 // Đá tập hợp vi tinh thể hoặc đục: kính phân cực không cho kết quả tin cậy (bài Kiểm định 3: thể tập hợp
@@ -38,12 +43,9 @@ function docChatLong(than: string | undefined): ChatLong[] {
   return ds.sort((a, b) => a.tyTrong - b.tyTrong);
 }
 
-// So khớp tên trong deNham (chữ tự do) với trang đá: tìm ten/tenEn đứng thành từ riêng.
-const thuong = (s: string) => s.normalize('NFC').toLocaleLowerCase('vi');
-const coTu = (chu: string, tu: string) => {
-  const t = thuong(tu).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(^|[^\\p{L}])${t}($|[^\\p{L}])`, 'u').test(thuong(chu));
-};
+// So khớp tên trong deNham (chữ tự do) với trang đá: coTu (bang-kiem-dinh.ts) tìm ten/tenEn đứng thành từ riêng.
+// Hai hằng của bước nguồn gốc (V14) đặt ở bang-kiem-dinh.ts để script kiểm trong Node đọc được; export lại ở đây.
+export { DOI_CHIEU_NGUON_GOC, BO_BIEN_THE };
 
 export async function taoDuLieuGame(): Promise<DuLieuGame> {
   const [da, nhom, mo, noi, thuatNgu, chuDe] = await Promise.all([
@@ -56,10 +58,16 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
     if (!chuDe.some((c) => c.id === id)) canhBao.push(`không thấy bài ${b.bai} (bước ${b.so}): link dụng cụ sẽ hỏng`);
   }
   // Che tên mọi loại đá và nhóm trong chữ trích từ bài, để kết quả đo không lộ đáp án.
-  const cheTen = taoCheTen([
+  const dsTen = [
     ...da.flatMap((e) => [e.data.ten, e.data.tenEn ?? '']),
     ...nhom.flatMap((n) => [n.data.ten, n.data.tenEn ?? '']),
-  ]);
+  ];
+  const cheTen = taoCheTen(dsTen);
+  /** Biến thể cùng loài: câu dấu hiệu che tên (chu), giữ nguyên văn (chuGoc, cauLab) cho sau khi kết luận đúng loài. */
+  const docBienThe = (id: string, than: string | undefined, d: (typeof da)[number]['data']): BienThe[] =>
+    docNguonGoc(than, d, id)
+      .filter((b) => !BO_BIEN_THE[b.id])
+      .map((b) => ({ ...b, dauHieu: b.dauHieu.map((x) => ({ ...x, chu: cheTen(x.chuGoc) })) }));
   const che = <L extends string>(v: DacTinh<L> | null) => (v ? { ...v, chu: cheTen(v.chu) } : null);
   const baiTyTrong = chuDe.find((c) => c.id === BAI_TY_TRONG && c.data.loai !== 'tin-nguong');
   const chatLong = docChatLong(baiTyTrong?.body);
@@ -89,9 +97,12 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
         luongChiet: bang.luongChiet,
         daSac: che(bang.daSac),
         phatQuang: che(bang.phatQuang),
+        phatQuangDai: che(bang.phatQuangDai),
+        phatQuangNgan: che(bang.phatQuangNgan),
         catKhai: che(bang.catKhai),
         baoThe: bang.baoThe.map(cheTen),
       };
+      const bienThe = docBienThe(e.id, e.body, d);
       return {
         slug: e.id,
         ten: d.ten,
@@ -103,6 +114,7 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
         thongSo: { congThuc: t.congThuc, doCung, chietSuat, tyTrong, heTinhThe },
         dangHuong,
         kiemDinh,
+        ...(bienThe.length ? { nguonGoc: { bienThe } } : {}),
         choiDuoc: {
           doCung: !!doCung,
           chietSuat: !!chietSuat,
@@ -111,8 +123,11 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
           luongChiet: !!kiemDinh.luongChiet,
           daSac: !!kiemDinh.daSac,
           phatQuang: !!kiemDinh.phatQuang,
+          phatQuangDai: !!kiemDinh.phatQuangDai,
+          phatQuangNgan: !!kiemDinh.phatQuangNgan,
           catKhai: !!kiemDinh.catKhai,
           baoThe: kiemDinh.baoThe.length > 0,
+          nguonGoc: bienThe.some(choiDuocBienThe),
         },
         deNham: d.deNham.map((n) => ({ ten: n.ten, cachPhanBiet: n.cachPhanBiet, daKhop: [] as string[] })),
         xuLy: d.xuLy,
@@ -129,6 +144,34 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
         .filter((k) => k.slug !== d.slug && [k.ten, k.tenEn].some((ten) => ten && coTu(n.ten, ten)))
         .map((k) => k.slug);
     }
+  }
+  // Bước nguồn gốc (V14): đối chiếu danh sách dự kiến, hình vẽ suy được, và tên đã che hết chưa.
+  const choiNG = dsDa.filter((d) => bienTheChoiDuoc(d).length > 0).map((d) => d.slug);
+  const thua = choiNG.filter((s) => !DOI_CHIEU_NGUON_GOC.includes(s));
+  const thieuNG = DOI_CHIEU_NGUON_GOC.filter((s) => !choiNG.includes(s));
+  if (thua.length) canhBao.push(`nguồn gốc: đá có biến thể chơi được nhưng ngoài DOI_CHIEU_NGUON_GOC: ${thua.join(', ')}`);
+  if (thieuNG.length) canhBao.push(`nguồn gốc: đá trong DOI_CHIEU_NGUON_GOC không còn biến thể chơi được: ${thieuNG.join(', ')}`);
+  for (const d of dsDa) {
+    for (const b of d.nguonGoc?.bienThe ?? []) {
+      if (choiDuocBienThe(b) && !kieuBaoThe(b.dauHieu.map((x) => x.chu), true).length) {
+        canhBao.push(`${b.id}: biến thể chơi được nhưng không suy ra được hình bao thể nào`);
+      }
+      if (choiDuocBienThe(b) && !moTaDauVet(b.dauHieu.map((x) => x.chuGoc)).length) {
+        canhBao.push(`${b.id}: biến thể chơi được nhưng không có câu tả dấu vết trung tính nào`);
+      }
+      for (const x of b.dauHieu) {
+        const lo = coTen(x.chu, dsTen);
+        if (lo) canhBao.push(`${b.id}: câu dấu hiệu còn lộ tên "${lo}" sau khi che`);
+      }
+    }
+  }
+  for (const [slug, ds] of Object.entries(THEM_KHONG_PHAT_HIEN)) {
+    const d = dsDa.find((x) => x.slug === slug);
+    ds.forEach((_, i) => {
+      if (!d?.nguonGoc?.bienThe.some((b) => b.id === `${slug}:them:${i}`)) {
+        canhBao.push(`${slug}: câu THEM_KHONG_PHAT_HIEN thứ ${i} không còn trong bài, đã bỏ`);
+      }
+    });
   }
   for (const c of canhBao) console.warn(`[phong-kiem-dinh] ${c}`);
 
