@@ -1,0 +1,308 @@
+// Ngữ cảnh vẽ dùng chung cho bàn thẩm định và Kho (V15, P2): renderer theo bậc chất lượng, cảnh, máy quay, vòng
+// vẽ theo yêu cầu (đứng yên thì không vẽ khung nào), dừng khi khuất màn hình hay tab ẩn, mất context.
+// Logic vòng vẽ chuyển nguyên từ ban-3d.ts V14 (canVe / conDong / bongCan, nghỉ tối đa 30 khung/giây).
+// Thêm ở V15: thông số theo bậc (Cao / Vừa / Thấp), compileAsync trước khung đầu, đo 2 giây đầu (bỏ 30 khung đầu):
+// trung vị > 22 ms thì hạ pixelRatio 0,25 một bước, chạm sàn thì hạ bậc; tối đa một lần, ghi khoá ban3d-bac.
+// ?debug=hieu-nang in renderer.info mỗi giây.
+import * as THREE from 'three';
+import type { Bac, NguCanh, PhanCanh } from '../hop-dong';
+import { bacDuoi, duocTuHa, ghiBac, giamChuyenDong } from './kha-nang';
+
+export type TuyChonNguCanh = {
+  bac: Bac;
+  /** Màu nền cảnh; null = nền trong suốt (Kho). */
+  nen: string | null;
+  bong: boolean;
+  khiMatContext?(): void;
+  /** Máy quay (tuỳ chọn). Mặc định như bàn V14: fov 34, gần 0,05, xa 60. */
+  may?: { fov: number; gan: number; xa: number };
+  /** Tự đo khung và hạ bậc (ghi khoá ban3d-bac). Mặc định true; Kho nên đặt false (khoá là của bàn). */
+  tuDieuChinh?: boolean;
+};
+
+/**
+ * Nhịp của vòng vẽ (tuỳ chọn). ban(t): còn việc phải vẽ (hoạt cảnh, thả đá…).
+ * nghi(t): chỉ còn hoạt cảnh nền (xoay chậm khi để nghỉ): vẽ tối đa 30 khung/giây.
+ */
+export type NhipVe = { ban?(t: number): boolean; nghi?(t: number): boolean };
+
+export type NguCanhDayDu = NguCanh & {
+  datVe(ve: () => void, phan: PhanCanh[], nhip?: NhipVe): void;
+  doiCo(): void;
+  /** Nhận trung vị thời gian khung (ms) sau mỗi lần đo (2 giây khung liền, bỏ 30 khung đầu). */
+  doFps(cb: (msTrungVi: number) => void): void;
+  huy(): void;
+  /** Đăng ký hàm gọi mỗi khi khung đổi cỡ hoặc đổi pixelRatio (sau renderer và máy quay). */
+  khiDoiCo(cb: (w: number, h: number, dpr: number) => void): void;
+  /** Đăng ký hàm gọi khi bậc đổi (tự hạ hoặc datBac). den.ts và hau-ky.ts tự đăng ký. */
+  khiDoiBac(cb: (b: Bac) => void): void;
+  /** Đổi bậc tại chỗ: pixelRatio, bóng, transmission; báo các phần đã đăng ký. Không ghi khoá. */
+  datBac(b: Bac): void;
+  /** true sau khi mất context hay đã huỷ. */
+  daDung(): boolean;
+  /** Bí danh V14: true ở bậc Thấp (lớp ghép cũ tắt bloom khi nhe; Thấp vốn không có composer). */
+  nhe: boolean;
+};
+
+/** Thông số renderer theo bậc (đặc tả mỹ thuật mục 7). */
+const THONG_SO: Record<Bac, { dpr: number; truyenQua: number; bong: boolean }> = {
+  cao: { dpr: 2, truyenQua: 1, bong: true },
+  vua: { dpr: 1.5, truyenQua: 0.5, bong: true },
+  thap: { dpr: 1, truyenQua: 0.5, bong: false },
+};
+const SAN_DPR = 1;
+const BUOC_DPR = 0.25;
+const KHUNG_BO = 30;
+const MS_DO = 2000;
+const NGUONG_MS = 22;
+
+const debugHieuNang = () => {
+  try {
+    return new URLSearchParams(location.search).get('debug') === 'hieu-nang';
+  } catch {
+    return false;
+  }
+};
+
+const THU_BAC: Bac[] = ['thap', 'vua', 'cao'];
+
+export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu {
+  const giam = giamChuyenDong();
+  let bac: Bac = o.bac;
+  // Thấp vẽ thẳng (không composer) nên khử răng cưa bằng MSAA của canvas; bậc khác khử ở render target của composer.
+  const renderer = new THREE.WebGLRenderer({ antialias: bac === 'thap', alpha: o.nen === null, powerPreference: 'high-performance' });
+  const dprGoc = (b: Bac) => Math.min(devicePixelRatio || 1, THONG_SO[b].dpr);
+  renderer.setPixelRatio(dprGoc(bac));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1;
+  renderer.transmissionResolutionScale = THONG_SO[bac].truyenQua;
+  renderer.shadowMap.enabled = o.bong && THONG_SO[bac].bong;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // PCF + shadow.radius (PCFSoft bỏ qua radius)
+  renderer.shadowMap.autoUpdate = false; // chỉ vẽ lại bóng khi có vật dịch chuyển
+  renderer.shadowMap.needsUpdate = true;
+  renderer.info.autoReset = false; // composer gọi render nhiều lần một khung: đặt lại thủ công đầu mỗi khung
+  const canvas = renderer.domElement;
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.dataset.bac = bac;
+  khung.append(canvas);
+
+  const canh = new THREE.Scene();
+  if (o.nen !== null) canh.background = new THREE.Color(o.nen);
+  const mq = o.may ?? { fov: 34, gan: 0.05, xa: 60 };
+  const may = new THREE.PerspectiveCamera(mq.fov, 1, mq.gan, mq.xa);
+
+  /** Vẽ theo yêu cầu: bật khi có setter gọi; vòng vẽ tự bật tiếp khi còn lerp chưa hội tụ hay hoạt cảnh. */
+  let canVe = true;
+  let bongCan = true;
+  let conDong = true;
+  const giu = new Set<string>();
+  let chay = true;
+  let sanSang = false; // compileAsync xong (hoặc quá hạn): mới bắt đầu vòng vẽ
+  let daHuy = false;
+  let matCtx = false;
+  let ve: (() => void) | null = null;
+  let phan: PhanCanh[] = [];
+  let nhip: NhipVe = {};
+  const doiCoCb: ((w: number, h: number, dpr: number) => void)[] = [];
+  const doiBacCb: ((b: Bac) => void)[] = [];
+  const fpsCb: ((ms: number) => void)[] = [];
+
+  function coKhung() {
+    const w = khung.clientWidth, h = khung.clientHeight;
+    if (!w || !h) return;
+    const pr = renderer.getPixelRatio();
+    renderer.setSize(w, h, false);
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    may.aspect = w / h;
+    may.updateProjectionMatrix();
+    for (const cb of doiCoCb) cb(w, h, pr); // sau renderer và máy quay: phép chiếu đã theo tỉ lệ mới
+    canVe = true;
+  }
+  const ro = new ResizeObserver(coKhung);
+  ro.observe(khung);
+
+  // ---- Đo khung và tự hạ (một lần) ----
+  const tuDieuChinh = (o.tuDieuChinh ?? true) && duocTuHa();
+  let daChot = false; // đã chốt: đủ nhanh, hoặc đã hạ bậc (tối đa một lần)
+  let soKhungBo = KHUNG_BO;
+  let mau: number[] = [];
+  let tongMau = 0;
+  let khungTruocVe = false; // khung rAF trước có vẽ (để chỉ đo khoảng giữa hai khung vẽ liền nhau)
+  function ghiMau(ms: number) {
+    if (soKhungBo > 0) { soKhungBo--; return; }
+    if (ms > 100) return; // khựng do tab, GC: bỏ
+    mau.push(ms);
+    tongMau += ms;
+    if (tongMau < MS_DO) return;
+    const s = mau.slice().sort((a, b) => a - b);
+    const trungVi = s[s.length >> 1];
+    mau = [];
+    tongMau = 0;
+    for (const cb of fpsCb) cb(trungVi);
+    if (!tuDieuChinh || daChot) return;
+    if (trungVi <= NGUONG_MS) { daChot = true; return; } // đủ nhanh: chốt, không đo để hạ nữa
+    const pr = renderer.getPixelRatio();
+    if (pr - BUOC_DPR >= SAN_DPR - 1e-6) {
+      renderer.setPixelRatio(pr - BUOC_DPR);
+      coKhung();
+      soKhungBo = 10; // đo lại sau khi đổi
+    } else if (bac !== 'thap') {
+      daChot = true;
+      const moi = bacDuoi(bac);
+      ghiBac(moi);
+      datBac(moi);
+      if (debugHieuNang()) console.info(`[hieu-nang] trung vị ${trungVi.toFixed(1)} ms: hạ bậc xuống ${moi}`);
+    } else daChot = true;
+  }
+
+  function datBac(b: Bac) {
+    if (b === bac) return;
+    const len = THU_BAC.indexOf(b) > THU_BAC.indexOf(bac); // đổi lên bậc cao hơn: trả pixelRatio của bậc mới
+    bac = b;
+    nc.bac = b;
+    nc.nhe = b === 'thap';
+    canvas.dataset.bac = b;
+    renderer.setPixelRatio(len ? dprGoc(b) : Math.min(renderer.getPixelRatio(), dprGoc(b)));
+    renderer.transmissionResolutionScale = THONG_SO[b].truyenQua;
+    const bong = o.bong && THONG_SO[b].bong;
+    if (bong !== renderer.shadowMap.enabled) {
+      renderer.shadowMap.enabled = bong;
+      // Đổi bóng làm đổi shader: đánh dấu mọi vật liệu cần biên dịch lại.
+      canh.traverse((x) => {
+        const m = (x as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        if (Array.isArray(m)) m.forEach((v) => { v.needsUpdate = true; });
+        else if (m) m.needsUpdate = true;
+      });
+    }
+    for (const cb of doiBacCb) cb(b);
+    coKhung();
+    bongCan = true;
+  }
+
+  let truoc = 0;
+  let daVe = 0;
+  let idVe = 0;
+  function vongVe(t: number) {
+    if (!chay || !ve) return;
+    idVe = requestAnimationFrame(vongVe);
+    const quay = nhip.nghi?.(t) ?? false;
+    const coViec = canVe || conDong || giu.size > 0 || (nhip.ban?.(t) ?? false);
+    if (!coViec && !quay) {
+      truoc = 0; // đứng yên: không vẽ (GPU nghỉ)
+      khungTruocVe = false;
+      return;
+    }
+    if (!coViec && t - daVe < 1000 / 30 - 2) { khungTruocVe = false; return; } // chỉ còn hoạt cảnh nền: ≤ 30 khung/giây
+    // Chỉ đo khoảng giữa hai khung vẽ liền nhau ở nhịp đầy (không đo nhịp nghỉ 30 khung/giây).
+    if (khungTruocVe && coViec && truoc) ghiMau(t - truoc);
+    khungTruocVe = coViec;
+    daVe = t;
+    const dtTho = truoc ? t - truoc : 16;
+    const dt = Math.min(0.05, dtTho / 1000);
+    truoc = t;
+    let dong = false;
+    for (const p of phan) if (p.capNhat?.(dt, t, dtTho)) dong = true;
+    if (bongCan) renderer.shadowMap.needsUpdate = true;
+    renderer.info.reset();
+    ve();
+    canVe = false;
+    bongCan = false;
+    conDong = dong;
+    for (const p of phan) p.sauVe?.(t);
+  }
+  const batDau = () => {
+    if (!chay || !sanSang || !ve || daHuy || matCtx) return;
+    cancelAnimationFrame(idVe);
+    truoc = 0;
+    khungTruocVe = false;
+    canVe = true;
+    idVe = requestAnimationFrame(vongVe);
+  };
+  const datChay = (bat: boolean) => {
+    if (daHuy || matCtx) bat = false;
+    if (bat === chay) return;
+    chay = bat;
+    if (bat) batDau();
+    else {
+      cancelAnimationFrame(idVe);
+      truoc = 0;
+      khungTruocVe = false;
+    }
+  };
+  let trongMan = true;
+  const io = new IntersectionObserver(([e]) => { trongMan = e.isIntersecting; datChay(trongMan && !document.hidden); });
+  const khiDoiTab = () => datChay(trongMan && !document.hidden);
+  const khiMatContext = (e: Event) => {
+    e.preventDefault();
+    datChay(false);
+    matCtx = true;
+    o.khiMatContext?.();
+  };
+  canvas.addEventListener('webglcontextlost', khiMatContext);
+
+  let henDebug = 0;
+  if (debugHieuNang()) {
+    henDebug = window.setInterval(() => {
+      const i = renderer.info;
+      console.info('[hieu-nang]', {
+        bac, dpr: renderer.getPixelRatio(), frame: i.render.frame, calls: i.render.calls, triangles: i.render.triangles,
+        geometries: i.memory.geometries, textures: i.memory.textures, programs: i.programs?.length ?? 0,
+      });
+    }, 1000);
+  }
+
+  const nc: NguCanhDayDu = {
+    renderer, canh, may, canvas, bac, giam, nhe: bac === 'thap',
+    yeuCauVe() { canVe = true; },
+    giuVe(id, bat) {
+      if (bat) giu.add(id);
+      else giu.delete(id);
+      canVe = true;
+    },
+    yeuCauBong() { bongCan = true; },
+    datVe(h, ds, n = {}) {
+      ve = h;
+      phan = ds;
+      nhip = n;
+      io.observe(khung);
+      document.addEventListener('visibilitychange', khiDoiTab);
+      chay = !document.hidden;
+      // Biên dịch shader trước khung đầu (không chặn quá 1,5 s: máy không có KHR_parallel_shader_compile vẫn chạy).
+      let xong = false;
+      const moi = () => {
+        if (xong) return;
+        xong = true;
+        sanSang = true;
+        batDau();
+      };
+      window.setTimeout(moi, 1500);
+      renderer.compileAsync(canh, may).then(moi, moi);
+    },
+    doiCo: coKhung,
+    khiDoiCo(cb) { doiCoCb.push(cb); },
+    khiDoiBac(cb) { doiBacCb.push(cb); },
+    datBac,
+    doFps(cb) { fpsCb.push(cb); },
+    daDung: () => daHuy || matCtx,
+    huy() {
+      if (daHuy) return;
+      daHuy = true;
+      chay = false;
+      cancelAnimationFrame(idVe);
+      window.clearInterval(henDebug);
+      ro.disconnect();
+      io.disconnect();
+      document.removeEventListener('visibilitychange', khiDoiTab);
+      canvas.removeEventListener('webglcontextlost', khiMatContext);
+      for (const p of phan) p.huy();
+      doiCoCb.length = 0;
+      doiBacCb.length = 0;
+      fpsCb.length = 0;
+      renderer.dispose();
+      canvas.remove();
+    },
+  };
+  return nc;
+}

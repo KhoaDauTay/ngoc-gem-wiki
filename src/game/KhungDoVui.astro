@@ -22,12 +22,13 @@ const baiDoc = {
       <p class="pkd-ve"><a href="/phong-kiem-dinh/">Phòng kiểm định</a></p>
       <h1>{title}</h1>
       <p class="pkd-mo-dau"><slot name="mo-dau" /></p>
+      <slot name="luat" />
     </header>
 
     <p class="pkd-bang-diem" data-bang-diem></p>
     <fieldset class="pkd-tuy-chon">
       <legend class="visually-hidden">Tuỳ chọn</legend>
-      <label><input type="checkbox" data-phim-so checked /> Dùng phím số để chuyển tới phương án</label>
+      <label><input type="checkbox" data-phim-so checked /> Phím số 1–4</label>
     </fieldset>
     <p data-dang-tai class="pkd-dang-tai">Đang chuẩn bị câu hỏi…</p>
     <noscript><p>Trò chơi cần bật JavaScript. Bạn vẫn đọc được bài liên quan: <a href={baiDoc.href}>{baiDoc.ten}</a>.</p></noscript>
@@ -36,7 +37,7 @@ const baiDoc = {
       <p class="pkd-dem-cau">Câu <span data-so-cau>1</span></p>
       <h2 id="pkd-hoi" class="pkd-hoi" data-hoi tabindex="-1">Đang tải câu hỏi…</h2>
       <div class="pkd-trich" data-trich hidden></div>
-      <p class="pkd-goi-y" data-goi-y-phim>Phím số chuyển tới phương án, Enter để chọn.</p>
+      <p class="pkd-goi-y" data-goi-y-phim>Phím 1–4 để chuyển, Enter để chọn.</p>
       <ol class="pkd-lua-chon" data-lua-chon></ol>
       <div class="pkd-phan-hoi" data-phan-hoi hidden></div>
       <slot />

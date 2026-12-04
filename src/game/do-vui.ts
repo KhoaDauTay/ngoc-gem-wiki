@@ -20,7 +20,7 @@ export async function taiDuLieu(goc: HTMLElement): Promise<DuLieuGame | null> {
     if (!r.ok) throw new Error(String(r.status));
     const dl: DuLieuGame = await r.json();
     if (dl.phienBan !== PHIEN_BAN) {
-      dangTai.textContent = 'Trò chơi đang được cập nhật, vui lòng tải lại trang.';
+      dangTai.textContent = 'Trang vừa cập nhật. Tải lại để chơi tiếp.';
       return null;
     }
     return dl;
@@ -38,9 +38,9 @@ export function veBangDiem(el: HTMLElement, td: TienDo) {
     tao('span', { class: 'visually-hidden' }, 'Tiến độ: '),
     tao('span', {}, `Điểm ${td.diem}`),
     tao('span', {}, `Đúng ${td.dung}/${td.tong}`),
-    tao('span', {}, `Chuỗi đúng ${td.chuoi}`),
-    tao('span', {}, `Kỷ lục chuỗi ${td.chuoiCao}`),
+    tao('span', {}, `Chuỗi ${td.chuoi}`),
   );
+  // Kỷ lục chuỗi chỉ hiện ở trang chọn chế độ, không chiếm chỗ lúc chơi.
 }
 
 // Một hộp đang mở (dialog, popover, định nghĩa thuật ngữ .tu): phím số thuộc về hộp đó, không chuyển nghi vấn.
@@ -171,14 +171,18 @@ export async function khoiDongDoVui(goc: HTMLElement, tc: TuyChonDoVui) {
         nut.append(tao('span', { class: 'pkd-ghi' }, 'Bạn chọn'));
       }
     }
-    const h = tao('h3', { tabindex: '-1' }, dung ? `Đúng: ${tenDung}.` : `Chưa đúng. Đáp án: ${tenDung}.`);
+    // Kết quả gọn một dòng ("Đúng: X (+12, chuỗi 3)"), rồi một câu giải thích; đoạn trích gốc gập trong "Trích bài".
+    // Điểm để trong ngoặc: đáp án nơi chốn có dấu phẩy ("Goshen, Hoa Kỳ") nên không nối điểm bằng dấu phẩy.
+    const h = tao('h3', { tabindex: '-1' }, dung
+      ? `Đúng: ${tenDung} (+${cong}${td.chuoi > 1 ? `, chuỗi ${td.chuoi}` : ''})`
+      : `Chưa đúng. Đáp án: ${tenDung}`);
     const khoi = tao('div', { class: 'pkd-ket' }, h);
-    if (dung) khoi.append(tao('p', {}, `+${cong} điểm${td.chuoi > 1 ? `, chuỗi đúng ${td.chuoi}` : ''}.`));
     for (const d of cau.giaiThich.dong) khoi.append(tao('p', {}, d));
     if (cau.giaiThich.trich) {
-      khoi.append(tao('blockquote', {}, tao('p', {}, cau.giaiThich.trich.chu), tao('footer', {}, cau.giaiThich.trich.nguon)));
+      khoi.append(tao('details', { class: 'pkd-trich-bai' }, tao('summary', {}, 'Trích bài'),
+        tao('blockquote', {}, tao('p', {}, cau.giaiThich.trich.chu))));
     }
-    const tiep = tao('button', { type: 'button', class: 'pkd-nut pkd-chinh' }, 'Câu tiếp theo');
+    const tiep = tao('button', { type: 'button', class: 'pkd-nut pkd-chinh' }, 'Câu tiếp');
     tiep.addEventListener('click', () => {
       cauMoi();
       tieuDe.focus();
@@ -191,7 +195,7 @@ export async function khoiDongDoVui(goc: HTMLElement, tc: TuyChonDoVui) {
     phanHoi.hidden = false;
     tc.sauTraLoi?.(cau);
     h.focus();
-    bao(`${h.textContent} ${cau.giaiThich.dong.join(' ')}`);
+    bao(`${h.textContent}. ${cau.giaiThich.dong.join(' ')}`);
   }
 
   ganPhimSo(goc, khu, dsEl, 9);

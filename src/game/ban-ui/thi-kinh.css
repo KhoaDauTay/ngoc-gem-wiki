@@ -1,0 +1,25 @@
+/* Khung thị kính trên sân khấu (P9, V15). Lớp Z_SAN.THI_KINH = 2 (đặt inline từ thi-kinh.ts). */
+.tk {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  pointer-events: none; --tk-co: 72%;
+}
+.tk[hidden] { display: none; }
+.tk-o {
+  width: var(--tk-co); aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+  box-shadow: 0 0 0 0.35rem #050505, 0 0 0 100vmax rgb(5 5 5 / 0.55);
+  opacity: 0; transform: scale(0.94);
+  transition: opacity 250ms ease-out, transform 250ms ease-out;
+}
+.tk-o svg { display: block; width: 100%; height: 100%; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.tk[data-mo] .tk-o { opacity: 1; transform: none; }
+.tk[data-giam='1'] .tk-o { transform: none; transition: opacity 150ms linear; }
+@media (prefers-reduced-motion: reduce) {
+  .tk-o { transform: none; transition: opacity 150ms linear; }
+}
+.tk-roi {
+  pointer-events: auto; position: absolute; top: 0.5rem; right: 0.5rem; min-height: 44px; padding: 0 0.85rem;
+  border: 1px solid #f3ece2; border-radius: 999px; background: #1c1712; color: #f3ece2;
+  font: inherit; font-size: 0.8125rem; cursor: pointer;
+}
+.tk-roi:hover { background: #2a221b; }
+.tk-roi:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }

@@ -1,6 +1,6 @@
 ---
 // Thuật ngữ trong thân bài ({% tu muc="..." %}…{% /tu %}): rê chuột hoặc tab tới để xem định nghĩa,
-// bấm để sang trang Thuật ngữ.
+// bấm để sang trang Thuật ngữ. Màn cảm ứng: chạm lần đầu mở định nghĩa, chạm lần nữa mới sang trang.
 import { getEntry } from 'astro:content';
 interface Props { muc: string }
 const { muc } = Astro.props;
@@ -18,7 +18,7 @@ const id = lan === 1 ? `tu-${muc}` : `tu-${muc}-${lan}`;
 ) : <slot />}
 <script>
   // Esc ẩn định nghĩa đang mở (WCAG 1.4.13); rời chuột/tiêu điểm thì cho hiện lại.
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.tu:hover, .tu:focus-within').forEach((t) => t.classList.add('an')); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.tu:hover, .tu:focus-within, .tu.mo').forEach((t) => { t.classList.add('an'); t.classList.remove('mo'); }); });
   for (const t of document.querySelectorAll<HTMLElement>('.tu')) {
     for (const ev of ['mouseleave', 'focusout']) t.addEventListener(ev, () => t.classList.remove('an'));
     // Thuật ngữ sát mép phải: dịch hộp định nghĩa sang trái để không tràn ra ngoài màn hình.
@@ -30,7 +30,21 @@ const id = lan === 1 ? `tu-${muc}` : `tu-${muc}-${lan}`;
     };
     t.addEventListener('mouseenter', canh);
     t.addEventListener('focusin', canh);
+    // Không rê chuột được: chạm lần đầu chỉ mở định nghĩa (đóng các hộp khác), không rời bài.
+    t.querySelector('a')!.addEventListener('click', (e) => {
+      if (!matchMedia('(hover: none)').matches || t.classList.contains('mo')) return;
+      e.preventDefault();
+      document.querySelectorAll('.tu.mo').forEach((k) => k.classList.remove('mo'));
+      t.classList.remove('an');
+      t.classList.add('mo');
+      canh();
+    });
   }
+  // Chạm ra ngoài thì đóng hộp đang mở.
+  addEventListener('click', (e) => {
+    const trong = (e.target as Element).closest?.('.tu');
+    document.querySelectorAll('.tu.mo').forEach((k) => { if (k !== trong) k.classList.remove('mo'); });
+  });
 </script>
 <style>
   .tu { position: relative; }
@@ -41,6 +55,11 @@ const id = lan === 1 ? `tu-${muc}` : `tu-${muc}-${lan}`;
     background: var(--muc); color: white; border-radius: 6px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
     display: none;
   }
+  /* Cầu nối phủ khe giữa từ và hộp: rê chuột từ chữ xuống hộp không làm hộp biến mất (WCAG 1.4.13). */
+  .giai::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 0.5rem; }
   .tu:is(:hover, :focus-within):not(.an) .giai { display: block; }
-  @media (hover: none) { .giai { display: none; } }
+  @media (hover: none) {
+    .tu:is(:hover, :focus-within):not(.an) .giai { display: none; }
+    .tu.mo:not(.an) .giai { display: block; }
+  }
 </style>

@@ -9,7 +9,7 @@ Mục tiêu của chủ dự án: "game mode về kiểm thử đá quý dựa t
 | Chế độ | Đường dẫn | Dữ liệu | Luật chính |
 |---|---|---|---|
 | Trang chọn chế độ | `/phong-kiem-dinh/` | — | Bốn link thường, có điểm cao và chuỗi đúng đã lưu |
-| (a) Phòng kiểm định | `/phong-kiem-dinh/ca-kiem-dinh/` | `thongSo` + bảng "Nhận biết & kiểm định" trong thân bài | Từ Phiên bản 12: bàn thẩm định 3D (`docs/phien-ban/v12.md`) — hình thức mẫu chặn dụng cụ, đo không giới hạn, không mở khoá theo bước; mỗi dụng cụ link sang bài của bước đó. Từ V14 (`v14.md`): đúng loài thì có bước hai về nguồn gốc (6 đá có dữ liệu), con dấu "Chưa đủ căn cứ, gửi phòng lab", đèn UV hai sóng |
+| (a) Phòng kiểm định | `/phong-kiem-dinh/ca-kiem-dinh/` | `thongSo` + bảng "Nhận biết & kiểm định" trong thân bài | Từ Phiên bản 12: bàn thẩm định 3D (`docs/phien-ban/v12.md`) — hình thức mẫu chặn dụng cụ, đo không giới hạn, không mở khoá theo bước; mỗi dụng cụ link sang bài của bước đó. Từ V14 (`v14.md`): đúng loài thì có bước hai về nguồn gốc (6 đá có dữ liệu), con dấu "Chưa đủ căn cứ, gửi phòng lab", đèn UV hai sóng. Từ V15: game không tự gạch nghi vấn (luật ở mục 0.1) |
 | (b) Thật, tổng hợp, giả hay xử lý? | `/phong-kiem-dinh/that-hay-gia/` | `deNham` (tên + `cachPhanBiet`), mục "Bao thể" trong thân bài | Bốn khả năng theo bảng của bài Kiểm định 7 |
 | (c) Ôn thuật ngữ | `/phong-kiem-dinh/thuat-ngu/` | `thuatNgu` | Định nghĩa → thuật ngữ, hoặc tên tiếng Anh → thuật ngữ |
 | (d) Đá này từ đâu? | `/phong-kiem-dinh/nguon-goc/` | `noiXuatHien` + `mo` | "Theo bản đồ của trang"; sau khi trả lời hiện các điểm trên bản đồ |
@@ -33,6 +33,42 @@ Mục tiêu của chủ dự án: "game mode về kiểm thử đá quý dựa t
 - **Điểm, chuỗi đúng, lưu:** mỗi chế độ có điểm, chuỗi đúng hiện tại và kỷ lục; lưu `localStorage` khoá `ngoc-pkd-v2`, bọc try/catch, lỗi thì chỉ nhớ trong phiên.
 - **Kiểm:** `node scripts/game/bao-cao-thong-so.mjs` in độ phủ từng dụng cụ, từng dòng xếp lớp, số ca sinh được ở mỗi cấp mở khoá, và tự kiểm mọi chế độ (đáp án đúng duy nhất, khớp dữ liệu, không lộ tên).
 - **Chưa làm:** kính quang phổ và kính lọc Chelsea (dữ liệu là chữ tự do, chưa xếp lớp được); trường Keystatic ở mục 5. (3D có từ V12, âm thanh có từ V14.)
+
+### 0.1 Luật Ca kiểm định từ Phiên bản 15
+
+Thay luật "nghi vấn không khớp tự bị gạch" của V12–V14 (chủ dự án: game giải hộ thì người chơi không học gì).
+
+- **(a) Game không tự gạch.** Đo xong, sổ chỉ ghi kết quả đo (dòng ngắn, ≤ 10 từ; dòng bao thể và dấu vết ≤ 14 từ), dòng mới nhất lên đầu. Không có dòng "gạch N", "còn khả năng", "không khớp".
+- **(b) Người chơi tự loại.** Mỗi thẻ nghi vấn có số + tên, nút "Chọn" và nút "Loại" (bật tắt, `aria-pressed`). Loại chỉ là ghi nháp, không ảnh hưởng điểm. Phím 1–6 tới thẻ, Delete hoặc x bật tắt Loại.
+- **(c) Bảng số tham chiếu.** Dưới thẻ có bảng: hàng "Mẫu" (kết quả đo) và một hàng mỗi nghi vấn, **chỉ cột của kênh đã đo**, số lấy từ `doan` của bài (không câu nguồn). Không tô màu, không ký hiệu khớp: người chơi tự so.
+- **(d) Kết luận hai bước.** "Chọn" một thẻ, rồi nút dính đáy "Đóng dấu: X". Sai lần đầu chỉ báo "Sai: không phải X." và "Còn 1 lần."; không gợi ý dụng cụ, không link; thẻ X tự chuyển sang Loại (là kết quả của lần chọn, không phải game giải hộ). Sai lần hai: trả mẫu.
+- **(e) Nguồn gốc giữ như V14** (đúng loài mới mở; một lần chọn; gửi phòng lab là kết luận đúng khi chưa đủ căn cứ). Game không in nguồn sách; nguồn nằm trong bài.
+
+**Điểm** (`ban.ts` `DIEM`, `diemLoai`):
+
+| Tình huống | Điểm |
+|---|---|
+| Đúng lần đầu | +100 |
+| Đúng lần hai | +40 |
+| Sai hai lần | 0, trả mẫu |
+| Ca khó (cộng khi đúng) | +50 |
+| Đúng nguồn gốc (bước hai) | +30 |
+| Sai nguồn gốc | giữ điểm loài, không về 0 chuỗi |
+| Chuỗi đúng | chỉ hiển thị, không cộng điểm |
+| Ca tập, đo thử (`?thu=1`), làm lại (`?ca=`) | không tính điểm, không vào ca trực |
+
+**Mô phỏng** (`node scripts/game/mo-phong-ban.mts`, 5000 ca từ `du-lieu.json` bản build): luật mới không loại oan đáp án, mọi nghi vấn sai đều tách được bằng ít nhất một kênh, `doKho` phép đo luôn đủ để còn đúng 1 ứng viên. Điểm kỳ vọng nếu đoán bừa trong số ứng viên còn lại:
+
+| Lần hai | Sau 0 phép đo | Sau 1 | Sau 2 |
+|---|---|---|---|
+| 40 | 29,3 | 43,9 | 56,6 |
+| 30 | 27,2 | 41,3 | 54,0 |
+| 20 | 25,1 | 38,7 | 51,3 |
+| 0 | 20,9 | 33,6 | 46,1 |
+
+Số ứng viên còn lại trung bình: 4,9 / 3,8 / 3,0. Chọn 40 cho lần hai: đoán bừa sau một phép đo vẫn dưới 50, đo đủ rồi chốt luôn có lợi hơn. Số trên dao động ±1 giữa các lần chạy.
+
+**Chọn mẫu trong ca trực** (`chonCaTruc`): mẫu 1–2 đá rời, `doKho` ≤ 2; mẫu 3–4 mọi hình thức; mẫu 5 ca khó. Trọng số `luu.ts trongSoChon` ưu tiên đá chưa gặp hay đã sai; không lặp đá trong ca trực và trong 10 mẫu gần nhất (nếu còn đá khác); tuỳ chọn "Luyện" lọc theo nhóm hay một loại đá. Mỗi ca có hạt giống (gói cả hình thức và ca khó) để `?ca=<hạt giống>&da=<slug>` dựng lại đúng ca. Lần đầu vào là **ca tập** (spinel hay thạch anh, đá rời, 4 nghi vấn, giải được bằng khúc xạ kế + kính phân cực).
 
 ## 1. Ý tưởng, người chơi, mục tiêu học
 
@@ -70,7 +106,7 @@ Năm bước của bài Kiểm định đá quý (mắt và kính lúp, khúc x�
 
 1. Nhận phiếu: ảnh viên đá (sprite theo `kieu` và `mau`) và 4–6 nghi vấn.
 2. Chọn dụng cụ. Mỗi lần đo tốn 1 lượt trong ngân sách (ví dụ 4 lượt).
-3. Đọc kết quả. Dụng cụ trả con số hoặc trạng thái, và nghi vấn không khớp tự **mờ đi**, người chơi có thể bỏ chọn bằng tay.
+3. Đọc kết quả. Dụng cụ trả con số hoặc trạng thái vào sổ. *(Đã thay bởi mục 0.1, V15: game không tự làm mờ hay gạch nghi vấn; người chơi tự bấm "Loại".)*
 4. Kết luận: chọn tên đá, ở cấp khó hơn chọn thêm "tự nhiên / tổng hợp / đã xử lý".
 5. Phản hồi: đúng hay sai, dụng cụ nào quyết định, đoạn `cachPhanBiet` thật của bài, link "Đọc bài Hồng ngọc".
 
@@ -96,7 +132,7 @@ Hoàn thành mỗi cấp mở một **thẻ đá** trong "Sổ tay", thẻ là l
 
 ### Điểm và thất bại
 
-- Điểm = 100 cho đáp án đúng, +20 cho mỗi lượt đo còn dư, −30 cho mỗi lần đoán sai. Không tính giờ ở chế độ mặc định; chế độ "Ca gấp" có đồng hồ là tuỳ chọn.
+- *(Đã thay bởi mục 0.1, V15: 100 đúng lần đầu / 40 đúng lần hai / 0, ca khó +50, nguồn gốc +30.)* ~~Điểm = 100 cho đáp án đúng, +20 cho mỗi lượt đo còn dư, −30 cho mỗi lần đoán sai.~~ Không tính giờ ở chế độ mặc định; chế độ "Ca gấp" có đồng hồ là tuỳ chọn.
 - Sai không "thua": được đoán lại (tối đa 2 lần), sau đó game mở lời giải. Mục tiêu là học, nên phản hồi luôn chỉ ra **dụng cụ nào đã đủ để phân biệt** và đoạn văn thật trong bài.
 - Gợi ý (tốn điểm): lấy từ trường đề xuất `goiY`, nếu trống thì dùng `cachPhanBiet`.
 

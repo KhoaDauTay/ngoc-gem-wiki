@@ -19,7 +19,7 @@ const nhomCo = NHOM_THUAT_NGU.filter((n) => n.value && ds.some((d) => d.data.nho
 <Base title="Thuật ngữ — Ngọc" description="Giải thích ngắn các thuật ngữ ngọc học: mắt mèo, tán sắc, đa sắc, bao thể, cát khai…">
   <div class="wrap" data-pagefind-body>
     <h1>Thuật ngữ</h1>
-    <p class="dan">Trong bài, từ gạch chân chấm là thuật ngữ: rê chuột để xem nhanh, bấm để đến đây.</p>
+    <p class="dan">Trong bài, từ gạch chân chấm là thuật ngữ: rê chuột hoặc chạm để xem nhanh định nghĩa.</p>
 
     {/* Ô lọc và chip chỉ hiện khi có JS; không JS thì vẫn là danh sách đầy đủ. */}
     <search class="loc" hidden data-pagefind-ignore>
@@ -53,7 +53,6 @@ const nhomCo = NHOM_THUAT_NGU.filter((n) => n.value && ds.some((d) => d.data.nho
                   {bai.length > TOI_DA_GAP && <> và {bai.length - TOI_DA_GAP} bài khác</>}
                 </p>
               )}
-              {t.data.nguon.length > 0 && <small>Nguồn: {t.data.nguon.map((n) => n.sach).join('; ')}</small>}
             </article>
           );
         })}
@@ -108,6 +107,8 @@ const nhomCo = NHOM_THUAT_NGU.filter((n) => n.value && ds.some((d) => d.data.nho
   addEventListener('pageshow', () => { if (o.value || khung.querySelector('.chip input:checked:not([value=""])')) loc(); });
 </script>
 <style>
+  /* Thanh chữ cái dính ở đầu màn hình: chừa chỗ để link/ô đang focus và mục được nhắm tới không bị che (WCAG 2.4.11). */
+  :global(html) { scroll-padding-top: 4.5rem; }
   h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 0.5rem; }
   .dan { max-width: 42rem; color: var(--phu); font-size: 1.15rem; }
 
@@ -118,7 +119,7 @@ const nhomCo = NHOM_THUAT_NGU.filter((n) => n.value && ds.some((d) => d.data.nho
   .loc input[type='search'] {
     width: 100%; font: inherit; padding: 0.6rem 0.85rem; border: 2px solid #788883; border-radius: 6px; background: #fff; color: var(--muc);
   }
-  .loc input[type='search']:focus-visible { outline: none; border-color: var(--lien-ket); }
+  .loc input[type='search']:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; border-color: var(--lien-ket); }
   .chip { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0; padding: 0; border: 0; min-width: 0; }
   .chip legend { padding: 0; margin-bottom: 0.4rem; font-size: 0.95rem; color: var(--phu); }
   .chip label {
@@ -151,5 +152,4 @@ const nhomCo = NHOM_THUAT_NGU.filter((n) => n.value && ds.some((d) => d.data.nho
   .dn { margin: 0.25rem 0 0; }
   .gap { margin: 0.4rem 0 0; font-size: 0.95rem; color: var(--phu); }
   .gap a { font-weight: 500; }
-  small { display: block; margin-top: 0.3rem; color: var(--phu); font-size: 0.85rem; }
 </style>

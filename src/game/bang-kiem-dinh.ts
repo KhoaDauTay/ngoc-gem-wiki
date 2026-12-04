@@ -379,6 +379,35 @@ export function docBangKiemDinh(than: string | undefined): BangKiemDinh {
   };
 }
 
+/** Số tán sắc đầu tiên trong chữ: "0,014", khoảng "0,017–0,020" hay hai hướng "0,039 và 0,046" → trung bình. */
+const SO_TAN_SAC = /(?<![\d,])(0,\d{3})(?!\d)(?:\s*(?:[–—-]|và)\s*(0,\d{3})(?!\d))?/u;
+function soTanSac(chu: string): number | null {
+  const m = chu.match(SO_TAN_SAC);
+  if (!m) return null;
+  const a = Number(m[1].replace(',', '.'));
+  const b = m[2] ? Number(m[2].replace(',', '.')) : a;
+  const v = Math.round(((a + b) / 2) * 10000) / 10000;
+  return v > 0 && v < 0.3 ? v : null;
+}
+
+/**
+ * Tán sắc B–G đọc từ hàng "Tán sắc" của bảng "Nhận biết & kiểm định" (V15), hoặc dòng liệt kê
+ * "- **Tán sắc:** 0,014." trong cùng mục (topaz, zircon viết dạng này). Lấy số đầu tiên (nguồn bài ghi trước);
+ * khoảng hay hai hướng thì lấy trung bình. null = bài không ghi số (câu "Yếu", "thấp" không kèm số cũng null).
+ */
+export function tanSacTuBai(than: string | undefined): number | null {
+  const muc = mucNhanBiet(than);
+  if (!muc) return null;
+  const h = docHang(muc).find((x) => /^Tán sắc/iu.test(x.nhan) && x.o.length);
+  if (h) return soTanSac(h.o[0].chu);
+  for (const dong of muc.split('\n')) {
+    const d = lamSach(dong);
+    const m = d.match(/^[-*]\s*Tán sắc\s*:\s*(.+)$/iu);
+    if (m) return soTanSac(m[1]);
+  }
+  return null;
+}
+
 // ---------- Che tên ----------
 const thoat = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const AN_TEN = '(ẩn tên)';

@@ -1,6 +1,31 @@
 import { defineMarkdocConfig, nodes, component } from '@astrojs/markdoc/config';
 import Markdoc from '@markdoc/markdoc';
 
+// Neo tiêu đề không dấu, một gạch nối: "Nhận biết & kiểm định" → #nhan-biet-kiem-dinh
+// (thay cho #nhận-biết--kiểm-định). Vẫn qua headingSlugger của Astro để tiêu đề trùng tên có hậu tố -1, -2.
+const boDau = (s) =>
+  s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const chuTrong = (node) => {
+  let t = '';
+  for (const n of node.walk()) if (n.type === 'text' && typeof n.attributes.content === 'string') t += n.attributes.content;
+  return t;
+};
+
+// Bảng thân bài: ô đầu mỗi hàng ở tbody là tên hàng → <th scope="row"> (bảng ≥ 2 cột).
+const theHang = (bang) => {
+  const tbody = bang.children.find((c) => Markdoc.Tag.isTag(c) && c.name === 'tbody');
+  for (const tr of tbody?.children ?? []) {
+    if (!Markdoc.Tag.isTag(tr) || tr.children.length < 2) continue;
+    const dau = tr.children[0];
+    if (Markdoc.Tag.isTag(dau) && dau.name === 'td') {
+      dau.name = 'th';
+      dau.attributes = { ...dau.attributes, scope: 'row' };
+    }
+  }
+  return bang;
+};
+
 // Ảnh trong thân bài → <figure> có chú thích, bấm để phóng to (xem src/components/AnhBai.astro).
 export default defineMarkdocConfig({
   // Khối chèn trong Keystatic (keystatic.config.ts > khoiChen) — tên thẻ phải trùng.
@@ -11,12 +36,22 @@ export default defineMarkdocConfig({
     tu: { render: component('./src/components/Tu.astro'), inline: true, attributes: { muc: { type: String, required: true } } },
   },
   nodes: {
+    heading: {
+      ...nodes.heading,
+      transform(node, config) {
+        if (!node.attributes.id && config.ctx?.headingSlugger) {
+          const neo = config.ctx.headingSlugger.slug(boDau(chuTrong(node)));
+          node.attributes = { ...node.attributes, id: neo };
+        }
+        return nodes.heading.transform(node, config);
+      },
+    },
     image: { ...nodes.image, render: component('./src/components/AnhBai.astro') },
     // Bọc bảng sẵn từ server để bảng rộng không đẩy trang tràn ngang trong lúc chờ script (Base.astro).
     table: {
       ...nodes.table,
       transform(node, config) {
-        const bang = new Markdoc.Tag('table', node.transformAttributes(config), node.transformChildren(config));
+        const bang = theHang(new Markdoc.Tag('table', node.transformAttributes(config), node.transformChildren(config)));
         return new Markdoc.Tag('div', { class: 'cuon-bang' }, [bang]);
       },
     },

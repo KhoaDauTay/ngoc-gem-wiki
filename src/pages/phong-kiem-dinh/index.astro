@@ -1,34 +1,33 @@
 ---
 // Phòng kiểm định: trang chọn chế độ. Mỗi chế độ là một trang riêng (link thường, có nút quay lại của trình duyệt).
-// Thiết kế: docs/game/thiet-ke-game.md mục 0.
-import { getCollection } from 'astro:content';
+// Thiết kế: docs/game/thiet-ke-game.md mục 0. Chữ theo docs/phien-ban/van-phong-lab.md mục 1 và 2.1.
 import Base from '../../layouts/Base.astro';
-import { layDiem } from '../../noi-xuat-hien';
+import { slugChoiDuoc, URL_SO_MAU } from '../../game/lien-ket-game';
 import '../../game/phong-kiem-dinh.css';
 
-const [da, thuatNgu] = await Promise.all([getCollection('da'), getCollection('thuatNgu')]);
-const diem = (await layDiem()).filter((d) => d.da.length);
+const choiDuoc = [...(await slugChoiDuoc())];
+const CA = '/phong-kiem-dinh/ca-kiem-dinh/';
 
 const cheDo = [
   {
-    ma: 'kiemDinh', href: '/phong-kiem-dinh/ca-kiem-dinh/', ten: 'Ca kiểm định',
-    moTa: 'Bàn thẩm định 3D: khách mang tới một viên đá và nói tên của nó. Xoay đá dưới kính lúp, kéo sợi chỉ khúc xạ kế, xoay giữa hai kính phân cực, thả vào chất lỏng nặng, bật đèn UV, rồi kết luận khách nói đúng hay nhầm, và với một số loại đá, mẫu là tự nhiên, tổng hợp hay đã xử lý.',
-    duLieu: `Số liệu của ${da.length} loại đá`,
+    ma: 'kiemDinh', href: CA, ten: 'Ca kiểm định',
+    moTa: 'Khách đưa một viên đá và nói tên. Đo bằng dụng cụ trên bàn, rồi kết luận khách đúng hay nhầm.',
+    hop: '~10 phút',
   },
   {
     ma: 'thatGia', href: '/phong-kiem-dinh/that-hay-gia/', ten: 'Thật, tổng hợp, giả hay xử lý?',
-    moTa: 'Đọc biên bản kiểm định của một mẫu đá và quyết định nó thuộc khả năng nào trong bốn khả năng của bước cuối cùng.',
-    duLieu: 'Từ mục "Dễ nhầm với" và mục bao thể của các bài đá',
+    moTa: 'Đọc đoạn mô tả một mẫu đá, chọn: tự nhiên, tổng hợp, giả hay đã xử lý.',
+    hop: '~5 phút',
   },
   {
     ma: 'thuatNgu', href: '/phong-kiem-dinh/thuat-ngu/', ten: 'Ôn thuật ngữ',
-    moTa: 'Đọc định nghĩa hay tên tiếng Anh, chọn thuật ngữ tiếng Việt. Vài phút mỗi ngày để quen tiếng nói của người giám định.',
-    duLieu: `${thuatNgu.length} thuật ngữ`,
+    moTa: 'Đọc định nghĩa hay tên tiếng Anh, chọn thuật ngữ tiếng Việt.',
+    hop: '~3 phút',
   },
   {
     ma: 'nguonGoc', href: '/phong-kiem-dinh/nguon-goc/', ten: 'Đá này từ đâu?',
-    moTa: 'Loại đá nào có ở Lục Yên? Spinel được ghi nhận ở đâu? Trả lời rồi xem các điểm trên bản đồ.',
-    duLieu: `${diem.length} nơi trên bản đồ, gồm các mỏ Việt Nam`,
+    moTa: 'Lục Yên có đá gì? Spinel có ở đâu? Trả lời rồi xem bản đồ.',
+    hop: '~5 phút',
   },
 ];
 ---
@@ -37,9 +36,15 @@ const cheDo = [
     <header class="pkd-dau">
       <h1>Phòng kiểm định</h1>
       <p class="pkd-mo-dau">
-        Bạn là thực tập sinh của một phòng giám định đá quý. Mọi câu hỏi được dựng từ chính các bài trên trang,
-        không có con số nào ngoài bài viết; mỗi kết quả đều dẫn về bài để đọc kỹ hơn. Lộ trình đọc đi kèm là loạt bài{' '}
+        Bạn là thực tập sinh phòng giám định. Mọi câu hỏi lấy từ các bài viết, đọc kèm loạt bài{' '}
         <a href="/chu-de/kiem-dinh-da-quy/">Kiểm định đá quý</a>.
+      </p>
+      <p class="pkd-bat-dau">
+        <a class="pkd-nut pkd-chinh" href={CA} data-nut-chinh>Chơi ca tập</a>
+      </p>
+      <p class="pkd-so-mau-dong" data-choi-duoc={choiDuoc.join(' ')}>
+        <span data-da-tham-dinh>Đã thẩm định 0/{choiDuoc.length} loại đá.</span>{' '}
+        <a href={URL_SO_MAU}>Sổ mẫu</a>
       </p>
     </header>
 
@@ -49,7 +54,7 @@ const cheDo = [
           <article class="pkd-phieu-cd">
             <h2><a href={c.href}>{c.ten}</a></h2>
             <p>{c.moTa}</p>
-            <p class="pkd-du-lieu">{c.duLieu}</p>
+            <p class="pkd-du-lieu">{c.hop}</p>
             <p class="pkd-tien-do" data-tien-do={c.ma}>Chưa chơi</p>
           </article>
         </li>
@@ -57,16 +62,37 @@ const cheDo = [
     </ul>
 
     <p class="pkd-xoa">
-      Tiến độ được lưu trên trình duyệt này.
-      <button type="button" class="pkd-nut" data-xoa hidden>Xoá tiến độ, chơi lại từ đầu</button>
+      Tiến độ lưu trên trình duyệt này.
+      <button type="button" class="pkd-nut" data-xoa hidden>Xoá tiến độ</button>
     </p>
   </div>
 </Base>
 
+<style>
+  .pkd-bat-dau { margin: 1rem 0 0; }
+  .pkd-bat-dau .pkd-nut { font-size: 1.05rem; padding-inline: 1.25rem; text-decoration: none; }
+  .pkd-so-mau-dong { margin: 0.75rem 0 0; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+  .pkd-so-mau-dong a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+</style>
+
 <script>
-  import { docTienDo, xoaTienDo, type CheDo } from '../../game/luu';
+  import { daThamDinh, docCo, docTienDo, xoaTienDo, type CheDo } from '../../game/luu';
   const ds: CheDo[] = ['kiemDinh', 'thatGia', 'thuatNgu', 'nguonGoc'];
   const nutXoa = document.querySelector<HTMLButtonElement>('[data-xoa]')!;
+
+  // Nút chính: chưa xong ca tập thì "Chơi ca tập" (trang ca kiểm định tự bật ca tập), xong rồi thì vào ca thường.
+  const nutChinh = document.querySelector<HTMLAnchorElement>('[data-nut-chinh]');
+  if (nutChinh && docCo('pkd-da-tap').length) nutChinh.textContent = 'Vào ca kiểm định';
+
+  // Tiến độ Sổ mẫu: chỉ đếm đá còn chơi được (slug nhúng lúc build).
+  const dong = document.querySelector<HTMLElement>('[data-choi-duoc]');
+  const soEl = document.querySelector<HTMLElement>('[data-da-tham-dinh]');
+  if (dong && soEl) {
+    const choi = new Set((dong.dataset.choiDuoc ?? '').split(' ').filter(Boolean));
+    const n = [...daThamDinh()].filter((s) => choi.has(s)).length;
+    soEl.textContent = `Đã thẩm định ${n}/${choi.size} loại đá.`;
+  }
+
   function ve() {
     let coChoi = false;
     for (const ma of ds) {
@@ -78,7 +104,7 @@ const cheDo = [
         continue;
       }
       coChoi = true;
-      el.textContent = `Điểm ${td.diem}, đúng ${td.dung}/${td.tong}, kỷ lục chuỗi đúng ${td.chuoiCao}`;
+      el.textContent = `${td.diem} điểm, đúng ${td.dung}/${td.tong}, chuỗi cao nhất ${td.chuoiCao}`;
     }
     nutXoa.hidden = !coChoi;
   }

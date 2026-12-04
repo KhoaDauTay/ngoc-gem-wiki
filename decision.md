@@ -348,3 +348,17 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 - **Lai lịch chỉ theo hình thức**, không theo loài/mỏ/xử lý: câu theo loài sẽ lộ đáp án.
 - **Kính lúp lấy nét:** độ nét đúng khác nhau mỗi mẫu (30–89), dải rõ ±4 — đủ hẹp để phải vặn, đủ rộng cho bàn phím (bước 1).
 - **Đảo ngược:** `ban.ts` (`LAI_LICH`, `mauToiThieu`, `khachNoi`), `ban-tham-dinh.ts` (`SO_MAU_CA`, `NET_DU`).
+
+### 2026-12-04 — V15 bước SỬA (sau review ghép)
+- **Thứ tự vẽ (chế độ tập trung):** three r181 sắp danh sách trong suốt theo groupOrder trước renderOrder, và Group có renderOrder đặt groupOrder cho con. Nên renderOrder chỉ đặt trên mesh. Thêm `LOP.LOE 4.2`, `LOP.NAP 4.5`, `LOP.KINH 4.7` (`src/3d/hop-dong.ts`). Nắp độ sâu là mesh trực tiếp. Mọi mesh dụng cụ (`luoi`), chất lỏng, thành lọ, gợn, bọt, vệt đỏ, quầng phát quang đều vẽ ở KINH, tức sau nắp: phần nằm sau mẫu bị mặt đá chặn, phần trước mẫu vẫn phủ lên (đúng vật lý, mọi bậc như nhau).
+- **Kho:** tắt quầng Sprite sau đá (nền canvas đã có quầng; Sprite hoà màu đục lên đá trong). Kho cũng có nắp độ sâu, bóng tiếp xúc vẽ ở KINH. Kho tạo ngữ cảnh với `tuDieuChinh: false` để không ghi khoá bậc của bàn.
+- **Bậc:** một hàm `apBac` đăng ký qua `nc.khiDoiBac`, chạy cả khi renderer tự hạ (vật liệu, BVH, bao thể, dụng cụ, hiệu ứng, tạo lại bộ điều tiết P12). Bộ điều tiết lấy pixelRatio do bên khác đặt làm trần mới (không nâng vượt mức P2 vừa hạ). Lên bậc thì trả pixelRatio của bậc mới.
+- **Mở bàn 3D:** giữ hình 2D và chữ "Đang dựng bàn 3D…" tới khi `chuanBi()` xong (hạn 3 s); chỉ lần chuẩn bị đầu hoãn vẽ, mẫu sau vẫn vẽ.
+- **Lấy nét 3D:** `datTieuCu(50 + net − netDung)`. Giữ luật ghi kính lúp một lớp (`doNet`) thay vì `lopNet` ba lớp: lớp giữa nét đúng ở netDung, khớp hình; ba lớp là thêm luật, để V16.
+- **Phân cực:** độ sáng sin²2θ (Malus), dùng chung `sangPhanCuc` của `src/3d/hieu-ung/cong-thuc.ts` cho cả lớp game lẫn 3D. Loé vạch khắc ('cheo') ở góc tắt, không ở kính lúp.
+- **Thị kính được phép che mẫu:** khi nhìn vào thị kính, cái người chơi xem chính là dụng cụ đang dùng. Nút "Rời mắt" cất dụng cụ như Esc.
+- **Sổ mẫu, `ketQua`:** `tra` = trả mẫu (sai hai lần, như con dấu và luật chơi); `sai` = đúng loài, sai nguồn gốc (nhãn "Sai nguồn gốc"); `dung` gồm cả gửi lab đúng.
+- **Ca làm lại có `?nguon=`:** lưu `nguonEp` vào lịch sử và ca đang chơi, `urlLamLai` thêm lại `&nguon=`.
+- **Bài không có số cho dụng cụ:** sổ không ghi dòng ("bài chưa ghi" lộ đáp án qua ô trống), chỉ báo trung tính "Dụng cụ này không cho kết quả với mẫu."
+- **Màn kết:** một link (Đọc bài), "Sổ mẫu" chỉ ở tổng kết ca trực và trang chọn chế độ. Giữ dòng rào "căng nội tại" (van-phong-lab.md mục 3).
+- **Để V16:** kéo đá vào cốc bằng `ganKeo` (vẫn là nút); thị kính dùng `bienVachBong`. Xoá `src/3d/ban/cu-chi.ts` (không ai dùng, `ganKeo` thay). Giữ `moTaKetQua` vì `scripts/game/bao-cao-thong-so.mjs` còn dùng (không hiện cho người chơi).

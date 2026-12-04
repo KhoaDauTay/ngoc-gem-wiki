@@ -122,8 +122,10 @@ export async function khopDeNham(entry: CollectionEntry<'da'>) {
 /**
  * Chủ đề liên quan theo độ cụ thể: chủ đề dẫn link tới trang đá lên đầu, rồi chủ đề nhắc tên đá trong thân bài,
  * rồi chủ đề có ít đá liên quan hơn (bài chung như "Đá quý là gì" gắn hàng chục đá thì xuống cuối).
+ * Chỉ giữ chủ đề có dẫn link tới đá; không có thì chủ đề nhắc tên; không có nữa thì chủ đề đã gắn. Tối đa 8.
  * Đá chưa có chủ đề nào: hai chủ đề mặc định để khối không trống.
  */
+const CHU_DE_TOI_DA = 8;
 export async function sapChuDe(entry: CollectionEntry<'da'>) {
   const ten = chuan(entry.data.ten);
   const nhac = (c: CollectionEntry<'chuDe'>) => {
@@ -134,9 +136,10 @@ export async function sapChuDe(entry: CollectionEntry<'da'>) {
   const ds = (await getCollection('chuDe'))
     .filter((c) => c.data.daLienQuan.includes(entry.id))
     .map((c) => ({ c, nhac: nhac(c), so: c.data.daLienQuan.length }))
-    .sort((a, b) => b.nhac - a.nhac || a.so - b.so || a.c.data.ten.localeCompare(b.c.data.ten, 'vi'))
-    .map((x) => x.c);
-  if (ds.length) return { ds, macDinh: false };
+    .sort((a, b) => b.nhac - a.nhac || a.so - b.so || a.c.data.ten.localeCompare(b.c.data.ten, 'vi'));
+  const muc = ds[0]?.nhac ?? 0;
+  const chon = ds.filter((x) => x.nhac === muc).slice(0, CHU_DE_TOI_DA).map((x) => x.c);
+  if (chon.length) return { ds: chon, macDinh: false };
   const md = (await Promise.all(['kiem-dinh-da-quy', 'da-mo-phong'].map((id) => getEntry('chuDe', id)))).filter(
     (c): c is CollectionEntry<'chuDe'> => c !== undefined,
   );

@@ -6,7 +6,14 @@
 .pkd-ve { margin: 1rem 0 0; font-size: 0.95rem; }
 .pkd-ve a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
 .pkd-dau h1 { font-size: clamp(2rem, 6vw, 3rem); margin: 0.5rem 0 0.5rem; }
-.pkd-mo-dau { margin: 0; line-height: 1.65; }
+.pkd-mo-dau { margin: 0; line-height: 1.65; max-width: 60ch; }
+@media (max-width: 40rem) { .pkd-mo-dau { font-size: 0.95rem; } }
+/* Luật chơi gập lại: chỉ mở khi người chơi phân vân. */
+.pkd-luat { margin-top: 0.6rem; max-width: 60ch; font-size: 0.95rem; }
+.pkd-luat summary, .pkd-trich-bai summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--lien-ket); font-weight: 500; }
+.pkd-luat .pkd-bang { margin-top: 0.25rem; }
+.pkd-trich-bai { margin: 0.25rem 0 0.5rem; }
+.pkd-trich-bai blockquote { margin-top: 0.25rem; }
 .pkd-mo-dau a, .pkd-ket p a, .pkd-chu a { font-weight: 500; box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--lien-ket) 18%, transparent); }
 .pkd-dang-tai { color: var(--phu); }
 .pkd h2 { font-size: 1.3rem; margin: 0 0 0.75rem; }
@@ -106,16 +113,16 @@
 }
 .pkd-phan-hoi blockquote p, .pkd-trich p { margin: 0; line-height: 1.65; }
 .pkd-trich p + p { margin-top: 0.5rem; }
-.pkd-phan-hoi blockquote footer { margin-top: 0.4rem; font-size: 0.85rem; color: var(--phu); }
 .pkd-phan-hoi a:not(.pkd-lien) { font-weight: 500; }
 .pkd-bang { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 1rem; margin: 0.25rem 0 0.75rem; font-size: 0.95rem; }
 .pkd-bang dt { color: var(--phu); }
 .pkd-bang dd { margin: 0; }
-.pkd-nguon { font-size: 0.8rem; color: var(--phu); line-height: 1.5; }
 .pkd-ket .pkd-hang { gap: 0.5rem 1rem; }
 
 /* ---------- Trắc nghiệm ---------- */
 .pkd-do-vui { max-width: 46rem; }
+/* Điện thoại không có phím số: ẩn tuỳ chọn và gợi ý phím. */
+@media (pointer: coarse) { .pkd-do-vui .pkd-tuy-chon, .pkd-do-vui .pkd-goi-y { display: none; } }
 .pkd-do-vui .pkd-o { padding: 1.1rem 1.2rem 1.4rem; }
 .pkd-hoi { font-size: 1.25rem; line-height: 1.4; margin: 0.25rem 0 0.5rem; }
 .pkd-trich { font-size: 1rem; }

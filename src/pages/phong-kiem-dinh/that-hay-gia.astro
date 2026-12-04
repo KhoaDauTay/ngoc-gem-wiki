@@ -4,15 +4,22 @@ import KhungDoVui from '../../game/KhungDoVui.astro';
 ---
 <KhungDoVui
   title="Thật, tổng hợp, giả hay xử lý?"
-  description="Đọc biên bản kiểm định và quyết định mẫu đá là tự nhiên, tổng hợp, giả hay đã xử lý. Câu hỏi lấy từ các bài đá trên trang."
+  description="Đọc đoạn mô tả mẫu đá, chọn: tự nhiên, tổng hợp, giả hay đã xử lý. Câu hỏi lấy từ các bài đá."
   cheDo="thatGia"
 >
   <Fragment slot="mo-dau">
-    Mỗi câu là một mẫu đá khách mang tới, kèm đoạn ghi nhận lấy từ bài viết. Tên đá thật và những từ nói thẳng
-    đáp án đã được che. Bốn khả năng theo bài <a href="/chu-de/kiem-dinh-7-tong-hop-va-xu-ly/">Kiểm định 7</a>:
-    tự nhiên đúng tên, tổng hợp (cùng loài, do người tạo), giả (vật liệu khác, kể cả khoáng vật tự nhiên khác loài),
-    hoặc đã xử lý (đúng loài nhưng bị nung, nhuộm, tẩm, chiếu xạ…).
+    Đọc đoạn mô tả mẫu (tên và từ lộ đáp án đã che), chọn một trong bốn khả năng theo
+    <a href="/chu-de/kiem-dinh-7-tong-hop-va-xu-ly/">Kiểm định 7</a>.
   </Fragment>
+  <details slot="luat" class="pkd-luat">
+    <summary>Bốn khả năng là gì?</summary>
+    <dl class="pkd-bang">
+      <dt>Tự nhiên</dt><dd>Đoạn chỉ cho thấy dấu hiệu đá tự nhiên, chưa nói được có xử lý hay không.</dd>
+      <dt>Tổng hợp</dt><dd>Cùng loài, do người tạo.</dd>
+      <dt>Giả</dt><dd>Vật liệu khác chỉ trông giống, kể cả khoáng vật tự nhiên khác loài.</dd>
+      <dt>Đã xử lý</dt><dd>Đúng loài nhưng bị nung, nhuộm, tẩm, chiếu xạ…</dd>
+    </dl>
+  </details>
 </KhungDoVui>
 
 <script>

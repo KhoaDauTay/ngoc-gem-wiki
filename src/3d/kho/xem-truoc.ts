@@ -1,0 +1,278 @@
+// Xem trước 3D của Kho đá (Kho.astro, trang chủ và /da/). V15, vai P6: dựng trên nền vẽ chung src/3d/nen
+// (vòng vẽ theo yêu cầu, môi trường studio, đèn Kho) và viên đá chung src/3d/da (khối giác như bàn thẩm định,
+// vật liệu khúc xạ theo chiết suất, tán sắc chỉ khi bài có số). Module này chỉ được import động khi người đọc
+// chọn ô đá đầu tiên, nên three.js không nằm trong lần tải trang đầu.
+//
+// Sân khấu: nền tối có quầng màu đá vẽ trên canvas (scene.background dạng ảnh), để phần khúc xạ của viên đá
+// nhìn xuyên thấy quầng sáng thay vì nền xám trống. Bóng tiếp xúc nướng sẵn dưới đá. Không composer, không
+// shadow map: tối đa khoảng 5 lượt vẽ.
+//
+// Chuyển động: xoay chậm khi để yên (tối đa 30 khung/giây, chỉ khi khung đang trong màn và đang bật), kéo ngang để
+// xoay có quán tính, chuột kéo dọc để nghiêng (giới hạn). Màn cảm ứng: touch-action pan-y, kéo dọc vẫn cuộn trang.
+// Giảm chuyển động: không tự xoay, không quán tính, đứng yên hẳn (0 khung khi không chạm).
+import * as THREE from 'three';
+import { LOP, hatGiong, type Bac, type KhoiDa, type PhanCanh, type ThongSoDa, type VatLieuDa } from '../hop-dong';
+import { taoNguCanh } from '../nen/renderer';
+import { chonBac } from '../nen/kha-nang';
+import { taoMoiTruong } from '../nen/moi-truong';
+import { taoDenKho } from '../nen/den';
+import { bongDaTrong } from '../nen/bong-nuong';
+import { khoiDa } from '../da/hinh';
+import { taoVatLieuDa } from '../da/vat-lieu-da';
+import { chuanBiCanh } from '../hieu-nang';
+
+export type DaXemTruoc = { mau: string; kieu: string; ior: number | null; tanSac: number | null };
+
+export type XemTruoc = {
+  hien(t: DaXemTruoc): void;
+  chay(bat: boolean): void;
+  huy(): void;
+};
+
+const NEN_TOI = '#13212a'; // --muc: cùng màu nền tối của khung .san trong Kho.astro
+const TOC_XOAY = 0.4; // rad/giây khi để yên
+const GIAM_CHAN = 3.2; // quán tính tắt dần theo e^(-k·t)
+const NGHIENG_MIN = -0.35, NGHIENG_MAX = 0.7;
+const DEBUG = typeof location !== 'undefined' && new URLSearchParams(location.search).get('debug') === 'hieu-nang';
+
+/** Kho dùng bậc Vừa trên máy bàn (không khúc xạ BVH), Thấp trên máy yếu. */
+function bacKho(): Bac {
+  try {
+    return chonBac() === 'thap' ? 'thap' : 'vua';
+  } catch {
+    return 'vua';
+  }
+}
+
+/** Nền sân khấu: tối, quầng màu đá ở giữa hơi thấp (chỗ đèn rọi xuống), thêm nhiễu 1/255 chống dải màu. */
+function veNen(g: CanvasRenderingContext2D, mau: string) {
+  const c = g.canvas, w = c.width, h = c.height;
+  const toi = new THREE.Color(NEN_TOI);
+  const da = new THREE.Color(mau);
+  const giua = toi.clone().lerp(da, 0.5).lerp(new THREE.Color('#ffffff'), 0.06);
+  const vua = toi.clone().lerp(da, 0.22);
+  g.fillStyle = NEN_TOI;
+  g.fillRect(0, 0, w, h);
+  const qr = g.createRadialGradient(w * 0.5, h * 0.56, 0, w * 0.5, h * 0.56, w * 0.62);
+  qr.addColorStop(0, `#${giua.getHexString()}`);
+  qr.addColorStop(0.42, `#${vua.getHexString()}`);
+  qr.addColorStop(1, NEN_TOI);
+  g.fillStyle = qr;
+  g.fillRect(0, 0, w, h);
+  // Vệt đèn rọi từ trên xuống: hình thang rất nhạt.
+  const vet = g.createLinearGradient(0, 0, 0, h * 0.7);
+  vet.addColorStop(0, 'rgba(255,255,255,0.07)');
+  vet.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = vet;
+  g.beginPath();
+  g.moveTo(w * 0.42, 0);
+  g.lineTo(w * 0.58, 0);
+  g.lineTo(w * 0.78, h * 0.7);
+  g.lineTo(w * 0.22, h * 0.7);
+  g.closePath();
+  g.fill();
+  const anh = g.getImageData(0, 0, w, h);
+  const p = anh.data;
+  let s = 12345;
+  for (let i = 0; i < p.length; i += 4) {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    const n = (s >>> 30) - 1.5; // −1,5 … 1,5: mảng Uint8Clamped làm tròn về −1, 0, 1, 2
+    p[i] += n; p[i + 1] += n; p[i + 2] += n;
+  }
+  g.putImageData(anh, 0, 0);
+}
+
+export function taoXemTruoc(khung: HTMLElement): XemTruoc {
+  const t0 = performance.now();
+  const bac = bacKho();
+  // tuDieuChinh: false — Kho không được tự hạ bậc (ghiBac ghi khoá 'ban3d-bac' của bàn thẩm định) hay đổi pixelRatio.
+  const nc = taoNguCanh(khung, { bac, nen: null, bong: false, tuDieuChinh: false, may: { fov: 30, gan: 0.1, xa: 40 } });
+  const { renderer, canh, may, canvas, giam } = nc;
+  // Không có composer nên không có MSAA của render target: khung nhỏ (khoảng 16 × 13 rem) nên vẽ dày hơn màn
+  // một chút để cạnh giác mịn (siêu lấy mẫu), vẫn rẻ.
+  renderer.setPixelRatio(Math.min(2, Math.max(1, devicePixelRatio) * (bac === 'thap' ? 1 : 1.5)));
+  may.position.set(0, 1.55, 5.4);
+  may.lookAt(0, -0.05, 0);
+
+  const moiTruong = taoMoiTruong(nc, 'kho');
+  const den = taoDenKho(nc);
+
+  const cvNen = document.createElement('canvas');
+  cvNen.width = cvNen.height = 256;
+  const gNen = cvNen.getContext('2d', { willReadFrequently: true })!;
+  const texNen = new THREE.CanvasTexture(cvNen);
+  texNen.colorSpace = THREE.SRGBColorSpace;
+  canh.background = texNen;
+
+  const nhom = new THREE.Group();
+  canh.add(nhom);
+  let vat: THREE.Mesh | null = null;
+  let vl: VatLieuDa | null = null;
+  let khoi: KhoiDa | null = null;
+  let bong: THREE.Mesh | null = null;
+
+  // ---- Xoay ----
+  let rx = 0.12, ry = -0.6, vy = 0;
+  let keo = false, x0 = 0, y0 = 0, tTruoc = 0;
+  let dangChay = true;
+  const apXoay = () => nhom.rotation.set(rx, ry, 0);
+  apXoay();
+
+  canvas.style.touchAction = 'pan-y';
+  canvas.style.cursor = 'grab';
+  const xuong = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    keo = true;
+    vy = 0;
+    x0 = e.clientX; y0 = e.clientY; tTruoc = e.timeStamp;
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* bỏ qua */ }
+    canvas.style.cursor = 'grabbing';
+  };
+  const di = (e: PointerEvent) => {
+    if (!keo) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    x0 = e.clientX; y0 = e.clientY;
+    const d = dx * 0.011;
+    ry += d;
+    // Nghiêng chỉ với chuột/bút: trên màn cảm ứng kéo dọc là cuộn trang.
+    if (e.pointerType !== 'touch') rx = Math.max(NGHIENG_MIN, Math.min(NGHIENG_MAX, rx + dy * 0.008));
+    const dt = Math.max(8, e.timeStamp - tTruoc) / 1000;
+    tTruoc = e.timeStamp;
+    vy = vy * 0.6 + (d / dt) * 0.4;
+    apXoay();
+    nc.yeuCauVe();
+  };
+  const buong = (huy: boolean) => {
+    if (!keo) return;
+    keo = false;
+    canvas.style.cursor = 'grab';
+    // Đứng tay quá 80 ms trước khi buông thì không văng; giảm chuyển động thì không quán tính.
+    if (huy || giam.matches || performance.now() - tTruoc > 80) vy = 0;
+    vy = Math.max(-6, Math.min(6, vy));
+    nc.yeuCauVe();
+  };
+  const len = () => buong(false);
+  const huyKeo = () => buong(true);
+  canvas.addEventListener('pointerdown', xuong);
+  canvas.addEventListener('pointermove', di);
+  canvas.addEventListener('pointerup', len);
+  canvas.addEventListener('pointercancel', huyKeo); // trình duyệt nhận cuộn dọc
+  canvas.addEventListener('lostpointercapture', len);
+  const doiGiam = () => { if (giam.matches) vy = 0; nc.yeuCauVe(); };
+  giam.addEventListener('change', doiGiam);
+
+  const tuXoay = () => dangChay && !keo && !giam.matches && vy === 0 && vat !== null;
+
+  const phanXoay: PhanCanh = {
+    capNhat(dt) {
+      if (keo || !vat) return false;
+      if (vy !== 0) {
+        ry += vy * dt;
+        vy *= Math.exp(-GIAM_CHAN * dt);
+        if (Math.abs(vy) < 0.05) vy = 0;
+        apXoay();
+        return vy !== 0;
+      }
+      if (tuXoay()) {
+        ry += TOC_XOAY * dt;
+        apXoay();
+      }
+      return false;
+    },
+    huy() { /* dọn ở huy() chung */ },
+  };
+  // Vật liệu đá có thể có phần động riêng (BVH, hiệu ứng): uỷ quyền cho vật liệu đang hiện.
+  const phanDa: PhanCanh = {
+    capNhat: (dt, t) => vl?.capNhat?.(dt, t) ?? false,
+    huy() { /* dọn ở huy() chung */ },
+  };
+
+  let daVeDau = false;
+  nc.datVe(() => {
+    renderer.render(canh, may);
+    if (vat && !daVeDau) {
+      daVeDau = true;
+      khung.dataset.ve = '1';
+      if (DEBUG) console.info(`[kho 3D] ảnh đầu sau ${Math.round(performance.now() - t0)} ms (bậc ${bac})`);
+    }
+  }, [moiTruong, den, phanDa, phanXoay], { nghi: () => tuXoay() });
+
+  // ---- Đổi viên đá ----
+  let luot = 0;
+  const donVat = (m: THREE.Mesh | null, v: VatLieuDa | null, k: KhoiDa | null) => {
+    if (m) nhom.remove(m);
+    v?.huy();
+    k?.hinh.dispose();
+  };
+
+  async function hien(t: DaXemTruoc) {
+    const so = ++luot;
+    veNen(gNen, t.mau);
+    texNen.needsUpdate = true;
+    den.datMau(t.mau);
+    nc.yeuCauVe();
+
+    const ts: ThongSoDa = { mau: t.mau, kieu: t.kieu, tho: false, ior: t.ior, tanSac: t.tanSac };
+    const k = khoiDa(ts, hatGiong(7));
+    let v: VatLieuDa;
+    try {
+      v = await taoVatLieuDa(nc, ts, k);
+    } catch {
+      k.hinh.dispose();
+      return;
+    }
+    if (so !== luot || nc.daDung()) { v.huy(); k.hinh.dispose(); return; }
+    const m = new THREE.Mesh(k.hinh, v.vatLieu);
+    m.position.y = (k.day - k.dinh) / 2; // tâm khối về gốc để xoay và nghiêng quanh giữa viên đá
+    // Biên dịch shader trước khi hiện (đá cũ vẫn ở trên sân khấu trong lúc chờ), lần đầu bấm không giật.
+    m.visible = false;
+    nhom.add(m);
+    try {
+      await chuanBiCanh(renderer, canh, may);
+    } catch { /* vẽ thẳng */ }
+    if (so !== luot || nc.daDung()) { nhom.remove(m); v.huy(); k.hinh.dispose(); return; }
+    donVat(vat, vl, khoi);
+    m.visible = true;
+    vat = m; vl = v; khoi = k;
+
+    // Bóng tiếp xúc pha màu đá, nằm dưới đáy viên đá (không xoay theo đá).
+    if (bong) { canh.remove(bong); bong.geometry.dispose(); (bong.material as THREE.Material).dispose(); }
+    bong = bongDaTrong(nc, t.mau);
+    const cao = k.dinh + k.day;
+    bong.position.y = -cao / 2 - 0.22;
+    bong.scale.setScalar(1.15);
+    // Sau nắp độ sâu của đá: nửa bóng nằm sau đá (máy nhìn xuống) không hoà lên đáy đá trong suốt.
+    bong.traverse((o) => { o.renderOrder = LOP.KINH; });
+    canh.add(bong);
+
+    ry = -0.6;
+    vy = 0;
+    apXoay();
+    nc.yeuCauVe();
+  }
+
+  return {
+    hien(t) { void hien(t); },
+    chay(bat) {
+      if (bat === dangChay) return;
+      dangChay = bat;
+      nc.yeuCauVe();
+    },
+    huy() {
+      luot++;
+      giam.removeEventListener('change', doiGiam);
+      canvas.removeEventListener('pointerdown', xuong);
+      canvas.removeEventListener('pointermove', di);
+      canvas.removeEventListener('pointerup', len);
+      canvas.removeEventListener('pointercancel', huyKeo);
+      canvas.removeEventListener('lostpointercapture', len);
+      donVat(vat, vl, khoi);
+      vat = null; vl = null; khoi = null;
+      if (bong) { bong.geometry.dispose(); (bong.material as THREE.Material).dispose(); bong = null; }
+      canh.background = null;
+      texNen.dispose();
+      delete khung.dataset.ve;
+      nc.huy(); // gọi huy() của môi trường và đèn
+    },
+  };
+}

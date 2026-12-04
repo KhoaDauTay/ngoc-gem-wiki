@@ -1,7 +1,7 @@
 /**
  * Âm thanh dụng cụ của bàn thẩm định (V14, F4).
  *
- * Web Audio tự tổng hợp, không tải tệp âm thanh. Tắt mặc định; lựa chọn nhớ trong
+ * Web Audio tự tổng hợp, không tải tệp âm thanh. V15 thêm 'cham' và 'tick' (gain ≤ 0,04). Tắt mặc định; lựa chọn nhớ trong
  * localStorage (khoá 'ngoc-pkd-am-thanh', giá trị 'bat'). Không tiếng nào đổi theo dữ liệu ẩn
  * của ca: cùng một thao tác luôn phát cùng một tiếng (vd. chất lỏng nổi, chìm hay lơ lửng như nhau).
  *
@@ -9,7 +9,7 @@
  * Import trong Node/SSR không ném lỗi: mọi truy cập trình duyệt đều nằm trong hàm và có kiểm tra.
  */
 
-export type TenAm = 'dungCu' | 'den' | 'denTat' | 'chiKhop' | 'chatLong' | 'ghiSo' | 'dau' | 'dauNhe' | 'tuChoi' | 'nut';
+export type TenAm = 'dungCu' | 'den' | 'denTat' | 'chiKhop' | 'chatLong' | 'ghiSo' | 'dau' | 'dauNhe' | 'tuChoi' | 'nut' | 'cham' | 'tick';
 
 /** dinh = gain đỉnh lớn nhất của tiếng (trước master). */
 export const BANG_AM: Readonly<Record<TenAm, { dinh: number; moTa: string }>> = Object.freeze({
@@ -22,12 +22,16 @@ export const BANG_AM: Readonly<Record<TenAm, { dinh: number; moTa: string }>> = 
   dau: { dinh: 0.3, moTa: 'Tiếng thịch của con dấu kết luận' },
   dauNhe: { dinh: 0.12, moTa: 'Tiếng đặt dấu nhẹ khi trả mẫu' },
   tuChoi: { dinh: 0.06, moTa: 'Tiếng chạm khẽ khi dụng cụ không áp được' },
-  nut: { dinh: 0.03, moTa: 'Tiếng tách rất nhỏ của núm lấy nét' },
+  nut: { dinh: 0.03, moTa: 'Tiếng tách rất nhỏ của núm lấy nét, mỗi 3 nấc' },
+  cham: { dinh: 0.04, moTa: 'Tiếng chạm thuỷ tinh khẽ khi đá úp lên lăng kính' },
+  tick: { dinh: 0.03, moTa: 'Tiếng tích khẽ khi đá qua góc tắt dưới kính phân cực' },
 });
 
 const KHOA = 'ngoc-pkd-am-thanh';
 const MASTER = 0.6;
 const KHOANG_NUT_MS = 40;
+/** Núm lấy nét: chỉ phát mỗi NAC_NUT nấc (lăn chuột, phím) để tiếng không dồn. */
+const NAC_NUT = 3;
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -35,6 +39,7 @@ let nhieu: AudioBuffer | null = null;
 /** Lựa chọn trong phiên, dùng khi localStorage không đọc/ghi được. */
 let batPhien: boolean | null = null;
 let lanNutCuoi = -Infinity;
+let demNut = 0;
 let daGanHienAn = false;
 
 /** localStorage của trình duyệt; null ở SSR/Node (tránh getter localStorage thử nghiệm của Node). */
@@ -222,6 +227,15 @@ const CACH_PHAT: Record<TenAm, (c: AudioContext, t: number) => void> = {
   nut(c, t) {
     nhieuLoc(c, t, 0.006, 0.03, 'highpass', 6000);
   },
+  cham(c, t) {
+    // Thuỷ tinh chạm thuỷ tinh: hai hoạ âm cao, tắt rất nhanh.
+    dao(c, t, 0.06, 0.03, 'sine', 2650);
+    dao(c, t, 0.03, 0.01, 'triangle', 3980);
+  },
+  tick(c, t) {
+    nhieuLoc(c, t, 0.004, 0.02, 'highpass', 5000);
+    dao(c, t, 0.02, 0.01, 'sine', 1800);
+  },
 };
 
 /** Phát một tiếng. Tắt hay chưa có ctx: bỏ. Ctx 'suspended': resume() và bỏ tiếng này (không dồn tiếng). */
@@ -233,6 +247,8 @@ export function phat(ten: TenAm, treMs = 0): void {
       return;
     }
     if (ten === 'nut') {
+      demNut = (demNut + 1) % NAC_NUT;
+      if (demNut !== 1 % NAC_NUT) return; // nấc 1, 4, 7… phát
       const bay = typeof performance !== 'undefined' ? performance.now() : Date.now();
       if (bay - lanNutCuoi < KHOANG_NUT_MS) return;
       lanNutCuoi = bay;

@@ -2,7 +2,6 @@
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import LuoiDa from '../../components/LuoiDa.astro';
-import NguonSach from '../../components/NguonSach.astro';
 import HopAnh from '../../components/HopAnh.astro';
 import MucLuc from '../../components/MucLuc.astro';
 import LoatBai from '../../components/LoatBai.astro';
@@ -22,11 +21,18 @@ const daCua = (id: string) => tatCaDa.filter((d) => d.data.nhom === id).sort(the
 const da = daCua(entry.id);
 const nhomCha = data.nhomCha ? tatCaNhom.find((n) => n.id === data.nhomCha) : undefined;
 const nhomCon = tatCaNhom.filter((n) => n.data.nhomCha === entry.id).sort(theoTen).map((n) => ({ ...n, da: daCua(n.id) }));
-// Bảng "Đặt cạnh nhau": chỉ đá trực thuộc nhóm, tối đa 6 cột. Bỏ hàng "Nhóm" (đã biết) bằng cách xoá trường nhom ở bản sao.
+// Bảng "Đặt cạnh nhau": chỉ đá trực thuộc nhóm, tối đa 6 cột, bỏ hàng "Nhóm" (đã biết).
+// Chọn đá hay gặp trước: đá nổi bật ở trang chủ (theo thứ tự designer xếp), rồi đá được nhiều chủ đề
+// dẫn link tới, rồi theo tên.
 const TOI_DA = 6;
-const bang = da.slice(0, TOI_DA).map((d) => ({ ...d, data: { ...d.data, nhom: undefined } }));
-const conLai = da.slice(TOI_DA);
-const linkConLai = conLai.length >= 2 ? `/so-sanh/?a=${conLai[0].id}&b=${conLai[1].id}` : conLai.length === 1 ? `/so-sanh/?a=${conLai[0].id}&b=${da[0].id}` : undefined;
+const noiBat = (await getCollection('trangChu'))[0]?.data.noiBat ?? [];
+const thanChuDe = (await getCollection('chuDe')).map((c) => c.body ?? '');
+const soLink = new Map(da.map((d) => [d.id, thanChuDe.filter((b) => b.includes(`/da/${d.id}/`)).length]));
+const hang = (id: string) => { const k = noiBat.indexOf(id); return k < 0 ? Infinity : k; };
+const theoDoQuen = [...da].sort((x, y) => hang(x.id) - hang(y.id) || soLink.get(y.id)! - soLink.get(x.id)! || theoTen(x, y));
+const bang = theoDoQuen.slice(0, TOI_DA);
+const conLai = theoDoQuen.slice(TOI_DA);
+const linkConLai = conLai.length >= 2 ? `/so-sanh/?a=${conLai[0].id}&b=${conLai[1].id}` : conLai.length === 1 ? `/so-sanh/?a=${conLai[0].id}&b=${bang[0].id}` : undefined;
 const motDa = da.length === 1 ? da[0] : undefined;
 // "Ở Việt Nam": gom mỏ của đá trực thuộc nhóm và đá của nhóm con, mỗi mỏ kèm tên các đá ở đó.
 const tatCaMo = await getCollection('mo');
@@ -88,8 +94,8 @@ const moVN = tatCaMo
     {da.length > 1 && (
       <section aria-labelledby="dcn" class="da dat-canh">
         <h2 id="dcn">Đặt cạnh nhau</h2>
-        {conLai.length > 0 && <p class="ghi">Bảng hiện {TOI_DA} trong {da.length} loại đá, xếp theo tên. <a href={linkConLai}>So sánh đá khác trong nhóm</a></p>}
-        <BangSoSanh ds={bang} chuThich={`Thông số các loại đá trong nhóm ${data.ten}`} />
+        {conLai.length > 0 && <p class="ghi">Bảng hiện {TOI_DA} trong {da.length} loại đá hay gặp nhất. <a href={linkConLai}>So sánh đá khác trong nhóm</a></p>}
+        <BangSoSanh ds={bang} boHang={['nhom']} chuThich={`Thông số các loại đá trong nhóm ${data.ten}`} />
       </section>
     )}
 
@@ -98,7 +104,6 @@ const moVN = tatCaMo
       <div class="noi-dung"><div data-bo-anh data-pagefind-body><Content /><HopAnh /></div><LoatBai loai="nhom" id={entry.id} /></div>
     </div>
 
-    <NguonSach nguon={data.nguon} />
   </article>
 </Base>
 <style>

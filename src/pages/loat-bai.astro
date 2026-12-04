@@ -24,8 +24,12 @@ for (const k of khu) {
 }
 const conLai = tatCa.filter((l) => !daXep.has(l.id));
 if (conLai.length) phan.push({ ma: 'khu-theo-loai-da', ten: 'Theo loại đá', loat: await Promise.all(conLai.map(dung)) });
+// Mô tả trang: số loạt + tên các loạt, cắt ở ranh giới từ cho vừa 160 ký tự.
+const tenLoat = phan.flatMap((p) => p.loat.map((l) => l.data.ten));
+let moTa = `${tenLoat.length} loạt bài đọc theo thứ tự: ${tenLoat.join(', ')}.`;
+if (moTa.length > 160) moTa = moTa.slice(0, 158).replace(/[,\s]+\S*$/, '') + '…';
 ---
-<Base title="Loạt bài — Ngọc" description="Những bài viết nối tiếp nhau, nên đọc theo thứ tự.">
+<Base title="Loạt bài — Ngọc" description={moTa}>
   <div class="wrap">
     <h1>Loạt bài</h1>
     <p class="dan">Những bài viết nối tiếp nhau, nên đọc theo thứ tự.</p>
@@ -35,7 +39,7 @@ if (conLai.length) phan.push({ ma: 'khu-theo-loai-da', ten: 'Theo loại đá', 
         <div class="cac-loat">
           {p.loat.map((l) => (
             <section class="loat" id={l.id} aria-labelledby={`t-${l.id}`}>
-              <h3 id={`t-${l.id}`}>{l.data.ten}<span class="dem">{l.bai.length} bài</span></h3>
+              <h3 id={`t-${l.id}`}>{l.data.ten}{' '}<span class="dem">{l.bai.length} bài</span></h3>
               {l.data.moTa && <p>{l.data.moTa}</p>}
               <ol>{l.bai.map((b) => (
                 <li><a href={b.href}>

@@ -1,12 +1,15 @@
 // Logic bàn thẩm định (Phiên bản 12, docs/phien-ban/v12.md): hình thức mẫu, dụng cụ trên giá, quan sát của một ca.
 // Cơ chế theo thiết kế game "Nhà Thẩm Định" của chủ dự án: đo miễn phí, không giới hạn lượt; hình thức mẫu
-// (rời, thô, gắn nhẫn) quyết định dụng cụ nào áp được, và từ chối luôn có lý do; nghi vấn bị loại theo
-// GIÁ TRỊ đo được trên mẫu (lấy ngẫu nhiên trong khoảng số của bài), không theo cả khoảng.
+// (rời, thô, gắn nhẫn) quyết định dụng cụ nào áp được, và từ chối luôn có lý do. Giá trị đo lấy ngẫu nhiên trong
+// khoảng số của bài; mọi nghi vấn sai đều tách được bằng giá trị đo.
+// V15 (luật mới, docs/game/thiet-ke-game.md): game KHÔNG tự gạch nghi vấn. Sổ chỉ ghi kết quả đo (cauSoNgan),
+// người chơi tự loại; khopQuanSat chỉ dùng để sinh ca, tính độ khó và màn kết đối chiếu.
+// Ca sinh từ một hạt giống (hatGiong): cùng hạt giống + cùng đáp án = cùng ca (Sổ mẫu mở lại được).
 // Thuần TS: không DOM, không three.js, dùng được trong script kiểm.
 // V14: đèn UV hai sóng, bước hai "tự nhiên / tổng hợp / đã xử lý" (chỉ mở sau khi đúng loài), con dấu gửi lab.
-import { soViet } from './doc-thong-so.ts';
+import { doanViet, soViet } from './doc-thong-so.ts';
 import {
-  cacPhepDo, taoCa, coDuLieuSong, lopTheoSong, bienTheChoiDuoc,
+  cacPhepDo, taoCa, coDuLieuSong, lopTheoSong, bienTheChoiDuoc, daDeNham, coTheLamDapAn,
   type BienThe, type Ca, type DaGame, type DauHieuNguonGoc, type DuLieuGame, type DungCu, type MaPhepDo, type SongUV,
 } from './kiem-dinh.ts';
 import type { Doan, GiaTriSo } from './doc-thong-so.ts';
@@ -23,15 +26,36 @@ export const TEN_HINH_THUC: Record<HinhThuc, string> = {
 
 // ---------- Dụng cụ trên giá ----------
 export type MaDungCu = 'kinh-lup' | 'khuc-xa-ke' | 'phan-cuc' | 'luong-sac' | 'chat-long' | 'uv';
-/** thaoTac: một câu hiện ở góc sân khấu khi cầm dụng cụ, nói tay đang làm gì (thiết kế cũ: dụng cụ phải tự giải thích). */
-export type DungCuBan = { ma: MaDungCu; ten: string; bai: string; cachDung: string; thaoTac: string };
+/**
+ * thaoTac: một câu ở đầu bảng điều khiển khi cầm dụng cụ, nói tay đang làm gì. cachDung: chuột; cachDungCham: màn cảm ứng
+ * (V15, review B-9). Chữ theo docs/phien-ban/van-phong-lab.md mục 2.3.
+ */
+export type DungCuBan = { ma: MaDungCu; ten: string; bai: string; cachDung: string; cachDungCham: string; thaoTac: string };
 export const GIA_DUNG_CU: DungCuBan[] = [
-  { ma: 'kinh-lup', ten: 'Kính lúp 10×', bai: '/chu-de/kiem-dinh-1-kinh-lup-va-quan-sat/', cachDung: 'Kéo ngang trên viên đá để xoay, chỉnh núm lấy nét cho ảnh rõ (hoặc lăn chuột trên khung). Bao thể và mặt cát khai chỉ hiện khi vừa đúng nét vừa đúng góc bắt sáng; buông tay khi đã thấy để ghi vào sổ.', thaoTac: 'Kính lúp 10×: kéo ngang để xoay đá, lăn chuột để lấy nét' },
-  { ma: 'khuc-xa-ke', ten: 'Khúc xạ kế', bai: '/chu-de/kiem-dinh-2-chiet-suat-khuc-xa-ke/', cachDung: 'Đá đã được úp mặt bàn lên lăng kính, có giọt dung dịch tiếp xúc. Nhìn qua thị kính (thang bên dưới), kéo sợi chỉ tới mép bóng. Đá lưỡng chiết cho hai mép.', thaoTac: 'Khúc xạ kế: đá úp mặt bàn lên lăng kính, đèn vàng chiếu từ phía sau' },
-  { ma: 'phan-cuc', ten: 'Kính phân cực', bai: '/chu-de/kiem-dinh-3-kinh-phan-cuc-va-luong-sac/', cachDung: 'Kéo để xoay đá giữa hai kính phân cực bắt chéo. Xoay ít nhất nửa vòng rồi mới kết luận.', thaoTac: 'Kính phân cực: đá nằm giữa hai tấm lọc vuông góc, kéo ngang để xoay' },
-  { ma: 'luong-sac', ten: 'Kính lưỡng sắc', bai: '/chu-de/kiem-dinh-3-kinh-phan-cuc-va-luong-sac/', cachDung: 'Nhìn qua kính (hai ô bên dưới): hai ô cạnh nhau cùng màu hay khác màu. Kéo để xoay kính ít nhất 90°.', thaoTac: 'Kính lưỡng sắc: ống kính hướng vào đá, kéo ngang để xoay kính' },
-  { ma: 'chat-long', ten: 'Chất lỏng nặng', bai: '/chu-de/kiem-dinh-4-ty-trong/', cachDung: 'Thả đá vào từng cốc chất lỏng đã biết tỷ trọng: nổi, lơ lửng hay chìm.', thaoTac: 'Chất lỏng nặng: mỗi cốc ghi tỷ trọng của chất lỏng' },
-  { ma: 'uv', ten: 'Đèn UV', bai: '/chu-de/kiem-dinh-5-quang-pho-va-uv/', cachDung: 'Bật đèn sóng dài hoặc sóng ngắn trong phòng tối: đá trơ hay phát quang.', thaoTac: 'Đèn UV: treo trên đá, bật đèn thì phòng tắt sáng' },
+  { ma: 'kinh-lup', ten: 'Kính lúp 10×', bai: '/chu-de/kiem-dinh-1-kinh-lup-va-quan-sat/',
+    cachDung: 'Kéo để xoay đá, chỉnh núm cho rõ nét. Bao thể chỉ hiện khi rõ nét và đúng góc bắt sáng. Thấy rồi thì buông tay để ghi.',
+    cachDungCham: 'Vuốt ngang để xoay đá, chỉnh núm cho rõ nét. Bao thể chỉ hiện khi rõ nét và đúng góc bắt sáng. Thấy rồi thì buông tay để ghi.',
+    thaoTac: 'Kéo ngang để xoay đá, lăn chuột để lấy nét' },
+  { ma: 'khuc-xa-ke', ten: 'Khúc xạ kế', bai: '/chu-de/kiem-dinh-2-chiet-suat-khuc-xa-ke/',
+    cachDung: 'Kéo sợi chỉ tới vạch bóng trên thang. Đá lưỡng chiết cho hai vạch.',
+    cachDungCham: 'Kéo sợi chỉ tới vạch bóng trên thang. Đá lưỡng chiết cho hai vạch.',
+    thaoTac: 'Đá úp mặt bàn lên lăng kính, đèn vàng chiếu từ sau' },
+  { ma: 'phan-cuc', ten: 'Kính phân cực', bai: '/chu-de/kiem-dinh-3-kinh-phan-cuc-va-luong-sac/',
+    cachDung: 'Kéo để xoay đá giữa hai kính bắt chéo, ít nhất nửa vòng.',
+    cachDungCham: 'Vuốt ngang để xoay đá giữa hai kính bắt chéo, ít nhất nửa vòng.',
+    thaoTac: 'Kéo ngang để xoay đá giữa hai tấm lọc vuông góc' },
+  { ma: 'luong-sac', ten: 'Kính lưỡng sắc', bai: '/chu-de/kiem-dinh-3-kinh-phan-cuc-va-luong-sac/',
+    cachDung: 'Kéo để xoay kính ít nhất 90°. Xem hai ô cùng màu hay khác màu.',
+    cachDungCham: 'Vuốt ngang để xoay kính ít nhất 90°. Xem hai ô cùng màu hay khác màu.',
+    thaoTac: 'Kéo ngang để xoay kính' },
+  { ma: 'chat-long', ten: 'Chất lỏng nặng', bai: '/chu-de/kiem-dinh-4-ty-trong/',
+    cachDung: 'Thả đá vào từng cốc: nổi, lơ lửng hay chìm.',
+    cachDungCham: 'Chạm từng cốc để thả đá: nổi, lơ lửng hay chìm.',
+    thaoTac: 'Mỗi cốc ghi tỷ trọng của chất lỏng' },
+  { ma: 'uv', ten: 'Đèn UV', bai: '/chu-de/kiem-dinh-5-quang-pho-va-uv/',
+    cachDung: 'Bật sóng dài hoặc sóng ngắn: đá trơ hay phát quang.',
+    cachDungCham: 'Bật sóng dài hoặc sóng ngắn: đá trơ hay phát quang.',
+    thaoTac: 'Bật đèn thì phòng tối lại' },
 ];
 
 /** Phép đo (của kiem-dinh.ts) mà mỗi dụng cụ ghi được. Thử độ cứng không có trên bàn: không cào đá đã mài. */
@@ -49,7 +73,7 @@ export const phepDoCua = (ma: MaDungCu, dc: DungCu): MaPhepDo[] =>
  */
 export const phepDoSong = (song: SongUV): MaPhepDo[] => [song === 'dai' ? 'phatQuangDai' : 'phatQuangNgan'];
 
-/** Tên kênh cho "Không khớp: …" và câu báo. */
+/** Tên kênh (cột bảng số, màn kết đối chiếu). */
 export function tenKenh(ma: MaPhepDo): string {
   if (ma.startsWith('chatLong-')) return 'tỷ trọng';
   const TEN: Record<string, string> = {
@@ -62,12 +86,12 @@ export function tenKenh(ma: MaPhepDo): string {
 
 /** Lý do dụng cụ không áp được lên mẫu, theo hình thức (từ chối trong thế giới game, không tắt im lặng). */
 export type MaTuChoi = 'tho-khong-phang' | 'chau-che' | 'kim-loai-nhan';
-const KIM_LOAI = { ma: 'kim-loai-nhan', chu: 'Kim loại của ổ nhẫn làm sai phép thử tỷ trọng: phải tháo đá ra mới thả vào chất lỏng.' } as const;
+const KIM_LOAI = { ma: 'kim-loai-nhan', chu: 'Đá còn gắn nhẫn: kim loại làm sai tỷ trọng. Tháo đá trước.' } as const;
 const TU_CHOI: Partial<Record<HinhThuc, Partial<Record<MaDungCu, { ma: MaTuChoi; chu: string }>>>> = {
-  tho: { 'khuc-xa-ke': { ma: 'tho-khong-phang', chu: 'Đá thô chưa có mặt phẳng đánh bóng, không áp sát được lên mặt kính khúc xạ kế.' } },
+  tho: { 'khuc-xa-ke': { ma: 'tho-khong-phang', chu: 'Đá thô chưa có mặt phẳng để áp lên khúc xạ kế.' } },
   'gan-lo': { 'chat-long': KIM_LOAI },
   'gan-che': {
-    'khuc-xa-ke': { ma: 'chau-che', chu: 'Chấu giữ đá che mất mặt bàn, không áp được mặt phẳng nào lên kính.' },
+    'khuc-xa-ke': { ma: 'chau-che', chu: 'Chấu che mặt bàn, không áp được đá lên kính.' },
     'chat-long': KIM_LOAI,
   },
 };
@@ -115,7 +139,7 @@ export type KetLuanNguonGoc = NguonGoc | 'gui-lab';
  * tin "không phát hiện xử lý" nghĩa là "chưa xử lý"). Nhãn nói đúng điều quan sát được (V14 sửa).
  */
 export const TEN_KET_LUAN_NG: Record<KetLuanNguonGoc, string> = {
-  'tu-nhien': 'Không thấy dấu hiệu tổng hợp hay xử lý', 'tong-hop': 'Tổng hợp', 'xu-ly': 'Đã xử lý',
+  'tu-nhien': 'Không thấy dấu hiệu', 'tong-hop': 'Tổng hợp', 'xu-ly': 'Đã xử lý',
   'gui-lab': 'Chưa đủ căn cứ, gửi phòng lab',
 };
 /** Nhãn ngắn cho bảng tổng kết. */
@@ -253,74 +277,87 @@ export function khopQuanSat(d: DaGame, ma: MaPhepDo, qs: QuanSat, dc: DungCu): b
   return null; // bao thể: manh mối chữ
 }
 
-// ---------- Câu ghi vào sổ ----------
-const trich = (chu?: string) => (chu ? ` Bài viết ghi: “${chu}”.` : '');
-export function cauSo(da: DaGame, ma: MaPhepDo, qs: QuanSat, dc: DungCu): string {
+// ---------- Câu ghi vào sổ (V15: chỉ kết quả đo, khuôn "Dụng cụ: kết quả", không diễn giải) ----------
+/** Tên ngắn của kiểu bao thể cho sổ ghi. */
+const TEN_BAO_THE: Partial<Record<KieuBaoThe, string>> = {
+  kim: 'kim', 'kim-uon': 'kim uốn', bot: 'bọt khí', 'tinh-the': 'tinh thể', 'van-tay': 'vân tay', 'van-cong': 'vân cong',
+  'vet-nut': 'vết nứt', 'dom-den': 'đốm đen',
+};
+/**
+ * Một dòng sổ ghi cho phép đo ma. '' = dụng cụ không ghi được gì (bài không có dữ liệu loại này): không ghi, không tính
+ * là phép đo được. Dòng bao thể, dấu vết ≤ 14 chữ; còn lại ≤ 10 chữ (v15-chot.md mục 1.2 b).
+ */
+export function cauSoNgan(da: DaGame, ma: MaPhepDo, qs: QuanSat, dc: DungCu): string {
   const L = soViet(dc.khucXaKe.gioiHan);
   const kd = da.kiemDinh;
   if (ma === 'chietSuat') {
-    if (!qs.ri) return 'Bài viết về mẫu này chưa ghi chiết suất.';
-    if ('otl' in qs.ri) return `Không thấy mép bóng nào dưới ${L}: chiết suất vượt thang đo.`;
-    return `Mép bóng ở ${soViet(qs.ri.gt, 3)}.`;
+    if (!qs.ri) return ''; // bài không có số: không ghi (dòng "chưa ghi" lộ đáp án qua ô trống của bảng số)
+    if ('otl' in qs.ri) return `Khúc xạ kế: kết quả âm (trên ${L})`;
+    const b = qs.luongChiet;
+    return b ? `Khúc xạ kế: ${soViet(qs.ri.gt, 3)} – ${soViet(qs.ri.gt + b, 3)}` : `Khúc xạ kế: ${soViet(qs.ri.gt, 3)}`;
   }
   if (ma === 'luongChiet') {
-    if (qs.luongChiet === null) return '';
-    if (qs.luongChiet === 0 || !qs.ri || 'otl' in qs.ri) return 'Chỉ một mép bóng: không thấy lưỡng chiết.';
-    return `Mép thứ hai ở ${soViet(qs.ri.gt + qs.luongChiet, 3)}: lưỡng chiết ${soViet(qs.luongChiet, 3)}.`;
+    // Vượt thang hay bài không ghi lưỡng chiết: không có dòng nào (sửa lỗi V14: dòng một vạch khi vượt thang).
+    if (qs.luongChiet === null || !qs.ri || 'otl' in qs.ri) return '';
+    return qs.luongChiet === 0 ? 'Khúc xạ kế: một vạch' : `Lưỡng chiết: ${soViet(qs.luongChiet, 3)}`;
   }
   if (ma.startsWith('chatLong-')) {
     const cl = dc.chatLong.danhSach[Number(ma.slice(9))];
-    if (qs.tyTrong === null) return 'Bài viết về mẫu này chưa ghi tỷ trọng.';
-    return `Trong chất lỏng ${soViet(cl.tyTrong)}: mẫu ${TEN_NOI[noiChim(qs.tyTrong, cl.tyTrong, dc.chatLong.dungSai)]}.`;
+    if (qs.tyTrong === null) return '';
+    return `Chất lỏng ${soViet(cl.tyTrong)}: ${TEN_NOI[noiChim(qs.tyTrong, cl.tyTrong, dc.chatLong.dungSai)]}`;
   }
   if (ma === 'phanCuc') {
-    if (!qs.dangHuong) return 'Bài viết về mẫu này chưa đủ để biết đẳng hướng hay dị hướng.';
-    return qs.dangHuong === 'dang-huong'
-      ? 'Tối suốt vòng xoay: đá đẳng hướng (hệ lập phương hoặc vô định hình).'
-      : 'Sáng tối bốn lần mỗi vòng: đá dị hướng.';
+    if (!qs.dangHuong) return '';
+    return qs.dangHuong === 'dang-huong' ? 'Phân cực: tối suốt vòng' : 'Phân cực: sáng tối 4 lần mỗi vòng';
   }
   if (ma === 'daSac') {
-    const c = kd?.daSac?.chu;
-    if (!qs.daSac) return c ? `Kết quả tuỳ mẫu, chưa dùng để loại.${trich(c)}` : 'Bài viết về mẫu này chưa ghi đa sắc.';
-    return (qs.daSac === 'co' ? 'Hai ô khác màu: có đa sắc.' : 'Hai ô cùng một màu: không thấy đa sắc.') + trich(c);
+    if (!qs.daSac) return kd?.daSac ? 'Lưỡng sắc: tuỳ mẫu' : '';
+    return qs.daSac === 'co' ? 'Lưỡng sắc: hai ô khác màu' : 'Lưỡng sắc: hai ô cùng màu';
   }
-  // Dòng gộp không ghi trên bàn (V14 sửa): mỗi sóng một dòng cùng khuôn chữ cho mọi đáp án.
+  // Dòng gộp không ghi trên bàn (V14): mỗi sóng một dòng cùng khuôn chữ cho mọi đáp án.
   if (ma === 'phatQuang') return '';
   const song = songCua(ma);
   if (song) {
     const m = ma as 'phatQuangDai' | 'phatQuangNgan';
-    const c = (coDuLieuSong(da, song) ? kd?.[m]?.chu : undefined) ?? kd?.phatQuang?.chu;
-    const ten = song === 'dai' ? 'sóng dài' : 'sóng ngắn';
+    const ten = song === 'dai' ? 'UV dài' : 'UV ngắn';
     const o = qs[m];
-    if (!o) return `Dưới UV ${ten}: chưa đủ để nói trơ hay phát quang, chưa dùng để loại.${trich(c)}`;
-    return `Dưới UV ${ten}: mẫu ${o === 'tro' ? 'trơ' : 'phát quang'}.${trich(c)}`;
+    if (!o) return `${ten}: chưa rõ`;
+    if (o === 'tro') return `${ten}: trơ`;
+    const mau = tenMauPhatQuang((coDuLieuSong(da, song) ? kd?.[m]?.chu : undefined) ?? kd?.phatQuang?.chu);
+    return mau ? `${ten}: phát quang ${mau}` : `${ten}: phát quang`;
   }
+  const che = qs.hinhThuc === 'gan-che' ? CAU_CHAU_CHE : '';
   if (ma === 'catKhai') {
     if (!qs.catKhai) return '';
-    return qs.catKhai === 'ro' ? 'Thấy mặt cát khai phẳng, bắt sáng như gương.' : 'Không thấy mặt cát khai rõ.';
+    return qs.catKhai === 'ro' ? 'Lúp: thấy cát khai' : 'Lúp: không thấy cát khai';
   }
   if (ma === 'baoThe') {
-    // Bước loài: chỉ bao thể tự nhiên. Dấu vết tổng hợp / xử lý ghi ở 'dauVet', chỉ sau khi đúng loài (V14 sửa:
-    // câu dấu vết ở bước loài lộ loài nào có biến thể).
-    const ng = qs.nguonGoc;
-    // Mẫu tổng hợp không có bao thể tự nhiên của bài.
-    const tuNhien = ng?.loai === 'tong-hop' ? [] : kd?.baoThe ?? [];
-    const phan = [tuNhien.length ? `Bao thể: ${tuNhien.join(' ')}` : 'Không thấy bao thể nào bài viết mô tả.'];
-    // Câu chấu che theo hình thức, giống nhau với mọi loài.
-    if (qs.hinhThuc === 'gan-che') phan.push(CAU_CHAU_CHE);
-    return phan.join(' ');
+    // Bước loài: chỉ bao thể tự nhiên. Dấu vết tổng hợp / xử lý ghi ở 'dauVet', chỉ sau khi đúng loài.
+    const tuNhien = qs.nguonGoc?.loai === 'tong-hop' ? [] : kd?.baoThe ?? [];
+    if (!tuNhien.length) return `Lúp: không thấy bao thể${che}`;
+    const ten = [...new Set(kieuBaoThe(tuNhien).map((k) => TEN_BAO_THE[k]).filter(Boolean))].slice(0, 3);
+    return ten.length ? `Lúp: bao thể ${ten.join(', ')}${che}` : `Lúp: có bao thể${che}`;
   }
   if (ma === 'dauVet') {
     const ng = qs.nguonGoc;
     if (!ng) return '';
-    if (ng.dauVet.length) return `Soi lại tìm dấu vết tổng hợp hay xử lý: thấy ${ng.dauVet.join(', ')}.`;
-    return qs.hinhThuc === 'gan-che'
-      ? `Soi lại tìm dấu vết tổng hợp hay xử lý: không thấy gì khác thường ở phần nhìn được. ${CAU_CHAU_CHE}`
-      : 'Soi lại tìm dấu vết tổng hợp hay xử lý: không thấy gì khác thường.';
+    if (!ng.dauVet.length) return `Lúp, soi lại: không thấy gì lạ${che}`;
+    // Tối đa 14 chữ: thêm từng dấu vết khi còn chỗ (luôn có ít nhất một).
+    const dem = (x: string) => x.split(/\s+/).filter(Boolean).length;
+    const ds: string[] = [];
+    for (const v of ng.dauVet) if (!ds.length || dem(`Lúp, soi lại: ${[...ds, v].join(', ')}${che} +1`) <= 14) ds.push(v);
+    // Không bỏ âm thầm: còn dấu vết không đủ chỗ thì báo số còn lại.
+    const con = ng.dauVet.length - ds.length;
+    const dong = (c: string) => `Lúp, soi lại: ${ds.join(', ')}${con > 0 ? ` +${con}` : ''}${c}`;
+    // Dấu vết đầu đã dài: thu đuôi chấu che cho vừa 14 chữ (vẫn báo bị che).
+    return che && dem(dong(che)) > 14 ? dong(', chấu che') : dong(che);
   }
   return '';
 }
-export const CAU_CHAU_CHE = 'Chấu che kín cạnh viên đá: không nhìn được từ cạnh bên.';
+/** Tên cũ (V12–V14), giữ cho script kiểm: nay là cauSoNgan. */
+export const cauSo = cauSoNgan;
+/** Phần đuôi dòng sổ khi mẫu gắn chấu che (cùng chữ với cauSoNgan). */
+export const CAU_CHAU_CHE = ', chấu che cạnh đá';
 
 /**
  * Mô tả trung tính (điều mắt thấy, không tên phương pháp, không trích nguồn) của câu dấu hiệu trong bài. Sổ ghi mô tả
@@ -335,7 +372,7 @@ const MO_TA_DAU_VET: [RegExp, string][] = [
   [/tơ tan/u, 'tơ tan một phần'],
   [/bao thể bị biến đổi/u, 'tinh thể bao thể bị biến đổi'],
   [/vết nứt đã hàn/u, 'vết nứt đã hàn'],
-  [/đông lại thành thuỷ tinh|đông lại thành thủy tinh/u, 'chất như thuỷ tinh đông trong vết nứt'],
+  [/đông lại thành thuỷ tinh|đông lại thành thủy tinh/u, 'chất như thuỷ tinh trong vết nứt'],
   [/lo[eé] màu|ánh loé/u, 'ánh loé màu dọc vết nứt'],
   [/màu (?:tụ|dồn|đọng|tập trung)|tụ (?:màu|dày|lại)/u, 'màu dồn đậm dọc vết nứt'],
   [/vệt vàng/u, 'vệt vàng trong vết nứt'],
@@ -371,6 +408,57 @@ export function giaTriBai(d: DaGame, ma: MaPhepDo): string | null {
   }
   if (ma === 'catKhai') return kd?.catKhai ? `Cát khai: ${lopChu(kd.catKhai.lop)}` : null;
   return null;
+}
+
+/**
+ * Giá trị ngắn trong bài của một nghi vấn cho kênh đã đo, cho bảng số tham chiếu (V15): chỉ số hay nhãn, không câu chữ,
+ * không tên nguồn (dựng từ số đã phân tích, không dùng chuỗi gốc có ngoặc ghi nguồn). null = bài không ghi.
+ */
+export function giaTriNgan(d: DaGame, ma: MaPhepDo): string | null {
+  const kd = d.kiemDinh;
+  const doan = (g: GiaTriSo | null | undefined) => (g?.doan.length ? g.doan.map((x) => doanViet(x)).join(', ') : null);
+  if (ma === 'chietSuat') return doan(d.thongSo.chietSuat);
+  if (ma === 'luongChiet') return doan(kd?.luongChiet);
+  if (ma.startsWith('chatLong-')) return doan(d.thongSo.tyTrong);
+  if (ma === 'phanCuc') return d.dangHuong ? (d.dangHuong === 'dang-huong' ? 'đẳng hướng' : 'dị hướng') : null;
+  const lop = (v: { lop: string[] | null } | null | undefined) =>
+    (v ? (v.lop?.length ? v.lop.map((l) => TEN_LOP[l] ?? l).join(' hoặc ') : 'tuỳ mẫu') : null);
+  if (ma === 'daSac') return lop(kd?.daSac);
+  const song = songCua(ma);
+  if (song) return lop(lopTheoSong(d, song));
+  if (ma === 'catKhai') return lop(kd?.catKhai);
+  return null;
+}
+const TEN_LOP: Record<string, string> = { co: 'có', khong: 'không', tro: 'trơ', 'phat-quang': 'phát quang', ro: 'rõ', 'khong-ro': 'không rõ' };
+
+/** Cột của bảng số: các phép đo cùng một cột (mọi cốc chất lỏng là cột Tỷ trọng). null = không lên bảng (bao thể). */
+export const cotCua = (ma: MaPhepDo): string | null =>
+  ma.startsWith('chatLong-') ? 'tyTrong' : ma === 'baoThe' || ma === 'dauVet' || ma === 'phatQuang' || ma === 'doCung' ? null : ma;
+export const TEN_COT: Record<string, string> = {
+  chietSuat: 'Chiết suất', luongChiet: 'Lưỡng chiết', tyTrong: 'Tỷ trọng', phanCuc: 'Phân cực', daSac: 'Lưỡng sắc',
+  phatQuangDai: 'UV dài', phatQuangNgan: 'UV ngắn', catKhai: 'Cát khai',
+};
+/** Ô "Mẫu" của bảng số: kết quả đo ngắn của mọi phép đo đã ghi thuộc cột. */
+export function giaTriMau(cot: string, thuTu: MaPhepDo[], qs: QuanSat, dc: DungCu): string {
+  if (cot === 'chietSuat') return !qs.ri ? '–' : 'otl' in qs.ri ? `trên ${soViet(dc.khucXaKe.gioiHan)}` : soViet(qs.ri.gt, 3);
+  if (cot === 'luongChiet') return qs.luongChiet === null ? '–' : soViet(qs.luongChiet, 3);
+  if (cot === 'tyTrong') {
+    const tt = qs.tyTrong;
+    if (tt === null) return '–';
+    return thuTu.filter((m) => m.startsWith('chatLong-')).map((m) => {
+      const cl = dc.chatLong.danhSach[Number(m.slice(9))];
+      const k = noiChim(tt, cl.tyTrong, dc.chatLong.dungSai);
+      return `${k === 'noi' ? '<' : k === 'chim' ? '>' : '≈'} ${soViet(cl.tyTrong)}`;
+    }).join(', ');
+  }
+  if (cot === 'phanCuc') return qs.dangHuong ? (qs.dangHuong === 'dang-huong' ? 'tối suốt vòng' : 'sáng tối') : '–';
+  if (cot === 'daSac') return qs.daSac ? TEN_LOP[qs.daSac] : 'tuỳ mẫu';
+  if (cot === 'phatQuangDai' || cot === 'phatQuangNgan') {
+    const o = qs[cot];
+    return o ? TEN_LOP[o] : 'chưa rõ';
+  }
+  if (cot === 'catKhai') return qs.catKhai ? TEN_LOP[qs.catKhai] : '–';
+  return '–';
 }
 
 // ---------- Hình ảnh bao thể (chỉ để vẽ, suy từ chữ của bài) ----------
@@ -430,6 +518,23 @@ export function mauPhatQuang(chu?: string): string | null {
   return tot?.[1] ?? null;
 }
 
+/** Tên màu phát quang nêu đầu tiên trong câu bài (cho sổ ghi); không nêu thì null. */
+export function tenMauPhatQuang(chu?: string): string | null {
+  if (!chu) return null;
+  const s = chu.toLocaleLowerCase('vi');
+  const TEN: [RegExp, string][] = [
+    [/(?<!\p{L})đỏ(?!\p{L})/u, 'đỏ'], [/(?<!\p{L})cam(?!\p{L})/u, 'cam'], [/(?<!\p{L})vàng(?!\p{L})/u, 'vàng'],
+    [/(?<!\p{L})(?:lục|xanh lá)(?!\p{L})/u, 'lục'], [/(?<!\p{L})(?:lam|xanh dương|xanh lam)(?!\p{L})/u, 'lam'],
+    [/(?<!\p{L})tím(?!\p{L})/u, 'tím'], [/(?<!\p{L})hồng(?!\p{L})/u, 'hồng'], [/(?<!\p{L})trắng(?!\p{L})/u, 'trắng'],
+  ];
+  let tot: [number, string] | null = null;
+  for (const [re, ten] of TEN) {
+    const i = s.search(re);
+    if (i >= 0 && (!tot || i < tot[0])) tot = [i, ten];
+  }
+  return tot?.[1] ?? null;
+}
+
 // ---------- Lai lịch mẫu ----------
 /** Một dòng về đường đi của mẫu, chỉ theo hình thức (không theo loài, mỏ hay xử lý, để không lộ đáp án).
  *  Theo provenance_note của thiết kế "Nhà Thẩm Định": người chơi nhớ viên đá bằng câu chuyện, không bằng con số. */
@@ -465,6 +570,12 @@ export type CaBan = Ca & {
   nguonGoc: NguonGoc;
   /** null = không hỏi bước hai. */
   dapAnNguonGoc: KetLuanNguonGoc | null;
+  /** Hạt giống đã sinh ca (V15): taoCaBan(dl, _, { hatGiong, dapAn }) dựng lại đúng ca này. */
+  hatGiong?: number;
+  /** Nguồn gốc bị ép lúc sinh (?nguon=): cần để dựng lại đúng ca từ hạt giống. */
+  nguonEp?: NguonGoc;
+  /** Ca tập (mauTap): chỉ khúc xạ kế và kính phân cực, không điểm. */
+  tap?: boolean;
 };
 
 const khongLap = (ds: string[]) => [...new Set(ds)];
@@ -507,32 +618,67 @@ export function kieuHienThi(ca: CaBan, buocHai = false): KieuBaoThe[] {
 }
 
 const HINH_THUC_XAC_SUAT: [HinhThuc, number][] = [['roi', 0.5], ['tho', 0.2], ['gan-lo', 0.15], ['gan-che', 0.15]];
-const chonHinhThuc = (rand: () => number): HinhThuc => {
+export const chonHinhThuc = (rand: () => number): HinhThuc => {
   let r = rand();
   for (const [h, p] of HINH_THUC_XAC_SUAT) if ((r -= p) < 0) return h;
   return 'roi';
 };
 
+// ---------- Hạt giống (V15) ----------
+export const CAC_HINH: HinhThuc[] = ['roi', 'tho', 'gan-lo', 'gan-che'];
+/** PRNG mulberry32: cùng hạt giống cho cùng chuỗi số trên mọi trình duyệt. */
+export function prng(h: number): () => number {
+  let a = h >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/**
+ * Hạt giống gói luôn hình thức mẫu (2 bit thấp) và ca khó (bit 2): ?ca=<hatGiong>&da=<slug> dựng lại đúng ca mà không
+ * cần nhớ tuỳ chọn lúc chơi.
+ */
+export const goiHatGiong = (ngauNhien: number, o: { hinhThuc: HinhThuc; kho: boolean }): number =>
+  (((ngauNhien >>> 0) & ~7) | (o.kho ? 4 : 0) | Math.max(0, CAC_HINH.indexOf(o.hinhThuc))) >>> 0;
+export const moHatGiong = (h: number): { hinhThuc: HinhThuc; kho: boolean } =>
+  ({ hinhThuc: CAC_HINH[(h >>> 0) & 3], kho: ((h >>> 0) & 4) !== 0 });
+export const hatGiongMoi = (rand: () => number = Math.random) => Math.floor(rand() * 2 ** 32) >>> 0;
+
+export type TuyChonCaBan = {
+  kho?: boolean; dapAn?: string; hinhThuc?: HinhThuc; nguonGoc?: NguonGoc;
+  /** Có hạt giống: mọi số ngẫu nhiên lấy từ prng(hatGiong); hình thức và ca khó đọc từ chính hạt giống. */
+  hatGiong?: number;
+  /** Chỉ dùng các phép đo này (ca tập). */
+  chiDung?: MaPhepDo[];
+};
+
 /** Sinh một ca: hình thức trước, rồi chọn nghi vấn chỉ tách được bằng dụng cụ áp được lên hình thức đó. */
-export function taoCaBan(
-  dl: DuLieuGame,
-  rand: () => number = Math.random,
-  tuyChon: { kho?: boolean; dapAn?: string; hinhThuc?: HinhThuc; nguonGoc?: NguonGoc } = {},
-): CaBan | null {
+export function taoCaBan(dl: DuLieuGame, rand: () => number = Math.random, tuyChon: TuyChonCaBan = {}): CaBan | null {
+  if (tuyChon.hatGiong !== undefined) {
+    const h = tuyChon.hatGiong >>> 0;
+    const o = moHatGiong(h);
+    const ca = taoCaBan(dl, prng(h), { ...tuyChon, hatGiong: undefined, hinhThuc: o.hinhThuc, kho: o.kho });
+    return ca && { ...ca, hatGiong: h, ...(tuyChon.nguonGoc ? { nguonEp: tuyChon.nguonGoc } : {}) };
+  }
+  const chi = tuyChon.chiDung;
   const thu: HinhThuc[] = [tuyChon.hinhThuc ?? chonHinhThuc(rand), 'roi'];
   for (const h of thu) {
-    const cho = phepDoDuocDung(h, dl.dungCu);
+    const cho = phepDoDuocDung(h, dl.dungCu).filter((m) => !chi || chi.includes(m));
     // Ít nhất hai nghi vấn sai cùng nhóm màu với mẫu: màu của viên đá trên bàn không được tự nói ra đáp án.
     const tc = { kho: tuyChon.kho, cho, mauToiThieu: 2 };
     // L-7a: có đáp án chọn sẵn thì vẫn thử giữ ca khó (bỏ điều kiện màu) trước khi bỏ luôn ca khó.
-    const ca = (tuyChon.dapAn && (taoCa(dl, rand, tuyChon.dapAn, tc) || taoCa(dl, rand, tuyChon.dapAn, { kho: tuyChon.kho, cho })
-      || taoCa(dl, rand, tuyChon.dapAn, { cho })))
-      || taoCa(dl, rand, undefined, tc) || taoCa(dl, rand, undefined, { kho: tuyChon.kho, cho }) || taoCa(dl, rand, undefined, { cho });
+    // V15: có đáp án chọn sẵn thì không rơi về đáp án khác (hạt giống + đáp án phải dựng lại đúng ca); bên gọi tự chọn lại.
+    const ca = tuyChon.dapAn
+      ? taoCa(dl, rand, tuyChon.dapAn, tc) || taoCa(dl, rand, tuyChon.dapAn, { kho: tuyChon.kho, cho }) || taoCa(dl, rand, tuyChon.dapAn, { cho })
+      : taoCa(dl, rand, undefined, tc) || taoCa(dl, rand, undefined, { kho: tuyChon.kho, cho }) || taoCa(dl, rand, undefined, { cho });
     if (!ca) continue;
     // taoCa bảo đảm tách được theo KHOẢNG số; giá trị lấy mẫu có thể rơi vào chỗ hai đá cùng cho một kết quả
     // (vd. cùng chìm trong mọi chất lỏng). Lấy mẫu lại tới khi mọi nghi vấn sai đều loại được bằng quan sát.
     const ghiDuoc = (qs: QuanSat) => GIA_DUNG_CU.filter((g) => !lyDoTuChoi(h, g.ma))
-      .flatMap((g) => phepDoCua(g.ma, dl.dungCu)).filter((m) => cauSo(ca.dapAn, m, qs, dl.dungCu) !== '');
+      .flatMap((g) => phepDoCua(g.ma, dl.dungCu)).filter((m) => (!chi || chi.includes(m)) && cauSoNgan(ca.dapAn, m, qs, dl.dungCu) !== '');
     let quanSat: QuanSat | null = null;
     for (let lan = 0; lan < 30 && !quanSat; lan++) {
       const qs = taoQuanSat(ca.dapAn, dl.dungCu, rand);
@@ -544,7 +690,13 @@ export function taoCaBan(
       return taoCaBan(dl, rand, tuyChon);
     }
     // Lời khách: một nghi vấn bất kỳ, xác suất như nhau (đúng tên chỉ 1/n), để "chọn theo lời khách" không phải lối tắt.
-    const khachNoi = ca.nghiVan[Math.floor(rand() * ca.nghiVan.length)];
+    // Khi khách khai sai, ưu tiên tên đá mà bài ghi là dễ nhầm với mẫu (review B-8): khách nhầm như người thật hay nhầm.
+    let khachNoi = ca.nghiVan[Math.floor(rand() * ca.nghiVan.length)];
+    if (khachNoi.slug !== ca.dapAn.slug) {
+      const nham = new Set(daDeNham(dl, ca.dapAn));
+      const ds = ca.nghiVan.filter((d) => d.slug !== ca.dapAn.slug && nham.has(d.slug));
+      if (ds.length) khachNoi = ds[Math.floor(rand() * ds.length)];
+    }
     const ll = LAI_LICH[h];
     // Nguồn gốc (F1): chỉ khi đáp án có biến thể chơi được. Tự nhiên với xác suất XAC_SUAT_TU_NHIEN, còn lại chia đều.
     const choi = bienTheChoiDuoc(ca.dapAn);
@@ -582,7 +734,118 @@ export function taoCaBan(
   return null;
 }
 
-/** Số phép đo ít nhất (trong danh sách ghi được) để gạch hết nghi vấn sai theo giá trị đo thật trên mẫu. */
+// ---------- Ca tập (V15, review B-3) ----------
+/** Ca tập chỉ đo bằng khúc xạ kế và kính phân cực. */
+export const CHI_DUNG_TAP: MaPhepDo[] = ['chietSuat', 'luongChiet', 'phanCuc'];
+const DA_TAP = ['spinel', 'thach-anh-tim', 'thach-anh-vang', 'thach-anh-hong'];
+/** Mẫu tập: spinel hoặc thạch anh, đá rời, 4 nghi vấn, giải được bằng khúc xạ kế + kính phân cực, không có bước nguồn gốc. */
+export function mauTap(dl: DuLieuGame, rand: () => number = Math.random): CaBan | null {
+  const ds = DA_TAP.filter((s) => dl.da.some((d) => d.slug === s && coTheLamDapAn(d)));
+  if (!ds.length) return null;
+  let du: CaBan | null = null;
+  for (let lan = 0; lan < 80; lan++) {
+    const h = goiHatGiong(hatGiongMoi(rand), { hinhThuc: 'roi', kho: false });
+    const ca = taoCaBan(dl, undefined, { hatGiong: h, dapAn: ds[lan % ds.length], chiDung: CHI_DUNG_TAP });
+    if (!ca || ca.hinhThuc !== 'roi' || ca.nghiVan.length !== 4) continue;
+    if (ca.dapAnNguonGoc === null) return { ...ca, tap: true };
+    du ??= { ...ca, tap: true };
+  }
+  return du;
+}
+
+// ---------- Lưu ca đang chơi (V15, luu.ts CaDangLuu.ca) ----------
+type CaLuu = { h: number; da: string; nv: string[]; tap?: 1; n?: NguonGoc };
+/** Chỉ lưu hạt giống, đáp án và slug nghi vấn (không lưu object đá); null nếu ca không có hạt giống. */
+export function caThanhLuu(ca: CaBan): unknown {
+  if (ca.hatGiong === undefined) return null;
+  const x: CaLuu = { h: ca.hatGiong, da: ca.dapAn.slug, nv: ca.nghiVan.map((d) => d.slug) };
+  if (ca.tap) x.tap = 1;
+  if (ca.nguonEp) x.n = ca.nguonEp;
+  return x;
+}
+/** Dựng lại ca từ bản lưu; null nếu bản lưu hỏng hoặc dữ liệu đã đổi (nghi vấn không còn như cũ). */
+export function caTuLuu(dl: DuLieuGame, x: unknown): CaBan | null {
+  if (!x || typeof x !== 'object') return null;
+  const v = x as Partial<CaLuu>;
+  if (typeof v.h !== 'number' || typeof v.da !== 'string' || !Array.isArray(v.nv)) return null;
+  const ca = taoCaBan(dl, undefined, {
+    hatGiong: v.h, dapAn: v.da, ...(v.tap ? { chiDung: CHI_DUNG_TAP } : {}), ...(typeof v.n === 'string' ? { nguonGoc: v.n } : {}),
+  });
+  if (!ca || ca.dapAn.slug !== v.da || ca.nghiVan.map((d) => d.slug).join() !== v.nv.join()) return null;
+  return v.tap ? { ...ca, tap: true } : ca;
+}
+
+// ---------- Chọn mẫu cho ca trực (V15, review B-3, B-5) ----------
+export type TuyChonChon = {
+  /** Vị trí mẫu trong ca trực, 1–5. */
+  viTri: number;
+  kho?: boolean;
+  /** Ép hình thức (thử ?hinh=). */
+  hinhThuc?: HinhThuc;
+  /** Ép đáp án (?dapan=, "Ca mới với đá này"). */
+  dapAn?: string;
+  nguonGoc?: NguonGoc;
+  /** Luyện một nhóm: chỉ chọn đá thoả điều kiện. */
+  loc?: (d: DaGame) => boolean;
+  /** Không lặp: đá đã có trong ca trực (bắt buộc tránh). */
+  tranh?: Set<string>;
+  /** Đá vừa gặp gần đây (Sổ mẫu): tránh nếu còn đá khác. */
+  tranhMem?: Set<string>;
+  /** Trọng số chọn (luu.ts trongSoChon): ưu tiên đá chưa thẩm định, đã sai. Không có thì như nhau. */
+  trongSo?: (slug: string) => number;
+};
+const chonTrongSo = (ds: DaGame[], w: ((s: string) => number) | undefined, rand: () => number): DaGame => {
+  const tw = ds.map((d) => Math.max(0, w ? w(d.slug) : 1) || 0);
+  const tong = tw.reduce((x, y) => x + y, 0);
+  if (!(tong > 0)) return ds[Math.floor(rand() * ds.length)];
+  let r = rand() * tong;
+  for (let i = 0; i < ds.length; i++) if ((r -= tw[i]) < 0) return ds[i];
+  return ds[ds.length - 1];
+};
+/**
+ * Chọn đáp án (ngẫu nhiên có trọng số) rồi sinh ca bằng hạt giống mới. Theo vị trí trong ca trực: mẫu 1–2 đá rời và giải
+ * được với ≤ 2 phép đo; mẫu 3–4 hình thức ngẫu nhiên (thô, gắn nhẫn được); mẫu 5 ca khó (nghi vấn từ deNham).
+ */
+export function chonCaTruc(dl: DuLieuGame, rand: () => number = Math.random, o: TuyChonChon): CaBan | null {
+  let pool = o.dapAn ? dl.da.filter((d) => d.slug === o.dapAn) : dl.da.filter(coTheLamDapAn).filter(o.loc ?? (() => true));
+  if (!o.dapAn) {
+    const ngoai = (s?: Set<string>) => (d: DaGame) => !s?.has(d.slug);
+    const p1 = pool.filter(ngoai(o.tranh)).filter(ngoai(o.tranhMem));
+    const p2 = pool.filter(ngoai(o.tranh));
+    pool = p1.length ? p1 : p2.length ? p2 : pool;
+  }
+  const kho = !!o.kho || o.viTri >= 5;
+  const roi = o.viTri <= 2 && !o.hinhThuc;
+  let du: CaBan | null = null;
+  for (let lanDa = 0; lanDa < 8 && pool.length; lanDa++) {
+    const da = chonTrongSo(pool, o.trongSo, rand);
+    let tot: CaBan | null = null;
+    for (let lan = 0; lan < 12; lan++) {
+      const hinh = o.hinhThuc ?? (roi ? 'roi' : chonHinhThuc(rand));
+      const ca = taoCaBan(dl, undefined, {
+        hatGiong: goiHatGiong(hatGiongMoi(rand), { hinhThuc: hinh, kho }), dapAn: da.slug, nguonGoc: o.nguonGoc,
+      });
+      if (!ca) continue;
+      const dat = (!roi || ca.doKho <= 2) && (!kho || ca.kho);
+      if (dat) return ca;
+      if (!tot || (kho && ca.kho && !tot.kho) || ca.doKho < tot.doKho) tot = ca;
+    }
+    if (tot && (!kho || tot.kho || lanDa === 7 || pool.length === 1)) return tot;
+    du ??= tot;
+    pool = pool.filter((d) => d !== da);
+  }
+  return du;
+}
+
+// ---------- Điểm (V15, chốt bằng scripts/game/mo-phong-ban.mts) ----------
+/** Số lần chọn sai tối đa trước khi trả mẫu. */
+export const SAI_TOI_DA = 2;
+export const DIEM = { LAN_1: 100, LAN_2: 40, KHO: 50 } as const;
+/** Điểm loài của một mẫu đã đúng sau doanSai lần chọn sai (chưa tính nguồn gốc). Không có thưởng chuỗi (review B-5). */
+export const diemLoai = (doanSai: number, kho: boolean) =>
+  (doanSai === 0 ? DIEM.LAN_1 : doanSai === 1 ? DIEM.LAN_2 : 0) + (kho && doanSai < SAI_TOI_DA ? DIEM.KHO : 0);
+
+/** Số phép đo ít nhất (trong danh sách ghi được) để loại hết nghi vấn sai theo giá trị đo thật trên mẫu. */
 function soDoToiThieu(dapAn: DaGame, nghiVan: DaGame[], ma: MaPhepDo[], qs: QuanSat, dc: DungCu): number {
   const sai = nghiVan.filter((d) => d.slug !== dapAn.slug);
   if (!sai.length) return 0;
@@ -600,7 +863,7 @@ function soDoToiThieu(dapAn: DaGame, nghiVan: DaGame[], ma: MaPhepDo[], qs: Quan
 
 /** Các phép đo một dụng cụ thực sự ghi được trên mẫu này (bỏ phép bài không ghi gì). */
 export function phepDoGhiDuoc(ca: CaBan, ma: MaDungCu, dc: DungCu): MaPhepDo[] {
-  return phepDoCua(ma, dc).filter((p) => cauSo(ca.dapAn, p, ca.quanSat, dc) !== '');
+  return phepDoCua(ma, dc).filter((p) => (!ca.tap || CHI_DUNG_TAP.includes(p)) && cauSoNgan(ca.dapAn, p, ca.quanSat, dc) !== '');
 }
 
 export const tenPhepDo = (dc: DungCu, ma: MaPhepDo) => cacPhepDo(dc).find((p) => p.ma === ma)?.ten ?? ma;

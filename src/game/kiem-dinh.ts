@@ -5,7 +5,7 @@ import { chongLan, doanViet, soViet, type Doan, type GiaTriSo } from './doc-thon
 import type { DacTinh, LopCatKhai, LopDaSac, LopUV } from './bang-kiem-dinh.ts';
 
 /** Tăng khi đổi tên/xoá trường hoặc đổi nghĩa trường của du-lieu.json. Thêm trường thì không tăng. */
-export const PHIEN_BAN = 1;
+export const PHIEN_BAN = 2; // V15: bỏ trường nguon của đá, dungCu.*.nguon đổi tên thành bai
 
 export type DangHuong = 'dang-huong' | 'di-huong';
 
@@ -75,13 +75,15 @@ export type DaGame = {
   xuLy?: string;
   mo: string[];
   noiXuatHien: string[];
-  nguon: { sach: string }[];
+  /** Tán sắc B–G đọc từ bảng "Tán sắc" của bài (V15, P1 điền ở xuat-du-lieu.ts); không có số = null. */
+  tanSac?: number | null;
 };
 export type ChatLong = { ten: string; tyTrong: number };
 export type DungCu = {
-  khucXaKe: { gioiHan: number; nguon: string };
-  chatLong: { danhSach: ChatLong[]; dungSai: number; nguon: string };
-  phanCuc: { khongDung: string[]; nguon: string };
+  /** bai: link bài Kiểm định của dụng cụ (V15 đổi tên từ nguon: game không in nguồn, chỉ link bài). */
+  khucXaKe: { gioiHan: number; bai: string };
+  chatLong: { danhSach: ChatLong[]; dungSai: number; bai: string };
+  phanCuc: { khongDung: string[]; bai: string };
 };
 export type DuLieuGame = {
   phienBan: number;
@@ -253,26 +255,26 @@ export const phanBietDuoc = (a: DaGame, b: DaGame, dc: DungCu, cho?: MaPhepDo[])
 
 const TEN_NOI: Record<KetQuaNoi, string> = { noi: 'nổi', 'lo-lung': 'lơ lửng', chim: 'chìm' };
 const noiDanh = (ds: string[]) => (ds.length < 2 ? ds.join('') : `${ds.slice(0, -1).join(', ')} hoặc ${ds.at(-1)}`);
-const trich = (chu: string) => `Bài viết ghi: “${chu}”.`;
+const trich = (chu: string) => `Bài ghi: “${chu}”.`;
 
 /** Câu kết quả hiển thị cho người chơi. Số dựng từ số đã phân tích; chữ trích đã được che tên lúc build. */
 export function moTaKetQua(da: DaGame, ma: MaPhepDo, dc: DungCu): string {
   const h = dauHieu(da, ma, dc);
   if (!h) {
-    if (ma === 'luongChiet' && da.kiemDinh?.luongChiet) return 'Không đọc được: chiết suất của mẫu vượt thang khúc xạ kế.';
+    if (ma === 'luongChiet' && da.kiemDinh?.luongChiet) return 'Không đọc được: chiết suất vượt thang.';
     return ma === 'chietSuat' || ma === 'doCung' || ma === 'phanCuc' || ma.startsWith('chatLong')
       ? 'Không đo được trên mẫu này.'
-      : 'Bài viết về mẫu này chưa ghi kết quả của dụng cụ này.';
+      : 'Bài chưa ghi kết quả này.';
   }
   if (h.loai === 'khucXa') {
     const L = soViet(dc.khucXaKe.gioiHan);
     const thay = noiDanh(h.thay.map((d) => doanViet(d, 3))); // khúc xạ kế đọc tới phần nghìn
-    if (!h.thay.length) return `Không thấy vạch bóng nào dưới ${L}: chiết suất cao hơn chất lỏng tiếp xúc (kết quả âm).`;
+    if (!h.thay.length) return `Không thấy vạch bóng dưới ${L}: kết quả âm (chiết suất cao hơn chất lỏng tiếp xúc).`;
     const cau = `Vạch bóng đọc được trong khoảng ${thay}.`;
-    return h.am ? `${cau} Có mẫu không thấy vạch nào dưới ${L} (chiết suất vượt thang đo).` : cau;
+    return h.am ? `${cau} Có mẫu cho kết quả âm.` : cau;
   }
   if (h.loai === 'doan' && ma === 'luongChiet') {
-    if (h.doan.every((d) => d.max === 0)) return 'Chỉ một vạch bóng, không đổi khi xoay mẫu: không có lưỡng chiết.';
+    if (h.doan.every((d) => d.max === 0)) return 'Chỉ một vạch bóng, không đổi khi xoay mẫu: không thấy lưỡng chiết.';
     const ds = h.doan.filter((d) => d.max > 0).map((d) => doanViet(d, 3));
     const khong = h.doan.some((d) => d.max === 0) ? ' Có nguồn ghi không có lưỡng chiết.' : '';
     return `Hiệu hai vạch bóng (lưỡng chiết) khoảng ${noiDanh(ds)}.${khong}`;
@@ -280,7 +282,7 @@ export function moTaKetQua(da: DaGame, ma: MaPhepDo, dc: DungCu): string {
   if (h.loai === 'doan') return `Độ cứng Mohs khoảng ${noiDanh(h.doan.map((d) => doanViet(d)))}.`;
   if (h.loai === 'dangHuong') {
     return h.gt === 'dang-huong'
-      ? 'Giữ tối suốt vòng xoay: đá đẳng hướng (hệ lập phương hoặc vô định hình).'
+      ? 'Tối suốt vòng xoay: đá đẳng hướng (hệ lập phương hoặc vô định hình), trừ khi bị căng.'
       : 'Sáng tối bốn lần mỗi vòng: đá dị hướng (không thuộc hệ lập phương).';
   }
   if (h.loai === 'lop') {
@@ -288,7 +290,7 @@ export function moTaKetQua(da: DaGame, ma: MaPhepDo, dc: DungCu): string {
     const cau: Record<string, string> = {
       co: 'Hai ô màu khác nhau: mẫu có đa sắc.',
       khong: 'Hai ô cùng một màu: không thấy đa sắc.',
-      tro: 'Mẫu trơ dưới đèn UV, không phát quang.',
+      tro: 'Mẫu trơ dưới đèn UV.',
       'phat-quang': 'Mẫu phát quang dưới đèn UV.',
       ro: 'Thấy mặt cát khai phẳng dưới kính lúp: cát khai rõ.',
       'khong-ro': 'Không thấy mặt cát khai rõ.',
@@ -298,7 +300,7 @@ export function moTaKetQua(da: DaGame, ma: MaPhepDo, dc: DungCu): string {
       cau.tro = `Mẫu trơ dưới UV sóng ${s}.`;
       cau['phat-quang'] = `Mẫu phát quang dưới UV sóng ${s}.`;
     }
-    const dau = l ? cau[l] : 'Kết quả tuỳ mẫu hoặc các nguồn ghi khác nhau, chưa dùng để loại nghi vấn.';
+    const dau = l ? cau[l] : 'Tuỳ mẫu hoặc nguồn ghi khác nhau, chưa dùng để loại.';
     return `${dau} ${trich(h.chu)}`;
   }
   if (h.loai === 'chu') return `Dưới kính hiển vi: ${h.doan.join(' ')}`;
@@ -309,7 +311,7 @@ export function moTaKetQua(da: DaGame, ma: MaPhepDo, dc: DungCu): string {
     const so = k === 'noi' ? `nhẹ hơn ${d}` : k === 'chim' ? `nặng hơn ${d}` : `xấp xỉ ${d}`;
     return `Mẫu ${TEN_NOI[k]}: tỷ trọng ${so}.`;
   }
-  return `Tuỳ mẫu: có thể ${noiDanh(h.tap.map((k) => TEN_NOI[k]))}, vì khoảng tỷ trọng của loại đá này trùm mức ${d}.`;
+  return `Tuỳ mẫu: có thể ${noiDanh(h.tap.map((k) => TEN_NOI[k]))} (tỷ trọng quanh ${d}).`;
 }
 
 /** Số dụng cụ có dữ liệu trong bốn dụng cụ gốc (chiết suất, tỷ trọng, độ cứng, phân cực). */

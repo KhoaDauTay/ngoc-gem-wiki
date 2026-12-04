@@ -1,7 +1,7 @@
 ten: Tỷ trọng
-tenEn: Specific gravity (SG)
+tenEn: Specific gravity, SG
 nhom: tinh-the
-dinhNghia: Khối lượng của đá so với khối lượng của cùng thể tích nước. Cân thuỷ tĩnh theo nguyên lý Archimedes, tức cân đá trong không khí rồi trong nước, lấy khối lượng trong không khí chia cho phần hao hụt khi ở trong nước. Chất lỏng nặng có tỷ trọng biết trước (2,65; 2,88; 3,33) cho biết nhanh đá nặng hơn hay nhẹ hơn.
+dinhNghia: 'Khối lượng của đá so với cùng thể tích nước. Cân thuỷ tĩnh: cân trong không khí rồi trong nước, lấy khối lượng trong không khí chia cho phần hao hụt. Chất lỏng nặng (2,65; 2,88; 3,33) cho biết nhanh đá nặng hơn hay nhẹ hơn.'
 nguon:
 - sach: Understanding Specific Gravity and Why it is Vital to Gemmologists (gem-a.com, 29/07/2020)
   tacGia: Gem-A (giải thích của Hibou J., FGA)
@@ -15,4 +15,4 @@ nguon:
   tacGia: The Gemology Project
 - sach: CRC Handbook of Chemistry and Physics, 99th ed. (2018) – bromoform 2,8788 g/cm³ ở 25 °C (dẫn qua PubChem CID 5558)
   tacGia: Rumble J. (chủ biên)
-  trang: 'mục 3, tr. 50'
+  trang: '50'

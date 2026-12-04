@@ -10,8 +10,7 @@ const coSan = ['#B3203A', '#2456A6', '#E6DED3'];
 const goiY: Record<string, string> = { 'mat-ho': 'mat-meo', opal: 'opal', 'da-mat-trang': 'anh-trang', 'ngoc-lam': 'cabochon-van', howlite: 'cabochon-van' };
 const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
 ---
-<Base title="Bảng icon đá quý — Ngọc">
-  <meta slot="head" name="robots" content="noindex" />
+<Base title="Bảng icon đá quý — Ngọc" description="Bảng xem trước các kiểu icon 2D, để chọn mục Kiểu icon 2D khi soạn bài." khongChiMuc>
   <div class="wrap">
     <h1>Bảng icon đá quý</h1>
     <p>Chọn kiểu icon trong trang soạn bài, ở mục "Kiểu icon 2D". Màu lấy từ mục "Màu nhận diện". Mỗi kiểu được xem ở bốn cỡ trên nền sáng và trên khay tối.</p>

@@ -14,7 +14,8 @@ const chu = (s: string | undefined | null): O | undefined => (s ? { chu: s } : u
 export async function layHang(): Promise<Hang[]> {
   const tenNhom = new Map((await getCollection('nhom')).map((n) => [n.id, n.data.ten]));
   return [
-    { khoa: 'nhom', nhan: 'Nhóm', lay: (d) => chu(d.data.nhom ? tenNhom.get(d.data.nhom) : undefined) },
+    // Đá chưa xếp vào nhóm nào: ghi rõ thay cho "—" (dấu — là thiếu số liệu).
+    { khoa: 'nhom', nhan: 'Nhóm', lay: (d) => (d.data.nhom ? chu(tenNhom.get(d.data.nhom)) : { chu: 'Chưa xếp nhóm', ghiChu: true }) },
     { khoa: 'congThuc', nhan: 'Công thức', lay: (d) => chu(d.data.thongSo.congThuc) },
     { khoa: 'doCung', nhan: 'Độ cứng Mohs', lay: (d) => chu(d.data.thongSo.doCung) },
     { khoa: 'chietSuat', nhan: 'Chiết suất', lay: (d) => chu(d.data.thongSo.chietSuat) },

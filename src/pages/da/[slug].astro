@@ -13,6 +13,7 @@ import { MAU_SAC } from '../../lua-chon';
 import { layAnhThuVien } from '../../thu-vien';
 import { neo } from '../../noi-xuat-hien';
 import { chonAnhMoDau, khopDeNham, sapChuDe } from '../../trang-da';
+import { slugChoiDuoc, urlThu } from '../../game/lien-ket-game';
 
 export async function getStaticPaths() {
   return (await getCollection('da')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
@@ -38,6 +39,8 @@ const mauSac = MAU_SAC.filter((m) => data.mauSac.includes(m.value));
 const { ds: chuDe, macDinh: chuDeMacDinh } = await sapChuDe(entry);
 const CHIP_TOI_DA = 6;
 const deNham = await khopDeNham(entry);
+// V15: đá làm đáp án được ở Ca kiểm định thì có link đo thử ngay sau thân bài.
+const thuBan = (await slugChoiDuoc()).has(entry.id) ? urlThu(entry.id) : null;
 
 const t = data.thongSo;
 const thongSo = [
@@ -155,6 +158,7 @@ const mucThem = [
 
     <article class="noi-dung" data-pagefind-body>
       <div data-bo-anh><Content /><HopAnh mau={data.mau} /></div>
+      {thuBan && <p class="thu-ban" data-pagefind-ignore><a class="nut-thu" href={thuBan}>Thử kiểm định viên này</a></p>}
 
       {deNham.length > 0 && (
         <section aria-labelledby="dn">
@@ -213,6 +217,13 @@ const mucThem = [
 
 <style>
   .dau { padding-top: 0.5rem; }
+  .thu-ban { margin: 1.5rem 0 0; }
+  .nut-thu {
+    display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 1rem;
+    border: 1px solid var(--ke); border-radius: 999px; background: var(--nhan); color: var(--lien-ket);
+    text-decoration: none;
+  }
+  .nut-thu:hover { background: color-mix(in oklab, var(--gem) 12%, var(--nhan)); border-color: color-mix(in oklab, var(--gem) 50%, var(--ke)); }
   .vet { margin: 0 0 0.75rem; font-size: 0.95rem; color: var(--phu); }
   /* Viền kép như nhãn in: viền ngoài màu đá, viền trong mảnh lùi vào 7px */
   .nhan {

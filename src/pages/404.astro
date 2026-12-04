@@ -1,0 +1,33 @@
+---
+// Trang 404 tiếng Việt. Vercel trả tệp 404.html này kèm mã 404 cho mọi đường dẫn không có.
+import Base from '../layouts/Base.astro';
+---
+<Base title="Không tìm thấy trang — Ngọc" description="Trang này không có hoặc đã đổi địa chỉ.">
+  <div class="wrap khong-thay">
+    <h1>Không tìm thấy trang</h1>
+    <p class="dan">Địa chỉ này không có hoặc đã đổi. Thử tìm tên đá hay thuật ngữ:</p>
+    <search>
+      <form action="/tim-kiem/">
+        <label for="tim-404" class="an-chu">Tìm trong sổ tay</label>
+        <input id="tim-404" name="q" type="search" placeholder="Ví dụ: hồng ngọc, cát khai" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+        <button type="submit">Tìm</button>
+      </form>
+    </search>
+    <p>Hoặc mở <a href="/da/">Đá quý</a>, <a href="/chu-de/">Chủ đề</a>, <a href="/">Trang chủ</a>.</p>
+  </div>
+</Base>
+<style>
+  .khong-thay { max-width: 44rem; }
+  h1 { font-size: clamp(2rem, 6vw, 3rem); margin: 2rem 0 0.75rem; }
+  form { display: flex; gap: 0.5rem; margin: 1rem 0 1.5rem; }
+  input {
+    flex: 1; min-width: 0; padding: 0.55rem 0.9rem; border: 1px solid #788883; border-radius: 6px;
+    background: var(--nhan); color: var(--muc); font: 400 16px/1.4 var(--sans);
+  }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  button {
+    padding: 0.55rem 1.1rem; border: 0; border-radius: 6px; background: var(--muc); color: #fff;
+    font: 500 1rem/1.4 var(--sans); cursor: pointer;
+  }
+  button:hover { background: color-mix(in oklab, var(--muc) 85%, var(--lien-ket)); }
+</style>

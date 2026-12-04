@@ -1,7 +1,7 @@
 ten: Trục quang
 tenEn: Optic axis
 nhom: quang-hoc
-dinhNghia: Phương trong đá dị hướng mà ánh sáng đi dọc theo đó không bị tách đôi, lưỡng chiết bằng 0, nên đá xử sự như đá đẳng hướng. Đá đơn trục (bốn phương, sáu phương, ba phương) có một trục quang; đá lưỡng trục (trực thoi, một nghiêng, ba nghiêng) có hai. Nhìn dọc trục quang giữa hai kính phân cực bắt chéo, đá giữ tối khi xoay.
+dinhNghia: Phương trong đá dị hướng mà ánh sáng đi dọc theo đó không bị tách đôi, nên đá xử sự như đẳng hướng. Đá đơn trục có một trục quang, đá lưỡng trục có hai. Nhìn dọc trục quang giữa hai kính phân cực, đá giữ tối khi xoay.
 nguon:
   - sach: The Gemology Project – Double Refraction (gemologyproject.com/wiki)
     tacGia: The Gemology Project

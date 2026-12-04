@@ -10,7 +10,7 @@ const muc: Muc[] = [...Astro.props.headings.filter((h) => h.depth === 2), ...the
 {muc.length >= 3 && (
   <nav class:list={['muc-luc', lop]} aria-label="Mục lục">
     <details open={mo}>
-      <summary>Mục lục{demSo && <span class="so">{muc.length} phần</span>}</summary>
+      <summary>Mục lục{demSo && <>{' '}<span class="so">{muc.length} phần</span></>}</summary>
       <ol>{muc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
     </details>
   </nav>

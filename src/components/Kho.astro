@@ -5,6 +5,8 @@
 // sắp xếp, đổi kiểu xem và khung xem trước. Thư mục "Nổi bật" lấy từ Keystatic > Trang chủ > Đá nổi bật.
 import { getCollection } from 'astro:content';
 import { MAU_SAC } from '../lua-chon';
+import { tanSacTuBai } from '../game/bang-kiem-dinh';
+import { slugChoiDuoc, urlThu } from '../game/lien-ket-game';
 
 const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
 const nhom = new Map((await getCollection('nhom')).map((n) => [n.id, n.data.ten]));
@@ -14,6 +16,8 @@ const soChuDe = (await getCollection('chuDe')).length;
 const soThuatNgu = (await getCollection('thuatNgu')).length;
 const soLoat = (await getCollection('loatBai')).length;
 const goc = Astro.url.pathname;
+// Đá làm đáp án được ở Ca kiểm định: khung xem trước có link đo thử trên bàn thẩm định.
+const choiDuoc = await slugChoiDuoc();
 
 const soDau = (s?: string) => {
   const m = (s ?? '').split('(')[0].replace(/,/g, '.').match(/\d+(\.\d+)?/);
@@ -57,6 +61,8 @@ const tep = da.map((d) => {
     cungSo: soDau(t.doCung),
     cs: t.chietSuat ?? '',
     csSo: soDau(t.chietSuat),
+    tanSac: tanSacTuBai(d.body),
+    thu: choiDuoc.has(d.id) ? urlThu(d.id) : '',
     tt: t.tyTrong ?? '',
     ttSo: soDau(t.tyTrong),
     he: t.heTinhThe || 'Không xếp một hệ',
@@ -219,7 +225,8 @@ const COT = [
           <p class="trong" id="trong" hidden>Không có đá nào khớp. Thử tên khác hoặc chọn thư mục Tất cả đá.</p>
         </div>
 
-        <aside class="xem-truoc" id="xem-truoc" aria-label="Xem trước" aria-live="polite">
+        <aside class="xem-truoc" id="xem-truoc" aria-label="Xem trước">
+          <p class="chi-doc" id="xt-bao" aria-live="polite"></p>
           <button type="button" class="nut dong" id="dong" aria-label="Đóng xem trước">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
@@ -235,10 +242,11 @@ const COT = [
 <script type="application/json" id="du-lieu" set:html={JSON.stringify({ tep, noiBat })} />
 
 <script>
+  import { coWebGL2 } from '../3d/nen/kha-nang';
   type Tep = {
     id: string; ten: string; tenEn: string; nhom: string; tenNhom: string; mau: string; kieu: string;
     mauSac: string[]; cong: string; cung: string; cungSo: number | ''; cs: string; csSo: number | '';
-    tt: string; ttSo: number | ''; he: string; heId: string; mucCung: string; mo: string[]; tenMo: string[]; moTa: string;
+    tanSac: number | null; thu: string; tt: string; ttSo: number | ''; he: string; heId: string; mucCung: string; mo: string[]; tenMo: string[]; moTa: string;
   };
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const { tep: ds, noiBat } = JSON.parse($('du-lieu').textContent!) as { tep: Tep[]; noiBat: string[] };
@@ -375,9 +383,9 @@ const COT = [
   }
 
   // ---- Chọn và xem trước ----
-  let san: Awaited<ReturnType<typeof import('../kho/da-3d').taoSan>> | null = null;
+  let san: import('../3d/kho/xem-truoc').XemTruoc | null = null;
   let dangTaiSan = false;
-  const coWebGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+  const coWebGL = coWebGL2();
 
   async function chon(id: string, moTam = true) {
     const t = theoId.get(id);
@@ -398,7 +406,7 @@ const COT = [
         <dt>Mỏ ở Việt Nam</dt><dd data-k="mo"></dd>
       </dl>
       <p class="xt-mo-ta"></p>
-      <a class="mo-hs" href="/da/${t.id}/"></a>`;
+      <p class="xt-lien-ket"><a class="mo-hs" href="/da/${t.id}/"></a></p>`;
     nd.querySelector('.xt-ten')!.textContent = t.ten;
     nd.querySelector('.xt-en')!.textContent = t.tenEn;
     nd.querySelectorAll<HTMLElement>('dd').forEach((dd) => {
@@ -407,22 +415,34 @@ const COT = [
     });
     nd.querySelector('.xt-mo-ta')!.textContent = t.moTa;
     nd.querySelector('.mo-hs')!.textContent = `Mở trang ${t.ten}`;
+    if (t.thu) {
+      const a = document.createElement('a');
+      a.className = 'thu-ban';
+      a.href = t.thu;
+      a.textContent = 'Đặt lên bàn thẩm định';
+      nd.querySelector('.xt-lien-ket')!.append(a);
+    }
+    $('xt-bao').textContent = t.ten;
     const sanEl = $('san');
     sanEl.style.setProperty('--g', t.mau);
+    // Icon 2D nằm dưới canvas: hiện trong lúc chờ three.js và khi không có WebGL2; ảnh 3D vẽ xong thì che kín nó.
     const icon = $<HTMLImageElement>('san-icon');
     icon.src = `/icon-da/${t.id}.svg`;
-    icon.hidden = !!san;
+    icon.hidden = false;
     if (hep.matches && moTam) kho.classList.add('mo-xem-truoc');
     ve();
     if (coWebGL && !san && !dangTaiSan) {
       dangTaiSan = true;
-      const { taoSan } = await import('../kho/da-3d');
-      san = taoSan(sanEl);
-      san.batDau();
-      icon.hidden = true;
+      try {
+        const { taoXemTruoc } = await import('../3d/kho/xem-truoc');
+        san = taoXemTruoc(sanEl);
+        san.chay(!kho.classList.contains('khong-xem-truoc'));
+      } catch {
+        dangTaiSan = false; // tải hỏng (mạng): giữ icon 2D, lần chọn sau thử lại
+      }
     }
     const cur = theoId.get(st.chon)!;
-    san?.hien(cur.mau, cur.kieu);
+    san?.hien({ mau: cur.mau, kieu: cur.kieu, ior: cur.csSo === '' ? null : cur.csSo, tanSac: cur.tanSac });
   }
 
   ul.addEventListener('click', (e) => {
@@ -696,6 +716,13 @@ const COT = [
     background: var(--muc); color: #fff; font-weight: 500;
   }
   .xem-truoc :global(.mo-hs:hover) { background: var(--lien-ket); color: #fff; }
+  .xem-truoc :global(.xt-lien-ket) { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
+  .xem-truoc :global(.thu-ban) {
+    display: inline-flex; align-items: center; height: 2.25rem; padding: 0 1rem; border-radius: 6px;
+    border: 1px solid var(--ke); background: var(--nhan); color: var(--muc); font-weight: 500;
+  }
+  .xem-truoc :global(.thu-ban:hover) { border-color: var(--lien-ket); color: var(--lien-ket); }
+  .chi-doc { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   .trang-thai { display: flex; justify-content: space-between; padding: 0.3rem 0.75rem; font-size: 0.78rem; color: var(--phu); background: var(--nen); border-top: 1px solid var(--ke); }
 

@@ -1,13 +1,21 @@
 ---
 // Danh sách nguồn ở cuối bài: thu gọn mặc định để không chiếm chỗ đọc; mở ra mới thấy đủ.
+// Mỗi nguồn một dòng; cùng sách + tác giả nhập nhiều lần thì gộp, nối các số trang.
 interface Props { nguon: { sach: string; tacGia?: string; trang?: string }[] }
-const { nguon } = Astro.props;
+const gop = new Map<string, { sach: string; tacGia?: string; trang: string[] }>();
+for (const n of Astro.props.nguon) {
+  const k = `${n.sach.trim()}|${n.tacGia?.trim() ?? ''}`;
+  const g = gop.get(k) ?? { sach: n.sach.trim(), tacGia: n.tacGia?.trim() || undefined, trang: [] };
+  if (n.trang && !g.trang.includes(n.trang)) g.trang.push(n.trang);
+  gop.set(k, g);
+}
+const nguon = [...gop.values()];
 ---
 {nguon.length > 0 && (
   <details class="nguon">
-    <summary><h2>Nguồn tham khảo</h2><span class="dem">{nguon.length} nguồn</span></summary>
+    <summary><h2>Nguồn tham khảo</h2>{' '}<span class="dem">{nguon.length} nguồn</span></summary>
     <ol>{nguon.map((n) => (
-      <li><cite>{n.sach}</cite>{n.tacGia && <span class="tg">{n.tacGia}</span>}{n.trang && <span class="tg">tr. {n.trang}</span>}</li>
+      <li><cite>{n.sach}</cite>{n.tacGia && <>, {n.tacGia}</>}{n.trang.length > 0 && <>, tr. {n.trang.join(', ')}</>}</li>
     ))}</ol>
   </details>
 )}
@@ -20,9 +28,8 @@ const { nguon } = Astro.props;
   summary h2 { margin: 0; font-size: 1.05rem; }
   .dem { color: var(--phu); }
   summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; border-radius: 4px; }
-  ol { margin: 0.75rem 0 0; padding-left: 1.25rem; color: var(--phu); line-height: 1.5; }
-  li + li { margin-top: 0.4rem; }
+  ol { margin: 0.6rem 0 0; padding-left: 1.25rem; color: var(--phu); line-height: 1.5; }
+  li + li { margin-top: 0.25rem; }
   cite { font-style: normal; color: var(--muc); }
-  .tg { display: block; font-size: 0.85rem; }
   @media (prefers-reduced-motion: reduce) { summary::before { transition: none; } }
 </style>

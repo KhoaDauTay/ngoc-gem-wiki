@@ -1,67 +1,91 @@
 ---
-// Phòng kiểm định, chế độ Ca kiểm định: bàn thẩm định trực quan (Phiên bản 12–14, docs/phien-ban/v12.md … v14.md).
-// Logic ở src/game/ban.ts + kiem-dinh.ts, giao diện ở src/game/ban-tham-dinh.ts, cảnh 3D ở src/game/ban-3d.ts
-// (three.js tải lười; không có WebGL2, mất context hay ?canh=2d thì vẽ cảnh 2D bằng icon tự vẽ của src/icon-da.ts).
+// Phòng kiểm định, chế độ Ca kiểm định: bàn thẩm định trực quan (Phiên bản 12–15, docs/phien-ban/v12.md … v15-chot.md).
+// Logic ở src/game/ban.ts + kiem-dinh.ts, giao diện ở src/game/ban-tham-dinh.ts (+ ban-ui/), cảnh 3D ở src/3d/ban
+// (three.js tải lười; không có WebGL2, mất context, chọn "2D nhẹ" hay ?canh=2d thì vẽ cảnh 2D bằng icon tự vẽ).
 // Âm thanh dụng cụ ở src/game/am-thanh.ts, tắt mặc định.
+import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import { TU_SO_GHI } from '../../game/ban-ui/thuat-ngu-so';
 import '../../game/phong-kiem-dinh.css';
 import '../../game/ban-tham-dinh.css';
+import '../../game/ban-ui/man-ket.css';
+import '../../game/ban-ui/thi-kinh.css';
+
+// Định nghĩa thuật ngữ cho popover trong sổ ghi (chỉ slug sổ dùng, có thật trong src/content/thuat-ngu/).
+const tuSo = (await getCollection('thuatNgu'))
+  .filter((t) => TU_SO_GHI.includes(t.id))
+  .map((t) => ({ slug: t.id, ten: t.data.ten, dinhNghia: t.data.dinhNghia }));
 ---
-<Base title="Ca kiểm định — Phòng kiểm định — Ngọc" description="Bàn thẩm định ảo: xoay đá dưới kính lúp, kéo sợi chỉ khúc xạ kế, xoay giữa hai kính phân cực, thả vào chất lỏng nặng, bật đèn UV để gọi đúng tên một viên đá lạ. Số liệu lấy từ các bài trên trang.">
+<Base title="Ca kiểm định — Phòng kiểm định — Ngọc" description="Bàn thẩm định ảo: đo một viên đá lạ bằng dụng cụ trên bàn, rồi gọi đúng tên.">
   <div class="wrap pkd bt" data-pkd data-du-lieu="/phong-kiem-dinh/du-lieu.json">
     <header class="pkd-dau">
       <p class="pkd-ve"><a href="/phong-kiem-dinh/">Phòng kiểm định</a></p>
       <h1>Ca kiểm định</h1>
-      <p class="pkd-mo-dau">
-        Một khách mang tới viên đá và nói tên của nó. Dùng dụng cụ trên bàn để đo, kết quả tự ghi vào sổ,
-        nghi vấn nào không khớp sẽ bị gạch. Đo bao nhiêu lần cũng được; xem hình thức mẫu trước, vì đá thô
-        hay đá gắn nhẫn không dùng được mọi dụng cụ. Với một số loại đá, gọi đúng tên rồi còn bước nguồn gốc:
-        tự nhiên, tổng hợp hay đã xử lý. Khi trên bàn chưa đủ căn cứ, con dấu “Chưa đủ căn cứ, gửi phòng lab”
-        cũng là một kết luận đúng (xem <a href="/chu-de/kiem-dinh-7-tong-hop-va-xu-ly/">Kiểm định 7</a>).
-        Cách đo theo loạt bài <a href="/chu-de/kiem-dinh-da-quy/">Kiểm định đá quý</a>.
-      </p>
+      <p class="pkd-mo-dau">Khách đưa đá và nói tên. Đo bằng dụng cụ trên bàn rồi chọn đúng tên.</p>
     </header>
 
-    <p class="pkd-bang-diem" data-bang-diem></p>
-    <fieldset class="pkd-tuy-chon">
-      <legend class="visually-hidden">Tuỳ chọn</legend>
-      <label><input type="checkbox" data-kho /> Ca khó: nghi vấn là những đá dễ nhầm với mẫu (+50 điểm)</label>
-      <label><input type="checkbox" data-phim-so checked /> Dùng phím số 1–6 để chuyển tới nghi vấn</label>
-      <label><input type="checkbox" data-am-thanh /> Âm thanh dụng cụ</label>
-    </fieldset>
+    <details class="pkd-luat">
+      <summary>Luật chơi</summary>
+      <ul>
+        <li>Đo bao nhiêu lần cũng được. Kết quả tự ghi vào sổ. Nút “Loại” là ghi nháp.</li>
+        <li>Chọn một nghi vấn rồi bấm “Đóng dấu”. Đúng lần đầu +100, lần hai +40, sai hai lần thì trả mẫu. Ca khó cộng thêm 50.</li>
+        <li>Xem hình thức mẫu trước: đá thô hay đá gắn nhẫn không dùng được mọi dụng cụ.</li>
+        <li>Với một số loại đá, đúng tên rồi còn bước nguồn gốc: tự nhiên, tổng hợp hay đã xử lý (+30). Khi chưa đủ căn cứ, con dấu “Chưa đủ căn cứ, gửi phòng lab” cũng là kết luận đúng (xem <a href="/chu-de/kiem-dinh-7-tong-hop-va-xu-ly/">Kiểm định 7</a>).</li>
+        <li>Cách đo theo loạt bài <a href="/chu-de/kiem-dinh-da-quy/">Kiểm định đá quý</a>.</li>
+      </ul>
+    </details>
 
-    <p data-dang-tai class="pkd-dang-tai">Đang dọn bàn thẩm định…</p>
+    <p class="pkd-bang-diem" data-bang-diem></p>
+    <details class="bt-tuy-chon">
+      <summary>Tuỳ chọn</summary>
+      <div class="pkd-tuy-chon">
+        <label><input type="checkbox" data-kho /> Ca khó (+50): nghi vấn dễ nhầm hơn</label>
+        <label class="bt-phim-so"><input type="checkbox" data-phim-so checked /> Phím 1–6 chuyển tới nghi vấn</label>
+        <label><input type="checkbox" data-am-thanh /> Âm thanh</label>
+        <fieldset>
+          <legend>Hình:</legend>
+          <label><input type="radio" name="bt-hinh" value="3d" data-hinh checked /> 3D</label>
+          <label><input type="radio" name="bt-hinh" value="2d" data-hinh /> 2D nhẹ</label>
+        </fieldset>
+        <label>Luyện <select data-luyen><option value="">Mọi loại đá</option></select></label>
+      </div>
+    </details>
+
+    <p data-dang-tai class="pkd-dang-tai" role="status">Đang tải dữ liệu…</p>
     <noscript><p>Trò chơi cần bật JavaScript. Bạn vẫn đọc được loạt bài <a href="/chu-de/kiem-dinh-da-quy/">Kiểm định đá quý</a>.</p></noscript>
 
     <div data-khu-choi hidden class="bt-luoi">
       <section class="bt-ban" aria-labelledby="bt-tieu-de-ca">
         <div class="bt-phieu" data-phieu></div>
         <div class="bt-san" data-san-khau>
-          <div class="bt-canh" data-canh></div>
-          <p class="bt-the-dc" data-the-dc aria-hidden="true">Dụng cụ bày ở mép bàn. Chọn một dụng cụ trên giá để đưa vào giữa.</p>
+          <div data-canh role="group" aria-roledescription="sân khấu" aria-label="Mẫu vật, dùng mũi tên để xoay" tabindex="-1"></div>
           <span class="bt-kinh" aria-hidden="true"></span>
+          <p class="bt-the-dc" data-the-dc aria-hidden="true">Chọn một dụng cụ trên giá.</p>
           <span class="bt-bat-sang" aria-hidden="true">Bắt sáng</span>
+          <div class="bt-bang" data-bang-dc hidden></div>
         </div>
         <h3 class="visually-hidden">Giá dụng cụ</h3>
         <ul class="bt-gia" data-gia></ul>
-        <div class="bt-bang" data-bang-dc></div>
       </section>
 
       <div class="bt-ben">
-        <section class="bt-so" aria-labelledby="bt-so-ten">
-          <h2 id="bt-so-ten">Sổ ghi</h2>
-          <ol data-so-ghi></ol>
-        </section>
         <section aria-labelledby="bt-nv-ten">
           <h2 id="bt-nv-ten">Nghi vấn</h2>
-          <p class="pkd-goi-y"><span data-goi-y-phim>Phím 1–6 chuyển tới nghi vấn. </span>Giá trị trong bài của mỗi nghi vấn chỉ hiện sau khi bạn đã đo kênh đó.</p>
+          <p class="pkd-goi-y" data-goi-y-phim>Phím 1–6 chuyển tới nghi vấn, Delete hoặc x để loại.</p>
           <ol class="bt-ds-nv" data-nghi-van></ol>
+          <div class="bt-bang-so" data-bang-so hidden></div>
+          <div class="bt-dong-dau" data-dong-dau hidden></div>
           <div class="pkd-phan-hoi" data-phan-hoi hidden></div>
+        </section>
+        <section class="bt-so" aria-labelledby="bt-so-ten">
+          <h2 id="bt-so-ten">Sổ ghi</h2>
+          <ol data-so-ghi reversed></ol>
         </section>
       </div>
     </div>
 
     <p class="visually-hidden" aria-live="polite" data-thong-bao></p>
+    <script is:inline type="application/json" data-tu-so set:html={JSON.stringify(tuSo).replace(/</g, '\\u003c')}></script>
   </div>
 </Base>
 

@@ -12,6 +12,7 @@ import { layKhu, timViTri } from '../../trang-chu-de';
 import { LOAI_CHU_DE } from '../../lua-chon';
 import { layAnhThuVien } from '../../thu-vien';
 import { thongTinAnh } from '../../anh';
+import { lienKetChuDe } from '../../game/lien-ket-game';
 
 export async function getStaticPaths() {
   return (await getCollection('chuDe')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
@@ -26,6 +27,8 @@ const boAnh = [
 ];
 const bia = (data.anhBia && (await layAnhThuVien([data.anhBia]))[0]?.src) || data.anh;
 const loai = LOAI_CHU_DE.find((l) => l.value === data.loai)?.label;
+// V15: bài loạt Kiểm định có link thử ngay trên bàn thẩm định.
+const thuBan = lienKetChuDe(entry.id);
 // Đường dẫn vị trí theo khu của trang /chu-de/ (Keystatic > Sắp xếp > Trang Chủ đề); bài chưa xếp khu thì dùng loại.
 const vt = timViTri(await layKhu(), entry.id);
 const khu = vt && !vt.khu.tuDong ? vt.khu : undefined;
@@ -45,7 +48,7 @@ const khu = vt && !vt.khu.tuDong ? vt.khu : undefined;
 
     <div class="than">
       <aside class="ben"><MucLuc headings={headings} /></aside>
-      <div class="noi-dung"><div data-bo-anh data-pagefind-body><Content /><HopAnh /></div><LoatBai loai="chuDe" id={entry.id} viTri={khu?.kieu === 'lo-trinh' ? vt : undefined} /></div>
+      <div class="noi-dung"><div data-bo-anh data-pagefind-body><Content /><HopAnh /></div>{thuBan && <p class="thu-ban"><a class="nut-thu" href={thuBan.href}>{thuBan.chu}</a></p>}<LoatBai loai="chuDe" id={entry.id} viTri={khu?.kieu === 'lo-trinh' ? vt : undefined} /></div>
     </div>
 
     <BoAnh anh={boAnh} />
@@ -65,6 +68,13 @@ const khu = vt && !vt.khu.tuDong ? vt.khu : undefined;
   </article>
 </Base>
 <style>
+  .thu-ban { margin: 1.5rem 0 0; }
+  .nut-thu {
+    display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 1rem;
+    border: 1px solid var(--ke); border-radius: 999px; background: var(--nhan); color: var(--lien-ket);
+    text-decoration: none;
+  }
+  .nut-thu:hover { background: color-mix(in oklab, var(--lien-ket) 8%, var(--nhan)); border-color: var(--lien-ket); }
   .dau { padding: 1.5rem 0 1.5rem; border-bottom: 1px solid var(--ke); }
   .bia { display: none; }
   @media (min-width: 52rem) {

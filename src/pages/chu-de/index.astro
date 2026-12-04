@@ -32,7 +32,6 @@ const tongBai = khu.reduce((n, k) => n + k.soBai, 0);
             <li class:list={{ toi: k.kieu === 'lo-trinh' }}>
               <a href={`#${k.ma}`}>
                 <strong>{k.tenLoiVao}</strong>{' '}
-                {k.moTa && <span class="mt">{k.moTa}</span>}
                 <span class="so">{k.kieu === 'lo-trinh' ? <><b>{k.soBai}</b> bài, {k.chang.length} chặng</> : <>{k.soBai} bài</>}</span>
               </a>
             </li>
@@ -65,8 +64,8 @@ const tongBai = khu.reduce((n, k) => n + k.soBai, 0);
               {k.chang.map((c, ci) => (
                 <li class="chang">
                   <h3 id={`chang-${k.ma}-${ci + 1}`}><span class="so-chang">Chặng {ci + 1}</span>{' '}{c.ten}</h3>
-                  <details open={ci === 0 ? true : undefined}>
-                    <summary><span>{c.bai.length} bài<span class="goi-y">, bấm để xem</span></span></summary>
+                  <details open>
+                    <summary><span>{c.bai.length} bài</span></summary>
                     <ol class="ray">
                       {c.bai.map((b) => <li><a href={b.href}>{b.ten}</a></li>)}
                     </ol>
@@ -94,9 +93,9 @@ const tongBai = khu.reduce((n, k) => n + k.soBai, 0);
             {k.chang.map((c) => (
               <div class="nhom-loat">
                 {k.chang.length > 1 || k.tuDong ? (
-                  <h3 class="ten-loat"><a href={`/loat-bai/#${c.id}`}>{c.ten}</a><span class="dem">{c.bai.length} bài</span></h3>
+                  <h3 class="ten-loat"><a href={`/loat-bai/#${c.id}`}>{c.ten}</a>{' '}<span class="dem">{c.bai.length} bài</span></h3>
                 ) : (
-                  <p class="ten-loat">Loạt bài <a href={`/loat-bai/#${c.id}`}>{c.ten}</a><span class="dem">{c.bai.length} bài</span></p>
+                  <p class="ten-loat">Loạt bài <a href={`/loat-bai/#${c.id}`}>{c.ten}</a>{' '}<span class="dem">{c.bai.length} bài</span></p>
                 )}
                 <ol class="luoi co-so">
                   {c.bai.map((b) => (
@@ -105,7 +104,7 @@ const tongBai = khu.reduce((n, k) => n + k.soBai, 0);
                         {k.coAnh && b.bia && <img {...anh(b, '(min-width: 40rem) 16rem, 4rem')} alt="" loading="lazy" decoding="async" />}
                         <strong>{b.ten}</strong>
                         {b.moTa && <span class="mt">{b.moTa}</span>}
-                        {b.loai === 'tin-nguong' && <span class="quan-niem">Quan niệm dân gian</span>}
+                        {b.loai === 'tin-nguong' && !k.coTinNguong && <span class="quan-niem">Quan niệm dân gian</span>}
                       </a>
                     </li>
                   ))}
@@ -122,7 +121,7 @@ const tongBai = khu.reduce((n, k) => n + k.soBai, 0);
                         {k.coAnh && b.bia && <img {...anh(b, '(min-width: 40rem) 16rem, 4rem')} alt="" loading="lazy" decoding="async" />}
                         <strong>{b.ten}</strong>
                         {b.moTa && <span class="mt">{b.moTa}</span>}
-                        {b.loai === 'tin-nguong' && <span class="quan-niem">Quan niệm dân gian</span>}
+                        {b.loai === 'tin-nguong' && !k.coTinNguong && <span class="quan-niem">Quan niệm dân gian</span>}
                       </a>
                     </li>
                   ))}
@@ -160,18 +159,16 @@ const tongBai = khu.reduce((n, k) => n + k.soBai, 0);
   }
   .loi-vao a:hover { border-color: var(--lien-ket); color: var(--muc); }
   .loi-vao strong { font: 600 1.25rem/1.25 var(--serif); }
-  .loi-vao .mt { font-size: 0.95rem; color: var(--phu); line-height: 1.5; }
   .loi-vao .so { font-size: 0.9rem; color: var(--phu); margin-top: auto; padding-top: 0.25rem; }
   .loi-vao .toi a { background: var(--muc); border-color: var(--muc); color: #fff; }
   .loi-vao .toi a:hover { background: color-mix(in oklab, var(--muc) 88%, var(--lien-ket)); }
-  .loi-vao .toi .mt, .loi-vao .toi .so { color: #c9d3d6; }
+  .loi-vao .toi .so { color: #c9d3d6; }
   .loi-vao .toi b { color: var(--vang); font-weight: 600; }
   .loi-vao .toi a:focus-visible { outline-color: var(--muc); }
   @media (max-width: 40rem) {
     .loi-vao ul { gap: 0.5rem; }
     .loi-vao a { grid-template-columns: 1fr auto; align-items: center; padding: 0.7rem 0.9rem; }
     .loi-vao strong { font-size: 1.1rem; }
-    .loi-vao .mt { display: none; }
     .loi-vao .so { margin: 0; padding: 0; white-space: nowrap; }
   }
 
@@ -287,7 +284,6 @@ const tongBai = khu.reduce((n, k) => n + k.soBai, 0);
   }
   details[open] > summary::before { rotate: 45deg; }
   summary:hover { color: #fff; }
-  details[open] > summary .goi-y { display: none; }
 
   .ray { list-style: none; margin: 0.25rem 0 0.25rem; padding: 0; counter-reset: b; }
   .ray li { counter-increment: b; position: relative; padding-left: 2.4rem; }

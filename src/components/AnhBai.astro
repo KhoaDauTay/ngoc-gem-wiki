@@ -13,15 +13,17 @@ if (daKeoLen) locals.anhMoDau = undefined;
 const anh = thongTinAnh(src);
 const gc = await layGhiCong(src);
 const chuGc = gc ? chuGhiCong(gc) : undefined;
+// Có chú thích thì ảnh để alt rỗng (chú thích đã đọc trong figcaption); hộp xem ảnh lấy chữ ở data-chu-thich.
+const chuThich = title || alt;
 ---
 {!daKeoLen && (
 <figure class="anh-bai">
-  <a href={src} data-i data-ghi-cong={chuGc} aria-label={`Phóng to: ${alt}`}>
-    <img {...anh} alt={alt} loading="lazy" decoding="async" style={anh.width && anh.width < 720 ? `max-width:min(100%,${anh.width}px)` : undefined} />
+  <a href={src} data-i data-ghi-cong={chuGc} data-chu-thich={chuThich || undefined} aria-label={chuThich ? `Phóng to: ${chuThich}` : 'Phóng to ảnh'}>
+    <img {...anh} alt={chuThich ? '' : alt} loading="lazy" decoding="async" style={anh.width && anh.width < 720 ? `max-width:min(100%,${anh.width}px)` : undefined} />
   </a>
-  {(title || alt || chuGc) && (
+  {(chuThich || chuGc) && (
     <figcaption>
-      {title || alt}
+      {chuThich}
       {chuGc && <small class="ghi-cong" data-pagefind-ignore>{gc?.nguonAnh ? <a href={gc.nguonAnh} rel="noopener" target="_blank">{chuGc}</a> : chuGc}</small>}
     </figcaption>
   )}

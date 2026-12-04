@@ -10,6 +10,9 @@ const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
   <div class="wrap">
     <h1>Tìm kiếm</h1>
     <div id="tim"></div>
+    {/* Pagefind đổi dòng "N kết quả cho …" trong khung của nó; chép sang đây để trình đọc màn hình báo. */}
+    <p class="an-mat" role="status" id="tim-bao"></p>
+    <noscript><p class="chua-js">Ô tìm cần bật JavaScript. Có thể duyệt theo <a href="/da/">Đá quý</a>, <a href="/chu-de/">Chủ đề</a> và <a href="/thuat-ngu/">Thuật ngữ</a>.</p></noscript>
     {goiY.length > 0 && (
       <nav class="goi-y" aria-labelledby="goi-y-t">
         <h2 id="goi-y-t">Thử tìm</h2>
@@ -45,6 +48,16 @@ const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
       history.replaceState(null, '', a.href);
       if (goiY) goiY.hidden = true;
     });
+    // Báo số kết quả: chờ người đọc ngừng gõ rồi mới chép dòng thông báo của Pagefind.
+    const bao = document.querySelector('#tim-bao');
+    let hen = 0;
+    new MutationObserver(() => {
+      clearTimeout(hen);
+      hen = setTimeout(() => {
+        const m = document.querySelector('#tim .pagefind-ui__message');
+        if (bao && m && bao.textContent !== m.textContent) bao.textContent = m.textContent;
+      }, 600);
+    }).observe(document.querySelector('#tim'), { childList: true, subtree: true, characterData: true });
     if (q) ui.triggerSearch(q);
     if (goiY && q) goiY.hidden = true;
   };
@@ -52,7 +65,9 @@ const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
   document.head.append(s);
 </script>
 <style>
-  h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 1rem; }
+  h1 { font-size: clamp(2rem, 5vw, 2.75rem); margin: 1.5rem 0 1rem; }
+  .an-mat { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .chua-js { color: var(--phu); }
   #tim { max-width: 44rem; --pagefind-ui-primary: var(--lien-ket); --pagefind-ui-text: var(--muc); --pagefind-ui-background: white; --pagefind-ui-border: #788883; --pagefind-ui-border-radius: 6px; --pagefind-ui-font: var(--sans); }
   .goi-y { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 0.75rem; max-width: 44rem; margin-top: 1rem; }
   .goi-y[hidden] { display: none; }

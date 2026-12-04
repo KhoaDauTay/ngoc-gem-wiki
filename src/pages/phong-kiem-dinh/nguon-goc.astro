@@ -28,20 +28,19 @@ const [tsX, tsY] = chieu(112.6, 7.4);
   cheDo="nguonGoc"
 >
   <Fragment slot="mo-dau">
-    Câu hỏi dựa trên <a href="/mo/">bản đồ mỏ và nơi xuất hiện</a> của trang, gồm các mỏ Việt Nam. Bản đồ chỉ ghi
-    những nơi các bài viết đã nhắc, nên "không có trên bản đồ" không có nghĩa là ngoài đời không có.
+    Đoán theo <a href="/mo/">bản đồ mỏ</a> của trang. Bản đồ chỉ ghi nơi bài viết đã nhắc, chưa phải mọi nơi có đá.
   </Fragment>
   <figure class="pkd-ban-do" data-ban-do hidden>
     <div class="pkd-ban-do-khung">
       <img src="/ban-do/the-gioi.svg" width={RONG} height={CAO} alt="" decoding="async" />
       <svg viewBox={`0 0 ${RONG} ${CAO}`} role="img" aria-labelledby="pkd-bd-ten">
-        <title id="pkd-bd-ten">Bản đồ thế giới, đánh dấu các nơi liên quan tới câu vừa trả lời. Danh sách nơi nằm trong phần giải thích.</title>
+        <title id="pkd-bd-ten">Bản đồ thế giới, đánh dấu các nơi liên quan tới câu vừa trả lời.</title>
         {diem.map((d) => { const [x, y] = chieu(d.kinhDo, d.viDo); return <circle class="cham pkd-an" data-diem={d.id} cx={x} cy={y} r="5" />; })}
       </svg>
       <span class="pkd-nhan-dao pkd-tren" aria-hidden="true" style={`left:${pt(hsX, RONG)};top:${pt(hsY, CAO)}`}>Hoàng Sa</span>
       <span class="pkd-nhan-dao" aria-hidden="true" style={`left:min(${pt(tsX, RONG)}, 100% - 5.4em);top:${pt(tsY, CAO)}`}>Trường Sa</span>
     </div>
-    <figcaption>Chấm đậm viền trắng là nơi trong đáp án; chấm đỏ là các nơi khác có cùng loại đá. Vị trí gần đúng. Quần đảo Hoàng Sa và Trường Sa là của Việt Nam.</figcaption>
+    <figcaption>Chấm viền trắng: đáp án. Chấm đỏ: nơi khác có cùng đá. Vị trí gần đúng. Quần đảo Hoàng Sa và Trường Sa là của Việt Nam.</figcaption>
   </figure>
 </KhungDoVui>
 

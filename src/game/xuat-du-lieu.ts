@@ -1,11 +1,11 @@
 // Dựng dữ liệu game lúc build từ content collections (đi qua schema Zod).
-// Chỉ lấy trường khoa học + tên nguồn. KHÔNG đưa tinNguong, chủ đề tín ngưỡng. Thân bài chỉ được đọc ở mục
+// Chỉ lấy trường khoa học (không xuất nguồn: nguồn chỉ ghi ở bài viết, game chỉ link bài; V15). KHÔNG đưa tinNguong, chủ đề tín ngưỡng. Thân bài chỉ được đọc ở mục
 // "## Nhận biết & kiểm định" (bang-kiem-dinh.ts), và chỉ các hàng/đoạn đã trích, đã che tên được đưa ra.
 // Đá nào thiếu/sai số thì chỉ tắt dụng cụ đó và ghi vào canhBao; không bao giờ làm hỏng build.
 import { getCollection } from 'astro:content';
 import { docThongSo } from './doc-thong-so';
 import {
-  docBangKiemDinh, docNguonGoc, taoCheTen, coTen, coTu, BO_BIEN_THE, DOI_CHIEU_NGUON_GOC, THEM_KHONG_PHAT_HIEN, type DacTinh,
+  docBangKiemDinh, docNguonGoc, tanSacTuBai, taoCheTen, coTen, coTu, BO_BIEN_THE, DOI_CHIEU_NGUON_GOC, THEM_KHONG_PHAT_HIEN, type DacTinh,
 } from './bang-kiem-dinh';
 import {
   PHIEN_BAN, CAC_BUOC, bienTheChoiDuoc, choiDuocBienThe, type BienThe, type DaGame, type DangHuong, type DuLieuGame, type ChatLong,
@@ -103,6 +103,8 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
         baoThe: bang.baoThe.map(cheTen),
       };
       const bienThe = docBienThe(e.id, e.body, d);
+      // Tán sắc B–G từ hàng "Tán sắc" trong bảng của bài (đã có nguồn ở bài); không có số → null, cảnh 3D đặt 0.
+      const tanSac = tanSacTuBai(e.body);
       return {
         slug: e.id,
         ten: d.ten,
@@ -112,6 +114,7 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
         kieu: d.kieu,
         mauSac: d.mauSac,
         thongSo: { congThuc: t.congThuc, doCung, chietSuat, tyTrong, heTinhThe },
+        tanSac,
         dangHuong,
         kiemDinh,
         ...(bienThe.length ? { nguonGoc: { bienThe } } : {}),
@@ -133,7 +136,6 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
         xuLy: d.xuLy,
         mo: d.mo,
         noiXuatHien: noi.filter((n) => n.data.da.includes(e.id)).map((n) => n.id),
-        nguon: d.nguon.map((n) => ({ sach: n.sach })),
       } satisfies DaGame;
     })
     .sort((a, b) => a.slug.localeCompare(b.slug));
@@ -173,17 +175,19 @@ export async function taoDuLieuGame(): Promise<DuLieuGame> {
       }
     });
   }
+  // Thông tin (không phải lỗi): số đá có số tán sắc trong bài (khảo sát V15: 44/107).
+  canhBao.push(`tán sắc: ${dsDa.filter((d) => d.tanSac != null).length}/${dsDa.length} đá có số trong bài, còn lại cảnh 3D đặt 0`);
   for (const c of canhBao) console.warn(`[phong-kiem-dinh] ${c}`);
 
   return {
     phienBan: PHIEN_BAN,
     taoLuc: new Date().toISOString(),
     dungCu: {
-      khucXaKe: { gioiHan: 1.81, nguon: `/chu-de/${BAI_KHUC_XA}/` },
+      khucXaKe: { gioiHan: 1.81, bai: `/chu-de/${BAI_KHUC_XA}/` },
       // dungSai: luật chơi (không phải số liệu sách): đá trong khoảng ±0,01 quanh mức chất lỏng tính là lơ lửng,
       // để thạch anh 2,66 "lơ lửng trong 2,65" như bài viết mô tả.
-      chatLong: { danhSach: chatLong, dungSai: 0.01, nguon: `/chu-de/${BAI_TY_TRONG}/` },
-      phanCuc: { khongDung: KHONG_DUNG_PHAN_CUC, nguon: `/chu-de/${BAI_PHAN_CUC}/` },
+      chatLong: { danhSach: chatLong, dungSai: 0.01, bai: `/chu-de/${BAI_TY_TRONG}/` },
+      phanCuc: { khongDung: KHONG_DUNG_PHAN_CUC, bai: `/chu-de/${BAI_PHAN_CUC}/` },
     },
     da: dsDa,
     nhom: nhom.map((n) => ({ slug: n.id, ten: n.data.ten, tenEn: n.data.tenEn, congThuc: n.data.congThuc })),

@@ -1,5 +1,5 @@
 ---
-// /so-sanh/: HTML chỉ dựng cặp mặc định (hồng ngọc, topaz) để trang nhẹ; dữ liệu mọi loại đá nằm ở
+// /so-sanh/: HTML chỉ dựng cặp mặc định (cặp hay nhầm đầu tiên) để trang nhẹ; dữ liệu mọi loại đá nằm ở
 // /so-sanh/du-lieu.json, script tải khi trang mở rồi điền lại cột. Không JS vẫn có một bảng 2 cột đúng.
 // URL ?a=&b= (cũ) và ?a=&b=&c= (thêm đá thứ ba) đều chạy.
 import { getCollection } from 'astro:content';
@@ -8,17 +8,18 @@ import BangSoSanh from '../../components/BangSoSanh.astro';
 import { layCapNham, chonCapHayNham } from '../../so-sanh';
 
 const ds = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
-const a = ds.find((d) => d.id === 'hong-ngoc') ?? ds[0];
-const b = ds.find((d) => d.id === 'topaz') ?? ds[1];
 const cap = await layCapNham(ds);
 const chip = chonCapHayNham(cap, ds);
+// Cặp mặc định = cặp hay nhầm đầu tiên, để khối "Cách phân biệt" có nội dung ngay khi mở trang.
+const a = ds.find((d) => d.id === chip[0]?.a) ?? ds[0];
+const b = ds.find((d) => d.id === chip[0]?.b && d.id !== a.id) ?? ds.find((d) => d.id !== a.id)!;
 const tenTheoId = new Map(ds.map((d) => [d.id, d.data.ten]));
 const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu === b.id && c.toi === a.id));
 ---
 <Base title="So sánh các loại đá — Ngọc" description="Đặt hai hoặc ba loại đá quý cạnh nhau: độ cứng, chiết suất, tỷ trọng, hệ tinh thể, màu, và cách phân biệt các cặp hay nhầm.">
   <div class="wrap">
     <h1>So sánh các loại đá</h1>
-    <p class="dan">Chọn hai hoặc ba loại đá để đặt thông số cạnh nhau. Dấu — là chưa có số liệu từ sách.</p>
+    <p class="dan">Chọn hai hoặc ba loại đá để đặt thông số cạnh nhau. Dấu — là chưa có số liệu.</p>
     {chip.length > 0 && (
       <section class="hay-nham" aria-labelledby="tieu-de-hay-nham">
         <h2 id="tieu-de-hay-nham">Cặp hay nhầm</h2>
@@ -30,6 +31,7 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
       <label>Đá thứ hai <select name="b"></select></label>
       <label>Thêm đá thứ ba <select name="c"><option value="">Không chọn</option></select></label>
     </form>
+    <p class="an-mat" role="status" id="bao-doi"></p>
     <div id="bang" data-mac-dinh={`${a.id},${b.id}`}>
       <BangSoSanh ds={[a, b]} chuThich={`Thông số ${a.data.ten} và ${b.data.ten}`} duHang />
     </div>
@@ -38,7 +40,7 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
       <div id="phan-biet-ds">
         {phanBiet.map((c) => (
           <div class="muc">
-            <p class="theo">Theo trang <a href={`/da/${c.tu}/`}>{tenTheoId.get(c.tu)}</a>, mục “{c.ten}”</p>
+            <p class="theo"><a href={`/da/${c.tu}/`}>{tenTheoId.get(c.tu)}</a> và <a href={`/da/${c.toi}/`}>{c.ten}</a></p>
             <p>{c.cachPhanBiet}</p>
           </div>
         ))}
@@ -57,6 +59,7 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
   const bangTable = bang.querySelector('table')!;
   const phanBiet = document.querySelector<HTMLElement>('#phan-biet')!;
   const phanBietDs = document.querySelector<HTMLElement>('#phan-biet-ds')!;
+  const baoDoi = document.querySelector<HTMLElement>('#bao-doi')!;
   const [sa, sb, sc] = (['a', 'b', 'c'] as const).map((k) => form.querySelector<HTMLSelectElement>(`select[name="${k}"]`)!);
   const macDinh = bang.dataset.macDinh!.split(',');
 
@@ -133,13 +136,18 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
         const a = document.createElement('a');
         a.href = `/da/${c.tu}/`;
         a.textContent = theoId.get(c.tu)?.ten ?? c.tu;
-        theo.append('Theo trang ', a, `, mục “${c.ten}”`);
+        const b = document.createElement('a');
+        b.href = `/da/${c.toi}/`;
+        b.textContent = c.ten;
+        theo.append(a, ' và ', b);
         const p = document.createElement('p');
         p.textContent = c.cachPhanBiet;
         div.append(theo, p);
         return div;
       }));
       phanBiet.hidden = muc.length === 0;
+      // Đổi đá thì báo cho trình đọc màn hình: bảng mới so sánh gì, có mục phân biệt hay không.
+      if (ghiUrl) baoDoi.textContent = `Đang so sánh ${noiTen(chon.map((d) => d.ten))}${muc.length ? `, có ${muc.length} mục cách phân biệt` : ''}.`;
 
       if (ghiUrl || location.search) {
         const u = new URLSearchParams({ a: sa.value, b: sb.value });
@@ -177,6 +185,7 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
   #bang { max-width: 52rem; }
   #bang :global(.cuon) { margin-bottom: 1.25rem; }
   [hidden] { display: none !important; }
+  .an-mat { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .phan-biet { max-width: 42rem; margin: 0 0 2rem; }
   .phan-biet :global(.muc) { padding: 0.9rem 1rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
   .phan-biet :global(.muc + .muc) { margin-top: 0.75rem; }

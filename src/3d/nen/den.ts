@@ -1,0 +1,210 @@
+// Đèn bàn thẩm định và đèn Kho (đặc tả mỹ thuật mục 3.2, V15 P2).
+// Bàn: một SpotLight ấm duy nhất đổ bóng (35°, penumbra 0,6) chiếu chéo trên-trái, một fill trung tính 0,25; môi
+// trường studio (moi-truong.ts) lo phần sáng dịu, nên bỏ HemisphereLight và các PointLight thừa của V14, kể cả đèn
+// loé tự quay (điểm loé giờ theo góc xoay của người chơi, src/3d/da/diem-loe.ts). Không đèn nào tự chuyển động.
+// Rig UV: đèn bàn tắt trong 120 ms, môi trường còn 0,05, ánh tím bão hoà thấp không sáng hơn phần đá phát quang.
+// Kính phân cực: đèn dưới (nguồn sáng xuyên qua kính) theo độ sáng giữa hai kính. Số đèn không đổi theo chế độ
+// (chỉ đổi cường độ) để không biên dịch lại shader khi chọn dụng cụ.
+// Kho: spot rọi từ trên pha màu đá 25%, fill yếu, viền sau, quầng màu đá sau viên đá trên nền tối.
+import * as THREE from 'three';
+import type { Bac, MaDungCu, NguCanh, PhanCanh, SongUV } from '../hop-dong';
+import type { BoLerp } from './hoat-canh';
+import { CUONG_DO_MT } from './moi-truong';
+
+/** Màu ống đèn UV theo sóng (tím: sóng dài, lam: sóng ngắn); dùng cho ống đèn của dụng cụ. */
+export const ONG_UV: Record<SongUV, THREE.Color> = { dai: new THREE.Color('#9a6bff'), ngan: new THREE.Color('#6fb0ff') };
+/** Ánh của đèn UV lên cảnh: bão hoà thấp hơn ống đèn (đá phát quang phải là chỗ màu nhất). */
+export const ANH_UV: Record<SongUV, THREE.Color> = { dai: new THREE.Color('#7f6aa8'), ngan: new THREE.Color('#6a82a6') };
+
+/** Cường độ đích của từng đèn theo chế độ. */
+const DEN = {
+  ban: 90, banPhanCuc: 20, banToi: 0,
+  fill: 0.25, fillPhanCuc: 0.03, fillToi: 0,
+  mtPhanCuc: 0.08, mtToi: 0.05,
+  uv: 2.2,
+} as const;
+/** Hằng thời gian (1/s) của lerp đèn: 25/s ≈ 120 ms tới 95%, cho đèn bàn tắt khi bật UV. */
+const NHANH = 25;
+const KICH_BONG: Record<Bac, number> = { cao: 1024, vua: 512, thap: 512 };
+
+const hsl = { h: 0, s: 0, l: 0 };
+
+export type DenBan = PhanCanh & {
+  datCheDo(ma: MaDungCu | null, uv: { bat: boolean; song: SongUV }, sangPC: number): void;
+  denBan: THREE.SpotLight;
+  fill: THREE.DirectionalLight;
+  denUv: THREE.PointLight;
+  denDuoi: THREE.PointLight;
+  /**
+   * Phần đèn của vòng vẽ (gọi mỗi khung từ ban/index.ts; giữ chữ ký V14). Lerp qua bộ lerp của bàn để vòng vẽ biết
+   * còn động hay không. Tham số t không còn dùng (không đèn tự quay). Nếu đã gọi datCheDo thì dùng trạng thái đó.
+   */
+  capNhatV14(cheDo: MaDungCu | 'nghi', toi: boolean, sangPC: number, t: number, l: BoLerp, k: number): void;
+};
+
+type NguCanhCoBac = NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void };
+
+export function taoDenBan(nc: NguCanhCoBac): DenBan {
+  const { canh } = nc;
+  const denBan = new THREE.SpotLight('#ffc996', DEN.ban, 16, THREE.MathUtils.degToRad(35), 0.6, 1.6);
+  denBan.position.set(-1.6, 6, 2.4);
+  denBan.target.position.set(0, 0.4, 0);
+  denBan.castShadow = true;
+  denBan.shadow.bias = -0.0005;
+  denBan.shadow.normalBias = 0.01;
+  denBan.shadow.radius = 3;
+  // Hộp chiếu bóng chỉ ôm vùng bàn (3–9 đơn vị từ đèn). SpotLightShadow tự gán far = light.distance (16) mỗi lần cập
+  // nhật, nên tạm đổi distance trong lúc tính ma trận bóng; ánh sáng vẫn dùng distance 16.
+  denBan.shadow.camera.near = 3;
+  denBan.shadow.camera.far = 9;
+  {
+    const sh = denBan.shadow;
+    const goc = sh.updateMatrices.bind(sh);
+    sh.updateMatrices = (l: THREE.SpotLight) => {
+      const d = l.distance;
+      l.distance = 9;
+      goc(l);
+      l.distance = d;
+    };
+  }
+  const datKichBong = (b: Bac) => {
+    const n = KICH_BONG[b];
+    if (denBan.shadow.mapSize.x === n) return;
+    denBan.shadow.mapSize.set(n, n);
+    denBan.shadow.map?.dispose();
+    denBan.shadow.map = null; // three tạo lại map đúng cỡ ở lần vẽ bóng kế
+    nc.yeuCauBong();
+  };
+  datKichBong(nc.bac);
+  canh.add(denBan, denBan.target);
+
+  const fill = new THREE.DirectionalLight('#f2efe9', DEN.fill);
+  fill.position.set(2.5, 2.5, 4);
+  canh.add(fill);
+
+  const denUv = new THREE.PointLight(ANH_UV.dai, 0, 8);
+  denUv.position.set(0, 2.2, 0.4);
+  canh.add(denUv);
+  const denDuoi = new THREE.PointLight('#fff8ee', 0, 5);
+  denDuoi.position.set(0, 0.2, 0);
+  canh.add(denDuoi);
+
+  /** Trạng thái do datCheDo đặt (null = chưa ai gọi, dùng tham số của capNhatV14). */
+  let tt: { ma: MaDungCu | null; uv: { bat: boolean; song: SongUV }; sangPC: number } | null = null;
+
+  nc.khiDoiBac?.(datKichBong);
+
+  return {
+    denBan, fill, denUv, denDuoi,
+    datCheDo(ma, uv, sangPC) {
+      tt = { ma, uv: { bat: uv.bat, song: uv.song }, sangPC };
+      denUv.color.copy(ANH_UV[uv.song]);
+      nc.yeuCauVe();
+    },
+    capNhatV14(cheDo, toi, sangPC, _t, l, k) {
+      if (tt) {
+        cheDo = tt.ma ?? 'nghi';
+        toi = cheDo === 'uv' && tt.uv.bat;
+        sangPC = tt.sangPC;
+      }
+      const pc = cheDo === 'phan-cuc';
+      // Đèn bàn và môi trường đổi nhanh (≈120 ms) khi bật/tắt UV; còn lại theo nhịp chung k của bàn.
+      const dt = k >= 1 ? 1 : -Math.log(1 - k) / 7; // suy ra dt từ k = 1 − e^(−7·dt)
+      const kN = k >= 1 ? 1 : 1 - Math.exp(-dt * NHANH);
+      const { L } = l;
+      denBan.intensity = L(denBan.intensity, toi ? DEN.banToi : pc ? DEN.banPhanCuc : DEN.ban, kN);
+      fill.intensity = L(fill.intensity, toi ? DEN.fillToi : pc ? DEN.fillPhanCuc : DEN.fill, kN);
+      canh.environmentIntensity = L(canh.environmentIntensity, toi ? DEN.mtToi : pc ? DEN.mtPhanCuc : CUONG_DO_MT.ban, kN);
+      denUv.intensity = L(denUv.intensity, toi ? DEN.uv : 0, k);
+      if (toi) {
+        // Ánh tím bão hoà thấp, kể cả khi lớp ghép đặt lại màu bão hoà của ống đèn.
+        denUv.color.getHSL(hsl);
+        if (hsl.s > 0.3) denUv.color.setHSL(hsl.h, 0.3, Math.min(hsl.l, 0.55));
+      }
+      denDuoi.intensity = pc ? 2 + sangPC * 10 : 0;
+    },
+    doiBac(b) { datKichBong(b); },
+    huy() {
+      canh.remove(denBan, denBan.target, fill, denUv, denDuoi);
+      denBan.dispose();
+      fill.dispose();
+      denUv.dispose();
+      denDuoi.dispose();
+    },
+  };
+}
+
+/** Quầng sáng sau viên đá (canvas gradient tròn, tô màu bằng color của SpriteMaterial). */
+function taoQuang(): THREE.Sprite {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const vl = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.32, depthWrite: false, toneMapped: false });
+  const s = new THREE.Sprite(vl);
+  s.renderOrder = -1;
+  return s;
+}
+
+/**
+ * Đèn khung xem trước của Kho: "sân khấu tối đèn rọi màu đá". Spot từ trên (ánh trắng pha màu đá 25%), fill yếu
+ * phía trước, viền sau, quầng màu đá sau viên đá. Viên đá đặt quanh gốc toạ độ, máy quay nhìn từ +z (P6).
+ * Đèn đứng yên (không tự quay, kể cả khi không giảm chuyển động): chuyển động là việc của viên đá.
+ */
+export function taoDenKho(nc: NguCanh): PhanCanh & { datMau(mau: string): void; quang: THREE.Sprite } {
+  const { canh } = nc;
+  const trang = new THREE.Color('#ffffff');
+  const tmp = new THREE.Color();
+  const ro = new THREE.SpotLight('#ffffff', 40, 12, THREE.MathUtils.degToRad(28), 0.55, 1.6);
+  ro.position.set(0.6, 5, 1.2);
+  ro.target.position.set(0, 0, 0);
+  ro.castShadow = nc.renderer.shadowMap.enabled;
+  if (ro.castShadow) {
+    ro.shadow.mapSize.set(512, 512);
+    ro.shadow.radius = 4;
+    ro.shadow.bias = -0.0005;
+    ro.shadow.camera.near = 2;
+    ro.shadow.camera.far = 8;
+  }
+  canh.add(ro, ro.target);
+  const fill = new THREE.DirectionalLight('#ffffff', 0.35);
+  fill.position.set(-2, 1.2, 4);
+  canh.add(fill);
+  const vien = new THREE.DirectionalLight('#ffffff', 1.1);
+  vien.position.set(-2.5, 1.5, -3);
+  canh.add(vien);
+  const quang = taoQuang();
+  quang.position.set(0, 0.15, -1.6);
+  quang.scale.setScalar(4.2);
+  // Tắt: sprite trong suốt sau đá hoà lên mặt đá trong suốt (đá không ghi độ sâu) thành màng màu đục; nền canvas
+  // của Kho (xem-truoc.ts veNen) đã vẽ quầng màu đá. Giữ đối tượng để không đổi API.
+  quang.visible = false;
+  canh.add(quang);
+
+  return {
+    quang,
+    datMau(mau: string) {
+      tmp.set(mau);
+      ro.color.copy(trang).lerp(tmp, 0.25);
+      vien.color.copy(trang).lerp(tmp, 0.35);
+      (quang.material as THREE.SpriteMaterial).color.copy(tmp);
+      nc.yeuCauVe();
+    },
+    huy() {
+      canh.remove(ro, ro.target, fill, vien, quang);
+      ro.dispose();
+      fill.dispose();
+      vien.dispose();
+      const vl = quang.material as THREE.SpriteMaterial;
+      vl.map?.dispose();
+      vl.dispose();
+    },
+  };
+}

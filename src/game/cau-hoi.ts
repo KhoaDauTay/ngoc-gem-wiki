@@ -15,7 +15,7 @@ export type Cau = {
   luaChon: LuaChon[];
   dung: string;
   /** Hiện sau khi trả lời. */
-  giaiThich: { dong: string[]; trich?: { chu: string; nguon: string }; lienKet: LienKet[] };
+  giaiThich: { dong: string[]; trich?: { chu: string }; lienKet: LienKet[] };
   /** Chế độ bản đồ: mã các chấm cần hiện sau khi trả lời. */
   banDo?: { diem: string[]; noiBat?: string };
 };
@@ -36,12 +36,14 @@ const thuong = (s: string) => s.normalize('NFC').toLocaleLowerCase('vi');
 // =====================================================================
 export type Loai = 'tu-nhien' | 'tong-hop' | 'gia' | 'xu-ly';
 export const TEN_LOAI: Record<Loai, string> = {
-  'tu-nhien': 'Tự nhiên, đúng tên gọi',
-  'tong-hop': 'Đá tổng hợp',
-  gia: 'Đá giả',
-  'xu-ly': 'Đá đã xử lý',
+  'tu-nhien': 'Tự nhiên',
+  'tong-hop': 'Tổng hợp',
+  gia: 'Giả',
+  'xu-ly': 'Đã xử lý',
 };
 const THU_TU_LOAI: Loai[] = ['tu-nhien', 'tong-hop', 'gia', 'xu-ly'];
+/** Tỷ lệ ra câu theo loại: dữ liệu nghiêng hẳn về "giả", nên chọn loại theo trọng số rồi mới chọn mục. */
+const TRONG_SO_LOAI: Record<Loai, number> = { gia: 0.4, 'tu-nhien': 0.2, 'tong-hop': 0.2, 'xu-ly': 0.2 };
 
 /** Regex chỉ khớp từ đứng riêng: "giả" không khớp trong "giải". */
 const tuRieng = (ds: string, co = 'u') => new RegExp(String.raw`(?<!\p{L})(?:${ds})(?!\p{L})`, co);
@@ -105,9 +107,14 @@ const loCoLoai = (s: string) => {
   return TU_CHE.test(s);
 };
 
-/** Đoạn bị che quá 4 chỗ thì khó đọc: bỏ mục đó. */
-const CHE_TOI_DA = 4;
+/** Đoạn bị che quá 3 chỗ thì thành câu đố chữ: bỏ mục đó. */
+const CHE_TOI_DA = 3;
+/** Đoạn dài quá thì bỏ hẳn mục (không cắt giữa chừng, tránh mất câu chứa số đo quyết định). */
+const DAI_TOI_DA = 400;
+/** Chỗ che vẫn lộ đáp án qua phép đối chiếu ("tách được nó khỏi đá (ẩn)", "trùng đá (ẩn)"). */
+const LO_QUA_DOI_CHIEU = /(?<!\p{L})(khỏi|trùng) đá \(ẩn\)/u;
 export const soChe = (s: string) => (s.match(/\(ẩn( tên)?\)/gu) ?? []).length;
+const dungDuoc = (doan: string) => doan.length <= DAI_TOI_DA && soChe(doan) <= CHE_TOI_DA && !LO_QUA_DOI_CHIEU.test(doan);
 
 export type MucThatGia = { da: DaGame; loai: Loai; ten: string; doan: string[]; goc: string };
 
@@ -120,13 +127,13 @@ export function mucThatGia(dl: DuLieuGame): MucThatGia[] {
       const loai = xepLoai(d, n, dl);
       if (!loai) continue;
       const doan = cheDoan(n.cachPhanBiet, d, n, dl);
-      if (doan.replace(/\(ẩn( tên)?\)/gu, '').trim().length < 60 || soChe(doan) > CHE_TOI_DA) continue;
+      if (doan.replace(/\(ẩn( tên)?\)/gu, '').trim().length < 60 || !dungDuoc(doan)) continue;
       ds.push({ da: d, loai, ten: n.ten, doan: [doan], goc: n.cachPhanBiet });
     }
     // Câu "tự nhiên": bao thể tự nhiên của chính đá (bỏ dòng nhắc tổng hợp/xử lý/giả).
     const bt = (d.kiemDinh?.baoThe ?? []).filter((x) => !/tổng hợp|nhân tạo|nung|xử lý|giả|nhuộm|tẩm|lấp|thuỷ tinh|thủy tinh|chiếu xạ|không mô tả|chưa (có|ghi)/iu.test(x));
     const doanBt = bt.map((x) => cheDoan(x, d, null, dl));
-    if (bt.join(' ').replace(/\(ẩn tên\)/gu, '').length >= 60 && soChe(doanBt.join(' ')) <= CHE_TOI_DA) {
+    if (bt.join(' ').replace(/\(ẩn tên\)/gu, '').length >= 60 && dungDuoc(doanBt.join(' '))) {
       ds.push({ da: d, loai: 'tu-nhien', ten: `${d.ten} tự nhiên`, doan: doanBt, goc: bt.join(' ') });
     }
   }
@@ -135,28 +142,36 @@ export function mucThatGia(dl: DuLieuGame): MucThatGia[] {
 
 export function taoCauThatGia(dl: DuLieuGame, rand: () => number = Math.random, ds = mucThatGia(dl), boQua?: string): Cau | null {
   if (!ds.length) return null;
-  // Chọn loại trước cho đều bốn khả năng, rồi chọn mục trong loại đó.
+  // Chọn loại theo trọng số (TRONG_SO_LOAI), rồi chọn mục trong loại đó.
   const coLoai = THU_TU_LOAI.filter((l) => ds.some((m) => m.loai === l));
+  const tongTrongSo = coLoai.reduce((s, l) => s + TRONG_SO_LOAI[l], 0);
+  const chonLoai = () => {
+    let r = rand() * tongTrongSo;
+    for (const l of coLoai) if ((r -= TRONG_SO_LOAI[l]) < 0) return l;
+    return coLoai[coLoai.length - 1];
+  };
   for (let lan = 0; lan < 10; lan++) {
-    const loai = chon1(coLoai, rand);
+    const loai = chonLoai();
     const m = chon1(ds.filter((x) => x.loai === loai), rand);
     const id = `tg:${m.da.slug}:${m.ten}`;
     if (id === boQua) continue;
+    // Phản hồi một câu: mẫu thật là gì và vì sao thuộc khả năng đó. Đoạn gốc (chưa che) để trong phần "Trích bài".
+    const lyDo: Record<Loai, string> = {
+      'tu-nhien': `Đây là bao thể của ${m.da.ten} tự nhiên. Bao thể tự nhiên vẫn còn sau nhiều kiểu xử lý, nên chưa loại trừ được xử lý.`,
+      'tong-hop': `${m.ten}: cùng loài, do người tạo.`,
+      gia: `${m.ten}: vật liệu khác, chỉ trông giống ${m.da.ten}.`,
+      'xu-ly': `${m.ten}: đúng loài, nhưng đã qua xử lý.`,
+    };
     return {
       id,
-      hoi: `Khách mang tới một mẫu được giới thiệu là ${m.da.ten}. Theo bài viết, đoạn ghi nhận dưới đây ứng với khả năng nào?`,
+      hoi: `Mẫu khách gọi là ${m.da.ten}. Đoạn này cho thấy gì?`,
       trich: m.doan,
       luaChon: THU_TU_LOAI.map((l) => ({ ma: l, chu: TEN_LOAI[l] })),
       dung: m.loai,
       giaiThich: {
-        dong: m.loai === 'tu-nhien'
-          ? [`Bài ${m.da.ten} mô tả những bao thể này cho đá tự nhiên.`, 'Bao thể tự nhiên vẫn còn sau nhiều kiểu xử lý, nên muốn biết đá có qua xử lý hay không cần thêm dấu hiệu riêng của từng phương pháp.']
-          : [`Mẫu thật ra là: ${m.ten}.`],
-        trich: { chu: m.goc, nguon: m.loai === 'tu-nhien' ? `Bài ${m.da.ten}, mục bao thể` : `Bài ${m.da.ten}, mục “${m.ten}”` },
-        lienKet: [
-          { href: `/da/${m.da.slug}/`, chu: `Đọc bài ${m.da.ten}` },
-          { href: '/chu-de/kiem-dinh-7-tong-hop-va-xu-ly/', chu: 'Bốn khả năng trong bài Kiểm định 7' },
-        ],
+        dong: [lyDo[m.loai]],
+        trich: { chu: m.goc },
+        lienKet: [{ href: `/da/${m.da.slug}/`, chu: `Đọc bài ${m.da.ten}` }],
       },
     };
   }
@@ -174,6 +189,10 @@ export function manhTen(t: ThuatNgu): string[] {
   const manh = goc.flatMap((x) => x.split(/[,()/]|\s(?:và|hoặc)\s|\s—\s/u)).map((x) => x.trim());
   return [...new Set([...goc, ...manh])].filter((x) => x.length >= 3);
 }
+/** Câu đầu của một đoạn (cắt ở dấu chấm câu đứng trước chữ hoa). */
+export const cauDau = (s: string) => s.split(/(?<=[.!?…])\s+(?=[\p{Lu}"“(])/u)[0].trim();
+/** Hạ chữ hoa đầu câu khi đặt sau dấu ":" (giữ nguyên nếu là viết tắt như "GIA", "UV"). */
+const thuongChuDau = (s: string) => (/^\p{Lu}\p{Ll}/u.test(s) ? s[0].toLocaleLowerCase('vi') + s.slice(1) : s);
 /** Hai thuật ngữ "dính" nhau: tên của bên này xuất hiện trong định nghĩa bên kia → không làm phương án nhiễu. */
 const dinhNhau = (a: ThuatNgu, b: ThuatNgu) => !!coTen(a.dinhNghia, manhTen(b)) || !!coTen(b.dinhNghia, manhTen(a));
 
@@ -185,23 +204,33 @@ export function taoCauThuatNgu(dl: DuLieuGame, rand: () => number = Math.random,
     const kieu = t.tenEn && thuong(t.tenEn) !== thuong(t.ten) && rand() < 0.35 ? 'en' : 'dinh-nghia';
     const id = `tn:${kieu}:${t.slug}`;
     if (id === boQua) continue;
-    const nhieu = tron(ds.filter((x) => x.slug !== t.slug && thuong(x.ten) !== thuong(t.ten) && !dinhNhau(t, x)
-      && (kieu === 'dinh-nghia' || (x.tenEn && thuong(x.tenEn) !== thuong(t.tenEn!)))), rand).slice(0, 3);
+    // Phương án nhiễu: ưu tiên thuật ngữ cùng từ đầu hoặc tên dài gần bằng (khó đoán hơn lấy ngẫu nhiên mọi nhóm).
+    const hopLe = tron(ds.filter((x) => x.slug !== t.slug && thuong(x.ten) !== thuong(t.ten) && !dinhNhau(t, x)
+      && (kieu === 'dinh-nghia' || (x.tenEn && thuong(x.tenEn) !== thuong(t.tenEn!)))), rand);
+    const tuDau = (s: string) => thuong(s).split(/\s+/u)[0];
+    const gan = (x: ThuatNgu) => (tuDau(x.ten) === tuDau(t.ten) ? 0 : 1) * 100 + Math.abs(x.ten.length - t.ten.length);
+    const nhieu = tron(hopLe.sort((a, b) => gan(a) - gan(b)).slice(0, 8), rand).slice(0, 3);
     if (nhieu.length < 3) continue;
     const luaChon = tron([t, ...nhieu], rand).map((x) => ({ ma: x.slug, chu: x.ten }));
-    const lienKet = [{ href: `/thuat-ngu/#${t.slug}`, chu: `Xem “${t.ten}” trong trang Thuật ngữ` }];
+    const lienKet = [{ href: `/thuat-ngu/#${t.slug}`, chu: `Xem “${t.ten}”` }];
+    const dau = cauDau(t.dinhNghia);
+    // Định nghĩa đầy đủ chỉ để trong "Trích bài" khi phần đã hiện chưa đủ.
+    const trichDu = (daHien: string) => (daHien.length < t.dinhNghia.length ? { chu: t.dinhNghia } : undefined);
     if (kieu === 'en') {
       return {
-        id, hoi: `Thuật ngữ tiếng Anh “${t.tenEn}” trong tiếng Việt là gì?`, luaChon, dung: t.slug,
-        giaiThich: { dong: [`${t.tenEn} là ${t.ten}.`], trich: { chu: t.dinhNghia, nguon: 'Trang Thuật ngữ' }, lienKet },
+        id, hoi: `“${t.tenEn}” tiếng Việt là gì?`, luaChon, dung: t.slug,
+        giaiThich: { dong: [`${t.ten}: ${thuongChuDau(dau)}`], trich: trichDu(dau), lienKet },
       };
     }
     const che = taoCheTen(manhTen(t));
-    const dinhNghia = che(t.dinhNghia);
+    // Đề chỉ lấy câu đầu của định nghĩa; câu đầu quá ngắn sau khi che thì dùng cả định nghĩa.
+    const deDau = che(dau);
+    const dinhNghia = deDau.replace(/\(ẩn tên\)/gu, '').trim().length >= 25 && !coTen(deDau, manhTen(t)) ? deDau : che(t.dinhNghia);
     if (coTen(dinhNghia, manhTen(t)) || dinhNghia.replace(/\(ẩn tên\)/gu, '').trim().length < 25) continue;
+    const coEn = t.tenEn && !thuong(t.ten).includes(thuong(t.tenEn));
     return {
-      id, hoi: 'Định nghĩa sau là của thuật ngữ nào?', trich: [dinhNghia], luaChon, dung: t.slug,
-      giaiThich: { dong: [`Đó là ${t.ten}${t.tenEn ? ` (${t.tenEn})` : ''}.`], trich: { chu: t.dinhNghia, nguon: 'Trang Thuật ngữ' }, lienKet },
+      id, hoi: 'Đây là thuật ngữ nào?', trich: [dinhNghia], luaChon, dung: t.slug,
+      giaiThich: { dong: coEn ? [`Tiếng Anh: ${t.tenEn}.`] : [], trich: trichDu(dinhNghia === deDau ? dau : t.dinhNghia), lienKet },
     };
   }
   return null;
@@ -212,6 +241,20 @@ export function taoCauThuatNgu(dl: DuLieuGame, rand: () => number = Math.random,
 // =====================================================================
 export type Diem = { id: string; ten: string; quocGia: string; viDo: number; kinhDo: number; da: string[]; trang?: string };
 const tenDiem = (p: Diem) => (p.ten === p.quocGia ? p.ten : `${p.ten}, ${p.quocGia}`);
+/** Tên ngắn cho nút đáp án (bỏ phần trong ngoặc): "Goshen (hạt Hampshire, Massachusetts), Hoa Kỳ" → "Goshen, Hoa Kỳ". */
+const tenNgan = (p: Diem) => {
+  const ten = p.ten.replace(/\s*\([^)]*\)/gu, '').trim() || p.ten;
+  return ten === p.quocGia ? ten : `${ten}, ${p.quocGia}`;
+};
+/** Tên nơi lộ đáp án qua gốc tên đá ("Goshenite" ↔ "Goshen", "Tsavorite" ↔ "Tsavo"): hai từ chung ≥5 chữ đầu. */
+const loQuaTen = (d: DaGame, p: Diem) => {
+  const tu = (s: string) => thuong(s).split(/[^\p{L}]+/u).filter((x) => x.length >= 5);
+  const noi = tu(tenDiem(p));
+  return tenCua(d).flatMap(tu).some((a) => noi.some((b) => a.slice(0, 5) === b.slice(0, 5)));
+};
+/** Liệt kê tối đa n mục, phần còn lại ghi "và k nơi khác". */
+const lietKe = (ds: string[], n: number, donVi: string, ngan = '; ') =>
+  ds.length <= n ? ds.join(ngan) : `${ds.slice(0, n).join(ngan)} và ${ds.length - n} ${donVi} khác`;
 
 export function taoCauNguonGoc(dl: DuLieuGame, rand: () => number = Math.random, boQua?: string): Cau | null {
   const diem = ((dl.diem as Diem[] | undefined) ?? []).filter((p) => p.da.length);
@@ -225,7 +268,9 @@ export function taoCauNguonGoc(dl: DuLieuGame, rand: () => number = Math.random,
       const id = `ng:da:${d.slug}`;
       if (id === boQua) continue;
       const co = nuocCo(d.slug);
-      const dung = chon1(diem.filter((p) => p.da.includes(d.slug)), rand);
+      const coDung = diem.filter((p) => p.da.includes(d.slug) && !loQuaTen(d, p));
+      if (!coDung.length) continue;
+      const dung = chon1(coDung, rand);
       const nuocDung = new Set<string>();
       const nhieu = tron(diem.filter((p) => !co.has(p.quocGia)), rand).filter((p) => {
         if (nuocDung.has(p.quocGia)) return false;
@@ -236,12 +281,15 @@ export function taoCauNguonGoc(dl: DuLieuGame, rand: () => number = Math.random,
       const tatCa = diem.filter((p) => p.da.includes(d.slug));
       return {
         id,
-        hoi: `Theo bản đồ của trang, ${d.ten} được ghi nhận ở nơi nào?`,
-        luaChon: tron([dung, ...nhieu], rand).map((p) => ({ ma: p.id, chu: tenDiem(p) })),
+        hoi: `${d.ten} có ở đâu?`,
+        luaChon: tron([dung, ...nhieu], rand).map((p) => ({ ma: p.id, chu: tenNgan(p) })),
         dung: dung.id,
         giaiThich: {
-          dong: [`${d.ten} có ở ${tenDiem(dung)}.`, `Bản đồ ghi ${tatCa.length} nơi có ${d.ten}: ${tatCa.map(tenDiem).join('; ')}.`],
-          lienKet: [{ href: `/da/${d.slug}/`, chu: `Đọc bài ${d.ten}` }, { href: `/mo/?da=${d.slug}`, chu: `Xem các nơi có ${d.ten}` }],
+          // Nơi đúng đứng đầu, ghi đủ tên; tối đa 3 nơi, phần còn lại đã có chấm trên bản đồ.
+          dong: [tatCa.length === 1
+            ? `Bản đồ ghi 1 nơi có ${d.ten}: ${tenDiem(dung)}.`
+            : `Bản đồ ghi ${tatCa.length} nơi có ${d.ten}, gồm ${lietKe([dung, ...tatCa.filter((p) => p !== dung)].map(tenDiem), 3, 'nơi')}.`],
+          lienKet: [{ href: `/mo/?da=${d.slug}`, chu: `Xem các nơi có ${d.ten}` }],
         },
         banDo: { diem: tatCa.map((p) => p.id), noiBat: dung.id },
       };
@@ -251,7 +299,7 @@ export function taoCauNguonGoc(dl: DuLieuGame, rand: () => number = Math.random,
     const p = rand() < 0.5 && vn.length ? chon1(vn, rand) : chon1(diem, rand);
     const id = `ng:noi:${p.id}`;
     if (id === boQua) continue;
-    const coO = dl.da.filter((d) => p.da.includes(d.slug));
+    const coO = dl.da.filter((d) => p.da.includes(d.slug) && !loQuaTen(d, p));
     if (!coO.length) continue;
     const dung = chon1(coO, rand);
     const trongNuoc = new Set(diem.filter((x) => x.quocGia === p.quocGia).flatMap((x) => x.da));
@@ -260,15 +308,12 @@ export function taoCauNguonGoc(dl: DuLieuGame, rand: () => number = Math.random,
     const tenDa = (slug: string) => dl.da.find((d) => d.slug === slug)?.ten ?? slug;
     return {
       id,
-      hoi: `Theo bản đồ của trang, ở ${tenDiem(p)} có loại đá nào sau đây?`,
+      hoi: `Ở ${tenNgan(p)} có đá nào?`,
       luaChon: tron([dung, ...nhieu], rand).map((d) => ({ ma: d.slug, chu: d.ten })),
       dung: dung.slug,
       giaiThich: {
-        dong: [`${tenDiem(p)} có ${p.da.map(tenDa).join(', ')}.`, `Ba phương án còn lại không có điểm nào ở ${p.quocGia} trên bản đồ.`],
-        lienKet: [
-          { href: p.trang ?? `/mo/#noi-${p.id}`, chu: `Xem ${p.ten} trên trang Mỏ` },
-          { href: `/da/${dung.slug}/`, chu: `Đọc bài ${dung.ten}` },
-        ],
+        dong: [`${tenDiem(p)} có ${lietKe(p.da.map(tenDa), 5, 'đá', ', ')}.`],
+        lienKet: [{ href: p.trang ?? `/mo/#noi-${p.id}`, chu: `Xem ${tenNgan(p)} trên bản đồ` }],
       },
       banDo: { diem: [p.id], noiBat: p.id },
     };

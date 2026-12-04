@@ -33,7 +33,8 @@ const SO = String.raw`\d+(?:,\d+)?`;
 const GACH = '[-–—−]';
 const re = (s: string) => new RegExp(s, 'u');
 const KHOANG = re(`^(${SO})\\s*(?:${GACH}\\s*(${SO}))?$`);
-const CONG_TRU = re(`^±\\s*(${SO})$`);
+// "±0,05" hoặc "±0,05, GIA" (sai số kèm tên nguồn sau dấu phẩy và khoảng trắng).
+const CONG_TRU = re(`^±\\s*(${SO})(?:\\s*,\\s+\\D.*)?$`);
 const CONG_TRU_LECH = re(`^\\+\\s*(${SO})\\s*[/,]\\s*${GACH}\\s*(${SO})$`);
 const KHOANG_TRONG_CHU = new RegExp(`(${SO})(?:\\s*${GACH}\\s*(${SO}))?`, 'gu');
 

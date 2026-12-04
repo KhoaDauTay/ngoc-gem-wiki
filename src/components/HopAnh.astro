@@ -41,22 +41,31 @@ const { mau } = Astro.props;
     if (links.length < 2) dialog.querySelectorAll<HTMLElement>('.truoc, .sau').forEach((b) => (b.hidden = true));
 
     const thumb = (n: number) => links[n].querySelector('img')!;
+    // Ảnh lớn: bản WebP lớn nhất trong srcset của thumbnail (≤1280px, vài trăm KB) thay cho JPG gốc (tới 1,7 MB).
+    // srcset còn chứa ảnh gốc (ảnh nhỏ, chưa có bản WebP đủ lớn) thì dùng ảnh gốc ở href.
+    const anhLon = (n: number) => {
+      const bo = (thumb(n).getAttribute('srcset') ?? '').split(',').map((x) => x.trim().split(/\s+/)).filter((x) => x[0]);
+      if (!bo.length || !bo.every(([u]) => u.endsWith('.webp'))) return links[n].href;
+      return bo.reduce((a, b) => (parseInt(b[1]) > parseInt(a[1]) ? b : a))[0];
+    };
+    // Chú thích: data-chu-thich của link (ảnh trong bài để alt rỗng vì đã có figcaption), không có thì alt.
+    const tenAnh = (n: number) => links[n].dataset.chuThich || thumb(n).alt;
     const hien = (n: number) => {
       i = (n + links.length) % links.length;
       const t = thumb(i);
-      // thumbnail là bản nhỏ (srcset); hộp xem ảnh luôn mở ảnh gốc ở href của link
-      lon.src = links[i].href;
-      // Có chú thích (đã là tên dialog, hiện ngay dưới ảnh) thì ảnh lớn để alt rỗng, tránh đọc hai lần.
-      lon.alt = t.alt ? '' : t.alt;
+      lon.src = anhLon(i);
+      // Chú thích đã là tên dialog và hiện ngay dưới ảnh: ảnh lớn để alt rỗng, tránh đọc hai lần.
+      lon.alt = '';
+      const ten = tenAnh(i);
       // ảnh gốc lớn (≥1200px) được phóng to hơn; ảnh nhỏ giữ trần 720px cho đỡ vỡ
       lon.style.setProperty('--toi-da', Number(t.getAttribute('width')) >= 1200 ? '1100px' : '720px');
       const gc = links[i].dataset.ghiCong;
-      chuThich.textContent = gc ? `${t.alt} (${gc})` : t.alt;
-      if (t.alt) { dialog.setAttribute('aria-labelledby', idChuThich); dialog.removeAttribute('aria-label'); }
+      chuThich.textContent = gc ? `${ten} (${gc})` : ten;
+      if (ten) { dialog.setAttribute('aria-labelledby', idChuThich); dialog.removeAttribute('aria-label'); }
       else { dialog.removeAttribute('aria-labelledby'); dialog.setAttribute('aria-label', 'Xem ảnh'); }
       dem.textContent = links.length > 1 ? `${i + 1} / ${links.length}` : '';
       // tải trước ảnh bên cạnh để chuyển ảnh không bị trắng
-      for (const k of [i - 1, i + 1]) new Image().src = links[(k + links.length) % links.length].href;
+      for (const k of [i - 1, i + 1]) new Image().src = anhLon((k + links.length) % links.length);
     };
 
     // Mở: thumbnail và ảnh lớn dùng chung một view-transition-name để trình duyệt nội suy vị trí/kích thước.
