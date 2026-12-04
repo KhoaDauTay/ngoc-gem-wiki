@@ -22,7 +22,7 @@ const chuGc = gc ? chuGhiCong(gc) : undefined;
   {(title || alt || chuGc) && (
     <figcaption>
       {title || alt}
-      {chuGc && <small class="ghi-cong">{gc?.nguonAnh ? <a href={gc.nguonAnh} rel="noopener" target="_blank">{chuGc}</a> : chuGc}</small>}
+      {chuGc && <small class="ghi-cong" data-pagefind-ignore>{gc?.nguonAnh ? <a href={gc.nguonAnh} rel="noopener" target="_blank">{chuGc}</a> : chuGc}</small>}
     </figcaption>
   )}
 </figure>

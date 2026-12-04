@@ -14,7 +14,7 @@ const { anh, mau } = Astro.props;
           <a href={a.src} data-i={i} data-ghi-cong={a.ghiCong} aria-label={`Phóng to: ${a.alt}`}>
             <img {...thongTinAnh(a.src, '(min-width: 48rem) 12rem, 45vw')} alt={a.alt} loading="lazy" decoding="async" />
           </a>
-          <figcaption>{a.alt}{a.ghiCong && <small class="ghi-cong">{a.ghiCong}</small>}</figcaption>
+          <figcaption>{a.alt}{a.ghiCong && <small class="ghi-cong" data-pagefind-ignore>{a.ghiCong}</small>}</figcaption>
         </figure></li>
       ))}
     </ul>

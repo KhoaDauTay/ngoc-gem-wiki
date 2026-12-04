@@ -4,6 +4,28 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-04 — Bản thử kho kiến thức: chi tiết dựng
+- **Bối cảnh:** Chủ dự án duyệt hướng ô tệp đá + thư mục, yêu cầu icon 2D (không ảnh thật) và nhiều kiểu xem như This PC.
+- **Quyết định:** 8 kiểu xem như Windows; đổi kiểu xem bằng CSS trên một danh sách link dựng sẵn từ server (tắt JS vẫn mở được trang đá); bấm một lần = chọn và xem trước, bấm đúp hoặc Enter = mở trang; thư mục ảo Nhóm / Màu / Mỏ chỉ lọc; nhãn ô tệp ghi tên nhóm (đá không nhóm ghi "Đá lẻ"); three.js 0.181 tải lười, chỉ ở khung xem trước; trang để noindex.
+- **Lý do:** Giữ link thật và tìm kiếm; three.js chỉ tải khi cần nên trang đầu nhẹ.
+- **Phương án bỏ:** Dựng lại danh sách bằng JS cho mỗi kiểu xem (mất bản không JS); CSS 3D giả (không xoay được mặt giác thật); đá 3D trên mọi ô (nặng, rối mắt).
+- **Đảo ngược:** Dễ — xoá `src/pages/thu-nghiem/`, `src/kho/` và gói `three`.
+
+### 2026-12-04 — Hướng thiết kế V11: Tủ hồ sơ mẫu vật
+- **Bối cảnh:** Chủ dự án muốn duyệt kiểu thư mục/tệp lật mở, thêm đá 2D/3D, nhưng góp ý hiệu ứng dễ gây mệt.
+- **Quyết định:** Ngăn kéo = nhóm/khu, hồ sơ có tab màu đá = bài, lật bìa bằng View Transitions khi mở bài, đá 3D (Three.js tải lười) chỉ ở đầu trang đá; thân bài giữ trang đọc liền. Làm bản thử ở `/thu-nghiem/tu/` trước. Chi tiết `docs/phien-ban/v11.md`.
+- **Lý do:** Ghép được ý tưởng tệp với motif nhãn mẫu vật sẵn có; chuyển động chỉ khi bấm nên không mệt; URL, tìm kiếm, Keystatic không đổi.
+- **Phương án bỏ:** Giao diện "màn hình máy tính" giả lập cửa sổ (nặng, khó đọc trên điện thoại); 3D trên mọi thẻ (nặng, mệt); bìa giấy kraft (mặc định quen thuộc).
+- **Đảo ngược:** Dễ — bản thử nằm ở đường dẫn riêng, chưa thay trang thật.
+- **Chủ dự án đổi (2026-12-04):** bản phác tủ hồ sơ "sơ xài, dàn trải"; muốn giống "This PC" — một cửa sổ trình duyệt tệp gói gọn nội dung (cây thư mục, lưới tệp, khung xem trước). Đã đổi hướng, bản thử chuyển sang `/thu-nghiem/kho/`; phương án "giả lập cửa sổ" trước bị bỏ nay được chọn. Chi tiết `docs/phien-ban/v11.md`.
+
+### 2026-12-04 — Dọn việc sau lộ trình: bảng, ghi công, ảnh bìa, ảnh nhỏ
+- **Bối cảnh:** Danh sách "Sau lộ trình 10 bản" có vài việc tự làm được không cần chủ dự án.
+- **Quyết định:** (1) Bảng Markdoc được bọc `div.cuon-bang` ngay từ server (`markdoc.config.mjs`); khung chưa đo thì cho cuộn, script đo xong chỉ giữ cuộn khi bảng tràn. (2) Dòng ghi công ảnh có `data-pagefind-ignore`. (3) Ảnh bìa trang chủ đề trùng ảnh thân bài: **giữ nguyên** — 60/67 bài như vậy, bìa là ảnh cắt vuông trang trí (alt rỗng, chỉ hiện ở màn ≥52rem), ảnh thân bài mới là bản xem đầy đủ. (4) `anh-nho.mjs` in cảnh báo (không chặn build) cho ảnh Thư viện hẹp hơn 480px. (5) Viền focus thẻ đá đã là 2px trong CSS, con số 1,6px trước đây do khung xem bị thu nhỏ — không sửa.
+- **Lý do:** Hết tràn ngang lúc trang đang tải mà không cắt hộp thuật ngữ trong bảng vừa khung; kết quả tìm kiếm không lẫn tên tác giả ảnh.
+- **Phương án bỏ:** Luôn bật cuộn cho mọi bảng (cắt hộp định nghĩa `.tu`); bỏ ảnh bìa hoặc bỏ ảnh đầu thân bài (mất bản xem lớn trên điện thoại); chặn build khi ảnh nhỏ (designer không tự sửa được).
+- **Đảo ngược:** Dễ — xoá node `table` trong `markdoc.config.mjs`, bỏ thuộc tính `data-pagefind-ignore`, bỏ khối cảnh báo cuối `anh-nho.mjs`.
+
 ### 2026-12-04 — Phiên bản 10: chi tiết các agent tự chọn
 - **Bối cảnh:** Các agent V10 (D1–D5, S1, U1–U4, C1, R1, kiểm nguồn) gặp lựa chọn nhỏ khi sửa dữ liệu, viết lệnh kiểm và sửa giao diện.
 - **Quyết định:**

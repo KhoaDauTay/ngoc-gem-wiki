@@ -74,6 +74,7 @@ const loaiTrang = (
         const bang = khung.firstElementChild as HTMLElement;
         const tran = bang.scrollWidth > khung.clientWidth + 1;
         khung.classList.toggle('tran', tran);
+        khung.classList.add('da-kiem');
         if (tran) {
           khung.tabIndex = 0;
           khung.setAttribute('role', 'region');
@@ -87,11 +88,15 @@ const loaiTrang = (
       // Theo dõi cả bảng: bảng có thể nở ra sau khi font web tải xong mà khung không đổi cỡ.
       const theoDoi = new ResizeObserver((ds) => ds.forEach((d) => kiem((d.target as HTMLElement).closest('.cuon-bang') as HTMLElement)));
       for (const bang of document.querySelectorAll<HTMLTableElement>('.noi-dung table')) {
-        if (bang.closest('.cuon, .cuon-bang')) continue;
-        const khung = document.createElement('div');
-        khung.className = 'cuon-bang';
-        bang.before(khung);
-        khung.append(bang);
+        if (bang.closest('.cuon')) continue;
+        // Bảng Markdoc đã được bọc sẵn từ server (markdoc.config.mjs); bảng khác thì bọc ở đây.
+        let khung = bang.parentElement as HTMLElement;
+        if (!khung.classList.contains('cuon-bang')) {
+          khung = document.createElement('div');
+          khung.className = 'cuon-bang';
+          bang.before(khung);
+          khung.append(bang);
+        }
         theoDoi.observe(khung);
         theoDoi.observe(bang);
       }
@@ -154,7 +159,8 @@ const loaiTrang = (
   .anh-bai img { display: block; width: 100%; border-radius: 6px; background: #fff; }
   .anh-bai figcaption { margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.5; color: var(--phu); max-width: 60ch; }
   .cuon-bang { margin: 1.5rem 0; border-radius: 2px; }
-  .cuon-bang.tran { overflow-x: auto; scrollbar-width: thin; }
+  /* Chưa đo (script chưa chạy hoặc tắt JS): cứ cho cuộn để bảng không đẩy trang tràn. Đo xong chỉ cuộn khi tràn. */
+  .cuon-bang:not(.da-kiem), .cuon-bang.tran { overflow-x: auto; scrollbar-width: thin; }
   .cuon-bang:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
   .cuon-bang > table { margin: 0; }
   .noi-dung table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.95rem; }

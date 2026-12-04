@@ -62,14 +62,14 @@ Số đầu đếm ở commit `fedfd18` (trước V1) bằng `git ls-tree -r --n
 
 ### Sau lộ trình 10 bản
 
+- 8 ảnh Thư viện hẹp hơn 480px (build in danh sách): tìm bản lớn hơn.
+- Bản thử V11 kho kiến thức (`/thu-nghiem/kho/`, xem `v11.md`): chờ chủ dự án duyệt rồi thay trang chủ và `/da/`.
 - Trang riêng cho mỗi thuật ngữ.
 - Đánh dấu ô "chồng lấn hay tách biệt" trong bảng so sánh.
 - Trang mỏ mới ngoài 12 mỏ (Gia Kiệm – Đồng Nai, Quỳ Hợp, vùng zircon Kon Tum).
-- Ảnh cho 6 trang mỏ còn thiếu: Quỳ Châu, Phú Thọ, Thường Xuân, Di Linh, Bình Thuận, Krông Năng (chưa có ảnh phù hợp trên Commons).
-- Bù trường `trang` cho khoảng 1.790 nguồn cũ, theo quy ước Q1.
+- Ảnh cho 3 trang mỏ còn thiếu: Phú Thọ, Bình Thuận, Krông Năng (Commons chưa có ảnh chắc chắn đúng nơi; Di Linh, Quỳ Châu, Thường Xuân đã có từ 2026-12-04).
+- Bù trường `trang` cho nguồn cũ: đã bù 186 nguồn bài Gems & Gemology (tra PDF gia.edu, 2026-12-04); còn sách, website và 5 bài G&G không có bản in để đối chiếu.
 - Quét axe-core 12 trang và thử trình đọc màn hình thật (NVDA, VoiceOver).
 - Lighthouse trên production, nếu bước kiểm chứng V10 không chạy được.
 - Kiểm form Keystatic với các trường mới từ V5 đến V10. Cần chủ dự án đăng nhập GitHub.
-- `/chu-de/hieu-ung-quang-hoc/`: ảnh bìa trùng với một ảnh chèn trong thân bài.
-- Pagefind lấy cả lời ghi công ảnh vào chỉ mục tìm kiếm.
 - Gom hai hộp gập (Mục lục, Thông số) trên trang đá ở điện thoại thành một thanh hai nút.

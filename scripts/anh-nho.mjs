@@ -90,3 +90,11 @@ await Promise.all(Array.from({ length: luong }, async () => {
 const sapXep = Object.fromEntries(Object.keys(ketQua).sort().map((k) => [k, ketQua[k]]));
 await writeFile(BANG, JSON.stringify({ [KHOA_PHIEN_BAN]: PHIEN_BAN_NEN, ...sapXep }));
 console.log(`anh-nho: ${Object.keys(ketQua).length} ảnh, tạo mới ${taoMoi} bản nhỏ${nenLai ? ` (nén lại bản lớn theo ${PHIEN_BAN_NEN})` : ''}`);
+
+// Cảnh báo (không chặn build): ảnh Thư viện hẹp hơn 480px sẽ nhỏ hơn cột chữ và mờ trong hộp xem ảnh.
+const NHO = 480;
+const nho = Object.entries(sapXep).filter(([k, v]) => k.startsWith('/images/thu-vien/') && v.w < NHO);
+if (nho.length) {
+  console.warn(`anh-nho: ${nho.length} ảnh Thư viện hẹp hơn ${NHO}px, nên tìm bản lớn hơn:`);
+  for (const [k, v] of nho) console.warn(`  ${v.w}×${v.h}  ${k}`);
+}

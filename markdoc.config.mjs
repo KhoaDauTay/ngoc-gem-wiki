@@ -12,6 +12,14 @@ export default defineMarkdocConfig({
   },
   nodes: {
     image: { ...nodes.image, render: component('./src/components/AnhBai.astro') },
+    // Bọc bảng sẵn từ server để bảng rộng không đẩy trang tràn ngang trong lúc chờ script (Base.astro).
+    table: {
+      ...nodes.table,
+      transform(node, config) {
+        const bang = new Markdoc.Tag('table', node.transformAttributes(config), node.transformChildren(config));
+        return new Markdoc.Tag('div', { class: 'cuon-bang' }, [bang]);
+      },
+    },
     // Đoạn chỉ chứa một ảnh thì bỏ <p> bọc ngoài: <figure> không được nằm trong <p>.
     paragraph: {
       ...nodes.paragraph,
