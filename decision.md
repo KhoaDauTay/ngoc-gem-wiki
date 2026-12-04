@@ -4,6 +4,25 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-04 — Phiên bản 10: chi tiết các agent tự chọn
+- **Bối cảnh:** Các agent V10 (D1–D5, S1, U1–U4, C1, R1, kiểm nguồn) gặp lựa chọn nhỏ khi sửa dữ liệu, viết lệnh kiểm và sửa giao diện.
+- **Quyết định:**
+  - Ngọc lục bảo: ghi CIBJO (crom ± vanadi, không nhắc sắt) và GIA, The Gemology Project (kể cả sắt) cạnh nhau, không viết "sắt chỉ góp vào sắc" vì nguồn không nói vậy.
+  - Almandine: ghi 4,318 (đo) và 4,313 (tính, công thức lý tưởng) theo Handbook, không gọi là "almandine tinh khiết".
+  - Sapphire tỷ trọng `4,00 (±0,05, GIA)`: dung sai lấy từ trang GIA hồng ngọc, cùng loài corundum.
+  - Chrysoberyl mắt mèo 3,70–3,73 là gộp TGP Alexandrite và GIA; không nguồn nào đo riêng đá mắt mèo. Goshenite dùng dải chung beryl.
+  - Số trang CRC Handbook ghi `'mục 3, tr. 50'` (CRC đánh số mục–trang; "3–50" sẽ bị hiểu là khoảng trang).
+  - Ảnh topaz Xuân Lẹ: Commons `File:Topaz-24540.jpg` (Lavinsky, CC BY-SA 3.0); chú thích ghi đúng nhãn mẫu "Xuân Lẹ, Thanh Hoá", phần "huyện Thường Xuân" là lời của site.
+  - Lệnh kiểm nội dung lấy danh sách URL cũ từ `src/pages/[...cu].astro`; `trang:` rỗng là lỗi; dev chạy `--khong-chan`.
+  - Bảng khi tắt JS dùng `@media (scripting: none)`; bỏ qua bảng đã nằm trong khung `.cuon`. Thêm `strong, b { font-weight: 600 }` và Pagefind UI 600 để không có chữ đậm 700.
+  - Thẻ đá: vòng focus vẽ trên `a::after` (không cần `:has`); rê chuột đổi màu tên, không gạch chân. Ô "Mỏ ở Việt Nam" chiếm cả hàng ở màn hẹp khi có từ 2 mỏ.
+  - Bản đồ: viền focus 2px `--lien-ket` thay `outline: none`; nhãn Hoàng Sa chặn trong khung.
+  - CLAUDE.md viết lại còn khoảng 13 KB, danh sách slug thay bằng số đếm, thêm dòng nguồn ảnh Commons.
+  - "Ngọc collection": sửa thạch anh tím, thạch anh vàng thành hệ ba phương (fanpage ghi lục phương là sai).
+- **Lý do:** Đúng nguồn hơn đủ số; kiểm nguồn đợt 2 bắt được 5 chỗ nói quá nguồn và đã sửa trước khi push.
+- **Phương án bỏ:** Giữ "3–50" theo quy ước Q1; giữ câu "sắt chỉ góp phần".
+- **Đảo ngược:** Dễ, sửa trong Keystatic hoặc file tương ứng.
+
 ### 2026-12-04 — Chiết suất chalcedony thống nhất, chấp nhận game còn 80 ca khó
 - **Bối cảnh:** Thống nhất dải chính 1,535–1,539 (The Gemology Project) cho 5 đá chalcedony làm jasper và chrysoprase không còn tách khỏi mã não, carnelian, onyx bằng chiết suất; game "ca khó" giảm 82 → 80/107.
 - **Quyết định:** Giữ dải thống nhất; jasper, chrysoprase ghi thêm "IGS ghi 1,540–1,553" trong ngoặc. Độ cứng jasper "6,5–7 (IGS ghi 7)", nên bộ lọc `/da/` chuyển jasper sang nhóm "5 đến dưới 7".

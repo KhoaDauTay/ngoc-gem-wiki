@@ -21,7 +21,7 @@ Chủ đề dự kiến (Product Design được đổi, ghi lý do trong `decis
 | V7 (đã lên) | Danh sách đá: thẻ có ảnh, bộ lọc, sắp xếp; so sánh 2–3 đá; nhóm, mỏ, loạt bài. Kế hoạch và nhận xét: `v7.md` |
 | V8 (đã lên) | Truy cập và hiệu năng: bản đồ mỏ, icon tĩnh, font tự host, WebP 1280, hộp xem ảnh, game, bộ lọc. Kế hoạch và nhận xét: `v8.md` |
 | V9 (đã lên) | Đào sâu nội dung Việt Nam. Kế hoạch và nhận xét: `v9.md` |
-| V10 (đang lên) | Rà soát toàn site, dọn dẹp, cập nhật CLAUDE.md. Kế hoạch và nhận xét: `v10.md` |
+| V10 (đã lên) | Rà soát toàn site, dọn dẹp, cập nhật CLAUDE.md. Kế hoạch và nhận xét: `v10.md` |
 
 ## Tổng kết lộ trình 10 bản
 

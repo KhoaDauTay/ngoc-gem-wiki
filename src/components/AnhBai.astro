@@ -17,7 +17,7 @@ const chuGc = gc ? chuGhiCong(gc) : undefined;
 {!daKeoLen && (
 <figure class="anh-bai">
   <a href={src} data-i data-ghi-cong={chuGc} aria-label={`Phóng to: ${alt}`}>
-    <img {...anh} alt={alt} loading="lazy" decoding="async" />
+    <img {...anh} alt={alt} loading="lazy" decoding="async" style={anh.width && anh.width < 720 ? `max-width:min(100%,${anh.width}px)` : undefined} />
   </a>
   {(title || alt || chuGc) && (
     <figcaption>
@@ -30,5 +30,5 @@ const chuGc = gc ? chuGhiCong(gc) : undefined;
 <style>
   .ghi-cong { display: block; margin-top: 0.2rem; font-size: 0.78rem; color: var(--phu); }
   .ghi-cong a { color: inherit; background: none; }
-  .ghi-cong a:hover { text-decoration: underline; }
+  .ghi-cong a:hover { color: var(--lien-ket); }
 </style>
