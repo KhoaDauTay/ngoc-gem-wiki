@@ -331,3 +331,83 @@ test('danhDauLuot không có HUD: không ném lỗi; LUOT_GPU có đủ năm lư
   assert.doesNotThrow(() => danhDauLuot({} as THREE.WebGLRenderer, 'bloom'));
   assert.deepEqual([...LUOT_GPU], ['cảnh', 'transmission', 'CoC', 'bloom', 'hoàn thiện']);
 });
+
+// ---- 3D-Đ9: atlas nhãn, calls theo vật ----
+import { xepAtlas } from './nen/chu-canvas.ts';
+import { taoDemCalls, tenVatVe } from './hieu-nang.ts';
+
+test('xepAtlas: mọi ô nằm trong atlas, không chồng nhau, giữ cỡ (cả ô rộng hơn atlas, cỡ lạ)', () => {
+  const r = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+  const bo = [
+    [256, 256, 256, 256, 384],
+    Array.from({ length: 40 }, () => ({ rong: 20 + Math.floor(r() * 400), cao: 96 })),
+    [{ rong: 900, cao: 96 }, { rong: 10, cao: 10 }, { rong: NaN, cao: 96 }, { rong: 0, cao: -5 }],
+  ].map((d) => d.map((x) => (typeof x === 'number' ? { rong: x, cao: 96 } : x)));
+  for (const ds of bo) {
+    const kq = xepAtlas(ds, 512, 2);
+    assert.equal(kq.o.length, ds.length);
+    kq.o.forEach((o, i) => {
+      assert.ok(o.x >= 0 && o.y >= 0 && o.x + o.rong <= kq.rong && o.y + o.cao <= kq.cao, `ô ${i} ra ngoài atlas`);
+      const d = ds[i];
+      if (Number.isFinite(d.rong) && d.rong >= 1) assert.ok(o.rong >= d.rong);
+      for (let j = 0; j < i; j++) {
+        const p = kq.o[j];
+        const chong = o.x < p.x + p.rong && p.x < o.x + o.rong && o.y < p.y + p.cao && p.y < o.y + o.cao;
+        assert.ok(!chong, `ô ${i} chồng ô ${j}`);
+      }
+    });
+    assert.ok(Number.isFinite(kq.rong) && Number.isFinite(kq.cao));
+  }
+});
+
+test('tenVatVe: userData.ten gần nhất, rồi vật cấp cao dưới Scene, mesh không cha là hậu kỳ', () => {
+  const canh = new THREE.Scene();
+  const dc = new THREE.Group();
+  dc.userData.ten = 'uv';
+  const con = new THREE.Mesh();
+  dc.add(new THREE.Group().add(con));
+  const ban = new THREE.Group();
+  ban.name = 'ban';
+  const chan = new THREE.Mesh();
+  ban.add(chan);
+  canh.add(dc, ban);
+  assert.equal(tenVatVe(con), 'uv');
+  assert.equal(tenVatVe(chan), 'ban');
+  assert.equal(tenVatVe(new THREE.Mesh()), 'hậu kỳ');
+  assert.equal(tenVatVe(null), 'khác');
+  const tron = new THREE.Mesh();
+  canh.add(tron);
+  assert.equal(tenVatVe(tron), 'Mesh');
+});
+
+test('taoDemCalls: tách lượt bóng, xếp giảm dần, chot đặt lại', () => {
+  const d = taoDemCalls();
+  for (let i = 0; i < 3; i++) d.them('a', false);
+  d.them('b', false);
+  d.them('b', true);
+  d.them('b', true);
+  d.them('b', true);
+  const k = d.chot();
+  assert.deepEqual(k, [{ ten: 'b', ve: 1, bong: 3 }, { ten: 'a', ve: 3, bong: 0 }]);
+  assert.deepEqual(d.chot(), []);
+});
+
+test('3D-Đ9, Đ10: chuanBiCanh không ghi visible vào mesh đang gộp (anGop) và đèn ẩn theo bậc (anTheoBac)', async () => {
+  const r = rendererGia();
+  const canh = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera();
+  const ghi: string[] = [];
+  const theoDoi = (o: THREE.Object3D, ten: string) => {
+    let v = false;
+    Object.defineProperty(o, 'visible', { configurable: true, get: () => v, set: (x: boolean) => { ghi.push(`${ten}=${x}`); v = x; } });
+  };
+  const m = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  m.userData.anGop = true;
+  const den = new THREE.SpotLight();
+  den.userData.anTheoBac = true;
+  canh.add(m, den);
+  theoDoi(m, 'mesh');
+  theoDoi(den, 'den');
+  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, cam);
+  assert.deepEqual(ghi, []);
+});

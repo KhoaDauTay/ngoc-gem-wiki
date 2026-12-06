@@ -18,7 +18,14 @@ export type NetPho = {
   muc?: 'manh' | 'yeu';
   /** Câu có rào ("có thể", "đôi khi", "thường"…): chỉ vẽ khi dụng cụ cho bật "có khi thấy". */
   rao?: true;
+  /**
+   * v4: "hấp thụ ở vùng đỏ trên N nm": dải từ N tới mép đỏ của thị kính (den = MEP_DO, không phải số bài ghi).
+   * Nơi hiện chữ nên ghi "trên N nm" thay cho khoảng N–700.
+   */
+  denMep?: true;
 };
+/** Mép đỏ của thị kính Xưởng (quang-pho.ts vẽ 400–700 nm): đầu kia của dải "vùng đỏ trên N nm". */
+export const MEP_DO = 700;
 export type HangQuangPho = {
   /** Điều kiện bài ghi ("loại crom", "Viên nhạt", "pyrope đỏ sẫm"); null = chung cho đá. */
   dieuKien: string | null;
@@ -116,6 +123,8 @@ const NHAN_PHO = /^(?:kính quang phổ|quang phổ|phổ hấp thụ)/iu;
 // Thứ tự: cụm dài trước cụm ngắn.
 const TOKEN_PHO = new RegExp([
   String.raw`(?<tat>vùng hấp thụ rộng dưới|hấp thụ toàn phần dưới|hấp thụ rộng dưới|vùng tắt tới|ngưỡng cắt)`,
+  // v4: hấp thụ phía đầu đỏ ("hấp thụ ở vùng đỏ trên 640 nm", "hấp thụ toàn phần trên 700 nm").
+  String.raw`(?<tren>vùng đỏ trên|hấp thụ toàn phần trên|hấp thụ rộng trên|hấp thụ mạnh trên|hấp thụ trên)`,
   String.raw`(?<vach>vạch kép|vạch đôi|cặp vạch|cụm vạch|vạch)`,
   String.raw`(?<dai>cặp dải|dải)`,
   String.raw`(?<rao>có thể|đôi khi|có khi|thường|có viên|hay có)`,
@@ -133,9 +142,11 @@ function netTrongCau(cau: string, raoSan: boolean): NetPho[] {
   let muc: NetPho['muc'];
   let rao = raoSan;
   let phu = false;
+  let tren = false;
   for (const m of thuong(cau).matchAll(TOKEN_PHO)) {
     const g = m.groups!;
-    if (g.tat) { kieu = 'tat'; muc = undefined; }
+    if (g.tren) { tren = true; muc = undefined; }
+    else if (g.tat) { kieu = 'tat'; muc = undefined; }
     else if (g.vach) { kieu = sau = 'vach'; muc = undefined; }
     else if (g.dai) { kieu = sau = 'dai'; muc = undefined; }
     else if (g.rao) rao = true;
@@ -146,6 +157,14 @@ function netTrongCau(cau: string, raoSan: boolean): NetPho[] {
       const nm = so(g.so);
       const den = g.den ? so(g.den) : undefined;
       if (phu || nm < 380 || nm > 760 || (den != null && (den <= nm || den > 760))) continue;
+      if (tren) {
+        // Chỉ số đầu sau "trên" là ngưỡng; số sau đó đọc như thường. Ngưỡng ở mép đỏ trở lên: không vẽ được, bỏ.
+        tren = false;
+        if (nm < MEP_DO) {
+          ds.push({ kieu: 'dai', nm, den: MEP_DO, denMep: true, ...(muc ? { muc } : {}), ...(rao ? { rao: true as const } : {}) });
+        }
+        continue;
+      }
       ds.push({ kieu, nm, ...(den != null ? { den } : {}), ...(muc ? { muc } : {}), ...(rao ? { rao: true as const } : {}) });
       // "Vùng tắt tới 430 nm và 500–600 nm": chỉ số đầu tiên là ngưỡng tắt.
       if (kieu === 'tat') kieu = sau === 'vach' ? 'dai' : sau;

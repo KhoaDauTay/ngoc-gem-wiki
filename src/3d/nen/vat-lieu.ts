@@ -1,6 +1,10 @@
 // Thư viện vật liệu dùng chung (vàng, crôm, đen anod, thép chải, thuỷ tinh, nhựa sần, cao su, nhung)
 // và texture thủ tục sinh bằng code từ hạt giống (fBm → height → normal Sobel → roughness). Không tải ảnh ngoài.
 // P4 (V15): dữ liệu điểm ảnh sinh MỘT lần mỗi phiên (cache module); texture GPU tạo theo ngữ cảnh vẽ, dọn trong huyVatLieu.
+// v4 (3D-Đ10): ngữ cảnh tạo ở bậc Thấp dùng MeshStandardMaterial cho thép chải, nhung và thuỷ tinh (bỏ anisotropy, sheen,
+// transmission). Lớp dùng chép vật liệu lúc dựng (chung.ts taoVatLieuRieng) nên không đổi lớp tại chỗ được: đổi bậc sau
+// đó chỉ chỉnh tham số (vật liệu vật lý tạo ở Cao/Vừa xuống Thấp: sheen 0, transmission 0; vật liệu Standard tạo ở Thấp
+// lên Cao/Vừa giữ Standard tới lần dựng cảnh sau).
 import * as THREE from 'three';
 import { hatGiong, type Bac, type NguCanh, type VatLieuChung } from '../hop-dong';
 
@@ -217,8 +221,8 @@ type BoVatLieu = {
   vl: VatLieuDayDu;
   chung: Set<THREE.Material>;
   texture: Map<string, BoTexture>;
-  thuyTinh: Set<THREE.MeshPhysicalMaterial>;
-  nhungVl: THREE.MeshPhysicalMaterial;
+  thuyTinh: Set<THREE.MeshStandardMaterial>;
+  nhungVl: THREE.MeshStandardMaterial;
 };
 const theoNguCanh = new WeakMap<object, BoVatLieu>();
 /** Texture dùng chung: donNhom không dispose. */
@@ -317,20 +321,28 @@ function taoBo(nc: NguCanh): BoVatLieu {
     color: '#141518', roughness: 1, roughnessMap: camT.roughnessMap, normalMap: camT.normalMap, normalScale: new THREE.Vector2(0.3, 0.3),
   });
   const caoSu = new THREE.MeshStandardMaterial({ color: '#0e0f11', roughness: 0.9 });
-  const nhung = new THREE.MeshPhysicalMaterial({
-    color: '#1e1b22', roughness: 1, roughnessMap: nhungT.roughnessMap,
-    normalMap: nhungT.normalMap, normalScale: new THREE.Vector2(0.4, 0.4),
-    sheen: thap ? 0 : 1, sheenColor: new THREE.Color('#5a5262'), sheenRoughness: 0.45,
-  });
+  const nhung: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial = thap
+    ? new THREE.MeshStandardMaterial({
+      color: '#1e1b22', roughness: 1, roughnessMap: nhungT.roughnessMap,
+      normalMap: nhungT.normalMap, normalScale: new THREE.Vector2(0.4, 0.4),
+    })
+    : new THREE.MeshPhysicalMaterial({
+      color: '#1e1b22', roughness: 1, roughnessMap: nhungT.roughnessMap,
+      normalMap: nhungT.normalMap, normalScale: new THREE.Vector2(0.4, 0.4),
+      sheen: 1, sheenColor: new THREE.Color('#5a5262'), sheenRoughness: 0.45,
+    });
   const chung = new Set<THREE.Material>([kim, vangHong, crom, denAnod, thep, thepSang, nhuaDen, caoSu, nhung]);
-  const thuyTinhCache = new Map<number, THREE.MeshPhysicalMaterial>();
+  const thuyTinhCache = new Map<number, THREE.MeshStandardMaterial>();
   const vl: VatLieuDayDu = {
     kim, vangHong, crom, denAnod, thep, thepSang, nhuaDen, caoSu, nhung,
     thuyTinh(doDay: number) {
       let v = thuyTinhCache.get(doDay);
       if (!v) {
-        // Thuỷ tinh thật: transmission + thickness, không đặt transparent (để sắp thứ tự như vật đục).
-        v = new THREE.MeshPhysicalMaterial({ color: '#f4fbff', roughness: 0.03, metalness: 0, transmission: 1, thickness: doDay, ior: 1.5 });
+        // Thuỷ tinh thật: transmission + thickness, không đặt transparent (để sắp thứ tự như vật đục). Ngữ cảnh Thấp:
+        // Standard trong mờ (cùng tham số apBacThuyTinh đặt cho bản vật lý ở Thấp).
+        v = thap
+          ? new THREE.MeshStandardMaterial({ color: '#f4fbff', roughness: 0.03, metalness: 0, transparent: true, opacity: 0.28, depthWrite: false })
+          : new THREE.MeshPhysicalMaterial({ color: '#f4fbff', roughness: 0.03, metalness: 0, transmission: 1, thickness: doDay, ior: 1.5 });
         apBacThuyTinh(v, nc.bac);
         thuyTinhCache.set(doDay, v);
         chung.add(v);
@@ -345,8 +357,10 @@ function taoBo(nc: NguCanh): BoVatLieu {
   return bo;
 }
 
-/** Bậc Thấp: thuỷ tinh không transmission (rẻ), thay bằng độ mờ. */
-function apBacThuyTinh(v: THREE.MeshPhysicalMaterial, b: Bac) {
+/** Bậc Thấp: thuỷ tinh không transmission (rẻ), thay bằng độ mờ. Bản Standard (tạo ở Thấp) giữ nguyên. */
+function apBacThuyTinh(vl: THREE.MeshStandardMaterial, b: Bac) {
+  const v = vl as THREE.MeshPhysicalMaterial;
+  if (!v.isMeshPhysicalMaterial) return;
   const thap = b === 'thap';
   if (thap === v.transparent) return;
   v.transmission = thap ? 0 : 1;
@@ -366,7 +380,10 @@ export function doiBacVatLieu(nc: NguCanh, b: Bac): void {
   const bo = theoNguCanh.get(nc);
   if (!bo) return;
   for (const v of bo.thuyTinh) apBacThuyTinh(v, b);
-  bo.nhungVl.sheen = b === 'thap' ? 0 : 1;
+  const n = bo.nhungVl as THREE.MeshPhysicalMaterial;
+  if (n.isMeshPhysicalMaterial) n.sheen = b === 'thap' ? 0 : 1;
+  const t = bo.vl.thepSang as THREE.MeshPhysicalMaterial;
+  if (t.isMeshPhysicalMaterial) t.anisotropy = b === 'thap' ? 0 : 0.7;
 }
 
 /** Tập vật liệu dùng chung (donNhom không dispose chúng). */

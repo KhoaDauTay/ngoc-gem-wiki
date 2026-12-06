@@ -9,7 +9,7 @@
 // Màn hẹp hoặc cảm ứng: không có khung xem trước, bấm là mở trang.
 import { getCollection } from 'astro:content';
 import { MAU_SAC } from '../lua-chon';
-import { tanSacTuBai } from '../game/bang-kiem-dinh';
+import { banTrongTuBai, tanSacTuBai } from '../game/bang-kiem-dinh';
 import { slugChoiDuoc, urlThu } from '../game/lien-ket-game';
 
 const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
@@ -88,6 +88,7 @@ const tep = da.map((d) => {
     cs: t.chietSuat ?? '',
     csSo: soDau(t.chietSuat),
     tanSac: tanSacTuBai(d.body),
+    banTrong: banTrongTuBai(d.body, d.data.moTa),
     thu: choiDuoc.has(d.id) ? urlThu(d.id) : '',
     tt: t.tyTrong ?? '',
     ttSo: soDau(t.tyTrong),
@@ -106,6 +107,7 @@ const duLieu = {
   ds: tep.map((t) => ({
     id: t.id, en: t.tenEn, nhom: t.nhom, mauSac: t.mauSac, mo: t.mo, mucCung: t.mucCung, heId: t.heId,
     cungSo: t.cungSo, csSo: t.csSo, ttSo: t.ttSo, mau: t.mau, kieu: t.kieu, tanSac: t.tanSac, thu: t.thu,
+    ...(t.banTrong ? { banTrong: true } : {}),
   })),
 };
 
@@ -261,7 +263,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   import { dangThoCua, TEN_DANG_THO } from '../3d/da/dang-tho.ts';
   type Du = {
     id: string; en: string; nhom: string; mauSac: string[]; mo: string[]; mucCung: string; heId: string;
-    cungSo: number | ''; csSo: number | ''; ttSo: number | ''; mau: string; kieu: string; tanSac: number | null; thu: string;
+    cungSo: number | ''; csSo: number | ''; ttSo: number | ''; mau: string; kieu: string; tanSac: number | null; thu: string; banTrong?: boolean;
   };
   type Tep = Du & { li: HTMLLIElement; a: HTMLAnchorElement; ten: string; tenNhom: string; tim: string };
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -451,7 +453,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     const t = theoId.get(st.chon);
     if (!t || !san) return;
     const dangTho = dangThoCua({ slug: t.id, nhom: t.nhom, heTinhThe: chuO(t.li, 'c-he') });
-    san.hien({ mau: t.mau, kieu: t.kieu, ior: t.csSo === '' ? null : t.csSo, tanSac: t.tanSac, tho: xemTho, dangTho });
+    san.hien({ mau: t.mau, kieu: t.kieu, ior: t.csSo === '' ? null : t.csSo, tanSac: t.tanSac, tho: xemTho, dangTho, banTrong: t.banTrong });
     nutTho.hidden = false;
     nutTho.setAttribute('aria-pressed', String(xemTho));
     chuDang.hidden = !xemTho;

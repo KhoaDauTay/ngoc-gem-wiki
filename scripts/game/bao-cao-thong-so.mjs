@@ -178,7 +178,8 @@ if (chiTiet) {
     if (d.quangTinh?.loai === 'don-truc' && m?.baMau) baoLoi(`${d.slug}: đơn trục mà có ba màu đa sắc`);
   }
   // Đợt "hình trong dụng cụ" (docs/3d/hinh-trong-dung-cu/ke-hoach.md #1, #2, #5, #21).
-  const dsNull = dl.da.filter((d) => d.kiemDinh?.daSac && !d.kiemDinh.daSac.lop);
+  // v4: "Không áp dụng: …" (thể tập hợp) cố ý không xếp lớp, không tính vào tiêu chí.
+  const dsNull = dl.da.filter((d) => d.kiemDinh?.daSac && !d.kiemDinh.daSac.lop && !/^\s*không áp dụng/iu.test(d.kiemDinh.daSac.chu ?? ''));
   console.log(`  Đa sắc có chữ mà không xếp lớp (lop null): ${dsNull.map((d) => d.slug).join(', ') || 'không'}`);
   if (dsNull.length > 3) baoLoi(`${dsNull.length} đá đa sắc lop null (tiêu chí ≤ 3)`);
   const nb = dl.da.filter((d) => d.thongSo.chietSuatBeta);

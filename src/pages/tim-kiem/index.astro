@@ -119,4 +119,6 @@ const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
   .chua { color: var(--phu); }
   /* Pagefind UI mặc định đậm 700; site không dùng 700 (font chỉ nạp tới 600, 700 sẽ thành đậm giả). */
   #tim :global(:is(.pagefind-ui__result-link, .pagefind-ui__result-title, .pagefind-ui__message, .pagefind-ui__filter-name, .pagefind-ui__search-input, .pagefind-ui__button)) { font-weight: 600; }
+  /* meta "ten" (ChiMucTen) chỉ để xếp hạng, không hiện thành nhãn dưới kết quả */
+  #tim :global(.pagefind-ui__result-tags) { display: none; }
 </style>

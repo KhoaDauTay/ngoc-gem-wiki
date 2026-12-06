@@ -1,9 +1,15 @@
 // Thử logic bàn (phần dữ liệu): node --experimental-strip-types --test src/game/ban.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { kieuBaoThe, kim3Huong, nBetaCa, cauSoNgan } from './ban.ts';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  kieuBaoThe, kim3Huong, nBetaCa, cauSoNgan, LAI_LICH, CAC_HINH, chonLaiLich, lopHinhDang, nhomHinhDang, tenHinhThucCa,
+  giaTriNgan, giaTriMau, PHAN_CUC_THAY, mauTap, prng, caTapDung, caThanhLuu, caTuLuu, chonCaTruc, taoCaBan, cotCua,
+  phepDoGhiDuoc, GIA_DUNG_CU, tuChoiCua, type CaBan,
+} from './ban.ts';
 import { docThongSo } from './doc-thong-so.ts';
-import type { DaGame, DungCu } from './kiem-dinh.ts';
+import { daDeNham, type DaGame, type DuLieuGame, type DungCu, type MaPhepDo } from './kiem-dinh.ts';
 
 // Chữ bao thể trích nguyên từ các bài (src/content/da/*.mdoc, mục Nhận biết & kiểm định).
 const SAPPHIRE = ['Các bao thể thường gặp: kim rutil đan chéo (gọi là tơ rutil), tinh thể khoáng vật khác, vết nứt đã lành hình "dấu vân tay", vân màu và dải màu thẳng.'];
@@ -75,9 +81,157 @@ test('D2: nBetaCa chỉ khi lưỡng trục và bài ghi nβ', () => {
   assert.equal(nBetaCa({ dapAn: d1, quanSat: qs(1.61, 0) }), null);
 });
 
-test('#21: thể tập hợp ghi "sáng suốt vòng", đá đục không ghi', () => {
+test('#21: thể tập hợp ghi "luôn sáng", đá đục không ghi', () => {
   const dc = { khucXaKe: { gioiHan: 1.81, bai: '' }, chatLong: { danhSach: [], dungSai: 0.01, bai: '' }, phanCuc: { khongDung: [], bai: '' } } as DungCu;
   const q = { ...qs(1.54, 0), dangHuong: null };
-  assert.equal(cauSoNgan(da({ dangHuong: null, tapHop: true }), 'phanCuc', q, dc), 'Phân cực: sáng suốt vòng');
+  assert.equal(cauSoNgan(da({ dangHuong: null, tapHop: true }), 'phanCuc', q, dc), 'Phân cực: luôn sáng');
   assert.equal(cauSoNgan(da({ dangHuong: null }), 'phanCuc', q, dc), '');
+});
+
+// ---------- v4: GD-3, GD-5, GD-6 (không cần build) ----------
+const tenTrongNoiDung = (thuMuc: string): string[] => {
+  const dir = path.join('src/content', thuMuc);
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => f.endsWith('.mdoc')).flatMap((f) => {
+    const dau = fs.readFileSync(path.join(dir, f), 'utf8').split(/^---\s*$/m)[1] ?? '';
+    return [...dau.matchAll(/^(?:ten|tenEn):\s*['"]?(.+?)['"]?\s*$/gm)].map((m) => m[1]);
+  });
+};
+const thoat = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+test('GD-5: mỗi hình thức ≥ 10 câu lai lịch, ≤ 18 chữ, không tên đá hay nhóm', () => {
+  const ten = [...tenTrongNoiDung('da'), ...tenTrongNoiDung('nhom')].map((t) => t.toLocaleLowerCase('vi'));
+  assert.ok(ten.length > 50, 'đọc được tên đá từ src/content');
+  for (const h of CAC_HINH) {
+    const ds = LAI_LICH[h];
+    assert.ok(ds.length >= 10, `${h}: ${ds.length} câu`);
+    assert.equal(new Set(ds).size, ds.length, `${h}: câu trùng`);
+    for (const c of ds) {
+      assert.ok(c.split(/\s+/).filter(Boolean).length <= 18, `quá 18 chữ: ${c}`);
+      const thuong = c.toLocaleLowerCase('vi');
+      for (const t of ten) {
+        const re = new RegExp(`(?<!\\p{L})${thoat(t)}(?!\\p{L})`, 'u');
+        assert.ok(!re.test(thuong), `câu có tên "${t}": ${c}`);
+      }
+    }
+  }
+});
+
+test('GD-5: chọn câu theo hạt giống, trùng câu mẫu trước thì lấy câu kế', () => {
+  for (const h of CAC_HINH) {
+    const ll = LAI_LICH[h];
+    for (let i = 0; i < ll.length; i++) {
+      const r = (i + 0.5) / ll.length;
+      assert.equal(chonLaiLich(h, r), ll[i]);
+      assert.equal(chonLaiLich(h, r, ll[i]), ll[(i + 1) % ll.length]);
+    }
+    assert.equal(chonLaiLich(h, 0.9999999), ll[ll.length - 1]);
+  }
+});
+
+test('GD-3: ba lớp hình dáng theo kieu, cabochon và hữu cơ chung nhóm nghi vấn', () => {
+  assert.equal(lopHinhDang({ kieu: 'tron' }), 'giac');
+  assert.equal(lopHinhDang({ kieu: 'tinh-the' }), 'giac');
+  assert.equal(lopHinhDang({ kieu: 'cabochon-van' }), 'cabochon');
+  assert.equal(lopHinhDang({ kieu: 'mat-meo' }), 'cabochon');
+  assert.equal(lopHinhDang({ kieu: 'ngoc-trai' }), 'huu-co');
+  assert.equal(nhomHinhDang({ kieu: 'ngoc-trai' }), nhomHinhDang({ kieu: 'opal' }));
+  assert.notEqual(nhomHinhDang({ kieu: 'ngoc-trai' }), nhomHinhDang({ kieu: 'chu-nhat' }));
+  assert.equal(tenHinhThucCa({ hinhThuc: 'roi', dapAn: { kieu: 'tron' } }), 'Đá rời, đã mài giác');
+  assert.ok(!/giác|mặt bàn/u.test(tenHinhThucCa({ hinhThuc: 'roi', dapAn: { kieu: 'cabochon' } })));
+  assert.ok(!/giác|mặt bàn/u.test(tenHinhThucCa({ hinhThuc: 'gan-che', dapAn: { kieu: 'ngoc-trai' } })));
+});
+
+test('GD-6: hàng nghi vấn cột phân cực ghi điều sẽ thấy, cùng chữ với hàng Mẫu', () => {
+  const dc = { khucXaKe: { gioiHan: 1.81, bai: '' }, chatLong: { danhSach: [], dungSai: 0.01, bai: '' }, phanCuc: { khongDung: [], bai: '' } } as DungCu;
+  assert.equal(giaTriNgan(da({ dangHuong: 'dang-huong' }), 'phanCuc'), PHAN_CUC_THAY.dangHuong);
+  assert.equal(giaTriNgan(da({ dangHuong: 'di-huong' }), 'phanCuc'), PHAN_CUC_THAY.diHuong);
+  assert.equal(giaTriNgan(da({ dangHuong: null, tapHop: true }), 'phanCuc'), PHAN_CUC_THAY.tapHop);
+  assert.equal(giaTriNgan(da({ dangHuong: null }), 'phanCuc'), null);
+  assert.equal(giaTriMau('phanCuc', ['phanCuc'], { ...qs(1.6, 0.01), dangHuong: 'dang-huong' }, dc), PHAN_CUC_THAY.dangHuong);
+  assert.equal(giaTriMau('phanCuc', ['phanCuc'], qs(1.6, 0.01), dc), PHAN_CUC_THAY.diHuong);
+  assert.equal(giaTriMau('phanCuc', ['phanCuc'], { ...qs(1.6, 0), dangHuong: null, tapHop: true }, dc), PHAN_CUC_THAY.tapHop);
+  for (const v of Object.values(PHAN_CUC_THAY)) assert.ok(!/hướng/u.test(v));
+});
+
+// ---------- v4: kiểm trên dữ liệu thật (cần npm run build; không có thì bỏ qua) ----------
+const DU_LIEU = process.env.DU_LIEU_GAME ?? '.vercel/output/static/phong-kiem-dinh/du-lieu.json';
+const dl: DuLieuGame | null = fs.existsSync(DU_LIEU) ? JSON.parse(fs.readFileSync(DU_LIEU, 'utf8')) : null;
+const canDl = { skip: dl ? false : `chưa có ${DU_LIEU} (chạy npm run build)` };
+
+test('GD-2: 500 hạt giống ca tập đều doKho = 2, cần đúng khúc xạ kế + kính phân cực', canDl, () => {
+  const d = dl!;
+  for (let i = 0; i < 500; i++) {
+    const c = mauTap(d, prng(i));
+    assert.ok(c, `hạt giống ${i}: không có ca tập`);
+    assert.equal(c.doKho, 2, `hạt giống ${i}: doKho ${c.doKho}`);
+    assert.ok(caTapDung(c, d.dungCu), `hạt giống ${i}: không cần đủ hai dụng cụ`);
+    assert.equal(c.hinhThuc, 'roi');
+    assert.equal(c.dapAnNguonGoc, null);
+    if (i % 50 === 0) {
+      const lai = caTuLuu(d, JSON.parse(JSON.stringify(caThanhLuu(c))));
+      assert.ok(lai && lai.tap && lai.doKho === 2 && lai.laiLich === c.laiLich, `hạt giống ${i}: bản lưu dựng lại khác`);
+    }
+  }
+});
+
+test('GD-3: nghi vấn cùng nhóm hình dáng với đáp án, trừ đá dễ nhầm', canDl, () => {
+  const d = dl!;
+  const r = prng(7);
+  for (let i = 0; i < 400; i++) {
+    const c = chonCaTruc(d, r, { viTri: 1 + (i % 5) });
+    assert.ok(c);
+    const nham = new Set(daDeNham(d, c.dapAn));
+    for (const n of c.nghiVan) {
+      assert.ok(n.slug === c.dapAn.slug || nham.has(n.slug) || nhomHinhDang(n) === nhomHinhDang(c.dapAn),
+        `${c.dapAn.slug} (${c.dapAn.kieu}) có nghi vấn ${n.slug} (${n.kieu})`);
+    }
+  }
+});
+
+test('GD-5: ca trực không ra cùng câu lai lịch ở hai mẫu liền nhau; cờ đá mẹ chỉ ở đá thô', canDl, () => {
+  const d = dl!;
+  const r = prng(11);
+  for (let n = 0; n < 200; n++) {
+    let truoc: CaBan | null = null;
+    const daCo = new Set<string>();
+    for (let vt = 1; vt <= 5; vt++) {
+      const c: CaBan | null = chonCaTruc(d, r, { viTri: vt, tranh: daCo, laiLichTruoc: truoc?.laiLich });
+      assert.ok(c);
+      daCo.add(c.dapAn.slug);
+      if (truoc) assert.notEqual(c.laiLich, truoc.laiLich);
+      assert.ok(!c.daMe || c.hinhThuc === 'tho');
+      truoc = c;
+    }
+  }
+});
+
+test('GD-6: mọi ca, nhãn hàng Mẫu là tập con nhãn hàng nghi vấn (cột chữ)', canDl, () => {
+  const d = dl!;
+  const dc = d.dungCu;
+  const COT_CHU = new Set(['phanCuc', 'daSac', 'phatQuangDai', 'phatQuangNgan', 'catKhai']);
+  const mau = new Map<string, Set<string>>();
+  const bai = new Map<string, Set<string>>();
+  const them = (m: Map<string, Set<string>>, k: string, v: string) => {
+    if (!m.has(k)) m.set(k, new Set());
+    m.get(k)!.add(v);
+  };
+  const r = prng(3);
+  for (let i = 0; i < 1500; i++) {
+    const c = taoCaBan(d, r, { kho: i % 2 === 0 });
+    if (!c) continue;
+    const ghi = GIA_DUNG_CU.filter((g) => !tuChoiCua(c.hinhThuc, g.ma)).flatMap((g) => phepDoGhiDuoc(c, g.ma, dc));
+    for (const m of ghi) {
+      const cot = cotCua(m);
+      if (!cot || !COT_CHU.has(cot)) continue;
+      const v = giaTriMau(cot, ghi, c.quanSat, dc);
+      if (v !== '–') them(mau, cot, v);
+      for (const n of c.nghiVan) {
+        const g = giaTriNgan(n, m as MaPhepDo);
+        if (g) for (const x of g.split(' hoặc ')) them(bai, cot, x);
+      }
+    }
+  }
+  assert.ok(mau.size >= 4);
+  for (const [cot, ds] of mau) for (const v of ds) assert.ok(bai.get(cot)?.has(v), `cột ${cot}: "${v}" chỉ có ở hàng Mẫu`);
 });

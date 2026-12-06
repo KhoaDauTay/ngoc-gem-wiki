@@ -1,7 +1,7 @@
 // Thử đọc bảng kiểm định: node --experimental-strip-types --test src/game/bang-kiem-dinh.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lopDaSac, docQuangTinh } from './bang-kiem-dinh.ts';
+import { lopDaSac, docQuangTinh, banTrongTuBai } from './bang-kiem-dinh.ts';
 
 test('D1: chín câu đa sắc trước đây null nay xếp được', () => {
   const co: [string, string[]][] = [
@@ -43,4 +43,23 @@ test('D2: quang tính đọc ở hàng Lưỡng chiết khi không có hàng Qua
     docQuangTinh(bai('| Lưỡng chiết | 0,008; đơn trục âm |\n| Quang tính | Lưỡng trục dương |')),
     { loai: 'luong-truc', dau: 'duong' },
   );
+});
+
+test('3D-Đ8: bán trong chỉ khi bài ghi khoảng độ trong của loài', () => {
+  for (const c of [
+    'Nephrite là đá biến chất gồm các sợi amphibol đan chặt, từ bán trong đến đục.',
+    '- **Độ trong:** từ đục đến bán trong; bán trong được ưa hơn.',
+    'Chalcedony cam đến đỏ cam, mờ đục đến khá trong, màu do oxit sắt.',
+    'quý nhất là đá gần như không màu, bán trong suốt đến gần trong suốt.',
+    'nên đá thường chỉ **bán trong** đến mờ đục.',
+  ]) assert.equal(banTrongTuBai(c), true, c);
+  for (const c of [
+    'Đá mài chủ yếu bán trong nước.',
+    'Grossular bán trong hay được mài cabochon.',
+    'Đá nên bán trong suốt, chỉ đủ "tơ" để tạo sao.',
+    'một dải trắng bán trong suốt chứa mây bao thể',
+    'Độ trong: thường ít bao thể.',
+    '',
+  ]) assert.equal(banTrongTuBai(c), false, c);
+  assert.equal(banTrongTuBai(undefined, 'Chalcedony mờ đục đến khá trong'), true);
 });

@@ -7,6 +7,8 @@
 //   - mọi vá shader của đá gom ở đây, một customProgramCacheKey, uniform khai báo sẵn (quyết định 7): bật/tắt chế
 //     độ không biên dịch lại. Phát quang có chiều sâu: uPQHuong (0 = emissive phẳng như cũ), uPQDen;
 //   - cabochon: thân mờ, clearcoat, ánh sáng "quấn" (wrap) giả tán xạ dưới bề mặt; mắt mèo, sao qua hieu-ung.ts;
+//   - cabochon bán trong (v4 3D-Đ8, ts.banTrong: bài ghi khoảng "bán trong … đục"): màu khuếch tán theo độ dày vòm t(r)
+//     (Beer–Lambert, mép mỏng nhạt sáng, tâm dày đậm) cộng ánh xuyên sau ở chỗ mỏng; Thấp chỉ sáng mép. Khoá thêm `bt`;
 //   - khối thô (3D-Đ3): vân mặt theo dạng (sọc, hố tam giác, mòn, vỡ vỏ sò) vá trong không gian cục bộ, đầu vỡ (aVo)
 //     nhám 0,6 và ít truyền qua; shader ở hinh-tho.ts (vaShaderTho), khoá thêm `tho:<vanMat>`, đổi bậc chỉ đổi uniform;
 //   - giữa hai kính phân cực (Cao, Vừa): tắt khúc xạ, thân đá tối nhưng GIỮ phản chiếu Fresnel của mặt (#4,
@@ -33,7 +35,8 @@ import type { BoLerp } from '../nen/hoat-canh';
 import type { TruongSang } from './lop-bao-the';
 import { dispersionTuBG } from './tan-sac';
 import { ganHieuUng, type HieuUngVatLieu } from './hieu-ung';
-import { IOR_VE_KHI_THIEU, maTruong, mauHapThu, taoKhucXaGia } from './khuc-xa-gia';
+import { GLSL_BAN_TRONG_XUYEN, IOR_VE_KHI_THIEU, maTruong, mauHapThu, taoBanTrong, taoKhucXaGia } from './khuc-xa-gia';
+import { CAB } from './hinh';
 import { taoLuotPhanCuc, type LuotPhanCuc } from './phan-cuc-da';
 import type { KhucXaBvh } from './khuc-xa-bvh';
 import { bienDichTruoc, dangKyBienThe } from '../hieu-nang';
@@ -53,6 +56,13 @@ export const PC_MT = 0.6;
 export const MO_DA_NHAM = 0.35;
 /** Độ "quấn" ánh sáng của cabochon (giả tán xạ dưới bề mặt). */
 const WRAP = 0.4;
+/**
+ * 3D-Đ8: kiểu cắt dùng vòm CAB được nhuộm theo độ dày khi bài ghi bán trong. Không gồm `cabochon-van` (malachite,
+ * ngọc lam: vân đục là chính, giữ như cũ) và opal (đã có lớp phản sắc riêng).
+ */
+const KIEU_BAN_TRONG = new Set(['cabochon', 'anh-trang', 'mat-meo', 'sao']);
+/** ThongSoDa kèm cờ bán trong (hop-dong.ts chưa khai báo; bàn và Kho điền khi DaGame có banTrong). */
+type ThongSoDaBT = ThongSoDa & { banTrong?: boolean };
 
 export type CheDoDa = 'thuong' | 'phan-cuc' | 'uv';
 
@@ -191,6 +201,10 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
   // ---- Bản vá shader: wrap lighting cho cabochon, dải mắt mèo / sao, khúc xạ giả, phát quang có chiều sâu ----
   const hu: HieuUngVatLieu | null = ganHieuUng(ts.kieu);
   const vaWrap = mai && !laTho;
+  const bt = vaWrap && !!(ts as ThongSoDaBT).banTrong && KIEU_BAN_TRONG.has(ts.kieu)
+    ? taoBanTrong({ mau: ts.mau, cao: CAB.cao, go: CAB.go, sz: ts.kieu === 'cabochon' ? 0.8 : 1, thap: bac === 'thap' })
+    : null;
+  let coBt = false;
   const kxg = truyenQuaDay > 0
     ? taoKhucXaGia({ ior: iorThat, tanSac: tanSac, mau: ts.mau, hinh: khoi.hinh })
     : null;
@@ -210,6 +224,8 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
   }
   vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;`,
       );
+      // Bán trong vá trước khúc xạ giả: PARS của khúc xạ giả đọc gBtDay khi có DA_BAN_TRONG.
+      coBt = !!bt?.va(s);
       if (!kxgBo) kxg?.va(s);
       if (vaWrap) {
         // Quấn sáng phần khuếch tán: max(0,(N·L+w)/(1+w)) thay N·L (sửa đúng một dòng của RE_Direct_Physical, three r181);
@@ -219,7 +235,8 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
           `#define DA_WRAP ${WRAP.toFixed(2)}
 ` + THREE.ShaderChunk.lights_physical_pars_fragment.replace(
             'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
-            'reflectedLight.directDiffuse += saturate( ( dot( geometryNormal, directLight.direction ) + DA_WRAP ) / ( 1.0 + DA_WRAP ) ) * directLight.color * BRDF_Lambert( material.diffuseColor );',
+            'reflectedLight.directDiffuse += saturate( ( dot( geometryNormal, directLight.direction ) + DA_WRAP ) / ( 1.0 + DA_WRAP ) ) * directLight.color * BRDF_Lambert( material.diffuseColor );'
+              + (coBt ? `\n  ${GLSL_BAN_TRONG_XUYEN}` : ''),
           ),
         );
       }
@@ -231,7 +248,7 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
       }
     };
     vatLieu.customProgramCacheKey = () =>
-      `da2:${vaWrap ? 'w' : ''}:${hu?.khoa ?? ''}:${kxg && !kxgBo ? 'g' : ''}${vanMat ? `:tho:${vanMat}` : ''}`;
+      `da2:${vaWrap ? 'w' : ''}${bt ? 'bt' : ''}:${hu?.khoa ?? ''}:${kxg && !kxgBo ? 'g' : ''}${vanMat ? `:tho:${vanMat}` : ''}`;
   }
 
   const envGoc = vatLieu.envMapIntensity;
@@ -464,6 +481,7 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     bac = b;
     kxgMuc = kxgBo ? 0 : kxgBac(b);
     kxg?.datBac(b === 'thap');
+    bt?.datBac(b === 'thap');
     if (uTho) uTho.uThoBac.value = b === 'thap' ? 0 : 1;
     if (kxg && cheDo === 'thuong') kxg.u.uKxg.value = kxgMuc;
     luotPC?.doiBac(b);

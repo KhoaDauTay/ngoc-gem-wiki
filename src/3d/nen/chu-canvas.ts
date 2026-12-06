@@ -3,6 +3,8 @@
 // của Astro sinh ra, vì tên thật có hậu tố băm). Vẽ ngay bằng font dự phòng ở độ phân giải 2×; khi
 // document.fonts.load xong thì vẽ lại và đặt needsUpdate. Đủ dấu tiếng Việt (ữ ặ ễ ỹ ở Ộ Ữ): canvas cao 96 đơn vị,
 // chữ đặt giữa theo đo thực tế (actualBoundingBox) nên dấu chồng không bị cắt.
+// v4 (3D-Đ9): veAtlasChu vẽ nhiều nhãn vào một canvas (xếp kệ bằng xepAtlas, hàm thuần có test) để lớp gọi dùng
+// một texture, một vật liệu và gộp các nhãn thành một mesh (chung.ts nhanAtlas): mỗi nhãn bớt một draw call.
 import * as THREE from 'three';
 
 export type TuyChonChu = {
@@ -36,9 +38,10 @@ function hoCua(f: TuyChonChu['font']): string {
   return h;
 }
 
-function ve(c: HTMLCanvasElement, chu: string, o: TuyChonChu, font: string) {
+/** Vẽ một nhãn vào ô (ox, oy) đơn vị logic của canvas (ô rộng o.rong, cao CAO). */
+function ve(c: HTMLCanvasElement, chu: string, o: TuyChonChu, font: string, ox = 0, oy = 0) {
   const g = c.getContext('2d')!;
-  g.setTransform(TI_LE, 0, 0, TI_LE, 0, 0);
+  g.setTransform(TI_LE, 0, 0, TI_LE, ox * TI_LE, oy * TI_LE);
   g.clearRect(0, 0, o.rong, CAO);
   if (o.nen) {
     g.fillStyle = o.nen;
@@ -94,4 +97,71 @@ export function veChu(chu: string, o: TuyChonChu): THREE.CanvasTexture {
     );
   }
   return t;
+}
+
+// ---------------------------------------------------------------- atlas nhãn (3D-Đ9)
+
+/** Ô của một nhãn trong atlas, đơn vị logic (x, y tính từ góc trên trái). */
+export type OAtlas = { x: number; y: number; rong: number; cao: number };
+
+/**
+ * Xếp kệ: các ô (rong × cao) theo thứ tự vào hàng rộng tối đa `rongAtlas`, cách nhau `le` (cả với mép). Ô rộng hơn
+ * atlas thì đứng riêng một hàng (atlas nới theo). Trả vị trí từng ô và cỡ atlas. Hàm thuần: không DOM, không three.
+ */
+export function xepAtlas(ds: readonly { rong: number; cao: number }[], rongAtlas = 512, le = 2): { o: OAtlas[]; rong: number; cao: number } {
+  const o: OAtlas[] = [];
+  let x = le, y = le, caoHang = 0, rong = rongAtlas;
+  for (const d of ds) {
+    const w = Math.max(1, Math.ceil(Number.isFinite(d.rong) ? d.rong : 1));
+    const h = Math.max(1, Math.ceil(Number.isFinite(d.cao) ? d.cao : 1));
+    if (x > le && x + w + le > rongAtlas) { y += caoHang + le; x = le; caoHang = 0; }
+    o.push({ x, y, rong: w, cao: h });
+    rong = Math.max(rong, x + w + le);
+    x += w + le;
+    caoHang = Math.max(caoHang, h);
+  }
+  return { o, rong, cao: y + caoHang + le };
+}
+
+export type AtlasChu = {
+  tex: THREE.CanvasTexture;
+  /** Toạ độ uv của từng nhãn (cùng thứ tự đầu vào; v theo quy ước three, flipY mặc định). */
+  uv: { u0: number; v0: number; u1: number; v1: number }[];
+};
+
+/**
+ * Vẽ nhiều nhãn vào một canvas (mỗi nhãn một ô rong × 96 như veChu). Font thật nạp xong thì vẽ lại cả atlas, đặt
+ * needsUpdate và gọi khiVeLai (một lần cho cả atlas).
+ */
+export function veAtlasChu(ds: readonly { chu: string; o: TuyChonChu }[], khiVeLai?: () => void): AtlasChu {
+  const xep = xepAtlas(ds.map((d) => ({ rong: d.o.rong, cao: CAO })));
+  const c = document.createElement('canvas');
+  c.width = Math.round(xep.rong * TI_LE);
+  c.height = Math.round(xep.cao * TI_LE);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  const veHet = () => ds.forEach((d, i) => ve(c, d.chu, d.o, hoCua(d.o.font), xep.o[i].x, xep.o[i].y));
+  veHet();
+  const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
+  const can = ds.filter((d) => {
+    try { return !!fonts && !fonts.check(`${DAM[d.o.font]} ${d.o.co}px ${hoCua(d.o.font)}`, d.chu); } catch { return false; }
+  });
+  if (can.length && fonts?.load) {
+    Promise.all(can.map((d) => fonts.load(`${DAM[d.o.font]} ${d.o.co}px ${hoCua(d.o.font)}`, d.chu))).then(
+      (kq) => {
+        if (!kq.some((x) => x.length)) return;
+        veHet();
+        t.needsUpdate = true;
+        khiVeLai?.();
+      },
+      () => { /* giữ bản dự phòng */ },
+    );
+  }
+  const uv = xep.o.map((o) => ({
+    u0: o.x / xep.rong, u1: (o.x + o.rong) / xep.rong,
+    // flipY: hàng trên cùng của canvas ở v = 1.
+    v0: 1 - (o.y + o.cao) / xep.cao, v1: 1 - o.y / xep.cao,
+  }));
+  return { tex: t, uv };
 }

@@ -29,6 +29,7 @@ import { taoHauKy } from '../nen/hau-ky';
 import { doiBacVatLieu, donNhom, huyVatLieu, vatLieu, vatLieuChungCua } from '../nen/vat-lieu';
 import { easeOutCubic, taoBoLerp } from '../nen/hoat-canh';
 import { khoiDa } from '../da/hinh';
+import { khoiDaMeBam, taoVatLieuDaMe, type VatLieuDaMe } from '../da/da-me';
 import { taoVatLieuDaDongBo, type VatLieuDaV14 } from '../da/vat-lieu-da';
 import { taoBaoThe, type QuangBaoThe } from '../da/bao-the';
 import { taoDiemLoe } from '../da/diem-loe';
@@ -74,6 +75,10 @@ export type MauVat = ThongSoQuang & {
   ri: number | null;
   /** Tán sắc B–G đọc từ bảng bài (V15); null = không có số, tán sắc 0. */
   tanSac: number | null;
+  /** v4 3D-Đ8: bài ghi "bán trong … đục" (DaGame.banTrong): cabochon mép sáng, tâm đậm. Thiếu = như cũ. */
+  banTrong?: boolean;
+  /** v4 3D-Đ11: ca có cờ đá mẹ (mẫu thô còn bám đá mẹ/đất): thêm cục đá mẹ ở đầu vỡ, chỉ hình, không đổi số đo. */
+  daMe?: boolean;
 };
 
 export interface CanhBan extends CanhBanMoRong {
@@ -417,6 +422,15 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): Ca
   const hatSo = (m: MauVat) => [...m.mau, ...m.kieu, ...(m.dangTho ?? '')].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
   const hatCua = (m: MauVat) => hatGiong(hatSo(m));
   let khoiHien: ReturnType<typeof khoiDa> | null = null;
+  /** 3D-Đ11: cục đá mẹ của mẫu thô (con của vat) và vật liệu dùng chung giữa các mẫu. */
+  let meshDaMe: THREE.Mesh | null = null;
+  let vlDaMe: VatLieuDaMe | null = null;
+  function boDaMe() {
+    if (!meshDaMe) return;
+    meshDaMe.removeFromParent();
+    meshDaMe.geometry.dispose();
+    meshDaMe = null;
+  }
   function datMauVat(m: MauVat) {
     huyHoat();
     cl.huyTha(); // đổi mẫu giữa lúc thả: huỷ cú thả cũ (promise báo bị huỷ), không để RAF cũ kéo đá mới
@@ -425,6 +439,7 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): Ca
       hu?.phatQuang(vat, null, 0);
       daPhatQuang = false;
       pcThap = false;
+      boDaMe();
       xoay.remove(vat);
       vat.geometry.dispose();
       vlDa?.huy();
@@ -442,6 +457,7 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): Ca
       ...(m.kim3Huong ? { kim3Huong: true } : {}),
       ...(m.kimSongSong ? { kimSongSong: true } : {}),
       ...(m.tapHop ? { tapHop: true } : {}),
+      ...(m.banTrong ? { banTrong: true } : {}),
     };
     const kd = khoiDa(ts, rand);
     khoiHien = kd;
@@ -472,6 +488,15 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): Ca
     vat = new THREE.Mesh(kd.hinh, vlDa.vatLieu);
     vat.castShadow = true;
     xoay.add(vat);
+    if (m.daMe && S.laTho && kd.hinh.boundingBox) {
+      // 3D-Đ11: hạt riêng (hatSo + 1) để không đổi chuỗi rand của bao thể; đáy cục trùng đáy mẫu (không cắm xuống khay).
+      vlDaMe ??= taoVatLieuDaMe(bacHien);
+      meshDaMe = new THREE.Mesh(khoiDaMeBam(kd.hinh.boundingBox, hatGiong(hatSo(m) + 1)), vlDaMe.vatLieu);
+      meshDaMe.castShadow = true;
+      meshDaMe.receiveShadow = true;
+      meshDaMe.raycast = () => {};
+      vat.add(meshDaMe);
+    }
     vlDa.ganMesh?.(vat);
     daSacHien = m.daSac ?? null;
     apQuang();
@@ -807,6 +832,9 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): Ca
       bt?.huy();
       loe?.huy();
       vlDa?.huy();
+      boDaMe();
+      vlDaMe?.huy();
+      vlDaMe = null;
       tkgl?.huy();
       ngheQua.clear();
       for (const d of dungCu) d.huy();
@@ -841,6 +869,7 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): Ca
     mucHa = 0;
     vlDa?.datMucHa(0);
     vlDa?.doiBac?.(moi);
+    vlDaMe?.datBac(moi);
     banGo.doiBac?.(moi); // bóng nướng theo shadow map của bậc mới, clearcoat, sheen
     bt?.doiBac?.(moi);
     loe?.doiBac?.(moi);

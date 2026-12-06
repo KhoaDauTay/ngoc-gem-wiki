@@ -17,9 +17,9 @@ const nhomCo = NHOM_THUAT_NGU.filter((n) => n.value && ds.some((d) => d.data.nho
 }));
 ---
 <Base title="Thuật ngữ — Ngọc" description="Giải thích ngắn các thuật ngữ ngọc học: mắt mèo, tán sắc, đa sắc, bao thể, cát khai…">
-  <div class="wrap" data-pagefind-body>
+  <div class="wrap">
     <h1>Thuật ngữ</h1>
-    <p class="dan">Trong bài, từ gạch chân chấm là thuật ngữ: rê chuột hoặc chạm để xem nhanh định nghĩa.</p>
+    <p class="dan">Trong bài, từ gạch chân chấm là thuật ngữ: rê chuột hoặc chạm để xem nhanh định nghĩa. Bấm tên thuật ngữ để mở trang riêng, có danh sách bài nhắc tới.</p>
 
     {/* Ô lọc và chip chỉ hiện khi có JS; không JS thì vẫn là danh sách đầy đủ. */}
     <search class="loc" hidden data-pagefind-ignore>
@@ -44,13 +44,13 @@ const nhomCo = NHOM_THUAT_NGU.filter((n) => n.value && ds.some((d) => d.data.nho
           const bai = gap.get(t.id) ?? [];
           return (
             <article class="muc" data-nhom={t.data.nhom || undefined}>
-              <h3 id={t.id}>{t.data.ten}{t.data.tenEn && <span lang="en"> {t.data.tenEn}</span>}</h3>
+              <h3 id={t.id}><a href={`/thuat-ngu/${t.id}/`}>{t.data.ten}</a>{t.data.tenEn && <span lang="en"> {t.data.tenEn}</span>}</h3>
               <p class="dn">{t.data.dinhNghia}</p>
               {bai.length > 0 && (
                 <p class="gap" data-pagefind-ignore>
                   Gặp trong:{' '}
                   {bai.slice(0, TOI_DA_GAP).map((b, i) => <>{i > 0 && ', '}<a href={b.href}>{b.ten}</a></>)}
-                  {bai.length > TOI_DA_GAP && <> và {bai.length - TOI_DA_GAP} bài khác</>}
+                  {bai.length > TOI_DA_GAP && <> và <a href={`/thuat-ngu/${t.id}/`}>{bai.length - TOI_DA_GAP} bài khác</a></>}
                 </p>
               )}
             </article>
@@ -148,6 +148,8 @@ const nhomCo = NHOM_THUAT_NGU.filter((n) => n.value && ds.some((d) => d.data.nho
   .muc { padding: 0.9rem 0; border-top: 1px solid var(--ke); }
   .muc:has(> h3:target) { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }
   h3 { margin: 0; font: 600 1.2rem/1.4 var(--serif); scroll-margin-top: 4.5rem; }
+  h3 a { text-decoration: none; box-shadow: none; }
+  h3 a:hover { background: color-mix(in oklab, var(--lien-ket) 10%, transparent); border-radius: 2px; }
   h3 span { font: 400 0.95rem var(--sans); color: var(--phu); }
   .dn { margin: 0.25rem 0 0; }
   .gap { margin: 0.4rem 0 0; font-size: 0.95rem; color: var(--phu); }

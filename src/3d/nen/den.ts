@@ -8,6 +8,9 @@
 // không có ánh tím: bàn quanh đá tối, chỉ vệt tròn trên nỉ (den-uv.ts) và đá phát quang sáng.
 // Kính phân cực: đèn dưới (nguồn sáng xuyên qua kính) theo độ sáng giữa hai kính. Số đèn không đổi theo chế độ
 // (chỉ đổi cường độ) để không biên dịch lại shader khi chọn dụng cụ.
+// v4 (3D-Đ10) bậc Thấp: chỉ giữ đèn bàn và fill. Ánh UV và đèn dưới phân cực ẩn hẳn (visible = false: three không đếm
+// đèn ẩn, mỗi fragment bớt hai đèn); phần sáng đó do emissive của hieu-ung/index.ts lo (đường Thấp đã có) cùng vệt
+// trên nỉ của den-uv.ts. Số đèn chỉ đổi khi đổi bậc (renderer biên dịch lại một lần); trong một bậc vẫn cố định.
 // Kho: spot rọi từ trên pha màu đá 25%, fill yếu, viền sau, quầng màu đá sau viên đá trên nền tối.
 import * as THREE from 'three';
 import type { Bac, MaDungCu, NguCanh, PhanCanh, SongUV } from '../hop-dong';
@@ -100,10 +103,20 @@ export function taoDenBan(nc: NguCanhCoBac): DenBan {
   denDuoi.position.set(0, 0.2, 0);
   canh.add(denDuoi);
 
+  /** Bậc Thấp: ẩn đèn UV và đèn dưới (đổi số đèn: chỉ làm khi đổi bậc). */
+  const apBacDen = (b: Bac) => {
+    const hien = b !== 'thap';
+    denUv.visible = hien;
+    denDuoi.visible = hien;
+    denUv.userData.anTheoBac = denDuoi.userData.anTheoBac = !hien; // hieu-nang.ts không thử bật khi biên dịch sẵn
+  };
+  apBacDen(nc.bac);
+
   /** Trạng thái do datCheDo đặt (null = chưa ai gọi, dùng tham số của capNhatV14). */
   let tt: { ma: MaDungCu | null; uv: { bat: boolean; song: SongUV }; sangPC: number } | null = null;
 
-  nc.khiDoiBac?.(datKichBong);
+  const doiBac = (b: Bac) => { datKichBong(b); apBacDen(b); };
+  nc.khiDoiBac?.(doiBac);
 
   return {
     denBan, fill, denUv, denDuoi,
@@ -134,7 +147,7 @@ export function taoDenBan(nc: NguCanhCoBac): DenBan {
       }
       denDuoi.intensity = pc ? 2 + sangPC * 10 : 0;
     },
-    doiBac(b) { datKichBong(b); },
+    doiBac,
     huy() {
       canh.remove(denBan, denBan.target, fill, denUv, denUv.target, denDuoi);
       denBan.dispose();

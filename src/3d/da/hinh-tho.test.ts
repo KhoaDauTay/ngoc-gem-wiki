@@ -114,3 +114,142 @@ test('3D-Đ3: vá shader đá thô bám đúng chunk của three, chặn NaN, kh
   uniformTho(null, cu, false);
   assert.equal(cu.getAttribute('aVo').count, cu.getAttribute('position').count);
 });
+
+// ---------- v4 3D-Đ8: cabochon bán trong ----------
+test('3D-Đ8: độ dày vòm t(r): t(0) = cao, t(1) = go, giảm dần, không NaN khi r > 1', async () => {
+  const { doDayCab, CAB } = await import('./hinh.ts');
+  assert.equal(doDayCab(0), CAB.cao);
+  assert.ok(Math.abs(doDayCab(1) - CAB.go) < 1e-12);
+  let truoc = Infinity;
+  for (let i = 0; i <= 100; i++) {
+    const t = doDayCab(i / 100);
+    assert.ok(t <= truoc + 1e-12, `tăng ở r = ${i / 100}`);
+    truoc = t;
+  }
+  for (const r of [1.0001, 1.5, 3, -2, Infinity, -Infinity, NaN]) {
+    const t = doDayCab(r);
+    assert.ok(Number.isFinite(t), `r = ${r}`);
+    assert.equal(t, CAB.go, `r = ${r}`);
+  }
+});
+
+/** sRGB hex → (L*, C*) sau khi nhân hệ số từng kênh tuyến tính. */
+function labSau(hex: string, heSo: (c: number) => number): [number, number] {
+  const lin = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }).map((c) => Math.min(1, c * heSo(c)));
+  const [r, g, b] = lin;
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const X = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), Y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  const Z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089);
+  return [116 * Y - 16, Math.hypot(500 * (X - Y), 200 * (Y - Z))];
+}
+
+test('3D-Đ8: màu khuếch tán theo độ dày: vành (r 0,85–0,95) sáng hơn tâm ≥ 6 L*, sắc độ vành < tâm', async () => {
+  const { doDayCab, CAB } = await import('./hinh.ts');
+  const { heSoBanTrong } = await import('./khuc-xa-gia.ts');
+  // Màu nhận diện các đá bài ghi bán trong (nephrite, jadeite, đá mặt trăng, labradorite, carnelian, prehnite).
+  for (const hex of ['#557A45', '#2F8F55', '#B9C6DA', '#3E5A6E', '#C4562A', '#B4C66A']) {
+    const [lTam, cTam] = labSau(hex, (c) => heSoBanTrong(c, doDayCab(0), CAB.cao));
+    for (const r of [0.85, 0.9, 0.95]) {
+      const [lVanh, cVanh] = labSau(hex, (c) => heSoBanTrong(c, doDayCab(r), CAB.cao));
+      assert.ok(lVanh - lTam >= 6, `${hex} r ${r}: ΔL* ${(lVanh - lTam).toFixed(1)}`);
+      assert.ok(cVanh < cTam, `${hex} r ${r}: sắc độ vành ${cVanh.toFixed(1)} ≥ tâm ${cTam.toFixed(1)}`);
+    }
+  }
+  // Bậc Thấp: tâm giữ màu, vành sáng hơn.
+  assert.equal(heSoBanTrong(0.3, doDayCab(0), CAB.cao, true), 1);
+  assert.ok(heSoBanTrong(0.3, doDayCab(0.9), CAB.cao, true) > 1);
+  for (const x of [NaN, Infinity, -1]) assert.ok(Number.isFinite(heSoBanTrong(x, 0.3, CAB.cao)));
+  assert.ok(Number.isFinite(heSoBanTrong(0.2, NaN, CAB.cao)) && Number.isFinite(heSoBanTrong(0.2, 0.3, 0)));
+});
+
+test('3D-Đ8: vá bán trong bám chunk của three, chặn NaN, bậc Thấp chỉ đổi uniform', async () => {
+  const THREE = await import('three');
+  const { taoBanTrong, GLSL_BAN_TRONG, GLSL_BAN_TRONG_XUYEN } = await import('./khuc-xa-gia.ts');
+  const bt = taoBanTrong({ mau: '#557A45', cao: 0.55, go: 0.04, sz: 0.8, thap: false });
+  type S = Parameters<typeof bt.va>[0];
+  const s = { vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader, uniforms: {} } as unknown as S;
+  assert.ok(bt.va(s));
+  assert.match(s.vertexShader, /vBtP = transformed;/);
+  assert.match(s.fragmentShader, /#define DA_BAN_TRONG/);
+  assert.match(s.fragmentShader, /diffuseColor\.rgb \*= btF;/);
+  assert.match(GLSL_BAN_TRONG, /floatBitsToUint\( btF \)/);
+  assert.match(GLSL_BAN_TRONG, /sqrt\( max\( 1\.0 - btR \* btR, 0\.0 \) \)/);
+  // Hạng ánh xuyên gắn cạnh dòng khuếch tán mà vat-lieu-da.ts thay (three r181).
+  assert.ok(THREE.ShaderChunk.lights_physical_pars_fragment.includes('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );'));
+  assert.match(GLSL_BAN_TRONG_XUYEN, /gBtMong/);
+  bt.datBac(true);
+  assert.equal(bt.u.uBtBeer.value, 0);
+  assert.equal(bt.u.uBtXuyen.value, 0);
+  const hong = { vertexShader: 'void main() {}', fragmentShader: 'void main() {}', uniforms: {} } as unknown as S;
+  assert.equal(bt.va(hong), false);
+  assert.equal(hong.fragmentShader, 'void main() {}');
+});
+
+// ---------- v4 3D-Đ11: cụm tinh thể, đá mẹ ----------
+test('3D-Đ11: cụm tinh thể nằm trong khung Kho, 3–6 tinh thể, không tinh thể nào lọt hẳn trong đá mẹ', async () => {
+  const { cumTinhThe, PHINH_DA_ME } = await import('./da-me.ts');
+  for (const d of [...DANG_THO, undefined, 'la']) {
+    for (const hat of [1, 7, 42, 99, 1234]) {
+      const c = cumTinhThe(d, hatGiong(hat));
+      for (const g of [c.tinhThe, c.daMe]) {
+        const p = g.getAttribute('position');
+        for (let i = 0; i < p.array.length; i++) assert.ok(Number.isFinite(p.array[i]), `${d}: đỉnh không hữu hạn`);
+      }
+      const b = c.tinhThe.boundingBox!.clone().union(c.daMe.boundingBox!);
+      const ngang = Math.max(...[b.min.x, b.max.x, b.min.z, b.max.z].map(Math.abs));
+      assert.ok(ngang <= 0.9 + 1e-6, `${d} hạt ${hat}: ngang ${ngang}`);
+      assert.ok(b.max.y - b.min.y <= 1.1 + 1e-6, `${d} hạt ${hat}: cao ${b.max.y - b.min.y}`);
+      assert.ok(c.dinhTinhThe.length >= 3 && c.dinhTinhThe.length <= 6, `${d}: ${c.dinhTinhThe.length} tinh thể`);
+      const { tam, r } = c.khungDaMe;
+      for (const p of c.dinhTinhThe) {
+        const k = ((p.x - tam.x) / r.x) ** 2 + ((p.y - tam.y) / r.y) ** 2 + ((p.z - tam.z) / r.z) ** 2;
+        assert.ok(k > (1 + PHINH_DA_ME) ** 2, `${d} hạt ${hat}: đỉnh tinh thể nằm trong đá mẹ (${k.toFixed(2)})`);
+      }
+      assert.ok(c.daMe.getAttribute('position').count / 3 <= 3000, 'đá mẹ quá 3k tam giác');
+      assert.ok(c.tinhThe.getAttribute('aVo') && c.daMe.getAttribute('color'));
+    }
+  }
+});
+
+test('3D-Đ11: cùng hạt giống cùng cụm; Kho dùng cụm cho tinh-the, bàn giữ khối cũ', async () => {
+  const { cumTinhThe } = await import('./da-me.ts');
+  const a = cumTinhThe('bon-phuong', hatGiong(5)), b = cumTinhThe('bon-phuong', hatGiong(5));
+  assert.deepEqual(Array.from(a.tinhThe.getAttribute('position').array), Array.from(b.tinhThe.getAttribute('position').array));
+  assert.deepEqual(Array.from(a.daMe.getAttribute('position').array), Array.from(b.daMe.getAttribute('position').array));
+  const ts = { mau: '#dfe8e6', kieu: 'tinh-the', tho: false, dangTho: 'bon-phuong', ior: 1.53, tanSac: null };
+  const cum = khoiDa(ts, hatGiong(7), { cum: true });
+  assert.ok(cum.daMe, 'Kho: thiếu đá mẹ');
+  assert.ok(cum.dinh > 0 && cum.day > 0 && cum.dinh + cum.day <= 1.1 + 1e-6);
+  assert.equal(khoiDa(ts, hatGiong(7)).daMe, undefined);
+  // Đá đã mài hay đá thô trên Kho không thành cụm.
+  assert.equal(khoiDa({ ...ts, kieu: 'tron' }, hatGiong(7), { cum: true }).daMe, undefined);
+  assert.equal(khoiDa({ ...ts, tho: true }, hatGiong(7), { cum: true }).daMe, undefined);
+});
+
+test('3D-Đ11: đá mẹ bám mẫu thô không cắm xuống khay; vật liệu chặn NaN, bậc Thấp chỉ đổi uniform', async () => {
+  const THREE = await import('three');
+  const { khoiDaMeBam, taoVatLieuDaMe } = await import('./da-me.ts');
+  for (const d of DANG_THO) {
+    const h = khoiThoTheoDang(d, hatGiong(3));
+    const g = khoiDaMeBam(h.boundingBox!, hatGiong(4));
+    assert.ok(Math.abs(g.boundingBox!.min.y - h.boundingBox!.min.y) < 1e-6, `${d}: đáy đá mẹ lệch đáy mẫu`);
+    assert.ok(g.getAttribute('position').count / 3 <= 3000);
+  }
+  const v = taoVatLieuDaMe('vua');
+  const s = {
+    vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+    uniforms: {} as Record<string, { value: number }>,
+  };
+  v.vatLieu.onBeforeCompile(s as never, null as never);
+  assert.match(s.vertexShader, /vDmP = transformed;/);
+  assert.match(s.vertexShader, /beginnormal_vertex>[\s\S]*vDmN = objectNormal;/);
+  assert.match(s.fragmentShader, /floatBitsToUint\( dmK \)/);
+  assert.equal(s.uniforms.uDmBac.value, 1);
+  v.datBac('thap');
+  assert.equal(s.uniforms.uDmBac.value, 0);
+  assert.equal(v.vatLieu.customProgramCacheKey(), 'da-me1');
+  v.huy();
+});

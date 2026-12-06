@@ -6,6 +6,7 @@ import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { mergeGeometries as mergeGeometriesCoChiSo } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { KhoiDa, ThongSoDa } from '../hop-dong';
 import { khoiThoTheoDang } from './hinh-tho.ts';
+import { cumTinhThe } from './da-me.ts';
 import { DANG_THO, type DangTho } from './dang-tho.ts';
 
 // ---------- Khối đá mài giác (bao lồi của các đỉnh, mỗi mặt là một giác phẳng) ----------
@@ -99,7 +100,17 @@ function giacTron(soMat: number) {
 }
 
 /** Cabochon: vòm Lathe, gờ đứng thấp, đáy phẳng kín (xoay 360° không lộ lỗ). Cao 0,55, đáy ở y = 0 (giữ mốc V14). */
-const CAB = { cao: 0.55, go: 0.04, soMat: 64, soBac: 20 } as const;
+export const CAB = { cao: 0.55, go: 0.04, soMat: 64, soBac: 20 } as const;
+
+/**
+ * 3D-Đ8: độ dày cabochon theo bán kính cục bộ r (0 tâm, 1 mép gờ), từ mặt cắt vòm elip của CAB:
+ * t(r) = go + (cao − go)·sqrt(max(1 − r², 0)). Hàm thuần (không dùng three); r ngoài [0, 1] hay không hữu hạn vẫn ra số.
+ * Shader của vat-lieu-da.ts (khuc-xa-gia.ts GLSL_BAN_TRONG) tính đúng công thức này.
+ */
+export function doDayCab(r: number, cao: number = CAB.cao, go: number = CAB.go): number {
+  const x = Number.isFinite(r) ? r : 1;
+  return go + (cao - go) * Math.sqrt(Math.max(1 - x * x, 0));
+}
 export function cabochon(sz = 1) {
   const { cao, go, soMat, soBac } = CAB;
   // Mặt cắt vòm: góc phần tư elip từ mép gờ (1, go) lên đỉnh (0, cao); Lathe cần điểm từ dưới lên.
@@ -153,10 +164,27 @@ export function khoi(kieu: string): { hinh: THREE.BufferGeometry; mai: boolean }
   return { hinh: giacTron(16), mai: false };
 }
 
-/** Khối đá của bàn thẩm định (như datMauVat V14): thô, brilliant, bậc, hoặc khối theo kiểu cắt; kèm đỉnh và đáy. */
-export function khoiDa(ts: ThongSoDa, rand: () => number): KhoiDa {
+/** KhoiDa kèm đá mẹ (3D-Đ11: cụm tinh thể của Kho). daMe dùng chung toạ độ với hinh (gắn làm con của mesh đá). */
+export type KhoiDaCum = KhoiDa & { daMe?: THREE.BufferGeometry };
+
+/**
+ * Khối đá của bàn thẩm định (như datMauVat V14): thô, brilliant, bậc, hoặc khối theo kiểu cắt; kèm đỉnh và đáy.
+ * o.cum (Kho, 3D-Đ11): kiểu `tinh-the` không thô thì dựng cụm 3–6 tinh thể theo dạng thô của loài (ts.dangTho) cắm
+ * vào đá mẹ; hinh là các tinh thể (vật liệu đá), daMe là khối đá mẹ (vật liệu riêng, da-me.ts).
+ */
+export function khoiDa(ts: ThongSoDa, rand: () => number, o: { cum?: boolean } = {}): KhoiDaCum {
   let hinh: THREE.BufferGeometry;
   let mai = false;
+  if (o.cum && !ts.tho && ts.kieu === 'tinh-the') {
+    const c = cumTinhThe(ts.dangTho, rand);
+    // Hộp bao gồm cả đá mẹ: đỉnh, đáy dùng để đặt khối lên sân khấu.
+    const daMe = c.daMe;
+    hinh = c.tinhThe;
+    hinh.computeBoundingBox();
+    daMe.computeBoundingBox();
+    const b = hinh.boundingBox!.clone().union(daMe.boundingBox!);
+    return { hinh, mai: false, daMe, dinh: b.max.y, day: -b.min.y };
+  }
   if (ts.tho) {
     hinh = ts.dangTho && (DANG_THO as readonly string[]).includes(ts.dangTho)
       ? khoiThoTheoDang(ts.dangTho as DangTho, rand)

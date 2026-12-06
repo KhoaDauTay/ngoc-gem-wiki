@@ -18,7 +18,8 @@
 // khung khi tab ẩn hay canvas ra khỏi màn hình. Dưới ?debug=1 (hoặc ?debug=hieu-nang) in khung dài
 // (PerformanceObserver 'long-animation-frame', không có thì 'longtask') và mỗi lần đổi tỉ lệ ra console.
 //
-// taoHud: bảng số đo dưới ?debug=hieu-nang (khung trung vị/p95, GPU ms, draw call, RT mỗi khung, programs, khung dài);
+// taoHud: bảng số đo dưới ?debug=hieu-nang (khung trung vị/p95, GPU ms, draw call và calls theo vật, RT mỗi khung,
+// programs, khung dài);
 // renderer.ts tạo và gọi quanh lượt vẽ. Số liệu ở globalThis.__hieuNang3d cho script đo (A10).
 import * as THREE from 'three';
 import type { Bac } from './hop-dong';
@@ -244,6 +245,12 @@ function laVatVe(o: THREE.Object3D): o is DoiTuongCoVatLieu {
   return !!(x.isMesh || x.isPoints || x.isLine || x.isSprite);
 }
 
+/**
+ * Vật chuanBiCanh không được bật/tắt visible (3D-Đ9, Đ10): mesh gốc đang gộp khi nghỉ (userData.anGop: mesh gộp cùng vật
+ * liệu đã biên dịch; ghi visible vào nó làm hỏng trạng thái gộp) và đèn ẩn theo bậc (userData.anTheoBac: bậc này không bật).
+ */
+const giuAn = (o: THREE.Object3D) => !!(o.userData.anGop || o.userData.anTheoBac);
+
 const RONG: THREE.Material[] = [];
 function vatLieuCua(o: THREE.Object3D): THREE.Material[] {
   if (!laVatVe(o) || !o.material) return RONG;
@@ -256,7 +263,7 @@ function vatLieuCua(o: THREE.Object3D): THREE.Material[] {
  */
 function veThu(renderer: THREE.WebGLRenderer, canh: THREE.Scene, camera: THREE.Camera, rt: THREE.WebGLRenderTarget, rtCu: THREE.WebGLRenderTarget | null) {
   const an: THREE.Object3D[] = [];
-  canh.traverse((o) => { if (!o.visible) an.push(o); });
+  canh.traverse((o) => { if (!o.visible && !giuAn(o)) an.push(o); });
   const catKhung: THREE.Object3D[] = [];
   for (const o of an) o.visible = true;
   canh.traverse((o) => {
@@ -311,12 +318,12 @@ export async function chuanBiCanh(renderer: THREE.WebGLRenderer, canh: THREE.Sce
   const an: THREE.Object3D[] = [];
   const denTat: THREE.Object3D[] = [];
   canh.traverse((o) => {
-    if (!o.visible) an.push(o);
+    if (!o.visible && !giuAn(o)) an.push(o);
   });
   // Đèn không tới được bằng traverseVisible (tự ẩn hoặc nằm trong nhóm ẩn).
   const denHien = new Set<THREE.Object3D>();
   canh.traverseVisible((o) => { if ((o as THREE.Light).isLight) denHien.add(o); });
-  canh.traverse((o) => { if ((o as THREE.Light).isLight && !denHien.has(o)) denTat.push(o); });
+  canh.traverse((o) => { if ((o as THREE.Light).isLight && !denHien.has(o) && !giuAn(o)) denTat.push(o); });
 
   const rt = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: true });
   const rtCu = renderer.getRenderTarget();
@@ -381,7 +388,7 @@ export async function chuanBiCanh(renderer: THREE.WebGLRenderer, canh: THREE.Sce
     if (moi && !renderer.getContext().isContextLost()) {
       cho.length = 0;
       an.length = 0;
-      canh.traverse((o) => { if (!o.visible) an.push(o); });
+      canh.traverse((o) => { if (!o.visible && !giuAn(o)) an.push(o); });
       for (const o of an) o.visible = true;
       try { bienDich(); } finally { for (const o of an) o.visible = false; }
       const conLai = Math.max(0, CHO_TOI_DA - (performance.now() - bd));
@@ -675,6 +682,44 @@ export function taoSoLuot(n = 30) {
   };
 }
 
+// ---- Calls theo vật (3D-Đ9) ----
+// HUD bọc renderer.renderBufferDirect (chỉ khi HUD mở): mỗi lần vẽ gom theo tên vật gần nhất (tenVatVe), tách lượt bóng
+// (three gọi với scene = null) khỏi lượt thường. Số của khung vừa vẽ, xếp giảm dần.
+
+/** Tên nhóm để đếm lần vẽ: userData.ten gần nhất; không có thì vật cấp cao nhất dưới Scene (tên hay kiểu); mesh không cha
+ *  (quad toàn màn hình của hậu kỳ) là 'hậu kỳ'. */
+export function tenVatVe(o: THREE.Object3D | null | undefined): string {
+  if (!o) return 'khác';
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) {
+    const t = p.userData?.ten;
+    if (typeof t === 'string' && t) return t;
+  }
+  if (!o.parent) return 'hậu kỳ';
+  let p = o;
+  while (p.parent && !(p.parent as THREE.Scene).isScene) p = p.parent;
+  return p.name || p.type;
+}
+
+export type CallsVat = { ten: string; ve: number; bong: number };
+
+/** Bộ đếm lần vẽ theo vật: them(ten, laBong) mỗi lần vẽ; chot() trả bảng của khung (giảm dần theo tổng) rồi đặt lại. */
+export function taoDemCalls() {
+  const m = new Map<string, CallsVat>();
+  return {
+    them(ten: string, laBong: boolean) {
+      let d = m.get(ten);
+      if (!d) m.set(ten, (d = { ten, ve: 0, bong: 0 }));
+      if (laBong) d.bong++;
+      else d.ve++;
+    },
+    chot(): CallsVat[] {
+      const kq = [...m.values()].sort((a, b) => b.ve + b.bong - (a.ve + a.bong) || a.ten.localeCompare(b.ten));
+      m.clear();
+      return kq;
+    },
+  };
+}
+
 export type SoLieuHieuNang = {
   bac: Bac;
   dpr: number;
@@ -701,6 +746,8 @@ export type SoLieuHieuNang = {
   programsMoi: string[];
   /** Cùng thứ tự với programsMoi: phần khoá khác với khoá đã chuẩn bị gần nhất cùng tên (rỗng: không có khoá cùng tên). */
   programsMoiLech: string[][];
+  /** Lần vẽ của khung vừa vẽ theo vật (3D-Đ9): ve = lượt thường (cả hậu kỳ), bong = lượt bóng. */
+  callsTheoVat: CallsVat[];
 };
 
 export type Hud = {
@@ -769,6 +816,16 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
   };
   renderer.setRenderTarget = boc as typeof renderer.setRenderTarget;
 
+  // Calls theo vật: bọc renderBufferDirect của renderer này (three gọi qua _this.renderBufferDirect, cả lượt bóng).
+  const demCalls = taoDemCalls();
+  let callsKhung: CallsVat[] = [];
+  const gocRbd = renderer.renderBufferDirect;
+  const bocRbd = function (this: unknown, camera: THREE.Camera, scene: THREE.Object3D | null, ...a: unknown[]) {
+    demCalls.them(tenVatVe(a[2] as THREE.Object3D), scene === null);
+    return (gocRbd as (...x: unknown[]) => void).call(renderer, camera, scene, ...a);
+  };
+  renderer.renderBufferDirect = bocRbd as unknown as typeof renderer.renderBufferDirect;
+
   let khungDai = 0, khungDaiMax = 0;
   let po: PerformanceObserver | null = null;
   if (typeof PerformanceObserver !== 'undefined') {
@@ -808,7 +865,7 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
   const so: SoLieuHieuNang = {
     bac: layBac(), dpr: renderer.getPixelRatio(), frame: 0, soKhungVe: 0, trungVi: 0, p95: 0, gpuMs: null, gpuLuot: {},
     calls: 0, tamGiac: 0, rtKhung: 0, programs: 0, textures: 0, geometries: 0, khungDai: 0, khungDaiMaxMs: 0,
-    programsMoc: null, msChuanBi: null, programsMoi: [], programsMoiLech: [],
+    programsMoc: null, msChuanBi: null, programsMoi: [], programsMoiLech: [], callsTheoVat: [],
   };
   let mocDaDoc: MocChuanBi | null = null;
   const daBao = new Set<string>();
@@ -865,6 +922,7 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
     so.geometries = i.memory.geometries;
     so.khungDai = khungDai;
     so.khungDaiMaxMs = Math.round(khungDaiMax);
+    so.callsTheoVat = callsKhung;
     const ms = (x: number) => x.toFixed(1);
     const gpuChu = so.gpuMs === null ? (ext ? 'đang đo' : 'không đo được') : `${ms(so.gpuMs)} ms`;
     bang.textContent = [
@@ -874,6 +932,8 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
       // Theo lượt (3D-Đ6): ms mỗi khung, trung bình 30 khung đo gần nhất.
       ...(so.gpuMs === null ? [] : [`  ${LUOT_GPU.filter((t) => so.gpuLuot[t] !== undefined).map((t) => `${t} ${(so.gpuLuot[t] as number).toFixed(2)}`).join(', ')}`]),
       `calls ${so.calls}  tam giác ${(so.tamGiac / 1000).toFixed(1)}k`,
+      // Calls theo vật (3D-Đ9): 8 vật nhiều nhất của khung vừa vẽ; "+n bóng" là lần vẽ trong lượt bóng.
+      ...so.callsTheoVat.slice(0, 8).map((d) => `  ${d.ten} ${d.ve}${d.bong ? ` +${d.bong} bóng` : ''}`),
       `RT/khung ${so.rtKhung}  programs ${so.programs}${so.programsMoc === null ? '' : `  mới sau chuẩn bị ${so.programsMoi.length}`}`,
       ...(so.msChuanBi === null ? [] : [`chuẩn bị ${so.msChuanBi} ms`]),
       // Chương trình mới gần nhất (tiêu chí "không giật": lẽ ra rỗng). Đủ danh sách ở console và __hieuNang3d.
@@ -889,6 +949,7 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
   return {
     truocVe() {
       rtKhung.clear();
+      demCalls.chot(); // bỏ lần vẽ ngoài vòng vẽ (biên dịch trước, lượt phụ)
       if (!ext || khungDo) return;
       thuKq();
       if (choKq.length >= 4) return; // GPU chậm trả kết quả: bỏ đo khung này, không chồng truy vấn
@@ -905,6 +966,7 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
       soKhungVe++;
       so.rtKhung = rtKhung.size;
       so.calls = renderer.info.render.calls;
+      callsKhung = demCalls.chot();
       so.tamGiac = renderer.info.render.triangles;
       if (dtMs > 0 && dtMs <= 100) {
         mau[iMau] = dtMs;
@@ -917,6 +979,7 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
       window.clearInterval(hen);
       po?.disconnect();
       if ((renderer.setRenderTarget as unknown) === boc) renderer.setRenderTarget = goc;
+      if ((renderer.renderBufferDirect as unknown) === bocRbd) renderer.renderBufferDirect = gocRbd;
       DANH_DAU.delete(renderer);
       if (khungDo?.length) { try { gl.endQuery(ext!.TIME_ELAPSED_EXT); } catch { /* mất context */ } }
       try {

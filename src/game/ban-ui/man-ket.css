@@ -23,6 +23,10 @@
 .mk-gap summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
 .mk-gap blockquote { margin: 0.25rem 0 0; padding-left: 0.75rem; border-left: 2px solid var(--ke); }
 .mk-gap footer { font-size: 0.8125rem; color: var(--phu); margin-top: 0.2rem; }
+/* v4 GD-7: dòng "So ở Xưởng" trong Cách phân biệt. */
+.mk-gap .mk-xuong { margin-top: 0.25rem; }
+.mk-xuong a { display: inline-flex; align-items: center; min-height: 44px; }
+.mk-xuong a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
 
 .mk-cuoi { gap: 0.5rem 1rem; }
 .mk-phu { display: inline-flex; align-items: center; min-height: 44px; color: var(--lien-ket); }

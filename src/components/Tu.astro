@@ -1,8 +1,8 @@
 ---
 // Thuật ngữ trong thân bài ({% tu muc="..." %}…{% /tu %}). Chú giải là một popover (lớp trên cùng, không bị
 // khung cuộn của bảng cắt): rê chuột hoặc tab tới thì mở, Esc hay chạm ra ngoài thì đóng. Chạm vào từ chỉ mở
-// chú giải, không rời bài; muốn sang trang Thuật ngữ thì bấm "Xem trong Thuật ngữ" trong hộp.
-// Bấm chuột vào từ vẫn sang trang Thuật ngữ như link thường. Trình duyệt không có popover: link thường.
+// chú giải, không rời bài; muốn sang trang riêng của thuật ngữ thì bấm "Xem trang thuật ngữ" trong hộp.
+// Bấm chuột vào từ vẫn sang trang riêng /thuat-ngu/<slug>/ như link thường. Trình duyệt không có popover: link thường.
 import { getEntry } from 'astro:content';
 interface Props { muc: string }
 const { muc } = Astro.props;
@@ -14,10 +14,10 @@ dem.set(Astro.request, theoTrang);
 const lan = (theoTrang.get(muc) ?? 0) + 1;
 theoTrang.set(muc, lan);
 const id = lan === 1 ? `tu-${muc}` : `tu-${muc}-${lan}`;
-const href = `/thuat-ngu/#${muc}`;
+const href = `/thuat-ngu/${muc}/`;
 ---
 {t ? (
-  <span class="tu"><a href={href} aria-describedby={id}><slot /></a><span class="giai" popover="auto" id={`${id}-hop`} data-pagefind-ignore><span id={id}><strong>{t.data.ten}</strong>{t.data.tenEn && <> ({t.data.tenEn})</>}: {t.data.dinhNghia}</span><a class="xem" href={href}>Xem trong Thuật ngữ</a></span></span>
+  <span class="tu"><a href={href} aria-describedby={id}><slot /></a><span class="giai" popover="auto" id={`${id}-hop`} data-pagefind-ignore><span id={id}><strong>{t.data.ten}</strong>{t.data.tenEn && <> ({t.data.tenEn})</>}: {t.data.dinhNghia}</span><a class="xem" href={href}>Xem trang thuật ngữ</a></span></span>
 ) : <slot />}
 <script>
   const coPopover = 'popover' in HTMLElement.prototype;

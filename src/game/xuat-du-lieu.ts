@@ -6,7 +6,7 @@ import { getCollection } from 'astro:content';
 import { docThongSo } from './doc-thong-so';
 import {
   docBangKiemDinh, docNguonGoc, tanSacTuBai, taoCheTen, coTen, coTu, BO_BIEN_THE, DOI_CHIEU_NGUON_GOC, THEM_KHONG_PHAT_HIEN, type DacTinh,
-  docQuangTinh, nhanDoiTuBai, docPhanCucDiThuong, docLanQuang, lamSach, AN_TEN,
+  docQuangTinh, nhanDoiTuBai, docPhanCucDiThuong, docLanQuang, lamSach, AN_TEN, banTrongTuBai,
 } from './bang-kiem-dinh';
 import { tachMauDaSac } from './mau-da-sac';
 import {
@@ -235,8 +235,10 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
         noiXuatHien: noi.filter((n) => n.data.da.includes(e.id)).map((n) => n.id),
         nuocNhac: timNuoc([e.body ?? '', d.moTa ?? '', d.xuLy ?? '', ...d.deNham.map((n) => `${n.ten} ${n.cachPhanBiet ?? ''}`)].join('\n')),
       } satisfies DaGame;
-      // Trải sau `satisfies`: DaGame (kiem-dinh.ts) chưa khai báo các trường Xưởng.
-      return { ...daGame, ...themXuong };
+      // v4 3D-Đ8: bài ghi khoảng độ trong "bán trong … đục" → cabochon 3D mép sáng, tâm đậm. Không có câu = không bật.
+      const banTrong = banTrongTuBai(e.body, d.moTa);
+      // Trải sau `satisfies`: DaGame (kiem-dinh.ts) chưa khai báo các trường Xưởng và banTrong.
+      return { ...daGame, ...themXuong, ...(banTrong ? { banTrong: true as const } : {}) };
     })
     .sort((a, b) => a.slug.localeCompare(b.slug));
 
@@ -283,7 +285,8 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
     `hiệu ứng 3D: quang tính từ bài ${dem((d) => d.quangTinh)}/${dsDa.length}, nhân đôi ${dem((d) => d.nhanDoi)}, `
     + `phân cực dị thường ${dem((d) => d.phanCucDiThuong)}, màu đa sắc tách được ${dem((d) => d.kiemDinh?.daSacMau?.tuBai && d.kiemDinh?.daSac?.lop?.includes('co'))}/`
     + `${dem((d) => d.kiemDinh?.daSac?.lop?.includes('co'))} đá có đa sắc, lân quang ${dem((d) => d.kiemDinh?.lanQuang)}, `
-    + `chất lỏng nặng có chiết suất ${chatLong.filter((c) => c.chietSuat != null).length}/${chatLong.length}`,
+    + `chất lỏng nặng có chiết suất ${chatLong.filter((c) => c.chietSuat != null).length}/${chatLong.length}, `
+    + `bán trong ${dsDa.filter((d) => (d as { banTrong?: boolean }).banTrong).map((d) => d.slug).join(', ') || 'không đá nào'}`,
   );
   // Thông tin Xưởng (không phải lỗi): độ phủ các trường đọc thêm cho Xưởng dụng cụ.
   const xd = dsDa as (DaGame & ThemXuongDa)[];

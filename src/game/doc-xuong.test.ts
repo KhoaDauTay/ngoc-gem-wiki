@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { capDeNhamMotChieu, chelseaTuBai, goc2VTuBai, quangPhoTuBai } from './doc-xuong.ts';
+import { capDeNhamMotChieu, chelseaTuBai, goc2VTuBai, MEP_DO, quangPhoTuBai } from './doc-xuong.ts';
 
 const thanBai = (slug: string) =>
   readFileSync(new URL(`../content/da/${slug}.mdoc`, import.meta.url), 'utf8')
@@ -80,4 +80,20 @@ test('deNham một chiều: ghi lại bằng slug hay bằng nhóm (cả nhóm c
   assert.deepEqual(capDeNhamMotChieu(ds, { spodumene: 'pyroxene' }), [{ a: 'a', b: 'd' }, { a: 'd', b: 'b' }]);
   // Không biết nhóm cha thì c ghi "pyroxene" không phủ a.
   assert.equal(capDeNhamMotChieu(ds).length, 3);
+});
+
+test('v4: quang phổ "vùng đỏ trên N nm" và khoảng sau "hấp thụ rộng dưới"', () => {
+  const net = (chu: string) => quangPhoTuBai(bang('Kính quang phổ', chu))?.hang[0].net;
+  assert.deepEqual(net('Hấp thụ ở vùng đỏ trên 640 nm'), [{ kieu: 'dai', nm: 640, den: MEP_DO, denMep: true }]);
+  assert.deepEqual(net('Hấp thụ rộng dưới 430 nm, hấp thụ ở vùng đỏ trên 650 nm, vạch 504 nm'), [
+    { kieu: 'tat', nm: 430 }, { kieu: 'dai', nm: 650, den: MEP_DO, denMep: true }, { kieu: 'vach', nm: 504 },
+  ]);
+  assert.deepEqual(net('Có thể hấp thụ toàn phần trên 680 nm'), [{ kieu: 'dai', nm: 680, den: MEP_DO, denMep: true, rao: true }]);
+  // Ngưỡng ở mép đỏ trở lên: không vẽ được.
+  assert.equal(quangPhoTuBai(bang('Kính quang phổ', 'Hấp thụ trên 720 nm'))?.hang[0].kieu, 'thieu-so');
+  // Khoảng sau "hấp thụ rộng dưới": ngưỡng nhạt dần (doc-quang.ts đọc nm → den), số sau đó là dải.
+  assert.deepEqual(net('Hấp thụ rộng dưới 440–490 nm tuỳ viên'), [{ kieu: 'tat', nm: 440, den: 490 }]);
+  assert.deepEqual(net('Hấp thụ rộng dưới khoảng 420 nm và 500–600 nm'), [{ kieu: 'tat', nm: 420 }, { kieu: 'dai', nm: 500, den: 600 }]);
+  // Chữ "vùng đỏ" không kèm "trên N" (tourmaline) không sinh nét.
+  assert.deepEqual(net('Hấp thụ rộng dưới 420 nm và ở vùng đỏ, vạch khoảng 498 nm'), [{ kieu: 'tat', nm: 420 }, { kieu: 'vach', nm: 498 }]);
 });

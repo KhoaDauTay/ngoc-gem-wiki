@@ -82,6 +82,16 @@ const debugHieuNang = () => {
 
 const THU_BAC: Bac[] = ['thap', 'vua', 'cao'];
 
+/** Lệnh xoá đối tượng GPU của WebGL2. Gán hàm rỗng trên chính đối tượng context (che hàm của prototype). */
+const LENH_XOA = [
+  'deleteBuffer', 'deleteTexture', 'deleteFramebuffer', 'deleteRenderbuffer', 'deleteProgram', 'deleteShader',
+  'deleteVertexArray', 'deleteQuery', 'deleteSampler', 'deleteTransformFeedback', 'deleteSync',
+] as const;
+function tatLenhXoa(gl: WebGLRenderingContext | WebGL2RenderingContext) {
+  const g = gl as unknown as Record<string, unknown>;
+  for (const k of LENH_XOA) if (typeof g[k] === 'function') g[k] = () => {};
+}
+
 export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu {
   const giam = giamChuyenDong();
   let bac: Bac = o.bac;
@@ -355,6 +365,9 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
       document.removeEventListener('visibilitychange', khiDoiTab);
       canvas.removeEventListener('webglcontextlost', khiMatContext);
       canvas.removeEventListener('webglcontextrestored', khiPhucHoi);
+      // v4: context đã mất (dù đã trả lại) thì buffer, texture, program cũ thuộc thế hệ context trước; gl.delete* trên
+      // chúng chỉ sinh cảnh báo "object does not belong to this context". Context này sắp bỏ hẳn nên tắt lệnh xoá.
+      if (matCtx) tatLenhXoa(gl);
       for (const p of phan) p.huy();
       doiCoCb.length = 0;
       doiBacCb.length = 0;

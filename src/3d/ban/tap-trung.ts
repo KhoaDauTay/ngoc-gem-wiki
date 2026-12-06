@@ -7,10 +7,13 @@
 // Đèn nhấn (kế hoạch hiệu ứng 3D, 3.1): SpotLight hẹp không đổ bóng, luôn trong cảnh, rọi vùng dụng cụ đang dùng và
 // viên đá; cường độ và vignette (0,25 → 0,4, hau-ky.ts) lên cùng nhịp dụng cụ vào giữa (≈ 400 ms), về khi cất.
 // Giảm chuyển động: đặt thẳng giá trị cuối.
+// v4 (3D-Đ10) bậc Thấp: đèn nhấn ẩn hẳn (three không đếm đèn ẩn: mỗi fragment bớt một đèn). Thay vào đó vật liệu của
+// dụng cụ đang dùng (bản sao riêng của dụng cụ, chung.ts taoVatLieuRieng) tăng envMapIntensity theo cùng nhịp, cộng
+// vignette như cũ. envMapIntensity là uniform: đổi dụng cụ ở Thấp không sinh chương trình mới.
 // ?debug=tap-trung: khung đỏ quanh hình chiếu mẫu, khung vàng quanh mọi dụng cụ và nhãn còn hiện (dụng cụ đang dùng:
 // khung lam, không tính), console.warn khi khung vàng cắt khung đỏ (chỉ kiểm khi mọi thứ đã đứng yên).
 import * as THREE from 'three';
-import type { DungCu3D, HopBao, MaDungCu, NguCanh, PhanCanh, TrangThaiDungCu } from '../hop-dong';
+import type { Bac, DungCu3D, HopBao, MaDungCu, NguCanh, PhanCanh, TrangThaiDungCu } from '../hop-dong';
 import { easeOutCubic } from '../nen/hoat-canh';
 import { VIGNETTE } from '../nen/hau-ky';
 import { CUNG_VAO, CUNG_VE, DEN_NHAN, HE_SO_NHAN, LUP_MO, MS_CHUYEN, MS_VAO, NHAC_RE, O_NGHI, TU_THE_DUNG, X_CAT, tuTheKinhChan } from './bo-cuc';
@@ -66,6 +69,8 @@ export type TuTheSo = { x: number; y: number; z: number; s: number; ry: number }
 type CoVignette = { datVignette(doToi: number): void };
 
 const NOI = 0.15;
+/** Bậc Thấp: envMapIntensity của dụng cụ đang dùng nhân (1 + MT_NHAN × phần đèn nhấn đang bật × HE_SO_NHAN). */
+export const MT_NHAN = 0.6;
 const hopTam = new THREE.Box3();
 const hopPhu = new THREE.Box3();
 const vTam = new THREE.Vector3();
@@ -125,8 +130,55 @@ export function taoTapTrung(
   denNhan.updateMatrixWorld();
   denNhan.target.updateMatrixWorld();
   let toiCanh = false;
+
+  // ---- Bậc Thấp: đèn nhấn thành envMapIntensity cục bộ ----
+  let thap = nc.bac === 'thap';
+  /** envMapIntensity gốc của vật liệu đang được tăng (để trả lại). */
+  const mtGoc = new Map<THREE.Material & { envMapIntensity: number }, number>();
+  /** Dụng cụ đang nhận phần tăng, và hệ số đã áp (để không ghi lại khi không đổi). */
+  let mtMuc: Muc | null = null;
+  let mtDaAp = -1;
+  function traMt() {
+    for (const [v, g] of mtGoc) v.envMapIntensity = g;
+    mtGoc.clear();
+    mtMuc = null;
+    mtDaAp = -1;
+  }
+  /** Áp hệ số cho vật liệu của dụng cụ đang dùng (gọi khi phần đèn nhấn đổi; rẻ khi không đổi). */
+  function apMt() {
+    if (!thap) { if (mtGoc.size) traMt(); return; }
+    const m = dangDung ? ds.find((x) => x.dc.ma === dangDung) ?? null : null;
+    if (m !== mtMuc) {
+      traMt();
+      mtMuc = m;
+      m?.dc.nhom.traverse((x) => {
+        const me = x as THREE.Mesh;
+        if (!me.isMesh || me.userData.hitbox || me.userData.boQuaSang) return;
+        for (const v of Array.isArray(me.material) ? me.material : [me.material]) {
+          const s = v as THREE.Material & { envMapIntensity?: number };
+          if (typeof s.envMapIntensity === 'number' && !mtGoc.has(s as THREE.Material & { envMapIntensity: number })) {
+            mtGoc.set(s as THREE.Material & { envMapIntensity: number }, s.envMapIntensity);
+          }
+        }
+      });
+    }
+    const k = 1 + MT_NHAN * nhanHien;
+    if (k === mtDaAp) return;
+    mtDaAp = k;
+    for (const [v, g] of mtGoc) v.envMapIntensity = g * k;
+  }
+  /** Ẩn đèn nhấn ở Thấp (đổi số đèn: chỉ khi đổi bậc, renderer biên dịch lại một lần). */
+  function apBacNhan(b: Bac) {
+    thap = b === 'thap';
+    denNhan.visible = !thap;
+    denNhan.userData.anTheoBac = thap; // hieu-nang.ts không thử bật khi biên dịch sẵn
+    apMt();
+    nc.yeuCauVe();
+  }
   /** 0–1: phần đèn nhấn đang bật (nhân với DEN_NHAN.cuong) và phần vignette (0 = thường, 1 = đang dùng dụng cụ). */
   let nhanHien = 0, nhanDich = 0, vigHien = 0, vigDich = 0;
+  apBacNhan(nc.bac);
+  (nc as NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void }).khiDoiBac?.(apBacNhan);
   const datVig = (v: number) => o?.hk?.datVignette(VIGNETTE.thuong + (VIGNETTE.dungCu - VIGNETTE.thuong) * v);
   datVig(0);
 
@@ -166,6 +218,7 @@ export function taoTapTrung(
       denNhan.intensity = DEN_NHAN.cuong * nhanHien;
       datVig(vigHien);
     }
+    apMt();
     nc.yeuCauVe();
   }
 
@@ -465,6 +518,7 @@ export function taoTapTrung(
         if (Math.abs(vigDich - vigHien) < 2e-3) vigHien = vigDich;
         denNhan.intensity = DEN_NHAN.cuong * nhanHien;
         datVig(vigHien);
+        apMt();
         if (nhanHien !== nhanDich || vigHien !== vigDich) dong = true;
       }
       if (bay.chay && bay.m) {
@@ -538,6 +592,7 @@ export function taoTapTrung(
       return () => nghe.delete(cb);
     },
     huy() {
+      traMt();
       nghe.clear();
       lop?.remove();
       nc.canh.remove(denNhan, denNhan.target);

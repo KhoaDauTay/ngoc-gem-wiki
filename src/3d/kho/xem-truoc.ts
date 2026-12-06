@@ -11,18 +11,24 @@
 // xoay có quán tính, chuột kéo dọc để nghiêng (giới hạn). Màn cảm ứng: touch-action pan-y, kéo dọc vẫn cuộn trang.
 // Giảm chuyển động: không tự xoay, không quán tính, đứng yên hẳn (0 khung khi không chạm).
 import * as THREE from 'three';
-import { LOP, hatGiong, type Bac, type KhoiDa, type PhanCanh, type ThongSoDa, type VatLieuDa } from '../hop-dong';
+import { LOP, hatGiong, type Bac, type PhanCanh, type ThongSoDa, type VatLieuDa } from '../hop-dong';
 import { taoNguCanh } from '../nen/renderer';
 import { chonBac } from '../nen/kha-nang';
 import { taoMoiTruong } from '../nen/moi-truong';
 import { taoDenKho } from '../nen/den';
 import { bongDaTrong } from '../nen/bong-nuong';
-import { khoiDa } from '../da/hinh';
+import { khoiDa, type KhoiDaCum } from '../da/hinh';
+import { taoVatLieuDaMe, type VatLieuDaMe } from '../da/da-me';
 import { taoVatLieuDa } from '../da/vat-lieu-da';
 import { chuanBiCanh } from '../hieu-nang';
 
-/** tho: hiện dạng đá thô (dangTho theo src/3d/da/dang-tho.ts) thay cho hình đã mài. */
-export type DaXemTruoc = { mau: string; kieu: string; ior: number | null; tanSac: number | null; tho?: boolean; dangTho?: string };
+/**
+ * tho: hiện dạng đá thô (dangTho theo src/3d/da/dang-tho.ts) thay cho hình đã mài. Kiểu `tinh-the` dùng dangTho để dựng
+ * cụm tinh thể trên đá mẹ (v4 3D-Đ11). banTrong: bài ghi "bán trong … đục" (DaGame.banTrong): cabochon mép sáng, tâm đậm.
+ */
+export type DaXemTruoc = {
+  mau: string; kieu: string; ior: number | null; tanSac: number | null; tho?: boolean; dangTho?: string; banTrong?: boolean;
+};
 
 export type XemTruoc = {
   hien(t: DaXemTruoc): void;
@@ -122,7 +128,9 @@ export function taoXemTruoc(khung: HTMLElement): XemTruoc {
   canh.add(nhom);
   let vat: THREE.Mesh | null = null;
   let vl: VatLieuDa | null = null;
-  let khoi: KhoiDa | null = null;
+  let khoi: KhoiDaCum | null = null;
+  /** Vật liệu đá mẹ của cụm tinh thể: dựng khi cần lần đầu, dùng lại cho mọi cụm. */
+  let vlDaMe: VatLieuDaMe | null = null;
   let bong: THREE.Mesh | null = null;
 
   // ---- Xoay ----
@@ -217,9 +225,9 @@ export function taoXemTruoc(khung: HTMLElement): XemTruoc {
   // nếu không three.js (checkMaterialsReady) đọc vật liệu đã huỷ khi đổi đá nhanh.
   let dangBienDich: Promise<unknown> = Promise.resolve();
   const sauBienDich = (fn: () => void) => { dangBienDich = dangBienDich.then(fn, fn); };
-  const donVat = (m: THREE.Mesh | null, v: VatLieuDa | null, k: KhoiDa | null) => {
+  const donVat = (m: THREE.Mesh | null, v: VatLieuDa | null, k: KhoiDaCum | null) => {
     if (m) nhom.remove(m);
-    sauBienDich(() => { v?.huy(); k?.hinh.dispose(); });
+    sauBienDich(() => { v?.huy(); k?.hinh.dispose(); k?.daMe?.dispose(); });
   };
 
   async function hien(t: DaXemTruoc) {
@@ -231,18 +239,27 @@ export function taoXemTruoc(khung: HTMLElement): XemTruoc {
     const ps = phoiSang(t.mau);
 
     const ts: ThongSoDa = {
-      mau: t.mau, kieu: t.kieu, tho: !!t.tho, ...(t.tho && t.dangTho ? { dangTho: t.dangTho } : {}), ior: t.ior, tanSac: t.tanSac,
+      mau: t.mau, kieu: t.kieu, tho: !!t.tho, ...((t.tho || t.kieu === 'tinh-the') && t.dangTho ? { dangTho: t.dangTho } : {}),
+      ior: t.ior, tanSac: t.tanSac, ...(t.banTrong ? { banTrong: true } : {}),
     };
-    const k = khoiDa(ts, hatGiong(7));
+    const k = khoiDa(ts, hatGiong(7), { cum: true });
     let v: VatLieuDa;
     try {
       v = await taoVatLieuDa(nc, ts, k);
     } catch {
       k.hinh.dispose();
+      k.daMe?.dispose();
       return;
     }
-    if (so !== luot || nc.daDung()) { v.huy(); k.hinh.dispose(); return; }
+    if (so !== luot || nc.daDung()) { v.huy(); k.hinh.dispose(); k.daMe?.dispose(); return; }
     const m = new THREE.Mesh(k.hinh, v.vatLieu);
+    if (k.daMe) {
+      // Cụm tinh thể (3D-Đ11): đá mẹ là con của mesh tinh thể (xoay, nghiêng cùng), một lần vẽ thêm.
+      vlDaMe ??= taoVatLieuDaMe(bac);
+      const me = new THREE.Mesh(k.daMe, vlDaMe.vatLieu);
+      me.raycast = () => {};
+      m.add(me);
+    }
     m.position.y = (k.day - k.dinh) / 2; // tâm khối về gốc để xoay và nghiêng quanh giữa viên đá
     // Biên dịch shader trước khi hiện (đá cũ vẫn ở trên sân khấu trong lúc chờ), lần đầu bấm không giật.
     m.visible = false;
@@ -289,6 +306,9 @@ export function taoXemTruoc(khung: HTMLElement): XemTruoc {
       canvas.removeEventListener('lostpointercapture', len);
       donVat(vat, vl, khoi);
       vat = null; vl = null; khoi = null;
+      const me = vlDaMe;
+      vlDaMe = null;
+      sauBienDich(() => me?.huy());
       if (bong) { bong.geometry.dispose(); (bong.material as THREE.Material).dispose(); bong = null; }
       canh.background = null;
       texNen.dispose();

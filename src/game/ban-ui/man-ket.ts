@@ -13,6 +13,9 @@ import type { DongCa, KetQuaMau, TaoManKet, TaoTongKet } from './hop-dong';
 
 const BAI_NGUON_GOC = '/chu-de/kiem-dinh-7-tong-hop-va-xu-ly/';
 const SO_MAU = '/phong-kiem-dinh/so-mau/';
+const XUONG = '/phong-kiem-dinh/xuong/';
+/** Id thật của mục "Nhận biết & kiểm định" ở trang đá (markdoc.config.mjs đổi tiêu đề thành neo không dấu). */
+const NEO_NHAN_BIET = '#nhan-biet-kiem-dinh';
 const thuong = (s: string) => s.toLocaleLowerCase('vi');
 const hoa = (s: string) => s.charAt(0).toLocaleUpperCase('vi') + s.slice(1);
 const an = (chu: string) => tao('span', { class: 'visually-hidden' }, chu);
@@ -51,7 +54,7 @@ export function oNghiVan(d: DaGame, ma: MaPhepDo): string {
 }
 
 /** Kết quả đo trên mẫu, dạng ô bảng (ngắn, cùng chữ với sổ ghi). */
-function oMau(c: Cot, qs: QuanSat, dc: DungCu): string {
+function oMau(c: Cot, qs: QuanSat, dc: DungCu, dapAn: DaGame): string {
   switch (c.khoa) {
     case 'chietSuat':
       if (!qs.ri) return '–';
@@ -65,7 +68,9 @@ function oMau(c: Cot, qs: QuanSat, dc: DungCu): string {
         return cl ? `${soViet(cl.tyTrong)}: ${TEN_NOI[noiChim(qs.tyTrong!, cl.tyTrong, dc.chatLong.dungSai)]}` : '';
       }).filter(Boolean).join(', ');
     case 'phanCuc':
-      return !qs.dangHuong ? '–' : qs.dangHuong === 'dang-huong' ? 'tối suốt vòng' : 'sáng tối 4 lần';
+      // v4 GD-6: điều sẽ thấy, cùng bộ chữ với hàng nghi vấn (giaTriNgan). Thể tập hợp bán trong: luôn sáng.
+      if (!qs.dangHuong) return dapAn.tapHop ? 'luôn sáng' : '–';
+      return qs.dangHuong === 'dang-huong' ? 'tối suốt vòng' : 'sáng tối 4 lần';
     case 'daSac':
       return !qs.daSac ? 'tuỳ mẫu' : qs.daSac === 'co' ? 'có' : 'không thấy';
     case 'phatQuangDai':
@@ -91,9 +96,9 @@ function bangDoiChieu(ca: CaBan, dc: DungCu, cot: Cot[]): HTMLElement {
   const coCang = cot.some((c) => c.khoa === 'phanCuc') && qs.dangHuong === 'dang-huong';
   const bang = tao('table', { class: 'mk-bang' },
     tao('caption', { class: 'visually-hidden' }, 'Đối chiếu số đo với từng nghi vấn. Dấu ✕: phép đo loại nghi vấn đó.'),
-    tao('thead', {}, tao('tr', {}, tao('th', { scope: 'col' }, an('Mẫu vật hoặc nghi vấn')), ...cot.map((c) => tao('th', { scope: 'col' }, c.ten)))),
+    tao('thead', {}, tao('tr', {}, tao('th', { scope: 'col' }, an('Mẫu vật hoặc nghi vấn')), ...cot.map((c) => tao('th', { scope: 'col', 'data-cot': c.khoa }, c.ten)))),
     tao('tbody', {},
-      tao('tr', { class: 'mk-hang-mau' }, tao('th', { scope: 'row' }, 'Mẫu'), ...cot.map((c) => tao('td', {}, oMau(c, qs, dc)))),
+      tao('tr', { class: 'mk-hang-mau' }, tao('th', { scope: 'row' }, 'Mẫu'), ...cot.map((c) => tao('td', {}, oMau(c, qs, dc, dapAn)))),
       ...ca.nghiVan.map((d) => {
         const la = d.slug === dapAn.slug;
         const ten = d.ten; // không link: màn kết chỉ một link (Đọc bài) ở dòng cuối
@@ -110,16 +115,34 @@ function bangDoiChieu(ca: CaBan, dc: DungCu, cot: Cot[]): HTMLElement {
   return tao('div', { class: 'mk-cuon', tabindex: '0', role: 'region', 'aria-label': 'Bảng đối chiếu, cuộn ngang được' }, bang);
 }
 
+/** Phép đo đầu tiên trên bàn (theo hình thức mẫu) tách được nghi vấn x khỏi mẫu. */
+const kenhTach = (ca: CaBan, dc: DungCu, x: DaGame): MaPhepDo | undefined =>
+  phepDoDuocDung(ca.hinhThuc, dc).find((m) => khopQuanSat(x, m, ca.quanSat, dc) === false);
+
+/** Nghi vấn sai còn lại sau các kênh đã đo (không có ✕ nào). */
+const conLai = (ca: CaBan, dc: DungCu, cot: Cot[]): DaGame | undefined =>
+  ca.nghiVan.find((d) => d.slug !== ca.dapAn.slug && !cot.some((c) => loaiO(c, d, ca.quanSat, dc)));
+
 /**
  * Một câu (≤ 12 chữ) chỉ khi bảng chưa tách hết: còn nghi vấn không có ✕ nào. Nêu phép đo trên bàn tách được nó.
  */
 function cauPhanBiet(ca: CaBan, dc: DungCu, cot: Cot[]): string | null {
-  const qs = ca.quanSat;
-  const con = ca.nghiVan.filter((d) => d.slug !== ca.dapAn.slug && !cot.some((c) => loaiO(c, d, qs, dc)));
-  if (!con.length) return null;
-  const x = con[0];
-  const ma = phepDoDuocDung(ca.hinhThuc, dc).find((m) => khopQuanSat(x, m, qs, dc) === false);
-  return ma ? `${hoa(tenKenh(ma))} tách được ${x.ten}.` : null;
+  const x = conLai(ca, dc, cot);
+  const ma = x && kenhTach(ca, dc, x);
+  return x && ma ? `${hoa(tenKenh(ma))} tách được ${x.ten}.` : null;
+}
+
+/**
+ * v4 GD-7: link "So ở Xưởng" cho cặp đáp án và nghi vấn x, dụng cụ là kênh đầu tiên tách được (cùng kenhTach với
+ * cauPhanBiet). Chỉ dùng trong <details> "Cách phân biệt" của màn kết (ca đã kết luận). Quyết định: docs/nang-cap/v4.md GD-7.
+ */
+function linkXuong(ca: CaBan, dc: DungCu, x: DaGame): HTMLElement | null {
+  const ma = kenhTach(ca, dc, x);
+  const dcXuong = ma ? DC_CUA(ma) : null;
+  if (!dcXuong) return null;
+  const g = GIA_DUNG_CU.find((y) => y.ma === dcXuong);
+  const q = new URLSearchParams({ da: ca.dapAn.slug, so: x.slug });
+  return tao('a', { href: `${XUONG}${dcXuong}/?${q}`, class: 'pkd-lien' }, `So ở Xưởng${g ? ` bằng ${thuong(g.ten)}` : ''}`);
 }
 
 // ---------- Nguồn gốc ----------
@@ -183,20 +206,25 @@ export const taoManKet: TaoManKet = (k: KetQuaMau, hd) => {
     if (cau) khoi.append(tao('p', {}, cau));
   }
 
-  // Đã đoán sai: một câu cách phân biệt (nguyên văn deNham), gập lại. Tối đa 3 dòng chữ: chỉ khi chưa có câu kênh
-  // phân biệt (cau) và không có bước nguồn gốc (đã có lý do + Trích bài).
-  const sai = coNguonGoc || cau ? undefined : k.doanSai.map((s) => ca.nghiVan.find((x) => x.slug === s)).find(Boolean);
-  const pb = sai ? doanPhanBiet(dapAn, sai).find((t) => t.cachPhanBiet) : undefined;
-  if (pb) {
+  // "Cách phân biệt" (gập sẵn, không có bước nguồn gốc vì đã có lý do + Trích bài): cặp đáp án với nghi vấn đã đoán sai,
+  // không đoán sai thì nghi vấn bảng chưa tách. Trong đó: câu deNham nguyên văn (chỉ khi chưa có câu kênh `cau`, giữ
+  // tối đa 3 dòng chữ) và v4 GD-7 link "So ở Xưởng". Link Xưởng chỉ nằm trong <details>.
+  const sai = k.doanSai.map((s) => ca.nghiVan.find((x) => x.slug === s)).find(Boolean);
+  const cap = coNguonGoc ? undefined : sai ?? conLai(ca, dc, cot);
+  const pb = cap && !cau ? doanPhanBiet(dapAn, cap).find((t) => t.cachPhanBiet) : undefined;
+  const xuong = cap ? linkXuong(ca, dc, cap) : null;
+  if (pb || xuong) {
     khoi.append(tao('details', { class: 'mk-gap' }, tao('summary', {}, 'Cách phân biệt'),
-      tao('blockquote', {}, tao('p', {}, pb.cachPhanBiet!), tao('footer', {}, `Bài ${pb.cua.ten}`))));
+      ...(pb ? [tao('blockquote', {}, tao('p', {}, pb.cachPhanBiet!), tao('footer', {}, `Bài ${pb.cua.ten}`))] : []),
+      ...(xuong ? [tao('p', { class: 'mk-xuong' }, xuong)] : [])));
   }
 
   const tiep = tao('button', { type: 'button', class: 'pkd-nut pkd-chinh' }, hd.hetCa ? 'Xem tổng kết' : 'Mẫu tiếp');
   tiep.addEventListener('click', () => hd.tiep());
   const doc = coNguonGoc
     ? tao('a', { href: BAI_NGUON_GOC, class: 'pkd-lien' }, 'Đọc Kiểm định 7')
-    : tao('a', { href: `/da/${dapAn.slug}/`, class: 'pkd-lien' }, `Đọc bài ${ten}`);
+    // v4 GD-4: ca thử mở từ mục "Nhận biết & kiểm định" của bài thì link về đúng mục đó.
+    : tao('a', { href: `/da/${dapAn.slug}/${k.thu ? NEO_NHAN_BIET : ''}`, class: 'pkd-lien' }, `Đọc bài ${ten}`);
   // Một link (Đọc bài) + nút Mẫu tiếp; Sổ mẫu nằm ở tổng kết ca trực.
   khoi.append(tao('p', { class: 'pkd-hang mk-cuoi' }, doc, tiep));
   return khoi;

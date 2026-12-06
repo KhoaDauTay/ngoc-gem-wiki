@@ -433,8 +433,26 @@ export function tanSacTuBai(than: string | undefined): number | null {
   return null;
 }
 
+// ---------- Độ trong (v4 3D-Đ8) ----------
+const DUC = '(?:mờ đục|đục)';
+const BAN_TRONG = '(?:bán trong(?: suốt)?|khá trong|trong mờ)';
+/** Câu khoảng độ trong của chính loài: "từ bán trong đến đục", "mờ đục đến khá trong", "bán trong suốt đến gần trong suốt". */
+const RE_BAN_TRONG = new RegExp(
+  String.raw`(?<!\p{L})(?:${DUC} đến ${BAN_TRONG}|${BAN_TRONG} đến (?:${DUC}|gần trong suốt|trong suốt))(?!\p{L})`,
+  'u',
+);
+/**
+ * Đá bài ghi "bán trong" (3D-Đ8: cabochon mép sáng, tâm đậm). Chỉ nhận câu nêu khoảng độ trong (một đầu đục, một
+ * đầu bán trong/khá trong), vì câu lẻ "Grossular bán trong hay được mài cabochon", "Đá nên bán trong suốt", "bán trong
+ * nước" nói về một loại riêng hay không nói về độ trong. Đọc cả thân bài lẫn mô tả ngắn. Không có câu thì false.
+ */
+export function banTrongTuBai(than: string | undefined, moTa?: string | null): boolean {
+  const chu = thuong(lamSach(`${moTa ?? ''}\n${than ?? ''}`));
+  return RE_BAN_TRONG.test(chu);
+}
+
 // ---------- Che tên ----------
-const thoat = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const thoat =(s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const AN_TEN = '(ẩn tên)';
 
 /**

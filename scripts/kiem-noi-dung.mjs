@@ -307,8 +307,10 @@ function kiemGame3D(f, du, than, lechDong, chuFm = '') {
     const qt = bk.quangTinhTuChu(hangQT.o.map((x) => x.chu).join('; '));
     const he = du.thongSo?.heTinhThe;
     const viTri = dong(/^\|\s*Quang tính/u);
-    if (!qt) baoCanhBao(f, viTri, 'Hàng "Quang tính" không đọc được (cần "Đẳng hướng", "Đơn trục" hay "Lưỡng trục"): game suy từ hệ tinh thể.', 'game 3D');
-    else if (he && HE_TRUC[he] && HE_TRUC[he] !== qt.loai) baoCanhBao(f, viTri, `Hàng "Quang tính" (${qt.loai}) không khớp hệ tinh thể "${he}".`, 'game 3D');
+    // v4: thể tập hợp ghi "Không áp dụng: …" (luật v4.md); game suy từ hệ tinh thể như khi không có hàng.
+    const khongApDung = /^\s*không áp dụng/iu.test(hangQT.o.map((x) => x.chu).join('; '));
+    if (!qt && !khongApDung) baoCanhBao(f, viTri, 'Hàng "Quang tính" không đọc được (cần "Đẳng hướng", "Đơn trục" hay "Lưỡng trục"): game suy từ hệ tinh thể.', 'game 3D');
+    else if (qt && he && HE_TRUC[he] && HE_TRUC[he] !== qt.loai) baoCanhBao(f, viTri, `Hàng "Quang tính" (${qt.loai}) không khớp hệ tinh thể "${he}".`, 'game 3D');
   }
   // chietSuatBeta (nβ, D2): chỉ đá lưỡng trục; số phải đọc được và nằm trong khoảng chiết suất.
   const nb = du.thongSo?.chietSuatBeta;

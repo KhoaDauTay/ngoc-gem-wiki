@@ -1,0 +1,122 @@
+---
+// Trang riêng của một thuật ngữ (v4 PD-6): tên, tên tiếng Anh, định nghĩa, "Gặp trong" (mọi bài gắn {% tu %}),
+// thuật ngữ cùng nhóm và "Thử ở Xưởng" khi thuật ngữ là một dụng cụ có trên mục Xưởng.
+// Không in nguồn (nguồn chỉ ở bài viết). Trang mục /thuat-ngu/ giữ neo #slug cho link cũ.
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { NHOM_THUAT_NGU } from '../../lua-chon';
+import { layGapTrongBai } from '../../thuat-ngu';
+import { taoDuLieuGame } from '../../game/xuat-du-lieu';
+import { THEO_MA, coTrenMuc, type MaXuong } from '../../xuong/hop-dong';
+import { coDungCu } from '../../xuong/nap';
+import { urlXuong } from '../../xuong/lien-ket-bai';
+
+export async function getStaticPaths() {
+  const ds = await getCollection('thuatNgu');
+  return ds.map((entry) => ({ params: { slug: entry.id }, props: { entry, ds } }));
+}
+
+const { entry, ds } = Astro.props;
+const { data } = entry;
+const gap = await layGapTrongBai();
+const bai = gap.get(entry.id) ?? [];
+
+// Thuật ngữ cùng nhóm đề tài: xếp theo số bài dùng chung với thuật ngữ này, rồi theo tên. Lấy tối đa 10.
+const CUNG_TOI_DA = 10;
+const baiCuaNay = new Set(bai.map((b) => b.href));
+const cungNhom = data.nhom
+  ? ds
+      .filter((t) => t.id !== entry.id && t.data.nhom === data.nhom)
+      .map((t) => ({ t, chung: (gap.get(t.id) ?? []).filter((b) => baiCuaNay.has(b.href)).length }))
+      .sort((a, b) => b.chung - a.chung || a.t.data.ten.localeCompare(b.t.data.ten, 'vi'))
+      .slice(0, CUNG_TOI_DA)
+      .map((x) => x.t)
+  : [];
+const tenNhom = NHOM_THUAT_NGU.find((n) => n.value && n.value === data.nhom)?.label;
+
+// Thuật ngữ là dụng cụ (hay tính chất chỉ một dụng cụ của Xưởng đo trực tiếp) → mã dụng cụ.
+const DUNG_CU_CUA_TU: Record<string, MaXuong> = {
+  'kinh-lup': 'kinh-lup',
+  'kinh-hien-vi': 'hien-vi',
+  'do-cung': 'do-cung',
+  'khuc-xa-ke': 'khuc-xa-ke',
+  'kinh-phan-cuc': 'phan-cuc',
+  'kinh-luong-sac': 'luong-sac',
+  'chat-long-nang': 'chat-long',
+  'kinh-quang-pho': 'quang-pho',
+  'kinh-loc-chelsea': 'chelsea',
+  'uv-song-dai': 'uv',
+  'uv-song-ngan': 'uv',
+  'thuoc-kep': 'thuoc-kep',
+};
+const ma = DUNG_CU_CUA_TU[entry.id];
+let dungCu = ma ? THEO_MA.get(ma) : undefined;
+if (dungCu && !(coDungCu(dungCu.ma) && coTrenMuc(dungCu, (await taoDuLieuGame()).da))) dungCu = undefined;
+
+const moTa = data.dinhNghia.length > 155 ? `${data.dinhNghia.slice(0, 152).trimEnd()}…` : data.dinhNghia;
+---
+<Base title={`${data.ten} — Thuật ngữ — Ngọc`} description={moTa}>
+  <div class="wrap">
+    <nav class="ve" aria-label="Đường dẫn"><a href="/thuat-ngu/">Thuật ngữ</a>{tenNhom && <span> / {tenNhom}</span>}</nav>
+    <article data-pagefind-body>
+      <h1>{data.ten}{data.tenEn && <span class="en ten-kh" lang="en">{data.tenEn}</span>}</h1>
+      <p class="dn">{data.dinhNghia}</p>
+
+      {dungCu && (
+        <p class="thu" data-pagefind-ignore>
+          <a href={urlXuong(dungCu.ma)}><span class="dau" aria-hidden="true"></span>Thử ở Xưởng: {dungCu.ten}</a>
+        </p>
+      )}
+
+      {bai.length > 0 && (
+        <section aria-labelledby="gap" data-pagefind-ignore>
+          <h2 id="gap">Gặp trong <span class="so">{bai.length} bài</span></h2>
+          <ul class="ds-bai">
+            {bai.map((b) => <li><a href={b.href}>{b.ten}</a></li>)}
+          </ul>
+        </section>
+      )}
+
+      {cungNhom.length > 0 && (
+        <section aria-labelledby="cung" data-pagefind-ignore>
+          <h2 id="cung">Cùng nhóm{tenNhom && <span class="so">{tenNhom}</span>}</h2>
+          <ul class="chip">
+            {cungNhom.map((t) => <li><a href={`/thuat-ngu/${t.id}/`}>{t.data.ten}</a></li>)}
+          </ul>
+        </section>
+      )}
+    </article>
+    <p class="ve-muc"><a href={`/thuat-ngu/#${entry.id}`}>Xem trong danh sách thuật ngữ</a></p>
+  </div>
+</Base>
+<style>
+  .wrap > * { max-width: 44rem; }
+  .ve { margin-top: 1.5rem; color: var(--phu); font-size: 0.95rem; }
+  .ve a { font-weight: 500; }
+  h1 { font-size: clamp(2.25rem, 6vw, 3.25rem); line-height: 1.15; margin: 0.5rem 0 0.75rem; }
+  .en { display: block; margin-top: 0.35rem; font-size: 1.15rem; font-weight: 400; color: var(--phu); }
+  .dn { font-size: 1.2rem; line-height: 1.65; margin: 0 0 1.5rem; }
+  h2 { font-size: 1.35rem; margin: 2rem 0 0.6rem; display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
+  .so { font: 400 0.95rem var(--sans); color: var(--phu); }
+
+  .thu a {
+    display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.45rem 1.1rem 0.45rem 0.8rem;
+    color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px;
+    text-decoration: none; box-shadow: none; font-weight: 500;
+  }
+  .thu a:hover { border-color: var(--lien-ket); background: color-mix(in oklab, var(--lien-ket) 8%, var(--nhan)); }
+  .dau { flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #2b3a46; box-shadow: inset 0 0 0 0.3rem #2b3a46, inset 0 0 0 1rem var(--lien-ket); }
+
+  .ds-bai { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ke); }
+  .ds-bai li { border-bottom: 1px solid var(--ke); }
+  .ds-bai a { display: block; padding: 0.6rem 0.25rem; text-decoration: none; box-shadow: none; font-weight: 500; }
+  .ds-bai a:hover { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }
+
+  .chip { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip a {
+    display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.2rem 0.8rem; font-size: 0.95rem; font-weight: 500;
+    background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px; text-decoration: none; box-shadow: none;
+  }
+  .chip a:hover { border-color: var(--lien-ket); }
+  .ve-muc { margin-top: 2.5rem; color: var(--phu); }
+</style>

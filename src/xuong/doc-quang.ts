@@ -36,7 +36,8 @@ const laChelsea = (v: unknown): v is ChelseaBai => !!v && typeof v === 'object' 
 const truong = (d: DaGame | null | undefined, ten: string) => (d ? (d as unknown as Record<string, unknown>)[ten] : null);
 
 function doiNet(n: NetPho): Vach {
-  const chu = n.den != null ? `${soViet(n.nm)}–${soViet(n.den)}` : soViet(n.nm);
+  // denMep: bài ghi "trên N nm", đầu kia là mép thị kính (700), không phải số của đá.
+  const chu = n.denMep ? `trên ${soViet(n.nm)}` : n.den != null ? `${soViet(n.nm)}–${soViet(n.den)}` : soViet(n.nm);
   const manh = n.muc === 'manh' ? 1 : n.muc === 'yeu' ? 0.55 : 0.8;
   const rao = !!n.rao;
   if (n.kieu === 'tat') {

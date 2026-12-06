@@ -24,7 +24,7 @@ import {
 import { soViet } from './doc-thong-so.ts';
 import { bienTheChoiDuoc, coTheLamDapAn, quangTinhCua, type DaGame, type DuLieuGame, type MaPhepDo, type SongUV } from './kiem-dinh';
 import {
-  CAC_HINH, DIEM_NGUON_GOC, GIA_DUNG_CU, SAI_TOI_DA, TEN_COT, TEN_HINH_THUC, TEN_KET_LUAN_NG,
+  CAC_HINH, DIEM_NGUON_GOC, GIA_DUNG_CU, SAI_TOI_DA, TEN_COT, TEN_KET_LUAN_NG, tenHinhThucCa,
   caThanhLuu, caTuLuu, cauSoNgan, chonCaTruc, cotCua, diemLoai, giaTriMau,
   kieuHienThi, kim3HuongCa, mauTap, nBetaCa, noiChim, oLuongSac as oLuongSacCa, phatQuangUv, phepDoCua, phepDoGhiDuoc, phepDoSong,
   taoCaBan, tuChoiCua,
@@ -236,6 +236,20 @@ export async function khoiDongBan(goc: HTMLElement) {
   const ganTu = (el: HTMLElement) => {
     if (!tuSo.size) return;
     try { ganThuatNgu(el, tuSo); } catch { /* popover lỗi không chặn game */ }
+  };
+  /**
+   * v4 GD-6: ô cột Phân cực chỉ ghi điều sẽ thấy ("sáng tối 4 lần", "tối suốt vòng", "luôn sáng"); hai chữ đẳng hướng,
+   * dị hướng nằm trong popover thuật ngữ mở từ tiêu đề cột. Gọi trước ganTu: thuật ngữ đã bọc ở tiêu đề thì ô không bọc lại.
+   */
+  const ganTieuDePhanCuc = (el: HTMLElement) => {
+    const th = el.querySelector<HTMLElement>('th[data-cot="phanCuc"]');
+    if (!th || !tuSo.has('dang-huong') || th.querySelector('.tn-tu')) return;
+    const tam = tao('span', {}, 'đẳng hướng');
+    try { ganThuatNgu(tam, tuSo); } catch { return; }
+    const nut = tam.querySelector<HTMLElement>('.tn-tu');
+    if (!nut) return;
+    nut.textContent = th.textContent || 'Phân cực';
+    th.replaceChildren(nut);
   };
 
   type TT = {
@@ -536,6 +550,9 @@ export async function khoiDongBan(goc: HTMLElement) {
     kim3Huong: kim3HuongCa(ca),
     nBeta: nBetaCa(ca),
     tapHop: !!ca.dapAn.tapHop,
+    // v4 3D-Đ8, Đ11: cabochon bán trong; ca đá thô bám đá mẹ (cờ của ca, không dò chữ lời khách).
+    banTrong: !!(ca.dapAn as { banTrong?: boolean }).banTrong,
+    daMe: !!ca.daMe,
   });
   const nhanCoc = () => dc.chatLong.danhSach.map((c) => soViet(c.tyTrong));
   const taoLop = () => {
@@ -831,9 +848,11 @@ export async function khoiDongBan(goc: HTMLElement) {
       const ca = mauTap(dl);
       if (ca) return { ca, cheDo: 'tap' };
     }
+    // v4 GD-4: ca thử (nút "Thử kiểm định viên này" trong bài) là mẫu đầu ca trực: đá rời, doKho ≤ 2, để khúc xạ kế
+    // không bị từ chối. ?hinh= vẫn thắng (chonCaTruc chỉ ép đá rời khi không có hinhThuc).
     const chon = (o: { dapAn?: string; loc?: (d: DaGame) => boolean }) => chonCaTruc(dl, Math.random, {
-      viTri: thu ? 3 : caTruc.length + 1, kho: oKho?.checked, hinhThuc, nguonGoc, tranh, tranhMem,
-      trongSo: (slug) => trongSoChon(slug, lichSu), ...o,
+      viTri: thu ? 1 : caTruc.length + 1, kho: oKho?.checked, hinhThuc, nguonGoc, tranh, tranhMem,
+      trongSo: (slug) => trongSoChon(slug, lichSu), laiLichTruoc: s?.ca.laiLich, ...o,
     });
     const ca = (dapAn && chon({ dapAn })) || chon({ loc: locLuyen() }) || chon({});
     return { ca, cheDo: thu ? 'thu' : 'thuong' };
@@ -961,7 +980,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     phieu.replaceChildren(
       tao('h2', { id: 'bt-tieu-de-ca', tabindex: '-1', 'data-tieu-de-ca': '' }, tieuDe),
       tao('dl', { class: 'bt-phieu-dl' },
-        tao('div', {}, tao('dt', {}, 'Hình thức'), tao('dd', {}, TEN_HINH_THUC[ca.hinhThuc])),
+        tao('div', {}, tao('dt', {}, 'Hình thức'), tao('dd', {}, tenHinhThucCa(ca))),
         tao('div', {}, tao('dt', {}, 'Khách khai'), tao('dd', {}, `“Đây là ${ca.khachNoi.ten}.”`)),
       ),
       tao('p', { class: 'bt-lai-lich' }, ca.laiLich),
@@ -1013,7 +1032,7 @@ export async function khoiDongBan(goc: HTMLElement) {
   function capNhatNhanSan() {
     const st = s;
     if (!st) return;
-    const moTa = canh.moTa?.() || `Mẫu vật, ${thuong(TEN_HINH_THUC[st.ca.hinhThuc])}`;
+    const moTa = canh.moTa?.() || `Mẫu vật, ${thuong(tenHinhThucCa(st.ca))}`;
     const g = st.dungCu ? GIA_DUNG_CU.find((x) => x.ma === st.dungCu)?.ten : null;
     const xoay = st.dungCu && XOAY.includes(st.dungCu) ? ', dùng mũi tên để xoay' : '';
     khungCanh.setAttribute('aria-label', `${moTa}${g ? `, đang dùng ${thuong(g)}` : ''}${xoay}`);
@@ -2477,13 +2496,14 @@ export async function khoiDongBan(goc: HTMLElement) {
     const maCua = (c: string) => st.thuTu.find((m) => cotCua(m) === c)!;
     const bang = tao('table', { class: 'bt-bang-so' },
       tao('caption', { class: 'visually-hidden' }, 'Số đo của mẫu và số liệu trong bài của từng nghi vấn'),
-      tao('thead', {}, tao('tr', {}, tao('th', { scope: 'col' }, 'Đá'), ...cot.map((c) => tao('th', { scope: 'col' }, TEN_COT[c])))),
+      tao('thead', {}, tao('tr', {}, tao('th', { scope: 'col' }, 'Đá'), ...cot.map((c) => tao('th', { scope: 'col', 'data-cot': c }, TEN_COT[c])))),
       tao('tbody', {},
         tao('tr', { class: 'bt-hang-mau' }, tao('th', { scope: 'row' }, 'Mẫu'), ...cot.map((c) => tao('td', {}, giaTriMau(c, st.thuTu, st.ca.quanSat, dc)))),
         ...st.ca.nghiVan.map((d) => tao('tr', st.loaiTay.has(d.slug) || st.doanSai.includes(d.slug) ? { 'data-loai': '' } : {},
           tao('th', { scope: 'row' }, d.ten), ...cot.map((c) => tao('td', {}, oNghiVan(d, maCua(c))))))));
     bangSoEl.hidden = false;
     bangSoEl.replaceChildren(tao('div', { class: 'bt-cuon', tabindex: '0', role: 'region', 'aria-label': 'Bảng số, cuộn ngang được' }, bang));
+    ganTieuDePhanCuc(bangSoEl);
     ganTu(bangSoEl);
   }
 
@@ -2679,6 +2699,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     });
     phanHoi.hidden = false;
     phanHoi.replaceChildren(khoi);
+    ganTieuDePhanCuc(khoi);
     veNghiVan();
     // aria-live khi kết: chỉ tiêu đề (focus vào h3, không đọc lại bằng vùng live).
     khoi.querySelector<HTMLElement>('h3')?.focus();

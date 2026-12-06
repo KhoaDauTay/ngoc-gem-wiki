@@ -11,12 +11,15 @@
 //  5. Phân bố doKho theo vị trí mẫu trong ca trực (chonCaTruc).
 //  6. Cùng hạt giống + cùng đáp án → cùng ca (đáp án, nghi vấn, giá trị đo, hình thức, lời khách); bản lưu dựng lại đúng.
 //  7. Sổ ghi: mọi dòng ≤ 10 chữ (bao thể, dấu vết ≤ 14); không còn chữ "Gạch", "Còn khả năng", "Không khớp".
+//  v4: 8. (GD-3) 0 nghi vấn khác nhóm hình dáng với đáp án ngoài deNham. 4. (GD-2) mẫu tập doKho = 2, cần đúng khúc xạ
+//      kế + kính phân cực. 5. (GD-5) 1000 ca trực: 0 lần trùng câu lai lịch giữa hai mẫu liền nhau.
+//      9. Số đá làm được đáp án ở mỗi vị trí ca trực (so với mốc v3 in kèm: không giảm quá 10%).
 import fs from 'node:fs';
 import {
   taoCaBan, chonCaTruc, mauTap, caThanhLuu, caTuLuu, khopQuanSat, cauSoNgan, phepDoGhiDuoc, GIA_DUNG_CU, tuChoiCua,
-  CHI_DUNG_TAP, DIEM, SAI_TOI_DA, goiHatGiong, hatGiongMoi, type CaBan, type HinhThuc,
+  CHI_DUNG_TAP, DIEM, SAI_TOI_DA, goiHatGiong, hatGiongMoi, caTapDung, nhomHinhDang, type CaBan, type HinhThuc,
 } from '../../src/game/ban.ts';
-import type { DuLieuGame, MaPhepDo } from '../../src/game/kiem-dinh.ts';
+import { coTheLamDapAn, daDeNham, type DuLieuGame, type MaPhepDo } from '../../src/game/kiem-dinh.ts';
 
 const duongDan = process.argv[2] ?? '.vercel/output/static/phong-kiem-dinh/du-lieu.json';
 const dl: DuLieuGame = JSON.parse(fs.readFileSync(duongDan, 'utf8'));
@@ -42,7 +45,7 @@ function* toHop<T>(a: T[], k: number, tu = 0, dang: T[] = []): Generator<T[]> {
 // ---------- 1 + 2 + 3 + 7 ----------
 const MUC_LAN_2 = [40, 30, 20, 10, 0];
 const kyVong: Record<number, number[]> = { 0: [], 1: [], 2: [] }; // số ứng viên còn lại c sau k phép đo ngẫu nhiên
-let tong = 0, rong = 0, dongDai = 0, dongCam = 0;
+let tong = 0, rong = 0, dongDai = 0, dongCam = 0, khacHinh = 0;
 const RE_CAM = /Gạch|Còn khả năng|Không khớp|mép bóng|Bài viết/;
 function kiemCa(c: CaBan, nhan: string) {
   tong++;
@@ -51,6 +54,13 @@ function kiemCa(c: CaBan, nhan: string) {
   for (const d of c.nghiVan) {
     if (d.slug === c.dapAn.slug) continue;
     bao(ghi.some((m) => khopQuanSat(d, m, c.quanSat, dc) === false), `${nhan}: không tách được ${d.slug} khỏi ${c.dapAn.slug} (${c.hinhThuc})`);
+  }
+  // 8. nghi vấn cùng nhóm hình dáng (GD-3)
+  const nham = new Set(daDeNham(dl, c.dapAn));
+  for (const d of c.nghiVan) {
+    if (d.slug === c.dapAn.slug || nham.has(d.slug) || nhomHinhDang(d) === nhomHinhDang(c.dapAn)) continue;
+    khacHinh++;
+    bao(false, `${nhan}: nghi vấn ${d.slug} (${d.kieu}) khác hình dáng đáp án ${c.dapAn.slug} (${c.dapAn.kieu})`);
   }
   // 2. tập tối thiểu
   let coTap = false;
@@ -81,7 +91,8 @@ for (const h of HINH) for (let i = 0; i < 500; i++) {
   if (!c) { rong++; continue; }
   kiemCa(c, `ep-${h}`);
 }
-console.log('1–2. Ca:', tong, 'không tạo được:', rong, 'dòng sổ quá dài:', dongDai, 'chữ cấm:', dongCam, 'lỗi tới đây:', loi);
+console.log('1–2. Ca:', tong, 'không tạo được:', rong, 'dòng sổ quá dài:', dongDai, 'chữ cấm:', dongCam,
+  'nghi vấn khác hình dáng:', khacHinh, 'lỗi tới đây:', loi);
 
 // 3. kỳ vọng điểm: người chơi tự loại đúng, đoán đều trong c ứng viên còn lại; sai thì đoán lại trong c − 1.
 const evCua = (c: number, p2: number) => (c <= 1 ? DIEM.LAN_1 : (DIEM.LAN_1 + (SAI_TOI_DA >= 2 ? p2 : 0)) / c);
@@ -108,6 +119,7 @@ for (let i = 0; i < 200; i++) {
   const ok = c.hinhThuc === 'roi' && c.nghiVan.length === 4 && ghi.every((m) => CHI_DUNG_TAP.includes(m))
     && c.nghiVan.every((d) => d.slug === c.dapAn.slug || ghi.some((m) => khopQuanSat(d, m, c.quanSat, dc) === false));
   if (!ok) { tapLoi++; bao(false, `mẫu tập không giải được bằng khúc xạ kế + phân cực: ${c.dapAn.slug}`); }
+  if (c.doKho !== 2 || !caTapDung(c, dc)) { tapLoi++; bao(false, `mẫu tập không cần đúng hai dụng cụ (doKho ${c.doKho}): ${c.dapAn.slug}`); }
   const lai = caTuLuu(dl, caThanhLuu(c));
   bao(!!lai && lai.tap === true && JSON.stringify(lai.quanSat) === JSON.stringify(c.quanSat), 'mẫu tập không dựng lại được từ bản lưu');
 }
@@ -116,12 +128,15 @@ console.log('4. Mẫu tập:', tap, 'lỗi:', tapLoi, JSON.stringify(daTap));
 // ---------- 5. ca trực ----------
 const pbKho: Record<number, Record<number, number>> = {};
 const pbHinh: Record<number, Record<string, number>> = {};
-let caTrucLap = 0;
-for (let n = 0; n < 400; n++) {
+let caTrucLap = 0, laiLichLap = 0;
+for (let n = 0; n < 1000; n++) {
   const daCo = new Set<string>();
+  let truoc: string | undefined;
   for (let vt = 1; vt <= 5; vt++) {
-    const c = chonCaTruc(dl, Math.random, { viTri: vt, tranh: daCo });
+    const c = chonCaTruc(dl, Math.random, { viTri: vt, tranh: daCo, laiLichTruoc: truoc });
     if (!c) { bao(false, `ca trực: không chọn được mẫu ${vt}`); continue; }
+    if (c.laiLich === truoc) laiLichLap++;
+    truoc = c.laiLich;
     if (daCo.has(c.dapAn.slug)) caTrucLap++;
     daCo.add(c.dapAn.slug);
     (pbKho[vt] ??= {})[c.doKho] = (pbKho[vt][c.doKho] ?? 0) + 1;
@@ -132,6 +147,8 @@ for (let n = 0; n < 400; n++) {
   }
 }
 bao(caTrucLap === 0, `ca trực lặp đáp án ${caTrucLap} lần`);
+bao(laiLichLap === 0, `ca trực: ${laiLichLap} lần hai mẫu liền nhau cùng câu lai lịch`);
+console.log('5. Ca trực: 1000 lượt, trùng câu lai lịch liền nhau:', laiLichLap);
 console.log('5. doKho theo vị trí (vị trí: {doKho: số ca}):');
 for (const vt of [1, 2, 3, 4, 5]) console.log(`   mẫu ${vt}: ${JSON.stringify(pbKho[vt])} hình thức ${JSON.stringify(pbHinh[vt])}`);
 
@@ -157,6 +174,25 @@ for (const h of HINH) for (const kho of [false, true]) {
   bao(!c || c.kho === kho || !kho, `hạt giống không giữ ca khó (${h})`);
 }
 console.log('6. Hạt giống: thử', hg, 'ca, lỗi tới đây:', loi);
+
+// ---------- 9. số đá làm được đáp án theo vị trí ----------
+// Một đá "làm được" ở vị trí vt nếu chonCaTruc ép đáp án đó trả ca đạt điều kiện vị trí (mẫu 1–2: đá rời, doKho ≤ 2;
+// mẫu 5: ca khó) trong 3 lần thử. Mốc v3 (du-lieu.json build 06/12/2026, trước GD-3): xem MOC_V3.
+const MOC_V3: Record<number, number> = { 1: 107, 2: 107, 3: 107, 4: 107, 5: 78 };
+const daDuoc: Record<number, number> = {};
+const choi = dl.da.filter(coTheLamDapAn);
+for (let vt = 1; vt <= 5; vt++) {
+  let n = 0;
+  for (const d of choi) {
+    for (let lan = 0; lan < 3; lan++) {
+      const c = chonCaTruc(dl, Math.random, { viTri: vt, dapAn: d.slug });
+      if (c && (vt > 2 || (c.hinhThuc === 'roi' && c.doKho <= 2)) && (vt < 5 || c.kho)) { n++; break; }
+    }
+  }
+  daDuoc[vt] = n;
+  if (MOC_V3[vt]) bao(n >= 0.9 * MOC_V3[vt], `vị trí ${vt}: ${n} đá làm được đáp án, mốc v3 ${MOC_V3[vt]} (giảm quá 10%)`);
+}
+console.log(`9. Đá làm được đáp án (trên ${choi.length}) theo vị trí: ${JSON.stringify(daDuoc)}; mốc v3 ${JSON.stringify(MOC_V3)}`);
 
 console.log(loi ? `\n${loi} LỖI` : '\n0 lỗi');
 process.exitCode = loi ? 1 : 0;

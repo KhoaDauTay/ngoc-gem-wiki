@@ -243,9 +243,113 @@ export function trongSoPho(lamUm: readonly number[]): [number, number, number][]
   return w;
 }
 
+// ---------- Cabochon bán trong (v4 3D-Đ8) ----------
+// Quy ước trình bày, không phải số đo. Độ dày vòm t(r) (hinh.ts doDayCab) nhuộm phần khuếch tán theo Beer–Lambert:
+// hệ số F = c^(t / BT_CU_LY − 1) (c: màu nhận diện tuyến tính), nên ở độ dày BT_CU_LY màu đúng màu bài, tâm dày đậm
+// hơn, vành mỏng nhạt hơn; trộn BT_MUC với màu đều cũ. Thêm ánh sáng xuyên từ phía sau ở chỗ mỏng (wrap ngược, vat-lieu-da.ts).
+// Bậc Thấp: không Beer, chỉ sáng mép (F = c^(−BT_MEP_THAP·(1 − t/cao))), không ánh xuyên.
+
+/** Cự ly hấp thụ của cabochon bán trong (đơn vị cục bộ, vòm cao 0,55). */
+export const BT_CU_LY = 0.4;
+/** Mức trộn hấp thụ theo độ dày (0 = màu đều như trước v4). */
+export const BT_MUC = 0.7;
+/** Cường độ ánh sáng xuyên từ phía sau ở chỗ mỏng (Cao, Vừa). */
+export const BT_XUYEN = 0.35;
+/** Bậc Thấp: mũ làm sáng mép. */
+export const BT_MEP_THAP = 0.5;
+/** Khúc xạ giả của cabochon bán trong (ánh trăng): quãng hấp thụ ở tâm gấp bao nhiêu lần bản dày chung. */
+const BT_DAY_KXG = 1.5;
+
+/**
+ * Bản JS của hệ số trong GLSL_BAN_TRONG (một kênh tuyến tính c, độ dày t, cao vòm): màu sau khi nhuộm = c × hệ số.
+ * Dùng cho test và script đo. Đầu vào không hữu hạn → 1 (giữ màu).
+ */
+export function heSoBanTrong(c: number, t: number, cao: number, thap = false): number {
+  if (![c, t, cao].every(Number.isFinite)) return 1;
+  const hap = Math.max(c, 0.02);
+  const mong = 1 - Math.min(1, Math.max(0, t / Math.max(cao, 1e-3)));
+  const e = thap ? -BT_MEP_THAP * mong : t / BT_CU_LY - 1;
+  const f = 1 + (hap ** e - 1) * BT_MUC;
+  return Number.isFinite(f) ? f : 1;
+}
+
+/** Khai báo (đặt đầu fragment shader; gBtDay, gBtMong là biến toàn cục để hàm đèn và khúc xạ giả đọc). */
+export const GLSL_BAN_TRONG_KHAI = /* glsl */ `
+#define DA_BAN_TRONG
+uniform vec3 uBtHap;
+uniform float uBtCuLy;
+uniform float uBtMuc;
+uniform float uBtXuyen;
+uniform float uBtBeer;
+uniform vec3 uBtCab;
+varying vec3 vBtP;
+float gBtDay = 0.0;
+float gBtMong = 0.0;
+`;
+
+/** Thân (chèn sau color_fragment): t(r) giải tích, rồi nhân màu khuếch tán. Chặn NaN bằng so bit số mũ. */
+export const GLSL_BAN_TRONG = /* glsl */ `
+#include <color_fragment>
+{
+  float btR = length( vec2( vBtP.x, vBtP.z / max( uBtCab.z, 1e-3 ) ) );
+  gBtDay = uBtCab.y + ( uBtCab.x - uBtCab.y ) * sqrt( max( 1.0 - btR * btR, 0.0 ) );
+  gBtMong = 1.0 - clamp( gBtDay / max( uBtCab.x, 1e-3 ), 0.0, 1.0 );
+  vec3 btHap = max( uBtHap, vec3( 0.02 ) );
+  float btE = uBtBeer > 0.5 ? gBtDay / max( uBtCuLy, 1e-3 ) - 1.0 : - ${BT_MEP_THAP.toFixed(2)} * gBtMong;
+  vec3 btF = mix( vec3( 1.0 ), pow( btHap, vec3( btE ) ), uBtMuc );
+  if ( any( equal( floatBitsToUint( btF ) & uvec3( 0x7f800000u ), uvec3( 0x7f800000u ) ) ) ) btF = vec3( 1.0 );
+  if ( ( floatBitsToUint( gBtMong ) & 0x7f800000u ) == 0x7f800000u ) gBtMong = 0.0;
+  diffuseColor.rgb *= btF;
+}
+`;
+
+/** Hạng ánh xuyên sau (thêm vào RE_Direct_Physical cạnh dòng wrap): max(dot(−N, L), 0) · (1 − t/cao). */
+export const GLSL_BAN_TRONG_XUYEN =
+  'reflectedLight.directDiffuse += uBtXuyen * gBtMong * saturate( - dot( geometryNormal, directLight.direction ) ) * directLight.color * BRDF_Lambert( material.diffuseColor );';
+
+export type BanTrong = {
+  u: Record<string, THREE.IUniform>;
+  /** Vá shader (gọi trong onBeforeCompile). Trả false khi không tìm thấy chỗ neo (three đổi): shader giữ nguyên. */
+  va(s: THREE.WebGLProgramParametersWithUniforms): boolean;
+  /** Thấp: chỉ sáng mép, không Beer, không ánh xuyên. Chỉ đổi uniform. */
+  datBac(thap: boolean): void;
+};
+
+/** Uniform và vá cho cabochon bán trong. mau: màu nhận diện; sz: hệ số co trục z của vòm (hinh.ts cabochon). */
+export function taoBanTrong(o: { mau: string; cao: number; go: number; sz: number; thap: boolean }): BanTrong {
+  const u: Record<string, THREE.IUniform> = {
+    uBtHap: { value: new THREE.Color(o.mau) },
+    uBtCuLy: { value: BT_CU_LY },
+    uBtMuc: { value: BT_MUC },
+    uBtXuyen: { value: o.thap ? 0 : BT_XUYEN },
+    uBtBeer: { value: o.thap ? 0 : 1 },
+    uBtCab: { value: new THREE.Vector3(o.cao, o.go, o.sz > 0 ? o.sz : 1) },
+  };
+  return {
+    u,
+    va(s) {
+      if (!s.vertexShader.includes('#include <begin_vertex>') || !s.fragmentShader.includes('#include <color_fragment>')) return false;
+      Object.assign(s.uniforms, u);
+      s.vertexShader = 'varying vec3 vBtP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBtP = transformed;');
+      s.fragmentShader = GLSL_BAN_TRONG_KHAI + s.fragmentShader.replace('#include <color_fragment>', GLSL_BAN_TRONG);
+      return true;
+    },
+    datBac(thap) {
+      u.uBtBeer.value = thap ? 0 : 1;
+      u.uBtXuyen.value = thap ? 0 : BT_XUYEN;
+    },
+  };
+}
+
 // ---------- GLSL ----------
 
 const PARS = /* glsl */ `
+// Bản dày của khối không có mặt phẳng giác. Cabochon bán trong (3D-Đ8, GLSL_BAN_TRONG đã tính gBtDay): theo độ dày vòm.
+#ifdef DA_BAN_TRONG
+  #define KXG_DAY_CHUNG ( ${DAY_CHUNG.toFixed(2)} * ${BT_DAY_KXG.toFixed(2)} * clamp( gBtDay / max( uBtCab.x, 1e-3 ), 0.05, 1.0 ) )
+#else
+  #define KXG_DAY_CHUNG ${DAY_CHUNG.toFixed(2)}
+#endif
 uniform float uKxg;
 uniform float uKxgIor;
 uniform float uKxgSacSai;
@@ -305,7 +409,7 @@ float kxgRa( vec3 p, vec3 d, int tu, int den, out vec3 n ) {
 vec3 kxgDi( vec3 p, vec3 d0, vec3 n0 ) {
   float eta = max( uKxgIor, 1.0 );
   vec3 d = refract( d0, n0, 1.0 / eta );
-  if ( uKxgSo.z < 0.5 ) return kxgMT( normalize( mix( d0, d, 0.5 ) ) ) * kxgHap( ${DAY_CHUNG.toFixed(2)} );
+  if ( uKxgSo.z < 0.5 ) return kxgMT( normalize( mix( d0, d, 0.5 ) ) ) * kxgHap( KXG_DAY_CHUNG );
   int nDay = int( uKxgSo.x + 0.5 );
   int nDuoi = int( uKxgSo.y + 0.5 );
   int nTong = int( uKxgSo.z + 0.5 );

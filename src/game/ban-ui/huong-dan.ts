@@ -43,7 +43,8 @@ const dcCuaPhepDo = (ma: unknown): MaDungCu | null => {
   return null;
 };
 
-const cat = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
+type Hop = { x: number; y: number; w: number; h: number };
+const cat = (a: Hop, b: Hop) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 export const taoHuongDan: TaoHuongDan = (ui: BanUI) => {
@@ -55,26 +56,55 @@ export const taoHuongDan: TaoHuongDan = (ui: BanUI) => {
 
   const boChi = () => ui.goc.querySelectorAll('[data-hd-chi]').forEach((e) => e.removeAttribute('data-hd-chi'));
 
-  /** Đặt bóng chữ ở mép không có mẫu; cắt hộp bao mẫu ở cả hai mép thì ra ngoài sân khấu (ngay sau nó). */
+  /**
+   * Hộp tròn thị kính đang mở (ban-ui/thi-kinh.ts, .tk-o), toạ độ trong sân khấu. Đo bằng offset* như vungTron(): bỏ
+   * qua transform scale lúc mở, ra đúng cỡ cuối.
+   */
+  function hopThiKinh(): Hop | null {
+    const tk = ui.sanKhau.querySelector<HTMLElement>('.tk:not([hidden])');
+    const o = tk?.querySelector<HTMLElement>('.tk-o');
+    if (!tk || !o || !o.offsetWidth) return null;
+    return { x: tk.offsetLeft + o.offsetLeft, y: tk.offsetTop + o.offsetTop, w: o.offsetWidth, h: o.offsetHeight };
+  }
+
+  /**
+   * Đặt bóng chữ ở mép không có mẫu và không che thị kính (v4 GD-2: ở 1024 px bóng chữ che nửa thị kính); cắt một
+   * trong hai hộp ở cả hai mép thì ra ngoài sân khấu (ngay sau nó).
+   */
   function datCho() {
     if (bong.hidden) return;
     const san = ui.sanKhau;
     if (bong.parentElement !== san) san.append(bong);
     const hb = ui.hopBaoMau();
+    const vat: Hop[] = [];
+    if (hb) vat.push(hb);
+    const tk = hopThiKinh();
+    if (tk) vat.push(tk);
     const cao = san.clientHeight;
     const thu: ('tren' | 'duoi')[] = hb && hb.y + hb.h / 2 < cao / 2 ? ['duoi', 'tren'] : ['tren', 'duoi'];
     for (const cho of thu) {
       bong.dataset.cho = cho;
-      if (!hb) return;
+      if (!vat.length) return;
       const r = bong.getBoundingClientRect();
       const s = san.getBoundingClientRect();
-      if (!cat({ x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }, hb)) return;
+      const o = { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height };
+      if (!vat.some((h) => cat(o, h))) return;
     }
     bong.dataset.cho = 'ngoai';
     san.after(bong);
   }
-  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => datCho()) : null;
+  let henDat = 0;
+  const datChoSau = () => {
+    cancelAnimationFrame(henDat);
+    henDat = requestAnimationFrame(() => datCho());
+  };
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(datChoSau) : null;
   ro?.observe(ui.sanKhau);
+  // Thị kính mở, đóng (thuộc tính hidden, data-mo của .tk): đặt lại chỗ bóng chữ.
+  const mo = typeof MutationObserver === 'function'
+    ? new MutationObserver((ds) => { if (ds.some((d) => (d.target as Element).classList?.contains('tk'))) datChoSau(); })
+    : null;
+  mo?.observe(ui.sanKhau, { subtree: true, attributes: true, attributeFilter: ['hidden', 'data-mo'] });
 
   // v3 PD-9: bóng chữ đang hiện thì nhãn góc "Chọn một dụng cụ trên giá." ([data-the-dc]) ẩn (CSS theo data-hd-hien),
   // không để hai lời chồng nhau ở mép trên sân khấu.
@@ -137,12 +167,20 @@ export const taoHuongDan: TaoHuongDan = (ui: BanUI) => {
     const dc = dcCuaPhepDo(doiSo) ?? ui.dungCuDangCam();
     if (dangO >= 0) {
       if (su === 'chon-dung-cu' && dc) ghiCo('pkd-dc-da-dung', dc);
-      if (!BUOC[dangO].qua(su, dc)) return;
-      dangO++;
+      // v4 GD-2: đóng dấu là kết luận, ở bước nào cũng ẩn hướng dẫn (không còn "Bước 5/5" sau khi đóng dấu).
+      if (su === 'dong-dau') { xong(); return; }
+      // Bấm Loại trước khi tới bước Loại (vd. còn ở bước phân cực): nhảy tới bước sau đó, không kẹt. Sự kiện khác chỉ
+      // tính cho bước hiện tại, để không bỏ qua lời dạy khúc xạ kế.
+      const den = su === 'loai' ? BUOC.length : dangO + 1;
+      let toi = -1;
+      for (let i = dangO; i < den && toi < 0; i++) if (BUOC[i].qua(su, dc)) toi = i;
+      if (toi < 0) return;
+      dangO = toi + 1;
       if (dangO >= BUOC.length) xong();
       else veBuoc();
       return;
     }
+    if (su === 'dong-dau') { an(); return; }
     // Ngoài ca tập: lần đầu cầm mỗi dụng cụ thì hiện một dòng thao tác.
     if (su === 'chon-dung-cu' && dc) {
       if (docCo('pkd-dc-da-dung').includes(dc)) { an(); return; }

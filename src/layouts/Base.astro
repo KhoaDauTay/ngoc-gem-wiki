@@ -48,7 +48,7 @@ const loaiTrang = (
     [/^\/chu-de\/[^/]+\/?$/, 'Chủ đề'],
     [/^\/nhom\/[^/]+\/?$/, 'Nhóm khoáng vật'],
     [/^\/mo\/[^/]+\/?$/, 'Mỏ'],
-    [/^\/thuat-ngu\/?$/, 'Thuật ngữ'],
+    [/^\/thuat-ngu\/([^/]+\/?)?$/, 'Thuật ngữ'],
   ] as const
 ).find(([re]) => re.test(duong))?.[1];
 ---
