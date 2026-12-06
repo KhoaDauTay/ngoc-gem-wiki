@@ -1,11 +1,20 @@
 // Vật liệu viên đá. Đường chính là MeshPhysicalMaterial (mọi bậc, cũng là fallback của khúc xạ BVH):
-//   - màu đá trong suốt nằm ở độ hấp thụ (attenuation); attenuationDistance tự bù theo tỉ lệ hiển thị nên ruby,
-//     sapphire, ngọc lục bảo giữ màu khi đổi từ toàn bàn sang kính lúp (datTiLe để ép tay);
+//   - bậc Cao: màu đá trong suốt nằm ở độ hấp thụ (attenuation, transmission); attenuationDistance tự bù theo tỉ lệ
+//     hiển thị nên ruby, sapphire, ngọc lục bảo giữ màu khi đổi từ toàn bàn sang kính lúp (datTiLe để ép tay);
+//   - bậc Vừa, Thấp: không transmission (không render target); phần đi xuyên đá là khúc xạ giả (khuc-xa-gia.ts):
+//     tia nảy trên mặt giác thật của khối, đọc môi trường 1–3 lần, hấp thụ theo quãng (Thấp: nhuộm một mức);
 //   - tán sắc = dispersionTuBG(số B–G trong bài, chiết suất); bài không có số → 0 (không bịa);
-//   - bậc Thấp: không transmission, chỉ phản chiếu môi trường theo chiết suất;
+//   - mọi vá shader của đá gom ở đây, một customProgramCacheKey, uniform khai báo sẵn (quyết định 7): bật/tắt chế
+//     độ không biên dịch lại. Phát quang có chiều sâu: uPQHuong (0 = emissive phẳng như cũ), uPQDen;
 //   - cabochon: thân mờ, clearcoat, ánh sáng "quấn" (wrap) giả tán xạ dưới bề mặt; mắt mèo, sao qua hieu-ung.ts;
 //   - khối thô: nhám, bề mặt sần (normal map nhiễu sinh bằng code);
-//   - giữa hai kính phân cực và dưới đèn UV: tắt khúc xạ, màu phát ra do người chơi điều khiển, UV dùng emissive 1,8.
+//   - giữa hai kính phân cực (Cao, Vừa): tắt khúc xạ, mặt đá tối (chỉ còn phản chiếu mờ), độ sáng/tối là lượt vẽ cộng
+//     sáng phan-cuc-da.ts (θ đọc từ ma trận, góc tấm trên, đường sáng qua giác). Thấp: emissive do hieu-ung/index.ts
+//     (lớp ghép gọi hu.phanCuc; ở đây không ghi emissive nữa, quyết định 6), mặt đá đổi màu theo độ sáng;
+//   - dưới đèn UV: tắt khúc xạ; emissive do hieu-ung/index.ts ghi (một chủ emissive, quyết định 6), ở đây không ghi;
+//   - đa sắc (bài ghi): màu hấp thụ theo hướng nhìn trong hệ trục tinh thể (capNhatDaSac; Cao BVH, Vừa khúc xạ giả);
+//   - hạ chất lượng (datMucHa, hieu-nang.ts gọi khi khung chậm): 1 tắt nhân đôi BVH, 2 soi lúp vẫn 3 bước sóng,
+//     3 bỏ BVH và transmission: bậc Cao vẽ đá bằng khúc xạ giả như Vừa (không RT khúc xạ).
 // Bậc Cao + đá giác trong suốt: thử khúc xạ BVH (khuc-xa-bvh.ts, import động, chunk riêng); lỗi thì giữ MeshPhysical.
 //
 // Thứ tự vẽ (chế độ tập trung, bao thể theo độ sâu): viên đá KHÔNG ghi độ sâu khi còn nhìn xuyên được
@@ -14,16 +23,21 @@
 // Sau bao thể, một "nắp độ sâu" (mesh con chỉ ghi depth, renderOrder LOP.NAP đặt thẳng trên mesh, groupOrder 0) điền lại
 // độ sâu mặt trước của đá, để nhãn và mọi thứ vẽ sau nằm phía sau mẫu bị mẫu che.
 import * as THREE from 'three';
-import { LOP, type Bac, type KhoiDa, type MaDungCu, type NguCanh, type ThongSoDa, type VatLieuDa } from '../hop-dong';
+import { LOP, type Bac, type DaSac3D, type KhoiDa, type MaDungCu, type NguCanh, type ThongSoDa, type VatLieuDa } from '../hop-dong';
 import type { BoLerp } from '../nen/hoat-canh';
 import { dispersionTuBG } from './tan-sac';
 import { ganHieuUng, type HieuUngVatLieu } from './hieu-ung';
+import { IOR_VE_KHI_THIEU, mauHapThu, taoKhucXaGia } from './khuc-xa-gia';
+import { taoLuotPhanCuc, type LuotPhanCuc } from './phan-cuc-da';
+import type { KhucXaBvh } from './khuc-xa-bvh';
+import { dangKyBienThe } from '../hieu-nang';
 
 const TRANG = new THREE.Color('#fff');
 /** Cự ly hấp thụ ở tỉ lệ 1 (đơn vị cục bộ của đá). 0,8 ở tỉ lệ 0,62 của V14 → giữ màu V14 ở góc toàn bàn. */
 const CU_LY_GOC = 1.29;
-/** Phát quang dưới UV (đặc tả 1,5–2). */
-const UV_SANG = 1.8;
+/** Giữa hai kính phân cực (Cao, Vừa): mặt đá còn bao nhiêu màu và phản chiếu môi trường (ánh sáng đã qua tấm trên). */
+const PC_MAU = 0.1;
+const PC_MT = 0.3;
 /** Độ "quấn" ánh sáng của cabochon (giả tán xạ dưới bề mặt). */
 const WRAP = 0.4;
 
@@ -32,7 +46,7 @@ export type CheDoDa = 'thuong' | 'phan-cuc' | 'uv';
 export type VatLieuDaV14 = VatLieuDa & {
   /** Vật liệu MeshPhysical (mesh dựng bằng vật liệu này; khi BVH sẵn sàng, mesh được đổi sang shader BVH tự động). */
   vatLieu: THREE.MeshPhysicalMaterial;
-  /** Độ truyền qua gốc (0 = đục). */
+  /** Độ trong gốc (0 = đục), mọi bậc: bậc Cao là transmission, Vừa/Thấp là mức khúc xạ giả. */
   truyenQuaGoc: number;
   mauGoc: THREE.Color;
   /** Màu bề mặt đá trong suốt (gần trắng). */
@@ -50,6 +64,31 @@ export type VatLieuDaV14 = VatLieuDa & {
   capNhatV14(o: { cheDo: MaDungCu | 'nghi'; toi: boolean; uvCoMau: boolean; mauUv: THREE.Color; sangPC: number; k: number; l: BoLerp }): void;
   /** Có hiệu ứng mắt mèo / sao không (thông tin cho lớp ghép). */
   hieuUng: boolean;
+  /**
+   * Phát quang có chiều sâu (3.8): emissive × mix(1, max(N·L,0)·(1 − 0,4·Fresnel), muc). muc 0 = phẳng như cũ.
+   * huongDen: hướng thế giới từ đá tới đèn UV (không cần chuẩn hoá). Chỉ đổi uniform, không biên dịch lại.
+   */
+  datPhatQuangSau(muc: number, huongDen?: THREE.Vector3): void;
+  /**
+   * Gọi sau khi biên dịch (chuanBiCanh): chương trình của đá không chạy được (GPU không nhận vá khúc xạ giả) thì bỏ
+   * vá, về MeshPhysical không transmission như bậc Thấp cũ. Trả false khi đã phải hạ.
+   */
+  kiemBienDich(r: THREE.WebGLRenderer): boolean;
+  /** Đa sắc (3.6): màu đá theo hướng nhìn. null = tắt. Chỉ đổi uniform. */
+  capNhatDaSac(ds: DaSac3D | null): void;
+  /** Góc tấm phân cực trên (độ; 90 bắt chéo, 0 song song) cho lượt vẽ phân cực. */
+  datGocTren(gocDo: number): void;
+  /** Dụng cụ, nhẫn hay đèn quanh đá vừa đổi: bậc Cao chụp lại cảnh phản chiếu trong đá khi đá đứng yên. */
+  canhDoi(): void;
+  /** Biên dịch trước lượt vẽ phân cực (đỡ giật lần đầu mở kính phân cực). */
+  chuanBi(): Promise<void>;
+  /**
+   * Hạ chất lượng vật liệu đá (kế hoạch 3.2 "Hạ bậc", thứ tự cố định): 0 đủ; 1 tắt nhân đôi cạnh đáy; 2 thêm: soi lúp
+   * vẫn 3 bước sóng; 3 thêm: bỏ BVH và transmission, bậc Cao dùng khúc xạ giả. Gọi lại với số nhỏ hơn để nâng.
+   */
+  datMucHa(muc: number): void;
+  /** Mức hạ đang áp (0–3). */
+  readonly mucHa: number;
 };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -108,14 +147,19 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
   const hsl = { h: 0, s: 0, l: 0 };
   mauGoc.getHSL(hsl, THREE.SRGBColorSpace); // độ sáng theo sRGB (như mắt thấy); V14 đo trong không gian tuyến tính nên đá lục, lam đậm bị coi là đen
   const toiDen = hsl.l < 0.12; // đá đen/rất sẫm: không cho ánh sáng đi qua
-  const iorThat = ts.ior ?? 1.55;
+  const iorThat = ts.ior ?? IOR_VE_KHI_THIEU;
   const ior = Math.min(2.333, Math.max(1.3, iorThat));
   const thau = !mai && !toiDen;
   const laAnhTrang = ts.kieu === 'anh-trang';
   const laOpal = ts.kieu === 'opal';
   const truyenQuaDay = laTho ? (thau ? 0.35 : 0) : thau ? 1 : laAnhTrang ? 0.3 : laOpal ? 0.35 : 0;
-  const truyenQuaBac = (b: Bac) => (b === 'thap' ? 0 : truyenQuaDay);
+  // Transmission thật chỉ ở bậc Cao (chưa hạ mức 3); Vừa, Thấp dùng khúc xạ giả (không render target).
+  let mucHa = 0;
+  const caoThat = (b: Bac) => b === 'cao' && mucHa < 3;
+  const truyenQuaBac = (b: Bac) => (caoThat(b) ? truyenQuaDay : 0);
+  const kxgBac = (b: Bac) => (caoThat(b) ? 0 : truyenQuaDay);
   let truyenQuaGoc = truyenQuaBac(bac);
+  let kxgMuc = kxgBac(bac);
   const tanSac = thau && !laTho ? dispersionTuBG(ts.tanSac, iorThat) : 0;
   const mauBeMat = mauGoc.clone().lerp(TRANG, 0.12);
   const mauPC = mauGoc.clone().lerp(TRANG, 0.5);
@@ -123,7 +167,7 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
 
   const vatLieu = new THREE.MeshPhysicalMaterial({
     // Màu của đá trong suốt nằm ở độ hấp thụ (attenuation), bề mặt gần trắng để giác phản chiếu sạch.
-    color: truyenQuaGoc > 0.5 ? mauBeMat : mauGoc,
+    color: truyenQuaDay > 0.5 ? mauBeMat : mauGoc,
     transmission: truyenQuaGoc,
     ior,
     thickness: 1.4,
@@ -139,18 +183,36 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     sheenRoughness: laAnhTrang ? 0.5 : 1,
     iridescence: ts.kieu === 'ngoc-trai' ? 0.6 : laOpal ? 1 : 0,
     specularIntensity: 1,
-    envMapIntensity: thau ? 2.4 : 1.4,
+    envMapIntensity: thau ? 2.4 : 1.4, // envGoc
     flatShading: !mai,
     emissive: '#000000',
     normalMap: nhieu,
     normalScale: new THREE.Vector2(0.6, 0.6),
   });
 
-  // ---- Bản vá shader: wrap lighting cho cabochon, dải mắt mèo / sao ----
+  // ---- Bản vá shader: wrap lighting cho cabochon, dải mắt mèo / sao, khúc xạ giả, phát quang có chiều sâu ----
   const hu: HieuUngVatLieu | null = ganHieuUng(ts.kieu);
   const vaWrap = mai && !laTho;
-  if (vaWrap || hu) {
+  const kxg = truyenQuaDay > 0
+    ? taoKhucXaGia({ ior: iorThat, tanSac: tanSac, mau: ts.mau, hinh: khoi.hinh })
+    : null;
+  kxg?.datBac(bac === 'thap');
+  if (kxg) kxg.u.uKxg.value = kxgMuc; // chế độ đầu là 'thuong'
+  let kxgBo = false;
+  const uPQ = { uPQHuong: { value: 0 }, uPQDen: { value: new THREE.Vector3(0, 1, 0) } };
+  {
     vatLieu.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, uPQ);
+      s.fragmentShader = 'uniform float uPQHuong;\nuniform vec3 uPQDen;\n' + s.fragmentShader.replace(
+        'vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;',
+        `if ( uPQHuong > 0.0 ) {
+    vec3 pqL = normalize( ( viewMatrix * vec4( uPQDen, 0.0 ) ).xyz );
+    float pqF = pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 5.0 );
+    totalEmissiveRadiance *= mix( 1.0, max( dot( normal, pqL ), 0.0 ) * ( 1.0 - 0.4 * pqF ), uPQHuong );
+  }
+  vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;`,
+      );
+      if (!kxgBo) kxg?.va(s);
       if (vaWrap) {
         // Quấn sáng phần khuếch tán: max(0,(N·L+w)/(1+w)) thay N·L (sửa đúng một dòng của RE_Direct_Physical, three r181);
         // phần phản xạ gương giữ nguyên. Không tìm thấy dòng (three đổi) thì bỏ qua, không hỏng shader.
@@ -165,21 +227,42 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
       }
       hu?.va(s);
     };
-    vatLieu.customProgramCacheKey = () => `da:${vaWrap ? 'w' : ''}:${hu?.khoa ?? ''}`;
+    vatLieu.customProgramCacheKey = () => `da2:${vaWrap ? 'w' : ''}:${hu?.khoa ?? ''}:${kxg && !kxgBo ? 'g' : ''}`;
   }
+
+  const envGoc = vatLieu.envMapIntensity;
 
   // ---- Trạng thái chế độ (datCheDo / capNhatV14 dùng chung) ----
   let cheDo: CheDoDa = 'thuong';
   let sangPC = 0;
-  const mauUv = new THREE.Color();
   let coMauUv = false;
   let tiLeTay: number | null = null;
+  /** Đang soi kính lúp (BVH: 6 bước sóng). */
+  let lup = false;
+  /** Đa sắc và góc tấm trên đang áp (giữ để áp lại khi BVH, lượt phân cực ra đời sau). */
+  let daSac: DaSac3D | null = ts.daSac ?? null;
+  let gocTren = 90;
+  kxg?.datDaSac(daSac);
+
+  // ---- Lượt vẽ phân cực (chỉ trên bàn: Kho không có kính phân cực) ----
+  let luotPC: LuotPhanCuc | null = null;
+  const cuongPC = toiDen ? 0 : truyenQuaDay >= 0.5 ? 1 : 0.5;
+  const taoLuotPC = (m: THREE.Mesh) => {
+    if (!nc || !coNen || luotPC) return;
+    luotPC = taoLuotPhanCuc({
+      hinh: m.geometry, quang: ts, ior: iorThat, hap: mauHapThu(ts.mau), kxg: kxgBo ? null : kxg,
+      cuong: cuongPC, phang: !mai, bac,
+    });
+    luotPC.datGocTren(gocTren);
+    luotPC.datSangNgoai(sangPC);
+    m.add(luotPC.mesh);
+  };
 
   // ---- Mesh, nắp độ sâu, BVH ----
   let mesh: THREE.Mesh | null = null;
   let nap: THREE.Mesh | null = null;
   const vlNap = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, transparent: true });
-  let bvh: THREE.ShaderMaterial | null = null;
+  let bvh: KhucXaBvh | null = null;
   let bvhHuy: (() => void) | null = null;
   let huaBvh: Promise<void> | null = null;
   let daHuy = false;
@@ -213,24 +296,36 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     n.receiveShadow = false;
     nap = n;
     m.add(nap);
+    luotPC?.huy();
+    luotPC = null;
+    taoLuotPC(m);
+    // Bậc Cao: đá đang mang bvh.vl thì vatLieu (UV, phân cực đổi sang) không nằm trong cảnh lúc chuanBiCanh; khai báo
+    // để biên dịch sẵn cả hai (A5), bật UV/phân cực lần đầu không giật.
+    dangKyBienThe(m, vatLieu);
+    if (bvh) dangKyBienThe(m, bvh.vl);
   }
 
   const thuocTiLe = (o: THREE.Object3D) => {
     const e = o.matrixWorld.elements;
     return Math.hypot(e[0], e[1], e[2]);
   };
-  vatLieu.onBeforeRender = (_r, _s, _c, _g, obj) => {
+  vatLieu.onBeforeRender = (_r, _s, may, _g, obj) => {
     if (!mesh && (obj as THREE.Mesh).isMesh) ganMesh(obj as THREE.Mesh);
+    kxg?.capNhat(obj, may);
     // Bù cự ly hấp thụ theo tỉ lệ hiển thị: quãng tia trong three = thickness × tỉ lệ, nên chia cùng tỉ lệ thì
     // màu (hấp thụ trên quãng đi) không đổi khi đá phóng to hay thu nhỏ.
     const k = tiLeTay ?? thuocTiLe(obj);
     if (k > 0) vatLieu.attenuationDistance = CU_LY_GOC * k;
   };
 
-  const muonBvh = () => !!bvh && bac === 'cao' && cheDo === 'thuong';
+  /** Bậc Cao: chụp lại cảnh phản chiếu trong đá khi cần (ngoài lượt render, trước khi vẽ khung này). */
+  const truocVeBvh = () => {
+    if (mesh && bvh && mesh.material === bvh.vl) bvh.truocVe(mesh);
+  };
+  const muonBvh = () => !!bvh && caoThat(bac) && cheDo === 'thuong';
   function capVatLieuMesh() {
     if (!mesh) return;
-    const dich = muonBvh() ? bvh! : vatLieu;
+    const dich = muonBvh() ? bvh!.vl : vatLieu;
     if (mesh.material !== dich) {
       mesh.material = dich;
       nc?.yeuCauVe();
@@ -239,15 +334,19 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
 
   function taiBvh(): Promise<void> {
     if (huaBvh) return huaBvh;
-    if (!nc || bac !== 'cao' || !hopBvh || bvh || daHuy) return Promise.resolve();
+    if (!nc || !caoThat(bac) || !hopBvh || bvh || daHuy) return Promise.resolve();
     huaBvh = import('./khuc-xa-bvh')
       .then((m) => m.taoKhucXa(nc, khoi, ts))
       .then((sm) => {
         huaBvh = null;
         if (!sm) return;
-        if (daHuy || bac !== 'cao') { sm.dispose(); return; }
+        if (daHuy || !caoThat(bac)) { sm.dispose(); return; }
         bvh = sm;
         bvhHuy = () => sm.dispose();
+        if (mesh) dangKyBienThe(mesh, sm.vl);
+        sm.datMucHa(mucHa);
+        sm.datLup(lup);
+        sm.datDaSac(daSac);
         capVatLieuMesh();
         nc.yeuCauVe();
       })
@@ -270,88 +369,169 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     vatLieu.transmission = dT < 1e-3 ? dichT : lerp(vatLieu.transmission, dichT, k);
     dongDoSau();
     let dong = dT >= 1e-3;
-    const Le = (a: number, b: number) => {
-      if (l) return l.L(a, b, k);
-      const d = Math.abs(b - a);
-      if (d < 1e-3) return b;
-      dong = true;
-      return lerp(a, b, k);
-    };
+    if (kxg) {
+      // Khúc xạ giả: cùng nhịp với transmission (tắt khi phân cực, UV). Chỉ đổi uniform.
+      const dichG = cheDo === 'thuong' ? kxgMuc : 0;
+      const g = kxg.u.uKxg;
+      const dG = Math.abs(dichG - (g.value as number));
+      l?.ghi(dG);
+      g.value = dG < 1e-3 ? dichG : lerp(g.value as number, dichG, k);
+      if (dG >= 1e-3) dong = true;
+    }
+    // Emissive: một chủ là hieu-ung/index.ts (quyết định 6; UV, phân cực bậc Thấp qua hu.phanCuc). Ở đây không ghi.
+    // Bài không ghi (chế độ -1): lượt cộng ẩn, đá giữ tối đều (không vẽ sáng/tối, không cho đo).
+    const pcCaoVua = cheDo === 'phan-cuc' && bac !== 'thap' && !!luotPC;
     if (toi && coMauUv) {
-      // Cùng cách ghi với hiệu ứng phát quang P10 (emissive = màu × 1,8, cường độ 1): khi P10 tăng dần xong và
-      // trả quyền ghi về đây, độ sáng không nhảy (trước đây cường độ bị kéo từ 1 lên 1,8: tụt sáng rồi lên lại).
-      vatLieu.emissive.copy(mauUv).multiplyScalar(UV_SANG);
-      vatLieu.emissiveIntensity = Le(vatLieu.emissiveIntensity, 1);
       vatLieu.color.copy(mauGoc).multiplyScalar(0.3);
     } else if (cheDo === 'phan-cuc') {
-      vatLieu.emissive.copy(mauPC);
-      vatLieu.emissiveIntensity = sangPC * 1.4;
-      vatLieu.color.copy(mauGoc).multiplyScalar(0.15 + sangPC * 0.85);
+      // Cao, Vừa: mặt đá tối, sáng/tối do lượt cộng sáng. Thấp (hay lượt vẽ không có): màu theo độ sáng như V15.
+      vatLieu.color.copy(mauGoc).multiplyScalar(pcCaoVua ? PC_MAU : 0.15 + sangPC * 0.85);
     } else {
-      vatLieu.emissiveIntensity = Le(vatLieu.emissiveIntensity, 0);
-      vatLieu.color.copy(truyenQuaGoc > 0.5 ? mauBeMat : mauGoc);
+      vatLieu.color.copy(truyenQuaDay > 0.5 ? mauBeMat : mauGoc);
     }
+    vatLieu.envMapIntensity = pcCaoVua ? envGoc * PC_MT : envGoc;
+    luotPC?.datHien(cheDo === 'phan-cuc');
     hu?.datCuongDo(cheDo === 'thuong' ? 1 : 0);
     capVatLieuMesh();
     return dong;
   }
 
+  /** Biên dịch trước lượt vẽ phân cực bằng cảnh tạm (ShaderMaterial không phụ thuộc đèn: chương trình dùng lại được). */
+  function chuanBiPC(): Promise<void> {
+    if (!nc || !luotPC) return Promise.resolve();
+    const thu = new THREE.Scene();
+    const m = new THREE.Mesh(luotPC.mesh.geometry, luotPC.vatLieu);
+    thu.add(m);
+    return nc.renderer.compileAsync(thu, nc.may).catch(() => {}).finally(() => { thu.remove(m); });
+  }
+
+  /** Áp bậc b (đổi bậc hoặc mức hạ 3 đổi): khúc xạ giả / transmission / BVH theo caoThat. */
+  function apBac(b: Bac) {
+    bac = b;
+    kxgMuc = kxgBo ? 0 : kxgBac(b);
+    kxg?.datBac(b === 'thap');
+    if (kxg && cheDo === 'thuong') kxg.u.uKxg.value = kxgMuc;
+    luotPC?.doiBac(b);
+    const moi = truyenQuaBac(b);
+    if (moi !== truyenQuaGoc) {
+      truyenQuaGoc = moi;
+      vatLieu.transmission = cheDo === 'thuong' ? moi : 0;
+      datDanhSach();
+    }
+    if (!caoThat(b) && bvh) {
+      if (mesh && mesh.material === bvh.vl) mesh.material = vatLieu;
+      bvhHuy?.();
+      bvh = null;
+      bvhHuy = null;
+    }
+    void taiBvh();
+    nc?.yeuCauVe();
+  }
+
   const ketQua: VatLieuDaV14 = {
     vatLieu, mauGoc, mauBeMat, mauPC,
-    get truyenQuaGoc() { return truyenQuaGoc; },
+    get truyenQuaGoc() { return truyenQuaDay; },
     get vatLieuHien() { return (mesh?.material as THREE.Material | undefined) ?? vatLieu; },
-    get khucXa() { return !!mesh && !!bvh && mesh.material === bvh; },
+    get khucXa() { return !!mesh && !!bvh && mesh.material === bvh.vl; },
     hieuUng: !!hu,
     ganMesh,
+    datPhatQuangSau(muc, huongDen) {
+      uPQ.uPQHuong.value = Math.max(0, Math.min(1, muc));
+      if (huongDen && huongDen.lengthSq() > 0) uPQ.uPQDen.value.copy(huongDen).normalize();
+      nc?.yeuCauVe();
+    },
+    kiemBienDich(r) {
+      void chuanBiPC();
+      if (!kxg || kxgBo) return true;
+      const ct = (r.properties.get(vatLieu) as { currentProgram?: { diagnostics?: { runnable: boolean } } }).currentProgram;
+      if (!ct?.diagnostics || ct.diagnostics.runnable) return true;
+      kxgBo = true;
+      kxgMuc = 0;
+      kxg.u.uKxg.value = 0;
+      vatLieu.needsUpdate = true;
+      console.info('[da-3d] khúc xạ giả không biên dịch được, dùng vật liệu thường');
+      nc?.yeuCauVe();
+      return false;
+    },
+    capNhatDaSac(ds) {
+      daSac = ds;
+      kxg?.datDaSac(ds);
+      bvh?.datDaSac(ds);
+      nc?.yeuCauVe();
+    },
+    datGocTren(gocDo) {
+      if (!Number.isFinite(gocDo)) return;
+      gocTren = gocDo;
+      luotPC?.datGocTren(gocDo);
+      nc?.yeuCauVe();
+    },
+    canhDoi() {
+      bvh?.canhDoi();
+      nc?.yeuCauVe();
+    },
+    chuanBi: chuanBiPC,
     datTiLe(k: number) { tiLeTay = k > 0 ? k : null; },
     datCheDo(c, t) {
+      if (c !== cheDo) bvh?.canhDoi();
       cheDo = c;
-      if (t?.sang != null) sangPC = t.sang;
-      if (t && 'mauUv' in t) {
-        coMauUv = !!t.mauUv;
-        if (t.mauUv) mauUv.set(t.mauUv);
+      if (t?.sang != null) {
+        sangPC = t.sang;
+        luotPC?.datSangNgoai(sangPC);
       }
+      if (t && 'mauUv' in t) coMauUv = !!t.mauUv;
       capVatLieuMesh();
       nc?.yeuCauVe();
     },
     capNhat(dt: number) {
       const k = 1 - Math.exp(-Math.max(0, dt) * 10);
-      return apDung(nc?.giam.matches ? 1 : k);
+      const dong = apDung(nc?.giam.matches ? 1 : k);
+      truocVeBvh();
+      return dong;
     },
-    capNhatV14({ cheDo: cd, toi, uvCoMau, mauUv: mUv, sangPC: s, k, l }) {
-      cheDo = toi ? 'uv' : cd === 'phan-cuc' ? 'phan-cuc' : 'thuong';
-      sangPC = s;
+    capNhatV14({ cheDo: cd, toi, uvCoMau, sangPC: s, k, l }) {
+      const moi: CheDoDa = toi ? 'uv' : cd === 'phan-cuc' ? 'phan-cuc' : 'thuong';
+      if (moi !== cheDo) bvh?.canhDoi();
+      cheDo = moi;
+      const laLup = cd === 'kinh-lup';
+      if (laLup !== lup) {
+        lup = laLup;
+        bvh?.datLup(lup);
+        bvh?.canhDoi();
+      }
+      if (s !== sangPC) {
+        sangPC = s;
+        luotPC?.datSangNgoai(s);
+      }
       coMauUv = uvCoMau;
-      mauUv.copy(mUv);
       apDung(k, l);
+      truocVeBvh();
+    },
+    get mucHa() { return mucHa; },
+    datMucHa(m) {
+      const moi = Math.max(0, Math.min(3, Math.floor(Number.isFinite(m) ? m : 0)));
+      if (moi === mucHa) return;
+      const cuCao = caoThat(bac);
+      mucHa = moi;
+      bvh?.datMucHa(moi);
+      if (caoThat(bac) !== cuCao) apBac(bac);
+      nc?.yeuCauVe();
     },
     doiBac(b: Bac) {
       if (b === bac) return;
-      bac = b;
-      const moi = truyenQuaBac(b);
-      if (moi !== truyenQuaGoc) {
-        truyenQuaGoc = moi;
-        vatLieu.transmission = cheDo === 'thuong' ? moi : 0;
-        datDanhSach();
-      }
-      if (b !== 'cao' && bvh) {
-        if (mesh && mesh.material === bvh) mesh.material = vatLieu;
-        bvhHuy?.();
-        bvh = null;
-        bvhHuy = null;
-      }
-      void taiBvh();
-      nc?.yeuCauVe();
+      apBac(b);
     },
     huy() {
       daHuy = true;
-      if (mesh && bvh && mesh.material === bvh) mesh.material = vatLieu;
+      if (mesh && bvh && mesh.material === bvh.vl) mesh.material = vatLieu;
+      luotPC?.huy();
+      luotPC = null;
       nap?.removeFromParent();
       nap = null;
       vlNap.dispose();
       bvhHuy?.();
       bvh = null;
       hu?.huy();
+      kxg?.huy();
       nhieu?.dispose();
       vatLieu.dispose();
     },

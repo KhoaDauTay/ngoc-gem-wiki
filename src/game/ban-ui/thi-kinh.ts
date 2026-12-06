@@ -1,21 +1,57 @@
 // Khung thị kính trên sân khấu (P9, V15; v15-chot.md P9 mục 3), lớp Z_SAN.THI_KINH.
-// Khúc xạ kế: cửa sổ thang 0,10 trượt theo sợi chỉ, vùng tối phía trên và vùng sáng phía dưới vạch bóng (bài Kiểm
-// định 2), vạch mờ của chất lỏng tiếp xúc ở 1,79–1,81; đèn natri cho vạch sắc, ánh trắng cho vạch nhoè cầu vồng.
-// Kính lưỡng sắc: hai ô sát nhau. Kính phân cực: đồng hồ số lần tắt "n/2".
+// Khúc xạ kế: cửa sổ thang 0,10 trượt theo sợi chỉ. Độ sáng mỗi điểm của thang do matCatKhucXa (src/3d/hieu-ung/
+// cong-thuc.ts) tính từ kết quả vachKhucXa: cùng hàm với thị kính GL của cảnh 3D (đợt hiệu ứng 3D, 3.4). Vạch chất
+// lỏng tiếp xúc lấy từ dữ liệu (dc.khucXaKe), không gõ số ở đây. Ánh trắng: mỗi kênh R/G/B một mặt cắt, viền màu theo
+// tán sắc của bài; bài không có số tán sắc thì mép chỉ nhoè.
+// Kính lưỡng sắc: hai ô sát nhau. Kính phân cực: đồng hồ số lần tắt "n/2" và hai khía hướng tấm trên.
 // Hình là SVG trang trí (aria-hidden); bản chữ cho trình đọc màn hình nằm trong bảng điều khiển của P7.
 // Nút "Rời mắt khỏi thị kính" phát CustomEvent 'thi-kinh:roi' (bubbles) trên khung rồi tự đóng.
 import { tao } from '../do-vui';
+import { matCatKhucXa, type KetQuaKhucXa } from '../../3d/hieu-ung/cong-thuc';
 import { Z_SAN, type TaoThiKinh, type TrangThaiThiKinh } from './hop-dong';
 
 const NS = 'http://www.w3.org/2000/svg';
 const so = (x: number, c: number) => x.toFixed(c).replace('.', ',');
-/** Vạch mờ của chất lỏng tiếp xúc (bài Kiểm định 2: chất lỏng tự cho một vạch quanh 1,79; loại 1,81). */
-const CHAT_LONG: [number, number] = [1.79, 1.81];
-const SANG = '#cfe08a';
-const SANG_NATRI = '#e6d77c';
-const TOI = '#14160f';
-const GIUA = '#5d6638';
-const CAU_VONG = ['#3b2a6e', '#2f5fb3', '#2f9e6a', '#d9c93a', '#e08a2c', '#b8322a'];
+// Màu trường sáng / tối của thị kính (trang trí, không phải số đo).
+const SANG: RGB = [0xcf, 0xe0, 0x8a];
+const SANG_NATRI: RGB = [0xe6, 0xd7, 0x7c];
+const TOI: RGB = [0x14, 0x16, 0x0f];
+type RGB = [number, number, number];
+const hex2 = (x: number) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0');
+const tron = (a: number, b: number, k: number) => a + (b - a) * k;
+
+/**
+ * Điểm lấy mẫu của mặt cắt trên đoạn [x0, x1]: đều 0,001 cộng dày quanh mỗi mép (bề rộng mép natri chỉ 0,0005,
+ * lấy đều sẽ mất mép). Trả mảng tăng dần.
+ */
+export function diemMatCat(kq: KetQuaKhucXa, x0: number, x1: number): number[] {
+  const ds: number[] = [];
+  const buoc = (x1 - x0) / 120;
+  for (let x = x0; x <= x1 + 1e-9; x += buoc) ds.push(x);
+  const mep: [number, number][] = [];
+  for (let i = 0; i < kq.so; i++) {
+    for (const l of [0, ...kq.lechMau]) mep.push([kq.n[i]! + l, kq.doSac]);
+  }
+  mep.push([kq.chatLong - kq.rongChatLong / 2, kq.rongChatLong / 2]);
+  for (const [m, d] of mep) {
+    for (let j = -10; j <= 10; j++) {
+      const x = m + (d * j) / 5;
+      if (x > x0 && x < x1) ds.push(x);
+    }
+  }
+  ds.sort((p, q) => p - q);
+  return ds.filter((x, i) => i === 0 || x - ds[i - 1]! > 1e-7);
+}
+
+/** Màu thang tại x: natri một kênh, ánh trắng ba kênh (matCatKhucXa theo kênh). */
+export function mauMatCat(x: number, kq: KetQuaKhucXa, den: 'natri' | 'trang'): string {
+  const s = den === 'natri' ? SANG_NATRI : SANG;
+  if (den === 'natri') {
+    const I = matCatKhucXa(x, kq);
+    return `#${hex2(tron(TOI[0], s[0], I))}${hex2(tron(TOI[1], s[1], I))}${hex2(tron(TOI[2], s[2], I))}`;
+  }
+  return `#${hex2(tron(TOI[0], s[0], matCatKhucXa(x, kq, 0)))}${hex2(tron(TOI[1], s[1], matCatKhucXa(x, kq, 1)))}${hex2(tron(TOI[2], s[2], matCatKhucXa(x, kq, 2)))}`;
+}
 
 export const taoThiKinh: TaoThiKinh = (ui, khung) => {
   const goc = tao('div', { class: 'tk', hidden: '' });
@@ -55,6 +91,11 @@ export const taoThiKinh: TaoThiKinh = (ui, khung) => {
 
   // ---------- Khúc xạ kế ----------
   function veKhucXa(tt: Extract<TrangThaiThiKinh, { ma: 'khuc-xa-ke' }>) {
+    if (tt.gl) {
+      // Thị kính GL của cảnh 3D vẽ trường nhìn, thang, sợi chỉ, vạch kính phân cực (cùng matCatKhucXa): SVG chỉ giữ vành.
+      if (cuaSoCu !== 'gl') { nen.innerHTML = ''; thang.innerHTML = ''; dong.innerHTML = ''; cuaSoCu = 'gl'; }
+      return;
+    }
     const [a, b] = tt.cuaSo;
     const y = (v: number) => 6 + ((v - a) / (b - a)) * 88;
     const khoa = `${a}|${b}`;
@@ -73,51 +114,28 @@ export const taoThiKinh: TaoThiKinh = (ui, khung) => {
       }
       thang.innerHTML = s;
     }
-    const sang = tt.den === 'natri' ? SANG_NATRI : SANG;
-    const vach = [...tt.vach].filter((v) => Number.isFinite(v)).sort((p, q) => p - q);
-    let s = `<rect width="100" height="100" fill="${sang}"/>`;
-    // Mép của vùng tối: vạch bóng của đá; kết quả âm thì vạch mờ của chất lỏng.
-    const mep = tt.am ? [(CHAT_LONG[0] + CHAT_LONG[1]) / 2] : vach;
-    if (mep.length) {
-      const y1 = Math.max(0, Math.min(100, y(mep[0])));
-      const yN = Math.max(0, Math.min(100, y(mep[mep.length - 1])));
-      if (mep.length > 1) s += `<rect y="${y1}" width="100" height="${Math.max(0, yN - y1)}" fill="${GIUA}"/>`;
-      if (tt.am) {
-        // Vạch chất lỏng luôn nhoè: dải chuyển từ tối sang sáng trên cả khoảng 1,79–1,81.
-        const t0 = y(CHAT_LONG[0]);
-        const t1 = y(CHAT_LONG[1]);
-        s += `<linearGradient id="tk-am" x1="0" x2="0" y1="${t0}" y2="${t1}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${TOI}"/><stop offset="1" stop-color="${TOI}" stop-opacity="0"/></linearGradient>`;
-        s += `<rect width="100" height="${Math.max(0, t0)}" fill="${TOI}"/><rect y="${t0}" width="100" height="${Math.max(0, t1 - t0)}" fill="url(#tk-am)"/>`;
-      } else if (tt.den === 'natri') {
-        s += `<rect width="100" height="${y1}" fill="${TOI}"/>`;
-      } else {
-        // Ánh trắng: vạch nhoè thành dải cầu vồng.
-        const dai = 3.2;
-        s += `<rect width="100" height="${Math.max(0, y1 - dai)}" fill="${TOI}"/>`;
-        CAU_VONG.forEach((m, i) => {
-          s += `<rect y="${(y1 - dai + (i * 2 * dai) / CAU_VONG.length).toFixed(2)}" width="100" height="${((2 * dai) / CAU_VONG.length + 0.05).toFixed(2)}" fill="${m}" fill-opacity="${i === 0 ? 0.9 : 0.75}"/>`;
-        });
-      }
-    } else {
-      // Bài chưa ghi chiết suất: trường sáng mờ, không vạch.
-      s += `<rect width="100" height="100" fill="${TOI}" fill-opacity=".35"/>`;
+    // Mặt cắt sáng/tối: một dải gradient dọc, mỗi điểm dừng là matCatKhucXa tại chiết suất đó (cùng hàm với 3D).
+    const x0 = a - (6 / 88) * (b - a), x1 = b + (6 / 88) * (b - a);
+    let stop = '';
+    for (const x of diemMatCat(tt.kq, x0, x1)) {
+      stop += `<stop offset="${(y(x) / 100).toFixed(5)}" stop-color="${mauMatCat(x, tt.kq, tt.den)}"/>`;
     }
-    // Vạch mờ của chất lỏng (khi không phải kết quả âm) nếu nằm trong cửa sổ.
-    if (!tt.am) {
-      const yc = y((CHAT_LONG[0] + CHAT_LONG[1]) / 2);
-      if (yc > 0 && yc < 100) s += `<rect y="${(yc - 1.5).toFixed(2)}" width="100" height="3" fill="#000" fill-opacity=".12"/>`;
-    }
-    nen.innerHTML = s;
+    nen.innerHTML = `<linearGradient id="tk-kx" x1="0" x2="0" y1="0" y2="100" gradientUnits="userSpaceOnUse">${stop}</linearGradient>`
+      + `<rect width="100" height="100" fill="url(#tk-kx)"/>`;
     // Sợi chỉ.
     const yc = y(tt.chi).toFixed(2);
     dong.innerHTML = `<line x1="0" x2="100" y1="${yc}" y2="${yc}" stroke="#6e1b17" stroke-width=".7"/>`
-      + `<path d="M49 ${(+yc - 2.4).toFixed(2)}h2l-1 2.4z" fill="#6e1b17"/>`;
+      + `<path d="M49 ${(+yc - 2.4).toFixed(2)}h2l-1 2.4z" fill="#6e1b17"/>`
+      // Kính phân cực ở thị kính: vạch chỉ hướng truyền trên vành (trang trí; độ đậm vạch đã tính trong kq.dam).
+      + (tt.gocPC == null ? '' : vachPhanCuc(tt.gocPC));
   }
 
   // ---------- Kính lưỡng sắc ----------
   function veLuongSac(tt: Extract<TrangThaiThiKinh, { ma: 'luong-sac' }>) {
     thang.innerHTML = '';
-    nen.innerHTML = `<rect width="100" height="100" fill="#0d0d0f"/>`
+    // Thị kính GL (cảnh 3D, bậc Cao/Vừa) vẽ hai ô bằng ảnh thật của đá: SVG chỉ giữ tên màu và vành.
+    if (tt.gl) nen.innerHTML = '';
+    else nen.innerHTML = `<rect width="100" height="100" fill="#0d0d0f"/>`
       + `<rect x="17" y="31" width="33" height="38" fill="${tt.mau[0]}"/>`
       + `<rect x="50" y="31" width="33" height="38" fill="${tt.mau[1]}"/>`
       + `<line x1="50" x2="50" y1="31" y2="69" stroke="#0d0d0f" stroke-width=".6"/>`;
@@ -127,11 +145,10 @@ export const taoThiKinh: TaoThiKinh = (ui, khung) => {
       : '';
   }
 
-  // ---------- Kính phân cực: đồng hồ số lần tắt ----------
+  // ---------- Kính phân cực: đồng hồ số lần tắt, góc tấm trên ----------
   function vePhanCuc(tt: Extract<TrangThaiThiKinh, { ma: 'phan-cuc' }>) {
-    const k = Math.max(0, Math.min(1, tt.sang));
-    const xam = Math.round(12 + k * 200);
-    if (!nen.firstChild || ma !== 'phan-cuc') {
+    const k = Math.max(0, Math.min(1, tt.sang ?? tt.truong));
+    if (!thang.firstChild || ma !== 'phan-cuc') {
       let vach = '';
       for (let d = 0; d < 360; d += 15) {
         const r = (d * Math.PI) / 180;
@@ -142,11 +159,13 @@ export const taoThiKinh: TaoThiKinh = (ui, khung) => {
     }
     // Không phủ kín mẫu (chủ dự án: "UI bị đè lên"): chỉ một lớp tối trong suốt theo độ sáng,
     // đá 3D vẫn hiện sáng/tối xuyên qua; kim chỉ góc và số lần tắt nằm ở vành.
-    void xam;
-    nen.innerHTML = `<rect width="100" height="100" fill="#000" fill-opacity="${(0.8 * (1 - k)).toFixed(2)}"/>`;
+    // Cảnh 3D có trường tối thật (A6) nên không phủ thêm; cảnh 2D phủ theo độ sáng của đá.
+    nen.innerHTML = tt.phuToi ? `<rect width="100" height="100" fill="#000" fill-opacity="${(0.8 * (1 - k)).toFixed(2)}"/>` : '';
     const r = (tt.goc * Math.PI) / 180;
     const s = Math.sin(r), c = Math.cos(r);
     dong.innerHTML = `<line x1="${(50 + 30 * s).toFixed(2)}" y1="${(50 - 30 * c).toFixed(2)}" x2="${(50 + 40 * s).toFixed(2)}" y2="${(50 - 40 * c).toFixed(2)}" stroke="#ffd27a" stroke-width="1.6" stroke-linecap="round"/>`
+      // Hướng truyền của tấm trên so với tấm dưới (dọc = 0°): hai khía trên vành, cùng kiểu vạch của khúc xạ kế.
+      + vachPhanCuc(tt.gocTren, '#9fd3ff')
       + `<rect x="39" y="86" width="22" height="9" rx="4.5" fill="#13212a" fill-opacity=".85"/>`
       + `<text x="50" y="92.6" text-anchor="middle" font-size="6.5" fill="#f3ece2">${tt.lanTat}/${tt.can}</text>`;
   }
@@ -180,6 +199,13 @@ export const taoThiKinh: TaoThiKinh = (ui, khung) => {
       clearTimeout(henDong);
       henDong = window.setTimeout(() => { goc.hidden = true; }, ui.giam.matches ? 150 : 250);
     },
+    vungTron() {
+      if (goc.hidden) return null;
+      // offset* bỏ qua transform scale lúc mở: khung đúng cỡ cuối.
+      const w = o.offsetWidth;
+      if (!w) return null;
+      return { x: goc.offsetLeft + o.offsetLeft + w / 2, y: goc.offsetTop + o.offsetTop + o.offsetHeight / 2, r: (w / 2) * 0.986 };
+    },
     huy() {
       clearTimeout(henDong);
       ro?.disconnect();
@@ -188,5 +214,12 @@ export const taoThiKinh: TaoThiKinh = (ui, khung) => {
   };
   return api;
 };
+
+/** Hai khía trên vành theo hướng truyền của kính phân cực (độ; 0 = dọc thang). */
+function vachPhanCuc(goc: number, mau = '#ffd27a') {
+  const r = (goc * Math.PI) / 180, sx = Math.sin(r), cy = Math.cos(r);
+  const k = (d: number) => `<line x1="${(50 + 44 * d * sx).toFixed(2)}" y1="${(50 - 44 * d * cy).toFixed(2)}" x2="${(50 + 49 * d * sx).toFixed(2)}" y2="${(50 - 49 * d * cy).toFixed(2)}" stroke="${mau}" stroke-width="1.6" stroke-linecap="round"/>`;
+  return k(1) + k(-1);
+}
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

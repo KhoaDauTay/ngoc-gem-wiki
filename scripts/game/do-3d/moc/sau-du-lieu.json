@@ -1,0 +1,2521 @@
+{
+ "taoLuc": "2026-12-04T15:07:11.827Z",
+ "duLieu": {
+  "file": ".vercel/output/static/phong-kiem-dinh/du-lieu.json",
+  "taoLuc": "2026-12-04T13:45:16.152Z"
+ },
+ "doPhu": {
+  "nhân đôi (qđ 4 / rộng)": {
+   "bai": 8009,
+   "code": 8
+  },
+  "quang tính từ bài": {
+   "bai": 62,
+   "code": 62
+  },
+  "quang tính có dấu": {
+   "bai": 58,
+   "code": null
+  },
+  "ADR": {
+   "bai": 10,
+   "code": 15
+  },
+  "lân quang": {
+   "bai": 7,
+   "code": 2
+  },
+  "đa sắc (bài) / tách ≥ 2 màu": {
+   "bai": 55,
+   "code": 41
+  },
+  "ba màu": {
+   "bai": 13,
+   "code": null
+  },
+  "bao thể kim": {
+   "bai": 21,
+   "code": 31
+  },
+  "lửa (tán sắc có số)": {
+   "bai": 62,
+   "code": 62
+  }
+ },
+ "loi": [
+  {
+   "muc": "uv",
+   "slug": "kyanite",
+   "chu": "game cho phát quang sóng ngan nhưng bài không ghi (bài: dài co, ngắn null, chung null)"
+  },
+  {
+   "muc": "adr",
+   "slug": "cassiterite",
+   "chu": "docPhanCucDiThuong bật ({\"yeu\":false}) ở đá dị hướng: \"lưỡng trục bất thường\" là hình giao thoa, không phải ADR"
+  },
+  {
+   "muc": "adr",
+   "slug": "jeremejevite",
+   "chu": "docPhanCucDiThuong bật ({\"yeu\":false}) ở đá dị hướng: \"lưỡng trục bất thường\" là hình giao thoa, không phải ADR"
+  },
+  {
+   "muc": "adr",
+   "slug": "lapis-lazuli",
+   "chu": "docPhanCucDiThuong bật ({\"yeu\":false}) nhưng bài không ghi đá đẳng hướng có lưỡng chiết/tắt sáng dị thường, bất thường (câu có thể nói về đá khác)"
+  },
+  {
+   "muc": "adr",
+   "slug": "taaffeite",
+   "chu": "docPhanCucDiThuong bật ({\"yeu\":false}) nhưng bài không ghi đá đẳng hướng có lưỡng chiết/tắt sáng dị thường, bất thường (câu có thể nói về đá khác)"
+  },
+  {
+   "muc": "adr",
+   "slug": "tugtupite",
+   "chu": "docPhanCucDiThuong bật ({\"yeu\":false}) ở đá dị hướng: \"lưỡng trục bất thường\" là hình giao thoa, không phải ADR"
+  },
+  {
+   "muc": "adr",
+   "slug": "vesuvianite",
+   "chu": "docPhanCucDiThuong bật ({\"yeu\":false}) ở đá dị hướng: \"lưỡng trục bất thường\" là hình giao thoa, không phải ADR"
+  },
+  {
+   "muc": "mau-da-sac",
+   "slug": "dumortierite",
+   "chu": "ra ba màu nhưng bài không ghi \"ba màu\""
+  },
+  {
+   "muc": "mau-da-sac",
+   "slug": "hiddenite",
+   "chu": "ra ba màu nhưng bài không ghi \"ba màu\""
+  },
+  {
+   "muc": "mau-da-sac",
+   "slug": "malachite",
+   "chu": "ra ba màu nhưng bài không ghi \"ba màu\""
+  },
+  {
+   "muc": "mau-da-sac",
+   "slug": "rhodonite",
+   "chu": "ra ba màu nhưng bài không ghi \"ba màu\""
+  },
+  {
+   "muc": "mau-da-sac",
+   "slug": "sinhalite",
+   "chu": "ra ba màu nhưng bài không ghi \"ba màu\""
+  }
+ ],
+ "canhBao": [
+  {
+   "muc": "kim",
+   "slug": "obsidian",
+   "chu": "bài có kim/tơ/sợi, kieuBaoThe không ra kim: \"Bọt khí tròn, hình giọt nước hoặc hình ngư lôi, thường xếp song song (IGS)\""
+  },
+  {
+   "muc": "kim",
+   "slug": "prehnite",
+   "chu": "bài có kim/tơ/sợi, kieuBaoThe không ra kim: \"(ẩn tên) Mali có bao thể (ẩn tên) và (ẩn tên) (Hammer và cộng sự, 2004)\""
+  },
+  {
+   "muc": "lua",
+   "slug": "tanzanite",
+   "chu": "game 0.012, đáp án mẫu 0.019"
+  },
+  {
+   "muc": "lua",
+   "slug": "vesuvianite",
+   "chu": "game 0.019, đáp án mẫu 0.022"
+  },
+  {
+   "muc": "nhan-doi",
+   "slug": "zircon",
+   "chu": "bài ghi \"hiện đôi\"/liên kết thuật ngữ nhân đôi, không đúng chữ \"nhân đôi\" của quyết định 4"
+  },
+  {
+   "muc": "adr",
+   "slug": "uvarovite",
+   "chu": "bài ghi dị thường mà docPhanCucDiThuong tắt"
+  },
+  {
+   "muc": "lan-quang",
+   "slug": "brazilianite",
+   "chu": "bài ghi lân quang mà docLanQuang tắt"
+  },
+  {
+   "muc": "lan-quang",
+   "slug": "fluorite",
+   "chu": "bài ghi lân quang mà docLanQuang tắt"
+  },
+  {
+   "muc": "lan-quang",
+   "slug": "kunzite",
+   "chu": "bài ghi lân quang mà docLanQuang tắt"
+  },
+  {
+   "muc": "lan-quang",
+   "slug": "opal",
+   "chu": "bài ghi lân quang mà docLanQuang tắt"
+  },
+  {
+   "muc": "lan-quang",
+   "slug": "zircon",
+   "chu": "bài ghi lân quang mà docLanQuang tắt"
+  }
+ ],
+ "chuaCo": [],
+ "kyVong": [
+  {
+   "slug": "alexandrite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": true,
+   "baMau": true,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.014,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "almandine",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": true,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "tro",
+   "uvNgan": "tro",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "amazonite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "ametrine",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.013,
+   "uvDai": "ca-hai",
+   "uvNgan": "ca-hai",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "ammolite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "ca-hai",
+   "uvNgan": "tro",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "andalusite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.016,
+   "uvDai": "tro",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "apatite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.013,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "apophyllite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "aquamarine",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.014,
+   "uvDai": "tro",
+   "uvNgan": "tro",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "aventurine",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.013,
+   "uvDai": "ca-hai",
+   "uvNgan": "ca-hai",
+   "uvChung": "co",
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "axinite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": true,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.019,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "benitoite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.042499999999999996,
+   "uvDai": "ca-hai",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "beryl-do",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.014,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": "tro",
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "brazilianite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": true,
+   "tanSac": 0.014,
+   "uvDai": "co",
+   "uvNgan": null,
+   "uvChung": "tro",
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "carnelian",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": "co",
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "cassiterite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": true,
+   "nhanDoiRong": true,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": true,
+   "lanQuang": false,
+   "tanSac": 0.071,
+   "uvDai": "tro",
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "charoite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "chrysoberyl-mat-meo",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.014,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "chrysocolla",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": null,
+    "dau": null,
+    "tu": null
+   },
+   "quangTinhHe": null
+  },
+  {
+   "slug": "chrysoprase",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "clinohumite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": true,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.021,
+   "uvDai": "ca-hai",
+   "uvNgan": "ca-hai",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "da-mat-trang",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.012,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "da-mat-troi",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": null
+  },
+  {
+   "slug": "danburite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.017,
+   "uvDai": "ca-hai",
+   "uvNgan": "ca-hai",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": null,
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "demantoid",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.057,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "diopside",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.018500000000000003,
+   "uvDai": "co",
+   "uvNgan": "ca-hai",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "dumortierite",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": "co",
+   "uvChung": "co",
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "enstatite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.01,
+   "uvDai": "tro",
+   "uvNgan": "tro",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "epidote",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": true,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.03,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "euclase",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": true,
+   "baMau": true,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.016,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": "ca-hai",
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "fluorite",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": true,
+   "luongTrucDiThuong": false,
+   "lanQuang": true,
+   "tanSac": 0.007,
+   "uvDai": "co",
+   "uvNgan": null,
+   "uvChung": "co",
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "bai"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "goshenite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.014,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": "ca-hai",
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "grandidierite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": true,
+   "baMau": true,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "tro",
+   "uvNgan": "tro",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "hambergite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": true,
+   "nhanDoiRong": true,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.015,
+   "uvDai": "co",
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "heliodor",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.014,
+   "uvDai": "tro",
+   "uvNgan": "tro",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "hematite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "hessonite",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": true,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.027,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "hiddenite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.017,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": "ca-hai",
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "ho-phach",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": true,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": "co",
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "hong-ngoc",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.018,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "howlite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "iolite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": true,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.017,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": "tro",
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "jasper",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "jeremejevite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": true,
+   "lanQuang": false,
+   "tanSac": 0.013,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "jet",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "kim-cuong",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.044,
+   "uvDai": "co",
+   "uvNgan": null,
+   "uvChung": "tro",
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "kornerupine",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": true,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.0185,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": "ca-hai",
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "kunzite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": true,
+   "tanSac": 0.017,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": "co",
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "kyanite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": true,
+   "baMau": true,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.02,
+   "uvDai": "co",
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "labradorite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "lapis-lazuli",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": null,
+    "dau": null,
+    "tu": null
+   },
+   "quangTinhHe": null
+  },
+  {
+   "slug": "larimar",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "ma-nao",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": "co",
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "malachite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": "tro",
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "mat-ho",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.013,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "moldavite",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": "co",
+   "uvChung": "tro",
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "morganite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.014,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": "ca-hai",
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "musgravite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": "tro",
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "ngoc-bich-jadeite",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "ngoc-bich",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "ngoc-hong-luu",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "ngoc-lam",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "co",
+   "uvNgan": "tro",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "ngoc-luc-bao",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.014,
+   "uvDai": "ca-hai",
+   "uvNgan": "ca-hai",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "ngoc-trai",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": null,
+    "dau": null,
+    "tu": null
+   },
+   "quangTinhHe": null
+  },
+  {
+   "slug": "obsidian",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "tro",
+   "uvNgan": "tro",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "onyx",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "opal",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": true,
+   "tanSac": null,
+   "uvDai": "co",
+   "uvNgan": null,
+   "uvChung": "ca-hai",
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "orthoclase",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.012,
+   "uvDai": "ca-hai",
+   "uvNgan": "ca-hai",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "painite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "peridot",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": true,
+   "nhanDoiRong": true,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.02,
+   "uvDai": "tro",
+   "uvNgan": "tro",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "petalite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "co",
+   "uvNgan": null,
+   "uvChung": "ca-hai",
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "phenakite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": true,
+   "nhanDoiRong": true,
+   "kim": true,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.015,
+   "uvDai": "tro",
+   "uvNgan": "tro",
+   "uvChung": "co",
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "pollucite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "tro",
+   "uvNgan": "tro",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "prehnite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "co",
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "pyrite",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "bai"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "pyrope",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.022,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "rhodochrosite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": true,
+   "nhanDoiRong": true,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.015,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "rhodolite",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": true,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "tro",
+   "uvNgan": "tro",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "rhodonite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": "tro",
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "san-ho",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": "co",
+   "quangTinh": {
+    "truc": null,
+    "dau": null,
+    "tu": null
+   },
+   "quangTinhHe": null
+  },
+  {
+   "slug": "sapphire",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.018,
+   "uvDai": "ca-hai",
+   "uvNgan": "ca-hai",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "sapphirine",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": true,
+   "baMau": true,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.019,
+   "uvDai": "ca-hai",
+   "uvNgan": "ca-hai",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "scapolite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.017,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "serpentine",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "co",
+   "uvNgan": null,
+   "uvChung": "tro",
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "sinhalite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": true,
+   "nhanDoiRong": true,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "smithsonite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": true,
+   "nhanDoiRong": true,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.037,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": "co",
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "sodalite",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": true,
+   "tanSac": 0.018,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": "co",
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "spessartite",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": true,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": "tro",
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "sphalerite",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": true,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.156,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "bai"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "spinel",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": true,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.026,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": "ca-hai",
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "staurolite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": true,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.023,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "sugilite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "tro",
+   "uvNgan": "tro",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "taaffeite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.019,
+   "uvDai": "ca-hai",
+   "uvNgan": "ca-hai",
+   "uvChung": "co",
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "tanzanite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": true,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.019,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "thach-anh-hong",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.013,
+   "uvDai": "tro",
+   "uvNgan": "ca-hai",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "thach-anh-khoi",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.013,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "thach-anh-tim",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.013,
+   "uvDai": "tro",
+   "uvNgan": "ca-hai",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "thach-anh-vang",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.013,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "titanite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": true,
+   "nhanDoiRong": true,
+   "kim": false,
+   "daSac": true,
+   "baMau": true,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.051,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "topaz",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.014,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": "co",
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "tourmaline",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.018,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "tsavorite",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": true,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.028,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "tugtupite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": true,
+   "lanQuang": true,
+   "tanSac": null,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "uvarovite",
+   "coSoLuongChiet": false,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": true,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": 0.0175,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "dang-huong",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "dang-huong"
+  },
+  {
+   "slug": "variscite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": false,
+   "daSac": false,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": false,
+   "tanSac": null,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": null,
+   "quangTinh": {
+    "truc": "luong-truc",
+    "dau": null,
+    "tu": "he-tinh-the"
+   },
+   "quangTinhHe": "luong-truc"
+  },
+  {
+   "slug": "vesuvianite",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": false,
+   "kim": true,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": true,
+   "lanQuang": false,
+   "tanSac": 0.022,
+   "uvDai": null,
+   "uvNgan": null,
+   "uvChung": "tro",
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "-",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  },
+  {
+   "slug": "zircon",
+   "coSoLuongChiet": true,
+   "nhanDoiChu": false,
+   "nhanDoiRong": true,
+   "kim": true,
+   "daSac": true,
+   "baMau": false,
+   "adr": false,
+   "luongTrucDiThuong": false,
+   "lanQuang": true,
+   "tanSac": 0.039,
+   "uvDai": "co",
+   "uvNgan": "co",
+   "uvChung": "tro",
+   "quangTinh": {
+    "truc": "don-truc",
+    "dau": "+",
+    "tu": "bai"
+   },
+   "quangTinhHe": "don-truc"
+  }
+ ]
+}

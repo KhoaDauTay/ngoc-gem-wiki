@@ -1,0 +1,63 @@
+{
+ "taoLuc": "2026-12-04T14:30:01.769Z",
+ "tong": 22,
+ "chuaDuyet": [
+  {
+   "file": "src/3d/ban/dung-cu/chat-long.ts",
+   "dong": 67,
+   "loai": "mau-long",
+   "chu": "setHSL",
+   "doan": "return c.setHSL(0.1 - k * 0.03, 0.15 + k * 0.6, 0.86 - k * 0.42);"
+  },
+  {
+   "file": "src/3d/da/khuc-xa-bvh.ts",
+   "dong": 187,
+   "loai": "chiet-suat",
+   "chu": "1.55",
+   "doan": "const iorThat = ts.ior ?? 1.55;"
+  },
+  {
+   "file": "src/3d/da/vat-lieu-da.ts",
+   "dong": 111,
+   "loai": "chiet-suat",
+   "chu": "1.55",
+   "doan": "const iorThat = ts.ior ?? 1.55;"
+  },
+  {
+   "file": "src/game/ban-tham-dinh.ts",
+   "dong": 43,
+   "loai": "chiet-suat",
+   "chu": "1.4",
+   "doan": "const THANG = { min: 1.4, max: 1.81 };"
+  },
+  {
+   "file": "src/game/ban-tham-dinh.ts",
+   "dong": 43,
+   "loai": "chiet-suat",
+   "chu": "1.81",
+   "doan": "const THANG = { min: 1.4, max: 1.81 };"
+  },
+  {
+   "file": "src/game/ban-tham-dinh.ts",
+   "dong": 682,
+   "loai": "bia-mau",
+   "chu": "lechMau",
+   "doan": "return { ma: 'luong-sac' as const, mau: [lechMau(m, -28 * l, 1 - 0.2 * l), lechMau(m, 28 * l, 1 + 0.3 * l)] as [string, string] };"
+  },
+  {
+   "file": "src/game/ban-ui/thi-kinh.ts",
+   "dong": 13,
+   "loai": "chiet-suat",
+   "chu": "1.79",
+   "doan": "const CHAT_LONG: [number, number] = [1.79, 1.81];"
+  },
+  {
+   "file": "src/game/ban-ui/thi-kinh.ts",
+   "dong": 13,
+   "loai": "chiet-suat",
+   "chu": "1.81",
+   "doan": "const CHAT_LONG: [number, number] = [1.79, 1.81];"
+  }
+ ],
+ "thua": []
+}

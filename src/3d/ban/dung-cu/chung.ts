@@ -3,15 +3,16 @@
 // hitbox, hộp bao, và datTrangThai:
 //  'nghi'      đủ sáng, có bóng, không nhãn
 //  'dang-dung' đủ sáng, có bóng, có nhãn
-//  'cat'       tắt nhãn, tắt castShadow, giảm sáng 60% (color × 0,4 trên vật liệu riêng)
+//  'cat'       tắt nhãn, tắt castShadow, giảm sáng 70% (color × 0,3 trên vật liệu riêng; kế hoạch hiệu ứng 3D 3.1:
+//              dụng cụ cất tối thêm để dụng cụ đang dùng, có đèn nhấn của tap-trung.ts, nổi lên trên)
 // Không tự di chuyển: vị trí, tỉ lệ và visible của cả nhóm do P5 (bo-cuc.ts, tap-trung.ts) đặt.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOP, type DungCu3D, type MaDungCu, type NguCanh, type TrangThaiDungCu, type VatLieuChung } from '../../hop-dong';
 import { bongNuong } from '../../nen/bong-nuong';
 
-/** Hệ số sáng khi cất (giảm 60%). */
-export const SANG_CAT = 0.4;
+/** Hệ số sáng khi cất (giảm 70%). */
+export const SANG_CAT = 0.3;
 
 /** Bật đổ bóng và nhận bóng cho mọi mesh trong o (kể cả o); nhớ cờ gốc để datTrangThai trả lại. */
 export const bong = (o: THREE.Object3D) => o.traverse((x) => {

@@ -1,6 +1,7 @@
 // Lưu tiến độ trong localStorage. Mọi lần đọc/ghi bọc try/catch: chế độ riêng tư, bộ nhớ đầy hay
 // trình duyệt chặn lưu trữ thì game vẫn chạy, chỉ nhớ trong phiên (biến trong bộ nhớ).
 import type { HinhThuc, KetLuanNguonGoc } from './ban';
+import { urlLamLai } from './lien-ket-url';
 export type CheDo = 'kiemDinh' | 'thatGia' | 'thuatNgu' | 'nguonGoc';
 export type TienDo = {
   diem: number;
@@ -190,7 +191,7 @@ export function ghiSoMau(slug: string, su: 'gap' | 'nhan-ra' | 'nguon-goc'): voi
   ghiJson('local', KHOA_SO_MAU, so);
 }
 
-// --- Lịch sử kiểm định (localStorage): mỗi mẫu xong một dòng, đủ để dựng lại ca bằng hatGiong ---
+// --- Lịch sử kiểm định: kiểu MauDaQua giữ nguyên cho ban-tham-dinh.ts; dữ liệu nằm trong sổ chung (bên dưới) ---
 export type KetQuaLichSu = 'dung' | 'sai' | 'tra';
 export type MauDaQua = {
   slug: string;
@@ -216,11 +217,8 @@ export type MauDaQua = {
   /** Nguồn gốc bị ép lúc sinh ca (?nguon=): urlLamLai thêm lại để dựng đúng ca. */
   nguonEp?: string;
 };
-const KHOA_LICH_SU = 'ngoc-pkd-lich-su';
-const PHIEN_BAN_LICH_SU = 1;
-/** Giữ tối đa chừng này dòng mới nhất; đầy bộ nhớ thì cắt dần nửa cũ rồi ghi lại. */
-const TOI_DA_LICH_SU = 500;
-let lichSuPhien: MauDaQua[] | null = null;
+/** Khoá cũ (V15), chỉ đọc để chuyển sang sổ chung. Chưa xoá ở bản này (docs/lab/lich-su-chung.md mục 4). */
+const KHOA_LICH_SU_CU = 'ngoc-pkd-lich-su';
 const KET_QUA = new Set(['dung', 'sai', 'tra']);
 const HINH_THUC = new Set(['roi', 'tho', 'gan-lo', 'gan-che']);
 
@@ -233,39 +231,163 @@ function hopLe(m: unknown): m is MauDaQua {
     && (x.nguonGoc === undefined || typeof x.nguonGoc === 'string') && (x.kho === undefined || typeof x.kho === 'boolean') && (x.nguonEp === undefined || typeof x.nguonEp === 'string');
 }
 
-/** Lịch sử kiểm định, cũ trước mới sau. Khoá khác phiên bản hay hỏng thì bỏ qua. */
+// ---------- Lịch sử chung: một sổ cho mọi trò và mọi ca (docs/lab/lich-su-chung.md) ----------
+export type LoaiTro = 'ca-kiem-dinh' | 'that-gia' | 'thuat-ngu' | 'nguon-goc' | 'xuong';
+/** dung/sai/tra: ca kiểm định; xong: hết lượt câu hỏi; do: lượt dừng giữa chừng hoặc một phiên đo ở Xưởng. */
+export type KetNgan = 'dung' | 'sai' | 'tra' | 'xong' | 'do';
+export type BanGhi = {
+  /** Mã bản ghi; ghi lại cùng id thì cập nhật dòng đó (lượt đang chơi, phiên Xưởng đang mở). */
+  id: string;
+  tro: LoaiTro;
+  /** Lúc bắt đầu và lúc ghi cuối, ms. Sổ xếp theo `cuoi`, cũ trước mới sau. */
+  luc: number;
+  cuoi: number;
+  /** Slug đá chính (đáp án ca, mẫu trên dụng cụ). */
+  da?: string;
+  /** Đá khác có mặt (đá khách khai, đá trong lượt câu hỏi). Tối đa 10. */
+  daKhac?: string[];
+  ket: KetNgan;
+  /** Một dòng tóm tắt viết sẵn: "Đúng, 4 phép đo (tối thiểu 3)", "7/10 đúng". */
+  tom: string;
+  diem?: number;
+  /** Đường dẫn mở lại đúng ca/mẫu; không có thì trang chỉ link tới trò. */
+  moLai?: string;
+  /** Dữ liệu riêng của trò. Ca kiểm định: nguyên MauDaQua để docLichSu() trả lại đúng. */
+  rieng?: Record<string, unknown>;
+};
+export const TEN_TRO: Record<LoaiTro, string> = {
+  'ca-kiem-dinh': 'Ca kiểm định',
+  'that-gia': 'Thật hay giả',
+  'thuat-ngu': 'Ôn thuật ngữ',
+  'nguon-goc': 'Đá này từ đâu',
+  xuong: 'Xưởng dụng cụ',
+};
+const KHOA_SO = 'ngoc-lich-su';
+const TOI_DA_SO = 1000;
+type SoChung = { phienBan: 1; ds: BanGhi[]; daChuyen: string[] };
+let soPhien: SoChung | null = null;
+const LOAI_TRO = new Set(Object.keys(TEN_TRO));
+const KET_NGAN = new Set(['dung', 'sai', 'tra', 'xong', 'do']);
+const laChuoi = (x: unknown): x is string => typeof x === 'string';
+
+function banGhiHopLe(b: unknown): b is BanGhi {
+  if (!b || typeof b !== 'object') return false;
+  const x = b as Record<string, unknown>;
+  return laChuoi(x.id) && !!x.id && LOAI_TRO.has(x.tro as string) && laSo(x.luc) && laSo(x.cuoi)
+    && KET_NGAN.has(x.ket as string) && laChuoi(x.tom)
+    && (x.da === undefined || (laChuoi(x.da) && !!x.da))
+    && (x.daKhac === undefined || (Array.isArray(x.daKhac) && x.daKhac.every(laChuoi)))
+    && (x.diem === undefined || laSo(x.diem))
+    && (x.moLai === undefined || (laChuoi(x.moLai) && x.moLai.startsWith('/') && !x.moLai.startsWith('//')))
+    && (x.rieng === undefined || (!!x.rieng && typeof x.rieng === 'object' && !Array.isArray(x.rieng)));
+}
+
+const TEN_KET_CA: Record<KetQuaLichSu, string> = { dung: 'Đúng', sai: 'Sai nguồn gốc', tra: 'Trả mẫu' };
+/** MauDaQua → BanGhi. id ổn định theo lúc xong và hạt giống, nên chuyển lại hay ghi lại không sinh dòng trùng. */
+function mauThanhBanGhi(m: MauDaQua): BanGhi {
+  return {
+    id: `c-${m.ngay.toString(36)}-${(m.hatGiong >>> 0).toString(36)}`,
+    tro: 'ca-kiem-dinh', luc: m.ngay, cuoi: m.ngay, da: m.slug,
+    ...(m.khachKhai && m.khachKhai !== m.slug ? { daKhac: [m.khachKhai] } : {}),
+    ket: m.ketQua,
+    tom: `${TEN_KET_CA[m.ketQua]}, ${m.soDo} phép đo (tối thiểu ${m.toiThieu})`,
+    diem: m.diem,
+    moLai: urlLamLai(m.hatGiong, m.slug, m.nguonEp),
+    rieng: { ...m },
+  };
+}
+
+/** Ghi sổ; đầy thì cắt dần nửa cũ rồi ghi lại. Trả false nếu không ghi được gì (bị chặn): chỉ nhớ trong phiên. */
+function ghiSo(so: SoChung): boolean {
+  soPhien = so;
+  let ds = so.ds;
+  while (!ghiJson('local', KHOA_SO, { ...so, ds })) {
+    if (ds.length <= 1) return false;
+    ds = ds.slice(Math.ceil(ds.length / 2));
+  }
+  return true;
+}
+
+/** Ghép danh sách, bỏ id trùng (giữ bản sau), xếp theo `cuoi`, cắt còn TOI_DA_SO dòng mới nhất. */
+function ghep(cu: BanGhi[], moi: BanGhi[]): BanGhi[] {
+  const theoId = new Map<string, BanGhi>();
+  for (const b of [...cu, ...moi]) theoId.set(b.id, b);
+  return [...theoId.values()].sort((a, b) => a.cuoi - b.cuoi).slice(-TOI_DA_SO);
+}
+
+/** Đọc sổ thô (có `daChuyen`), chuyển dữ liệu cũ nếu chưa chuyển. */
+function docSoDayDu(): SoChung {
+  const v = docJson('local', KHOA_SO) as Partial<SoChung> | null;
+  let so: SoChung = v && v.phienBan === 1 && Array.isArray(v.ds)
+    ? { phienBan: 1, ds: v.ds.filter(banGhiHopLe), daChuyen: Array.isArray(v.daChuyen) ? v.daChuyen.filter(laChuoi) : [] }
+    : soPhien ? { ...soPhien, ds: [...soPhien.ds], daChuyen: [...soPhien.daChuyen] } : { phienBan: 1, ds: [], daChuyen: [] };
+  if (!so.daChuyen.includes(KHOA_LICH_SU_CU)) {
+    // Lịch sử kiểm định V15 → sổ chung. Không xoá khoá cũ. Ghi không được thì lần sau chuyển lại (id ổn định, không trùng).
+    const cu = docJson('local', KHOA_LICH_SU_CU) as { phienBan?: number; ds?: unknown[] } | null;
+    const dsCu = cu && cu.phienBan === 1 && Array.isArray(cu.ds) ? cu.ds.filter(hopLe).map(mauThanhBanGhi) : [];
+    so = { phienBan: 1, ds: ghep(dsCu, so.ds), daChuyen: [...so.daChuyen, KHOA_LICH_SU_CU] };
+    ghiSo(so);
+  }
+  return so;
+}
+
+/** Toàn bộ sổ, cũ trước mới sau. Đã chuyển dữ liệu cũ. */
+export function docSo(): BanGhi[] {
+  return docSoDayDu().ds;
+}
+
+/** Lọc cho trang lịch sử. `da` khớp cả `da` lẫn `daKhac`. */
+export function locSo(loc: { tro?: LoaiTro; da?: string }): BanGhi[] {
+  return docSo().filter((b) => (!loc.tro || b.tro === loc.tro) && (!loc.da || b.da === loc.da || !!b.daKhac?.includes(loc.da)));
+}
+
+type BanGhiVao = Omit<BanGhi, 'id' | 'luc' | 'cuoi'> & { id?: string; luc?: number };
+
+function ghiBanGhiDayDu(b: BanGhiVao, cuoi?: number): string {
+  const so = docSoDayDu();
+  const bay = Date.now();
+  const id = b.id || `${bay.toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const cu = so.ds.find((x) => x.id === id);
+  const moi: BanGhi = {
+    ...cu, ...b, id,
+    luc: cu?.luc ?? b.luc ?? bay,
+    cuoi: cuoi ?? bay,
+    ...(b.daKhac ? { daKhac: [...new Set(b.daKhac)].slice(0, 10) } : {}),
+  };
+  if (!banGhiHopLe(moi)) return id;
+  ghiSo({ ...so, ds: ghep(so.ds, [moi]) });
+  return id;
+}
+
+/** Ghi mới, hoặc cập nhật bản ghi cùng id (lượt câu hỏi đang chơi, phiên Xưởng đang mở). Trả id. */
+export function ghiBanGhi(b: BanGhiVao): string {
+  return ghiBanGhiDayDu(b);
+}
+
+/** Ca kiểm định trong sổ chung, cũ trước mới sau (chữ ký V15 giữ nguyên). */
 export function docLichSu(): MauDaQua[] {
-  const v = docJson('local', KHOA_LICH_SU) as { phienBan?: number; ds?: unknown[] } | null;
-  if (v && v.phienBan === PHIEN_BAN_LICH_SU && Array.isArray(v.ds)) return v.ds.filter(hopLe);
-  return lichSuPhien ? [...lichSuPhien] : [];
+  return docSo().filter((b) => b.tro === 'ca-kiem-dinh').map((b) => b.rieng).filter(hopLe);
 }
 export function ghiMau(m: MauDaQua): void {
   if (!hopLe(m)) return;
-  // Bộ nhớ phiên giữ đủ; bản ghi xuống đĩa cắt dần nửa cũ nếu đầy (bị chặn hẳn thì thôi, chỉ nhớ trong phiên).
-  let ds = [...docLichSu(), { ...m }].slice(-TOI_DA_LICH_SU);
-  lichSuPhien = ds;
-  while (!ghiJson('local', KHOA_LICH_SU, { phienBan: PHIEN_BAN_LICH_SU, ds }) && ds.length > 1) {
-    ds = ds.slice(Math.ceil(ds.length / 2));
-  }
+  const { luc: _l, cuoi, ...b } = mauThanhBanGhi({ ...m });
+  ghiBanGhiDayDu({ ...b, luc: m.ngay }, cuoi);
 }
-/** Xoá lịch sử kiểm định và Sổ mẫu (trang Sổ mẫu hỏi lại trước khi gọi). Điểm từng chế độ giữ nguyên. */
+/** Xoá toàn bộ lịch sử (mọi trò) và Sổ mẫu; trang lịch sử hỏi lại trước khi gọi. Điểm từng chế độ giữ nguyên. */
 export function xoaLichSu(): void {
-  lichSuPhien = [];
+  soPhien = null;
   soMauPhien = {};
-  xoaKhoa('local', KHOA_LICH_SU);
+  xoaKhoa('local', KHOA_SO);
+  xoaKhoa('local', KHOA_LICH_SU_CU);
   xoaKhoa('local', KHOA_SO_MAU);
 }
 
 /**
- * Trọng số chọn đá làm đáp án, luôn > 0: chưa thẩm định 3; lần gần nhất sai hay trả mẫu 2; đã đúng 1;
- * đúng từ 3 lần 0,5. Có trong 5 mẫu gần nhất thì chia 10. Luật "không lặp trong ca trực" do bên chọn lọc.
+ * Trọng số chọn đá làm đáp án, luôn > 0: chưa thẩm định 3, đã gặp 1; có trong 5 mẫu gần nhất thì chia 10.
+ * Không ưu tiên đá làm sai (luật 2026-12-04: bỏ chạy lại ca sai). Luật "không lặp trong ca trực" do bên chọn lọc.
  */
 export function trongSoChon(slug: string, ds: MauDaQua[] = docLichSu()): number {
-  const cua = ds.filter((m) => m.slug === slug);
-  let w: number;
-  if (!cua.length) w = 3;
-  else if (cua[cua.length - 1].ketQua !== 'dung') w = 2;
-  else w = cua.filter((m) => m.ketQua === 'dung').length >= 3 ? 0.5 : 1;
+  let w = ds.some((m) => m.slug === slug) ? 1 : 3;
   if (ds.slice(-5).some((m) => m.slug === slug)) w /= 10;
   return w;
 }

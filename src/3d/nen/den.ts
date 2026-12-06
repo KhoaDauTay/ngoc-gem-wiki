@@ -3,6 +3,9 @@
 // trường studio (moi-truong.ts) lo phần sáng dịu, nên bỏ HemisphereLight và các PointLight thừa của V14, kể cả đèn
 // loé tự quay (điểm loé giờ theo góc xoay của người chơi, src/3d/da/diem-loe.ts). Không đèn nào tự chuyển động.
 // Rig UV: đèn bàn tắt trong 120 ms, môi trường còn 0,05, ánh tím bão hoà thấp không sáng hơn phần đá phát quang.
+// Đợt hiệu ứng 3D (mục 3.8): ánh UV là SpotLight đặt ngay dưới cửa Wood của đèn ở tư thế dùng (bo-cuc.ts TU_THE_DUNG.uv),
+// nón 25°, penumbra 0,8, không đổ bóng, bật/tắt bằng intensity (không đổi số đèn: không biên dịch lại). Ngoài nón
+// không có ánh tím: bàn quanh đá tối, chỉ vệt tròn trên nỉ (den-uv.ts) và đá phát quang sáng.
 // Kính phân cực: đèn dưới (nguồn sáng xuyên qua kính) theo độ sáng giữa hai kính. Số đèn không đổi theo chế độ
 // (chỉ đổi cường độ) để không biên dịch lại shader khi chọn dụng cụ.
 // Kho: spot rọi từ trên pha màu đá 25%, fill yếu, viền sau, quầng màu đá sau viên đá trên nền tối.
@@ -21,11 +24,16 @@ const DEN = {
   ban: 90, banPhanCuc: 20, banToi: 0,
   fill: 0.25, fillPhanCuc: 0.03, fillToi: 0,
   mtPhanCuc: 0.08, mtToi: 0.05,
-  uv: 2.2,
+  uv: 1.6, // SpotLight cách mẫu ≈ 1,6 (PointLight cũ 2,2 ở ≈ 1,9): giữ độ rọi trên đá như V15
 } as const;
 /** Hằng thời gian (1/s) của lerp đèn: 25/s ≈ 120 ms tới 95%, cho đèn bàn tắt khi bật UV. */
 const NHANH = 25;
 const KICH_BONG: Record<Bac, number> = { cao: 1024, vua: 512, thap: 512 };
+/**
+ * Chùm UV (quy ước trình bày, quyết định 8): gốc ngay dưới cửa Wood của đèn ở tư thế dùng (thân ở y 2,05, z 0,15; cửa
+ * Wood ở −0,135 cục bộ), rọi thẳng xuống tâm mẫu. Góc nửa nón 25° phủ đá và nhẫn (bán kính ≈ 0,7 ở mặt lót).
+ */
+export const DEN_UV = { goc: [0, 1.9, 0.15] as const, dich: [0, 0.3, 0] as const, nuaNon: 25, penumbra: 0.8, xa: 6 } as const;
 
 const hsl = { h: 0, s: 0, l: 0 };
 
@@ -33,7 +41,8 @@ export type DenBan = PhanCanh & {
   datCheDo(ma: MaDungCu | null, uv: { bat: boolean; song: SongUV }, sangPC: number): void;
   denBan: THREE.SpotLight;
   fill: THREE.DirectionalLight;
-  denUv: THREE.PointLight;
+  /** Ánh UV: SpotLight dưới cửa Wood, rọi xuống mẫu (target ở DEN_UV.dich). */
+  denUv: THREE.SpotLight;
   denDuoi: THREE.PointLight;
   /**
    * Phần đèn của vòng vẽ (gọi mỗi khung từ ban/index.ts; giữ chữ ký V14). Lerp qua bộ lerp của bàn để vòng vẽ biết
@@ -82,9 +91,11 @@ export function taoDenBan(nc: NguCanhCoBac): DenBan {
   fill.position.set(2.5, 2.5, 4);
   canh.add(fill);
 
-  const denUv = new THREE.PointLight(ANH_UV.dai, 0, 8);
-  denUv.position.set(0, 2.2, 0.4);
-  canh.add(denUv);
+  const denUv = new THREE.SpotLight(ANH_UV.dai, 0, DEN_UV.xa, THREE.MathUtils.degToRad(DEN_UV.nuaNon), DEN_UV.penumbra, 2);
+  denUv.position.set(...DEN_UV.goc);
+  denUv.target.position.set(...DEN_UV.dich);
+  denUv.castShadow = false;
+  canh.add(denUv, denUv.target);
   const denDuoi = new THREE.PointLight('#fff8ee', 0, 5);
   denDuoi.position.set(0, 0.2, 0);
   canh.add(denDuoi);
@@ -125,7 +136,7 @@ export function taoDenBan(nc: NguCanhCoBac): DenBan {
     },
     doiBac(b) { datKichBong(b); },
     huy() {
-      canh.remove(denBan, denBan.target, fill, denUv, denDuoi);
+      canh.remove(denBan, denBan.target, fill, denUv, denUv.target, denDuoi);
       denBan.dispose();
       fill.dispose();
       denUv.dispose();

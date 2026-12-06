@@ -1,10 +1,16 @@
 // Kính lúp 10× triplet gấp (P3, V15): vỏ nhôm anod đen nằm trên bàn, vành crôm mở nghiêng quanh chốt,
 // thấu kính ba lớp thấy được ở mép (mép ánh lục). Hiện ở góc toàn bàn; khi dùng ('dang-dung') máy quay nhìn qua
 // kính nên mô hình ẩn (hitbox vẫn giữ). 5 draw call: vỏ, crôm, thấu kính, mép lục, bóng nướng.
+// Hiệu ứng 3D (A4): thêm đèn bút nằm cạnh vỏ (thân gộp vào lưới vỏ, đầu đèn gộp vào lưới crôm: không thêm draw call).
+// Đèn bút là nguồn sáng của trường tối / trường sáng khi soi; hướng chiếu trong hệ máy quay ở HUONG_DEN_BUT
+// (da/lop-bao-the.ts), bao thể đọc trực tiếp (bao-the.ts datTruong).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { DungCu3D, NguCanh, VatLieuChung } from '../../hop-dong';
 import { bong, bongDuoi, dat, gop, goiDungCu, khongBong, luoi } from './chung';
+
+/** Tâm thân đèn bút trong hệ của kính lúp (nằm trên bàn, sát cạnh sau vỏ). */
+const DEN_BUT_TAM: [number, number, number] = [-0.04, 0.022, -0.2];
 
 export function dungKinhLup(nc: NguCanh, vl: VatLieuChung): DungCu3D {
   void vl; // mọi vật liệu là của riêng kính lúp
@@ -21,6 +27,9 @@ export function dungKinhLup(nc: NguCanh, vl: VatLieuChung): DungCu3D {
   const vo = luoi(gop([
     dat(new RoundedBoxGeometry(0.62, 0.05, 0.3, 2, 0.022), [0, 0.025, 0]),
     dat(new RoundedBoxGeometry(0.58, 0.04, 0.27, 2, 0.018), [-0.01, 0.07, 0]),
+    // Thân đèn bút: ống nằm dọc cạnh sau vỏ, nút bấm nhỏ ở đuôi.
+    dat(new THREE.CylinderGeometry(0.022, 0.022, 0.4, 20), DEN_BUT_TAM, [0, 0, Math.PI / 2]),
+    dat(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 12), [DEN_BUT_TAM[0] - 0.08, DEN_BUT_TAM[1] + 0.024, DEN_BUT_TAM[2]]),
   ]), anod, 'vo');
   // Vành thấu kính mở nghiêng ra phía trước, đứng trên chốt.
   const tam: [number, number, number] = [0.36, 0.2, 0.02];
@@ -29,6 +38,9 @@ export function dungKinhLup(nc: NguCanh, vl: VatLieuChung): DungCu3D {
     dat(new THREE.TorusGeometry(0.15, 0.028, 12, 48), tam, nghieng),
     dat(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 16), [0.31, 0.05, 0], [Math.PI / 2, 0, 0]), // chốt
     dat(new RoundedBoxGeometry(0.06, 0.16, 0.05, 2, 0.015), [0.34, 0.1, 0.0], [-0.42, 0, 0]), // tay đỡ vành
+    // Đầu đèn bút: vòng crôm loe ra ở đầu −x (đầu chiếu), kẹp crôm dọc thân.
+    dat(new THREE.CylinderGeometry(0.03, 0.023, 0.05, 20), [DEN_BUT_TAM[0] - 0.225, DEN_BUT_TAM[1], DEN_BUT_TAM[2]], [0, 0, Math.PI / 2]),
+    dat(new THREE.BoxGeometry(0.12, 0.008, 0.012), [DEN_BUT_TAM[0] + 0.06, DEN_BUT_TAM[1] + 0.024, DEN_BUT_TAM[2]]),
   ]), crom, 'vanh');
   // Thấu kính triplet: ba đĩa sát nhau (thấy ba lớp ở mép).
   const lop = [-0.024, 0, 0.024].map((dz) => {

@@ -153,6 +153,8 @@
 .bt-bang-ten { margin: 0; font-size: 0.95rem; font-weight: 600; white-space: nowrap; }
 .bt-tien { margin: 0; font-size: 0.875rem; color: var(--ban-phu); min-width: 0; }
 @media (max-width: 47.99rem) { .bt-bang-dau .bt-tien { display: none; } }
+/* Chữ tiến độ đổi liên tục khi kéo: giữ bề rộng cố định để thanh trượt bên cạnh không xê dịch */
+@media (min-width: 48rem) { .bt-bang-dau .bt-tien { inline-size: 15rem; } }
 .bt-dk { display: flex; flex: 1 1 16rem; align-items: center; gap: 0.5rem 0.75rem; min-width: 0; flex-wrap: wrap; }
 /* "?": cách dùng và link bài, mở thành ô phủ đúng bảng điều khiển (không phủ sân khấu, không đè mẫu); Esc đóng */
 .bt-hoi summary {
@@ -172,9 +174,9 @@
 .bt .bt-goi-y { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--ban-phu); }
 .bt-num { display: grid; gap: 0 0.5rem; min-width: 9rem; flex: 1; }
 .bt-nhan { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.875rem; }
-.bt-nhan output { font-variant-numeric: tabular-nums; font-weight: 600; }
+.bt-nhan output { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 5ch; text-align: end; }
 .bt-bang input[type='range'] { width: 100%; min-height: 44px; accent-color: #ffd27a; margin: 0; touch-action: pan-y; }
-.bt-so-goc { font-variant-numeric: tabular-nums; font-size: 0.875rem; color: var(--ban-phu); min-width: 3ch; }
+.bt-so-goc { font-variant-numeric: tabular-nums; font-size: 0.875rem; color: var(--ban-phu); display: inline-block; min-width: 4.5ch; text-align: end; }
 .bt-hang { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; min-width: 0; }
 .bt-bang .pkd-nut { min-height: 44px; min-width: 44px; border-color: var(--ban-chu); }
 .bt-bang .pkd-chinh, .bt-bang .pkd-nut[aria-pressed='true'] { background: var(--ban-chu); color: var(--ban-nen); }
@@ -184,8 +186,13 @@
 .bt-bang .pkd-nut[aria-disabled='true'] { color: var(--ban-phu); border-color: var(--ban-ke); border-style: dashed; cursor: not-allowed; }
 .bt-bang .pkd-nut[aria-disabled='true']:hover { background: var(--ban-o); }
 .bt-bang .pkd-nut:focus-visible, .bt-bang a:focus-visible, .bt-bang input[type='range']:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }
-.bt-nut-tra[hidden] { display: none; }
+/* Ẩn mà vẫn giữ chỗ: nút hiện/ẩn không làm hàng xê dịch */
+.bt-nut-tra[hidden] { display: inline-flex; visibility: hidden; }
 .bt-nut-vi { padding-inline: 0.6rem; }
+/* Khúc xạ kế (đợt hiệu ứng 3D, 3.4): thêm xoay đá, kính phân cực; hàng được xuống dòng trên màn hẹp. */
+.bt-hang:has([data-kx-xoay]) { flex-wrap: wrap; }
+.bt-hang > [hidden] { display: none; }
+[data-kx-goc], [data-kx-pc-goc] { font-variant-numeric: tabular-nums; display: inline-block; min-width: 4ch; text-align: end; }
 /* "Đọc vạch bóng": chỉ cho bàn phím, hiện khi nhận focus */
 .bt-chi-phim:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .bt-coc { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr)); gap: 0.5rem; flex: 1 1 16rem; min-width: 0; }
@@ -284,4 +291,33 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bt-san[data-kieu='2d'] .bt-canh, .bt-2d-xoay, .bt-2d-coc span { transition: none; }
+}
+
+/* ---------- Đợt hiệu ứng 3D, A9 Đợt 2: thao tác kính lúp, kính phân cực, kính lưỡng sắc ---------- */
+/* Kính lúp: kéo một ngón xoay đá, hai ngón chụm/kéo dọc (phóng, lấy nét) nên khung không cuộn trang. */
+.bt-san[data-dung-cu='kinh-lup'] > [data-canh] { touch-action: none; }
+/* Khung thị kính kính lúp (mặt nạ tròn bằng lớp phủ, mọi bậc; bậc Cao thay bằng pass hậu kỳ khi A5 có): vòng tròn co từ
+   rộng về đúng cỡ theo hoạt cảnh nâng kính của cảnh 3D. Giảm chuyển động: đúng cỡ ngay. */
+@property --lup-mo { syntax: '<number>'; inherits: false; initial-value: 1.6; }
+.bt-kinh {
+  --lup-mo: 1.6;
+  background: radial-gradient(circle closest-side at 50% 50%, transparent 0 calc(88% * var(--lup-mo)), rgba(0, 0, 0, 0.6) calc(92% * var(--lup-mo)), #000 calc(100% * var(--lup-mo)));
+  transition: --lup-mo var(--lup-ms, 300ms) cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* data-qua-kinh: cảnh 3D báo máy quay đã chui qua thấu kính ('qua-kinh', --lup-ms = thời gian còn lại); 2D đặt ngay. */
+.bt-san[data-dung-cu='kinh-lup'][data-qua-kinh] .bt-kinh { --lup-mo: 1; }
+.bt-san[data-bac='thap'] .bt-kinh { background: radial-gradient(circle closest-side at 50% 50%, transparent 0 calc(86% * var(--lup-mo)), #000 calc(100% * var(--lup-mo))); }
+/* Thang độ sâu dưới núm lấy nét: lớp đang nét sáng lên */
+.bt-lop { display: flex; justify-content: space-between; gap: 0.25rem; margin: 0.15rem 0 0; font-size: 0.8125rem; color: var(--ban-phu); }
+.bt-lop span { padding: 0 0.45rem; border-radius: 999px; border: 1px solid transparent; }
+.bt-lop span[data-net] { color: var(--ban-nen); background: var(--ban-nhan); }
+/* Kính phân cực: thanh tấm trên gọn hơn núm lấy nét */
+.bt-num-tren { min-width: 8rem; max-width: 16rem; }
+/* Cảnh 2D: trường nhìn kính phân cực sáng theo góc tấm trên (cos², --pc-truong do datGocTren đặt) */
+.bt-san[data-kieu='2d'] .bt-canh[data-dung-cu='phan-cuc'] { background: color-mix(in oklab, #d9dccf calc(var(--pc-truong, 0) * 100%), #07050a); }
+/* Cảnh 2D, kính lúp trường sáng: nền sáng, bao thể thành bóng tối */
+.bt-san[data-kieu='2d'] .bt-canh[data-dung-cu='kinh-lup'][data-truong='sang'] { background: radial-gradient(circle at 50% 45%, #efeadf, #b9b2a4 70%); }
+.bt-canh[data-truong='sang'] .bt-2d-lop-bt { filter: brightness(0.2); }
+@media (prefers-reduced-motion: reduce) {
+  .bt-kinh { transition: none; }
 }

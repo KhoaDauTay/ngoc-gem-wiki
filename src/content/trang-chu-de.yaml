@@ -35,12 +35,13 @@ khu:
     ma: mua-va-cham-soc
     tenLoiVao: Sắp mua đá
     danhCho: Dành cho người sắp mua hoặc đang đeo đá
-    moTa: Hỏi gì trước khi mua, đọc chứng thư kiểm định, chọn kim loại và kiểu gắn đá, làm sạch và bảo quản.
+    moTa: Hỏi gì trước khi mua, đọc chứng thư kiểm định, lab chấm cấp chất lượng thế nào, chọn kim loại và kiểu gắn đá, làm sạch và bảo quản.
     kieu: luoi
     loiVao: true
     loat:
       - cham-soc-da-quy
       - chung-thu
+      - phan-cap-chat-luong
       - kim-hoan
     baiLe: []
     docThem:

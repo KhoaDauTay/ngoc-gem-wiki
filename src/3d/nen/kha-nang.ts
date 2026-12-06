@@ -1,8 +1,10 @@
 // Khả năng của máy: WebGL2, giảm chuyển động, bậc chất lượng, lựa chọn hình 3D/2D. Không import three:
 // trang game gọi coWebGL2() trước khi quyết định có tải three hay không.
-// Bậc (V15, P2): Thấp nếu hardwareConcurrency ≤ 4 hoặc deviceMemory ≤ 4 hoặc màn cảm ứng kèm dpr ≥ 3;
-// màn cảm ứng còn lại Vừa; máy bàn Cao. `?bac=cao|vua|thap` ép bậc. Khoá `ban3d-bac` nhớ bậc người chơi chọn
-// hoặc bậc đã tự hạ (renderer.ts hạ tối đa một lần khi khung trung vị > 22 ms).
+// Bậc (đợt hiệu ứng 3D, kế hoạch mục 3.1): màn cảm ứng vào Vừa (trần dpr 1,5 ở renderer.ts), kể cả dpr 3 (iPhone):
+// bỏ luật "cảm ứng + dpr ≥ 3 → Thấp" của V15. Chỉ máy rõ yếu (≤ 2 nhân hoặc ≤ 2 GB) vào Thấp. Máy bàn: ≤ 4 nhân hoặc
+// ≤ 4 GB vào Vừa, còn lại Cao. Không dựa vào hardwareConcurrency ở cảm ứng (Safari iOS báo số nhân bị giới hạn).
+// Đoán sai thì bộ đo 2 giây ở renderer.ts tự hạ (tối đa một lần). `?bac=cao|vua|thap` ép bậc. Khoá `ban3d-bac`
+// nhớ bậc người chơi chọn hoặc bậc đã tự hạ.
 import type { Bac } from '../hop-dong';
 
 const KHOA_BAC = 'ban3d-bac';
@@ -56,13 +58,36 @@ export function bacTuUrl(): Bac | null {
   }
 }
 
+/** Thông tin máy để xếp bậc (tách khỏi navigator để thử bằng node). */
+export type ThongTinMay = {
+  /** navigator.hardwareConcurrency; undefined/0 = không rõ. */
+  nhan?: number;
+  /** navigator.deviceMemory (GB, Chromium); undefined = không rõ (Safari, Firefox). */
+  boNho?: number;
+  /** (pointer: coarse). */
+  camUng: boolean;
+  /** devicePixelRatio: không còn dùng để hạ bậc, giữ để ghi nhận. */
+  dpr?: number;
+};
+
+/** Xếp bậc từ thông tin máy (hàm thuần). */
+export function xepBac(m: ThongTinMay): Bac {
+  const nhan = m.nhan && m.nhan > 0 ? m.nhan : 8;
+  const boNho = m.boNho;
+  if (nhan <= 2 || (boNho !== undefined && boNho <= 2)) return 'thap';
+  if (m.camUng) return 'vua';
+  if (nhan <= 4 || (boNho !== undefined && boNho <= 4)) return 'vua';
+  return 'cao';
+}
+
 /** Dò máy, không đọc khoá. */
 export function doMay(): Bac {
-  const nhan = navigator.hardwareConcurrency || 8;
-  const boNho = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-  const camUng = matchMedia('(pointer: coarse)').matches;
-  if (nhan <= 4 || (boNho !== undefined && boNho <= 4) || (camUng && devicePixelRatio >= 3)) return 'thap';
-  return camUng ? 'vua' : 'cao';
+  return xepBac({
+    nhan: navigator.hardwareConcurrency,
+    boNho: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+    camUng: matchMedia('(pointer: coarse)').matches,
+    dpr: devicePixelRatio,
+  });
 }
 
 /** Bậc dùng thật: ?bac= trước, rồi khoá ban3d-bac, không có thì dò máy. */

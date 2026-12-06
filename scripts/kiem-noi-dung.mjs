@@ -263,6 +263,37 @@ function kiemVanPhong(file, ten, du, than, lechDong) {
   }
 }
 
+// ---------- Dữ liệu cho hiệu ứng 3D của game (chỉ cảnh báo) ----------
+// Hàng "Quang tính" phải đọc được và khớp hệ tinh thể; chữ "nhân đôi" ở chính đá cần số lưỡng chiết > 0
+// (docs/phien-ban/hieu-ung-3d-ke-hoach.md, quyết định 4, 5). Bộ đọc nằm ở src/game/bang-kiem-dinh.ts; không nạp được
+// (Node cũ không tự bỏ kiểu TypeScript) thì bỏ qua, không chặn build.
+const bk = await import('../src/game/bang-kiem-dinh.ts').catch((e) => {
+  console.warn(`Bỏ qua kiểm dữ liệu game 3D: ${e?.message ?? e}`);
+  return null;
+});
+const HE_TRUC = {
+  'Lập phương': 'dang-huong', 'Vô định hình': 'dang-huong', 'Bốn phương': 'don-truc', 'Sáu phương': 'don-truc',
+  'Ba phương': 'don-truc', 'Trực thoi': 'luong-truc', 'Một nghiêng': 'luong-truc', 'Ba nghiêng': 'luong-truc',
+};
+function kiemGame3D(f, du, than, lechDong) {
+  if (!bk) return;
+  const dong = (mau) => {
+    const d = timDong(than, mau);
+    return d ? d + lechDong : undefined;
+  };
+  const hangQT = bk.docHang(bk.mucNhanBiet(than)).find((h) => /^quang tính/iu.test(h.nhan) && h.o.length);
+  if (hangQT) {
+    const qt = bk.quangTinhTuChu(hangQT.o.map((x) => x.chu).join('; '));
+    const he = du.thongSo?.heTinhThe;
+    const viTri = dong(/^\|\s*Quang tính/u);
+    if (!qt) baoCanhBao(f, viTri, 'Hàng "Quang tính" không đọc được (cần "Đẳng hướng", "Đơn trục" hay "Lưỡng trục"): game suy từ hệ tinh thể.', 'game 3D');
+    else if (he && HE_TRUC[he] && HE_TRUC[he] !== qt.loai) baoCanhBao(f, viTri, `Hàng "Quang tính" (${qt.loai}) không khớp hệ tinh thể "${he}".`, 'game 3D');
+  }
+  if (bk.nhanDoiTuBai(than, du.moTa) && !((bk.docBangKiemDinh(than).luongChiet?.max ?? 0) > 0)) {
+    baoCanhBao(f, dong(/nhân đôi/iu), 'Bài ghi nhân đôi nhưng bảng không có số lưỡng chiết: game không vẽ nhân đôi.', 'game 3D');
+  }
+}
+
 // ---------- Collection Markdoc ----------
 for (const [thuMuc, ten] of [['da', 'da'], ['chu-de', 'chuDe'], ['nhom', 'nhom'], ['mo', 'mo']]) {
   for (const f of dsFile(thuMuc, '.mdoc')) {
@@ -281,6 +312,8 @@ for (const [thuMuc, ten] of [['da', 'da'], ['chu-de', 'chuDe'], ['nhom', 'nhom']
           }
         });
         kiemThuVien(f, chuFm, du.anhThe, 'anhThe');
+        kiemGame3D(f, du, than, lechDong);
+
       }
       if (ten === 'nhom') kiemSlug(f, chuFm, du.nhomCha, 'nhom', 'nhomCha');
       if (ten === 'chuDe') kiemSlug(f, chuFm, du.daLienQuan, 'da', 'daLienQuan');

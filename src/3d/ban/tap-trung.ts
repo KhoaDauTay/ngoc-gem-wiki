@@ -4,15 +4,18 @@
 //    ngang ra khỏi khung hình trong cùng nhịp rồi visible = false. Giảm chuyển động: đặt thẳng trạng thái cuối.
 //  - nhãn chữ chỉ hiện ở 'dang-dung' (P3 bật trong datTrangThai; ở đây ép thêm một lần cho chắc).
 // Chuyển động chạy trong capNhat của vòng vẽ, không cấp phát mỗi khung.
+// Đèn nhấn (kế hoạch hiệu ứng 3D, 3.1): SpotLight hẹp không đổ bóng, luôn trong cảnh, rọi vùng dụng cụ đang dùng và
+// viên đá; cường độ và vignette (0,25 → 0,4, hau-ky.ts) lên cùng nhịp dụng cụ vào giữa (≈ 400 ms), về khi cất.
+// Giảm chuyển động: đặt thẳng giá trị cuối.
 // ?debug=tap-trung: khung đỏ quanh hình chiếu mẫu, khung vàng quanh mọi dụng cụ và nhãn còn hiện (dụng cụ đang dùng:
 // khung lam, không tính), console.warn khi khung vàng cắt khung đỏ (chỉ kiểm khi mọi thứ đã đứng yên).
 import * as THREE from 'three';
 import type { DungCu3D, HopBao, MaDungCu, NguCanh, PhanCanh, TrangThaiDungCu } from '../hop-dong';
 import { easeOutCubic } from '../nen/hoat-canh';
-import { CUNG_VAO, CUNG_VE, MS_CHUYEN, MS_VAO, NHAC_RE, O_NGHI, TU_THE_DUNG, X_CAT } from './bo-cuc';
+import { VIGNETTE } from '../nen/hau-ky';
+import { CUNG_VAO, CUNG_VE, DEN_NHAN, HE_SO_NHAN, LUP_MO, MS_CHUYEN, MS_VAO, NHAC_RE, O_NGHI, TU_THE_DUNG, X_CAT, tuTheKinhChan } from './bo-cuc';
 import type { MayQuay } from './may-quay';
 
-type TuTheSo = { x: number; y: number; z: number; s: number; ry: number };
 type Muc = {
   dc: DungCu3D;
   tt: TrangThaiDungCu;
@@ -40,7 +43,27 @@ export type TapTrung = PhanCanh & {
   sauVe(): void;
   /** Đăng ký nghe hình chiếu mẫu đổi (sau khi chuyển cảnh dừng). */
   khiDoiHop(cb: (h: HopBao | null) => void): () => void;
+  /** Cảnh tối (đèn UV đang bật): đèn nhấn về 0. */
+  datToi(toi: boolean): void;
+  /** Đèn nhấn (để đo, hoặc để chế độ khác đọc). */
+  denNhan: THREE.SpotLight;
+  /**
+   * Tư thế dùng tính theo mẫu (kính lưỡng sắc áp sát đá: bo-cuc.ts tuTheLuongSac), thay bảng TU_THE_DUNG. null = về
+   * bảng. Đang dùng thì đặt ngay (gọi khi đổi mẫu, cùng lúc cảnh đặt lại).
+   */
+  datTuTheDung(ma: MaDungCu, p: TuTheSo | null): void;
+  /**
+   * Mở kính lúp có hoạt cảnh (bo-cuc.ts LUP_MO): kính bay từ chỗ nghỉ tới chắn đường máy quay tại phần LUP_MO.phanQuang
+   * của quãng tuMay → toiMay, mặt kính quay về phía máy quay; ẩn khi máy quay đi qua (thời điểm tQua, performance.now).
+   * Gọi ngay sau datDangDung('kinh-lup'). Trả false khi không bay (quãng quá ngắn, giảm chuyển động).
+   */
+  bayLup(tuMay: THREE.Vector3, toiMay: THREE.Vector3, tQua: number): boolean;
 };
+
+export type TuTheSo = { x: number; y: number; z: number; s: number; ry: number };
+
+/** Phần hậu kỳ tap-trung cần (hau-ky.ts HauKy.datVignette). */
+type CoVignette = { datVignette(doToi: number): void };
 
 const NOI = 0.15;
 const hopTam = new THREE.Box3();
@@ -58,7 +81,9 @@ const noiRong = (h: HopBao, k: number, ra: HopBao) => {
 /**
  * mau(): các vật tạo nên hình bao của mẫu (viên đá và ổ nhẫn; không tính nhíp, đế). mq: máy quay để chiếu hình.
  */
-export function taoTapTrung(nc: NguCanh, dungCu: DungCu3D[], o?: { mq: MayQuay; mau(): THREE.Object3D[] }): TapTrung {
+export function taoTapTrung(
+  nc: NguCanh, dungCu: DungCu3D[], o?: { mq: MayQuay; mau(): THREE.Object3D[]; hk?: CoVignette },
+): TapTrung {
   const { giam } = nc;
   const debug = typeof location !== 'undefined' && new URLSearchParams(location.search).get('debug') === 'tap-trung';
   const so = (): TuTheSo => ({ x: 0, y: 0, z: 0, s: 1, ry: 0 });
@@ -67,6 +92,82 @@ export function taoTapTrung(nc: NguCanh, dungCu: DungCu3D[], o?: { mq: MayQuay; 
     bd: 0, ms: 0, cung: 0, chay: false, anKhiXong: false, nhac: 0, nhacDich: 0,
   }));
   let dangDung: MaDungCu | null = null;
+  /** Tư thế dùng theo mẫu (datTuTheDung), thay bảng TU_THE_DUNG. */
+  const dungRieng = new Map<MaDungCu, TuTheSo>();
+
+  // ---- Kính lúp bay tới chắn đường máy quay (LUP_MO) ----
+  const bay = {
+    m: null as Muc | null, chay: false, bd: 0, tQua: 0,
+    pTu: new THREE.Vector3(), pToi: new THREE.Vector3(),
+    qTu: new THREE.Quaternion(), qToi: new THREE.Quaternion(), sTu: 1,
+  };
+  const eBay = new THREE.Euler();
+  /** Phần mô hình kính lúp mà dung-cu/kinh-lup.ts ẩn khi 'dang-dung' (cha của vỏ): bay thì phải hiện. */
+  const phanHien = (m: Muc) => m.dc.boPhan?.vo?.parent ?? null;
+  /** Máy quay đã qua mặt kính (kính ở sau máy quay): ẩn cả mô hình, như khi dùng không hoạt cảnh. */
+  function dungBay() {
+    const m = bay.m;
+    bay.chay = false;
+    bay.m = null;
+    if (!m) return;
+    m.dc.nhom.visible = false;
+    nc.yeuCauVe();
+    nc.yeuCauBong();
+  }
+
+  // ---- Đèn nhấn ----
+  const denNhan = new THREE.SpotLight(DEN_NHAN.mau, 0, DEN_NHAN.xa, DEN_NHAN.gocMax, DEN_NHAN.penumbra, DEN_NHAN.suyGiam);
+  denNhan.name = 'denNhan';
+  denNhan.castShadow = false;
+  denNhan.position.set(...DEN_NHAN.viTri);
+  denNhan.target.position.set(0, 0.5, 0);
+  nc.canh.add(denNhan, denNhan.target);
+  denNhan.updateMatrixWorld();
+  denNhan.target.updateMatrixWorld();
+  let toiCanh = false;
+  /** 0–1: phần đèn nhấn đang bật (nhân với DEN_NHAN.cuong) và phần vignette (0 = thường, 1 = đang dùng dụng cụ). */
+  let nhanHien = 0, nhanDich = 0, vigHien = 0, vigDich = 0;
+  const datVig = (v: number) => o?.hk?.datVignette(VIGNETTE.thuong + (VIGNETTE.dungCu - VIGNETTE.thuong) * v);
+  datVig(0);
+
+  /**
+   * Đặt đích của đèn nhấn theo tư thế dùng của dụng cụ: rọi khoảng giữa dụng cụ và viên đá (đá ở gần gốc), nón vừa
+   * ôm cả hai. Kính lúp không có tư thế dùng: rọi viên đá. Gọi khi đổi dụng cụ hoặc bố trí lại (dãy cốc), không mỗi khung.
+   */
+  function nhamDenNhan(m: Muc | undefined) {
+    let cx = 0, cy = 0.6, cz = 0, r = 0.7;
+    if (m && m.dung) {
+      const d = m.dung;
+      const hop = m.dc.hop;
+      let hx = 0.5, hz = 0.5, tamY = 0.3;
+      if (hop && !hop.isEmpty()) {
+        hx = (hop.max.x - hop.min.x) / 2;
+        hz = (hop.max.z - hop.min.z) / 2;
+        tamY = (hop.max.y + hop.min.y) / 2;
+      }
+      const tx = d.x, tz = d.z; // tâm dụng cụ trên bàn (hộp bao gần như cân quanh gốc nhóm)
+      cx = tx * 0.5;
+      cz = tz * 0.5;
+      cy = Math.min(0.7, Math.max(0.2, (d.y + tamY * d.s) * 0.5));
+      // Bán kính: nửa bề rộng dụng cụ (dài nhất trên mặt bàn) cộng nửa khoảng cách tới đá, cộng lề.
+      r = Math.max(Math.max(hx, hz) * d.s, 0.7) + Math.hypot(tx, tz) * 0.5 + 0.15;
+    }
+    denNhan.target.position.set(cx, cy, cz);
+    denNhan.target.updateMatrixWorld();
+    const kc = denNhan.position.distanceTo(denNhan.target.position);
+    denNhan.angle = Math.min(DEN_NHAN.gocMax, Math.max(DEN_NHAN.gocMin, Math.atan(r / Math.max(0.1, kc))));
+  }
+  function datDichNhan() {
+    nhanDich = dangDung && !toiCanh ? HE_SO_NHAN[dangDung] : 0;
+    vigDich = dangDung ? 1 : 0;
+    if (giam.matches) {
+      nhanHien = nhanDich;
+      vigHien = vigDich;
+      denNhan.intensity = DEN_NHAN.cuong * nhanHien;
+      datVig(vigHien);
+    }
+    nc.yeuCauVe();
+  }
 
   /** Bề ngang [min, max] theo x của hộp bao cục bộ sau khi quay ry và co s (8 góc, không cấp phát). */
   const xMinMax = (dc: DungCu3D, s: number, ry: number): [number, number] => {
@@ -103,15 +204,16 @@ export function taoTapTrung(nc: NguCanh, dungCu: DungCu3D[], o?: { mq: MayQuay; 
     const x = on.ben < 0 ? -on.mep - b : on.mep - a;
     Object.assign(m.nghi, { x, y: on.y, z: on.z, s: on.s, ry: on.ry });
     Object.assign(m.cat, { x: on.ben * X_CAT + (x - on.ben * on.mep), y: on.y, z: on.z, s: on.s, ry: on.ry });
+    const rieng = dungRieng.get(m.dc.ma);
     const d = TU_THE_DUNG[m.dc.ma];
-    m.dung = d ? { x: d.v.x, y: d.v.y, z: d.v.z, s: d.s, ry: d.ry } : null;
+    m.dung = rieng ? { ...rieng } : d ? { x: d.v.x, y: d.v.y, z: d.v.z, s: d.s, ry: d.ry } : null;
   }
 
   const dat = (m: Muc, p: TuTheSo) => {
     const n = m.dc.nhom;
     n.position.set(p.x, p.y + m.nhac, p.z);
     n.scale.setScalar(p.s);
-    n.rotation.y = p.ry;
+    n.rotation.set(0, p.ry, 0); // xoá góc nghiêng của lần bay kính lúp (nếu có)
   };
 
   const dichCua = (m: Muc): TuTheSo => (m.tt === 'dang-dung' ? m.dung ?? m.nghi : m.tt === 'cat' ? m.cat : m.nghi);
@@ -236,6 +338,9 @@ export function taoTapTrung(nc: NguCanh, dungCu: DungCu3D[], o?: { mq: MayQuay; 
     datDangDung(ma, ms = MS_CHUYEN) {
       const cu = dangDung;
       dangDung = ma;
+      // Đổi dụng cụ giữa lúc kính lúp đang bay: dừng bay, các nhánh dưới đặt kính về đúng chỗ.
+      bay.chay = false;
+      bay.m = null;
       daBao.clear();
       for (const m of ds) {
         const truoc = m.tt;
@@ -266,9 +371,55 @@ export function taoTapTrung(nc: NguCanh, dungCu: DungCu3D[], o?: { mq: MayQuay; 
           batDau(m, ms, truoc === 'dang-dung' ? CUNG_VE : 0, false);
         }
       }
+      if (ma) nhamDenNhan(ds.find((x) => x.dc.ma === ma));
+      datDichNhan();
       nc.yeuCauVe();
       nc.yeuCauBong();
     },
+    datTuTheDung(ma, p) {
+      if (p) dungRieng.set(ma, { ...p });
+      else dungRieng.delete(ma);
+      const m = ds.find((x) => x.dc.ma === ma);
+      if (!m) return;
+      const d = TU_THE_DUNG[ma];
+      m.dung = p ? { ...p } : d ? { x: d.v.x, y: d.v.y, z: d.v.z, s: d.s, ry: d.ry } : null;
+      if (m.tt === 'dang-dung' && m.dung) {
+        Object.assign(m.toi, m.dung);
+        if (!m.chay && m.dc.nhom.visible) dat(m, m.toi);
+        if (dangDung === ma) nhamDenNhan(m);
+        nc.yeuCauVe();
+        nc.yeuCauBong();
+      }
+    },
+    bayLup(tuMay, toiMay, tQua) {
+      const m = ds.find((x) => x.dc.ma === 'kinh-lup');
+      if (!m || giam.matches || m.tt !== 'dang-dung') return false;
+      if (tuMay.distanceTo(toiMay) < LUP_MO.quangMin || !(tQua > performance.now())) return false;
+      const n = m.dc.nhom;
+      // Đích: tâm thấu kính tại phần phanQuang của quãng máy quay; pháp tuyến kính quay về phía máy quay đến.
+      bay.sTu = m.nghi.s;
+      tuTheKinhChan(tuMay, toiMay, bay.sTu, bay.pToi, bay.qToi);
+      // Xuất phát: chỗ đang đứng (chỗ nghỉ).
+      dat(m, m.nghi);
+      bay.pTu.copy(n.position);
+      bay.qTu.setFromEuler(eBay.set(0, m.nghi.ry, 0));
+      bay.m = m;
+      bay.bd = performance.now();
+      bay.tQua = tQua;
+      bay.chay = true;
+      m.chay = false;
+      n.visible = true;
+      const hien = phanHien(m);
+      if (hien) hien.visible = true; // kinh-lup.ts ẩn phần này khi 'dang-dung'; hết bay thì cả nhóm ẩn
+      nc.yeuCauVe();
+      return true;
+    },
+    datToi(toi) {
+      if (toi === toiCanh) return;
+      toiCanh = toi;
+      datDichNhan();
+    },
+    denNhan,
     hopBaoMau() {
       if (!coHop) return null;
       return { x: hbmNoi.x, y: hbmNoi.y, w: hbmNoi.w, h: hbmNoi.h };
@@ -281,6 +432,7 @@ export function taoTapTrung(nc: NguCanh, dungCu: DungCu3D[], o?: { mq: MayQuay; 
         Object.assign(m.toi, dichCua(m));
         if (m.dc.nhom.visible) dat(m, m.toi);
       }
+      if (dangDung === ma) nhamDenNhan(m);
       nc.yeuCauVe();
     },
     xongNgay(ma) {
@@ -304,6 +456,30 @@ export function taoTapTrung(nc: NguCanh, dungCu: DungCu3D[], o?: { mq: MayQuay; 
     dangChuyen: () => dangChuyenNoiBo(),
     capNhat(dt, t) {
       let dong = false;
+      // Đèn nhấn và vignette: lerp mũ cùng nhịp dụng cụ vào giữa (giảm chuyển động: datDichNhan đã đặt thẳng).
+      if (nhanHien !== nhanDich || vigHien !== vigDich) {
+        const k = giam.matches ? 1 : 1 - Math.exp(-dt * DEN_NHAN.toc);
+        nhanHien += (nhanDich - nhanHien) * k;
+        vigHien += (vigDich - vigHien) * k;
+        if (Math.abs(nhanDich - nhanHien) < 2e-3) nhanHien = nhanDich;
+        if (Math.abs(vigDich - vigHien) < 2e-3) vigHien = vigDich;
+        denNhan.intensity = DEN_NHAN.cuong * nhanHien;
+        datVig(vigHien);
+        if (nhanHien !== nhanDich || vigHien !== vigDich) dong = true;
+      }
+      if (bay.chay && bay.m) {
+        // Kính lúp bay lên chắn đường máy quay: ease-out theo đường cung, quay dần cho mặt kính hướng về máy quay.
+        const n = bay.m.dc.nhom;
+        const p = Math.min(1, Math.max(0, (t - bay.bd) / LUP_MO.msBay));
+        const e = easeOutCubic(p);
+        n.position.lerpVectors(bay.pTu, bay.pToi, e);
+        n.position.y += Math.sin(p * Math.PI) * CUNG_VAO;
+        n.quaternion.slerpQuaternions(bay.qTu, bay.qToi, e);
+        n.scale.setScalar(bay.sTu);
+        nc.yeuCauBong();
+        if (t >= bay.tQua) dungBay(); // máy quay đã qua mặt kính: kính ở sau máy quay, ẩn
+        else dong = true;
+      }
       for (const m of ds) {
         // Nhấc khi rê chuột: 150 ms tuyến tính (giảm chuyển động: đặt thẳng).
         if (m.nhac !== m.nhacDich) {
@@ -324,7 +500,7 @@ export function taoTapTrung(nc: NguCanh, dungCu: DungCu3D[], o?: { mq: MayQuay; 
           tu.z + (toi.z - tu.z) * e,
         );
         n.scale.setScalar(tu.s + (toi.s - tu.s) * e);
-        n.rotation.y = tu.ry + (toi.ry - tu.ry) * e;
+        n.rotation.set(0, tu.ry + (toi.ry - tu.ry) * e, 0);
         nc.yeuCauBong();
         if (p >= 1) {
           m.chay = false;
@@ -364,6 +540,8 @@ export function taoTapTrung(nc: NguCanh, dungCu: DungCu3D[], o?: { mq: MayQuay; 
     huy() {
       nghe.clear();
       lop?.remove();
+      nc.canh.remove(denNhan, denNhan.target);
+      denNhan.dispose();
     },
   };
   return tt;

@@ -26,22 +26,42 @@
 //   - Màu hấp thụ = màu nhận diện tuyến tính (ruby r = 0,45) mũ q/2 với q 2–4: còn 0,2–0,45. Nay kéo màu về kênh lớn
 //     nhất ≈ 0,92 (giữ sắc độ, 20% độ sẫm gốc) và cự ly 2,4 (q ≈ 2,6 cho cùng mũ ≈ 1,1 như bậc Vừa); quãng tối thiểu
 //     0,6 để tia sát gờ vẫn nhuốm màu. Số lần nảy 3 → 5 (giác đáy brilliant cần 2 lần phản xạ toàn phần).
+//
+// Đợt hiệu ứng 3D (mục 3.2, Đợt 2):
+//   - Fresnel ở mặt ló: phần phản xạ lại đi tiếp trong đá (như khúc xạ giả); hết lượt nảy mà vẫn phản xạ toàn phần
+//     thì phần còn lại là TỐI (trước đây lấy luôn hướng cuối: giác kẹt sáng sai, hoa văn tắt sáng nhoè).
+//   - Lửa theo phổ: chiết suất từng bước sóng theo Cauchy (tan-sac.ts, neo n_D, B từ số B–G của bài); bình thường 3
+//     tia (vạch C, e, F), khi soi kính lúp 6 bước sóng; bài không có số tán sắc thì một tia (B = 0, không bịa).
+//     Số lần nảy: 5 thường, 4 khi soi lúp (6 tia × 4 thay 3 × 5). Đổi bằng uniform, không biên dịch lại.
+//   - Cảnh hiện trong đá: CubeCamera 128 px HalfFloat đặt ở tâm đá; ẩn viên đá khi chụp, near = bán kính đá (bao thể
+//     bên trong không lọt vào). Chỉ chụp lại khi chế độ/dụng cụ đổi hoặc đá dừng ở chỗ mới; cộng vào lều sáng (nhẫn, dụng cụ, bàn
+//     hiện trong đá).
+//   - Đa sắc: màu hấp thụ theo hướng nhìn (daSacHap, dùng chung với khúc xạ giả).
+//
+// Đợt 3:
+//   - Nhân đôi cạnh giác đáy (quyết định 4): đá bài ghi nhân đôi (nhanDoi) đi hai tia chiết suất ior và ior + Δ·1,5
+//     (lechNhanDoiBvh), trọng số 0,5. Chỉ khi đứng yên: đá hay máy quay đổi trong khung thì một tia; dừng lại thì
+//     vẽ thêm đúng một khung có nhân đôi. Có lửa: 3 bước sóng × 2 tia (soi lúp cũng 3, không 6 × 2).
+//   - Hạ chất lượng theo bậc (datMucHa): 1 = tắt nhân đôi, 2 = không 6 bước sóng khi soi lúp; 3 = bỏ BVH (vat-lieu-da).
 import * as THREE from 'three';
 import { MeshBVH, MeshBVHUniformStruct, BVHShaderGLSL } from 'three-mesh-bvh';
-import type { KhoiDa, NguCanh, ThongSoDa } from '../hop-dong';
-import { dispersionTuBG } from './tan-sac';
+import type { DaSac3D, KhoiDa, NguCanh, ThongSoDa } from '../hop-dong';
+import { BUOC_SONG_6, BUOC_SONG_RGB, cauchyB, lechChietSuat } from './tan-sac';
+import { GLSL_DA_SAC, IOR_VE_KHI_THIEU, lechNhanDoiBvh, mauHapThu, napDaSac, taoUniformDaSac, trongSoPho } from './khuc-xa-gia';
 
 /** Cự ly hấp thụ (đơn vị cục bộ của đá: đường kính viên ≈ 2). */
 const CU_LY_HAP_THU = 2.4;
 /** Quãng tối thiểu (tia sát gờ, giác mỏng) để mọi chỗ trên đá vẫn có màu. */
 const QUANG_TOI_THIEU = 0.6;
-/** Kênh lớn nhất của màu hấp thụ sau khi kéo sáng, và phần giữ lại của màu gốc. */
-const KENH_MAX = 0.92;
-const GIU_GOC = 0.2;
 /** environmentIntensity "bình thường" của bàn (moi-truong.ts CUONG_DO_MT.ban): lều sáng dịu đi theo tỉ lệ này. */
 const MT_CHUAN = 0.95;
 /** Độ sáng môi trường nhân thêm (vật liệu MeshPhysical cũ dùng envMapIntensity 2,4 cho đá trong). */
 const HE_SANG = 2.2;
+/** Số lần nảy tối đa trong vòng lặp (define); số dùng thật là uniform: 5 thường, 4 khi soi lúp. */
+const SO_NAY_MAX = 5;
+/** Cảnh thật (CubeCamera) cộng vào lều sáng: hệ số và mức nén đỉnh. Quy ước trình bày. */
+const HE_CANH = 0.6;
+const CO_CUBE = 128;
 
 const DINH = /* glsl */ `
 varying vec3 vViTri;
@@ -66,7 +86,13 @@ ${BVHShaderGLSL.bvh_ray_functions}
 uniform BVH bvh;
 uniform sampler2D envMap;
 uniform float ior;
-uniform float sacSai;
+uniform float uLech[ 6 ];
+uniform vec3 uTrong[ 6 ];
+uniform float uSoBuoc;
+uniform float uSoNay;
+uniform float uNhanDoi;
+uniform samplerCube uCanh;
+uniform float uCoCanh;
 uniform float sangMT;
 uniform float cuLy;
 uniform float heMT;
@@ -75,59 +101,79 @@ uniform mat4 maTran;
 uniform mat4 maTranNguoc;
 varying vec3 vViTri;
 varying vec3 vPhap;
+${GLSL_DA_SAC}
 
 vec3 moiTruong( vec3 d ) { return textureCubeUV( envMap, d, 0.0 ).rgb; }
 // Nén đỉnh giữ sắc độ: c / (1 + max(c)/k), giá trị nhỏ gần như giữ nguyên, đèn chói không vượt k.
 vec3 nenDinh( vec3 c, float k ) { return c / ( 1.0 + max( max( c.r, c.g ), c.b ) / k ); }
-// Ánh sáng tia ló "thấy": lều sáng (trần sáng, ngang vừa, dưới tối, nên các giác sáng tối xen nhau) + đèn PMREM đã nén.
+// Ánh sáng tia ló "thấy": lều sáng (trần sáng, ngang vừa, dưới tối, nên các giác sáng tối xen nhau) + đèn PMREM đã nén
+// + cảnh thật quanh đá (CubeCamera, khi có).
 vec3 lePhong( vec3 d ) {
   float tren = smoothstep( -0.25, 0.75, d.y );
   vec3 leu = mix( vec3( 0.045, 0.042, 0.04 ), vec3( 0.92, 0.89, 0.85 ), tren );
-  return leu * heMT + nenDinh( moiTruong( d ) * sangMT, 2.5 );
+  vec3 c = leu * heMT + nenDinh( moiTruong( d ) * sangMT, 2.5 );
+  if ( uCoCanh > 0.0 ) c += nenDinh( texture( uCanh, d ).rgb * ${HE_CANH.toFixed(2)}, 1.5 ) * uCoCanh;
+  return c;
 }
 
-// Tia vào đá tại vViTri, nảy trong đá tối đa SO_NAY lần (phản xạ toàn phần), trả hướng ra (thế giới) và quãng đi.
-vec3 diXuyen( vec3 rd, vec3 n, float eta, out float quang ) {
+// Tia vào đá tại vViTri với chiết suất eta: nảy trong đá tối đa uSoNay lần. Mỗi lần chạm mặt: phần ló (1 − Fresnel)
+// lấy ánh sáng phía ngoài, hấp thụ theo quãng đã đi; phần phản xạ đi tiếp. Hết lượt: phần còn lại tối.
+vec3 diXuyen( vec3 rd, vec3 n, float eta, vec3 hap ) {
   vec3 d = refract( rd, n, 1.0 / eta );
   vec3 o = ( maTranNguoc * vec4( vViTri, 1.0 ) ).xyz;
   d = normalize( ( maTranNguoc * vec4( d, 0.0 ) ).xyz );
   o += d * 0.001;
-  quang = 0.0;
+  float f0 = pow( ( eta - 1.0 ) / ( eta + 1.0 ), 2.0 );
+  float q = 0.0;
+  float con = 1.0;
+  vec3 ket = vec3( 0.0 );
+  int soNay = int( uSoNay + 0.5 );
   for ( int i = 0; i < SO_NAY; i ++ ) {
+    if ( i >= soNay ) break;
     uvec4 fi = uvec4( 0u );
     vec3 fn = vec3( 0.0, 0.0, 1.0 );
     vec3 bc = vec3( 0.0 );
     float side = 1.0;
     float dist = 0.0;
     if ( ! bvhIntersectFirstHit( bvh, o, d, fi, fn, bc, side, dist ) ) break;
-    quang += dist;
+    q += dist;
     vec3 p = o + d * dist;
     vec3 ra = refract( d, fn, eta );
-    if ( dot( ra, ra ) > 0.0 ) { d = ra; break; }
+    if ( dot( ra, ra ) > 0.0 ) {
+      float c = clamp( abs( dot( normalize( ra ), normalize( fn ) ) ), 0.0, 1.0 );
+      float F = f0 + ( 1.0 - f0 ) * pow( 1.0 - c, 5.0 );
+      vec3 L = lePhong( normalize( ( maTran * vec4( ra, 0.0 ) ).xyz ) );
+      ket += con * ( 1.0 - F ) * L * pow( max( hap, vec3( 0.002 ) ), vec3( max( q, QUANG_MIN ) / cuLy ) );
+      con *= F;
+      if ( con < 0.03 ) break;
+    }
     d = reflect( d, fn );
     o = p + d * 0.001;
   }
-  return normalize( ( maTran * vec4( d, 0.0 ) ).xyz );
+  return ket;
 }
 
 void main() {
   vec3 n = normalize( vPhap );
   vec3 rd = normalize( vViTri - cameraPosition );
   if ( dot( n, rd ) > 0.0 ) n = - n;
-  float q = 0.0;
-  vec3 mau;
-  #ifdef SAC_SAI
-    float qr, qb;
-    vec3 dR = diXuyen( rd, n, max( ior * ( 1.0 - sacSai ), 1.0 ), qr );
-    vec3 dG = diXuyen( rd, n, max( ior, 1.0 ), q );
-    vec3 dB = diXuyen( rd, n, max( ior * ( 1.0 + sacSai ), 1.0 ), qb );
-    mau = vec3( lePhong( dR ).r, lePhong( dG ).g, lePhong( dB ).b );
-  #else
-    vec3 dG = diXuyen( rd, n, max( ior, 1.0 ), q );
-    mau = lePhong( dG );
-  #endif
-  // Hấp thụ Beer–Lambert: màu đá = mauHapThu^(quãng / cự ly).
-  mau *= pow( max( mauHapThu, vec3( 0.002 ) ), vec3( max( q, QUANG_MIN ) / cuLy ) );
+  vec3 hap = daSacHap( normalize( ( maTranNguoc * vec4( rd, 0.0 ) ).xyz ), mauHapThu );
+  vec3 mau = vec3( 0.0 );
+  int soBuoc = int( uSoBuoc + 0.5 );
+  // Nhân đôi (uNhanDoi = lệch chiết suất tia thứ hai; 0 = tắt): hai tia trọng số 0,5.
+  bool doi = uNhanDoi > 0.0;
+  if ( soBuoc == 0 ) {
+    mau = diXuyen( rd, n, max( ior, 1.0 ), hap );
+    if ( doi ) mau = 0.5 * ( mau + diXuyen( rd, n, max( ior + uNhanDoi, 1.0 ), hap ) );
+  } else {
+    // Lửa: mỗi bước sóng một tia với chiết suất Cauchy, trọng số sRGB (tổng mỗi kênh = 1).
+    for ( int k = 0; k < 6; k ++ ) {
+      if ( k >= soBuoc ) break;
+      vec3 c = diXuyen( rd, n, max( ior + uLech[ k ], 1.0 ), hap );
+      if ( doi ) c = 0.5 * ( c + diXuyen( rd, n, max( ior + uLech[ k ] + uNhanDoi, 1.0 ), hap ) );
+      mau += uTrong[ k ] * c;
+    }
+  }
   // Phản xạ mặt ngoài (Fresnel–Schlick).
   float f0 = pow( ( ior - 1.0 ) / ( ior + 1.0 ), 2.0 );
   float c = clamp( dot( - rd, n ), 0.0, 1.0 );
@@ -139,20 +185,27 @@ void main() {
 }
 `;
 
-/**
- * Màu hấp thụ (tuyến tính) từ màu nhận diện: kéo về kênh lớn nhất = KENH_MAX, giữ GIU_GOC độ sẫm gốc.
- * Ruby #B3203A: (0,45; 0,014; 0,042) → (0,83; 0,026; 0,078); goshenite gần trắng giữ gần trong.
- */
-export function mauHapThu(hex: string): THREE.Color {
-  const c = new THREE.Color(hex); // ColorManagement: giá trị tuyến tính
-  const m = Math.max(c.r, c.g, c.b, 1e-4);
-  const k = KENH_MAX / m;
-  return new THREE.Color(
-    c.r + (c.r * k - c.r) * (1 - GIU_GOC),
-    c.g + (c.g * k - c.g) * (1 - GIU_GOC),
-    c.b + (c.b * k - c.b) * (1 - GIU_GOC),
-  );
-}
+/** Màu hấp thụ dùng chung với khúc xạ giả (Vừa, Thấp): cùng màu ở ba bậc. */
+export { mauHapThu };
+
+/** Khúc xạ BVH của một viên đá (bậc Cao). */
+export type KhucXaBvh = {
+  vl: THREE.ShaderMaterial;
+  /** Soi kính lúp: 6 bước sóng, 4 lần nảy (đá có số tán sắc); thôi: 3 tia, 5 lần nảy. Chỉ đổi uniform. */
+  datLup(b: boolean): void;
+  /** Đá này có nhân đôi cạnh đáy không (bài ghi; quyết định 4). */
+  readonly coNhanDoi: boolean;
+  /** Đang vẽ nhân đôi (đứng yên) trong khung tới. */
+  readonly dangNhanDoi: boolean;
+  /** Hạ chất lượng (hieu-nang.ts): 0 đủ; 1 tắt nhân đôi; ≥ 2 thêm: soi lúp vẫn 3 bước sóng. Chỉ đổi uniform. */
+  datMucHa(muc: number): void;
+  datDaSac(ds: DaSac3D | null): void;
+  /** Đánh dấu cần chụp lại cảnh quanh đá (dụng cụ, nhẫn, đèn đổi). Chụp khi đá đứng yên ở chỗ mới. */
+  canhDoi(): void;
+  /** Gọi trước khi vẽ (ngoài lượt render): chụp CubeCamera nếu cần. Trả true nếu vừa chụp. */
+  truocVe(mesh: THREE.Object3D): boolean;
+  dispose(): void;
+};
 
 /** Kích thước cube UV của texture PMREM (cùng công thức WebGLProgram.generateCubeUVSize của three r181). */
 function dinhNghiaCubeUV(t: THREE.Texture): Record<string, string> | null {
@@ -169,9 +222,9 @@ function dinhNghiaCubeUV(t: THREE.Texture): Record<string, string> | null {
 
 /**
  * Shader khúc xạ BVH cho viên đá, hoặc null khi không dùng được (không phải bậc Cao, cảnh chưa có môi trường PMREM,
- * lỗi biên dịch). Vật liệu tự cập nhật ma trận và môi trường trong onBeforeRender; dispose() dọn cả BVH.
+ * lỗi biên dịch). Vật liệu tự cập nhật ma trận và môi trường trong onBeforeRender; dispose() dọn cả BVH, CubeCamera.
  */
-export async function taoKhucXa(nc: NguCanh, khoi: KhoiDa, ts: ThongSoDa): Promise<THREE.ShaderMaterial | null> {
+export async function taoKhucXa(nc: NguCanh, khoi: KhoiDa, ts: ThongSoDa): Promise<KhucXaBvh | null> {
   if (nc.bac !== 'cao') return null;
   const env = nc.canh.environment;
   const cube = env ? dinhNghiaCubeUV(env) : null;
@@ -184,23 +237,48 @@ export async function taoKhucXa(nc: NguCanh, khoi: KhoiDa, ts: ThongSoDa): Promi
   const bvh = new MeshBVHUniformStruct();
   bvh.updateFrom(cauTruc);
 
-  const iorThat = ts.ior ?? 1.55;
-  const sacSai = dispersionTuBG(ts.tanSac, iorThat) * 0.02;
+  const iorThat = ts.ior ?? IOR_VE_KHI_THIEU;
   const mau = mauHapThu(ts.mau);
-  const defines: Record<string, string | number> = {
-    ...cube, SO_NAY: 5, BVH_STACK_DEPTH: 24, QUANG_MIN: QUANG_TOI_THIEU.toFixed(2),
+  // Lửa: chênh chiết suất theo bước sóng (Cauchy) và trọng số sRGB. Không có số B–G → một tia.
+  const coLua = cauchyB(ts.tanSac) > 0;
+  const lech3 = BUOC_SONG_RGB.map((l) => lechChietSuat(ts.tanSac, l));
+  const lech6 = BUOC_SONG_6.map((l) => lechChietSuat(ts.tanSac, l));
+  const trong3 = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
+  const trong6 = trongSoPho(BUOC_SONG_6).map((w) => new THREE.Vector3(w[0], w[1], w[2]));
+  const uLech = new Array<number>(6).fill(0);
+  const uTrong = Array.from({ length: 6 }, () => new THREE.Vector3());
+  const napPho = (lup: boolean) => {
+    const l = lup ? lech6 : lech3, w = lup ? trong6 : trong3;
+    for (let k = 0; k < 6; k++) {
+      uLech[k] = l[k] ?? 0;
+      uTrong[k]!.copy(w[k] ?? trong3[0]!).multiplyScalar(k < l.length ? 1 : 0);
+    }
   };
-  if (sacSai > 0) defines.SAC_SAI = '';
+  napPho(false);
+  const defines: Record<string, string | number> = {
+    ...cube, SO_NAY: SO_NAY_MAX, BVH_STACK_DEPTH: 24, QUANG_MIN: QUANG_TOI_THIEU.toFixed(2),
+  };
 
+  // Cảnh quanh đá (CubeCamera). Texture rỗng 1 px cho tới lần chụp đầu (uCoCanh = 0 thì không đọc).
+  const rtCanh = new THREE.WebGLCubeRenderTarget(CO_CUBE, { type: THREE.HalfFloatType, generateMipmaps: false });
+  const mayCube = new THREE.CubeCamera(0.05, 40, rtCanh);
+  const uDaSac = taoUniformDaSac();
   const vl = new THREE.ShaderMaterial({
     vertexShader: DINH,
     fragmentShader: MANH,
     defines,
     uniforms: {
+      ...uDaSac,
       bvh: { value: bvh },
       envMap: { value: env },
       ior: { value: Math.max(1.0, iorThat) },
-      sacSai: { value: sacSai },
+      uLech: { value: uLech },
+      uTrong: { value: uTrong },
+      uSoBuoc: { value: coLua ? 3 : 0 },
+      uSoNay: { value: SO_NAY_MAX },
+      uNhanDoi: { value: 0 },
+      uCanh: { value: rtCanh.texture },
+      uCoCanh: { value: 0 },
       sangMT: { value: HE_SANG * nc.canh.environmentIntensity },
       cuLy: { value: CU_LY_HAP_THU },
       heMT: { value: nc.canh.environmentIntensity / MT_CHUAN },
@@ -232,11 +310,118 @@ export async function taoKhucXa(nc: NguCanh, khoi: KhoiDa, ts: ThongSoDa): Promi
     }
     vl.uniformsNeedUpdate = true;
   };
-  const huyGoc = vl.dispose.bind(vl);
-  vl.dispose = () => {
-    huyGoc();
-    bvh.dispose();
-    hinh.dispose();
+
+  // ---- Chụp cảnh: khi bị đánh dấu, hoặc khi đá dừng ở chỗ mới (vị trí/tỉ lệ thế giới khác lần chụp trước) ----
+  let canChup = true;
+  const viTriChup = new THREE.Vector3(Infinity, 0, 0);
+  const viTriTruoc = new THREE.Vector3(Infinity, 0, 0);
+  let tiLeChup = -1, tiLeTruoc = -1;
+  const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion();
+  let banKinh = 1;
+  khoi.hinh.computeBoundingSphere();
+  if (khoi.hinh.boundingSphere) banKinh = khoi.hinh.boundingSphere.radius;
+
+  // ---- Nhân đôi cạnh đáy: chỉ khi đá và máy quay đứng yên (so ma trận với khung trước) ----
+  const lechDoi = lechNhanDoiBvh(ts);
+  let lup = false;
+  let mucHa = 0;
+  let doi = false;
+  const cuDa = new Float32Array(16), cuMay = new Float32Array(16);
+  const khac = (a: Float32Array, e: ArrayLike<number>) => {
+    let d = false;
+    for (let i = 0; i < 16; i++) if (a[i] !== e[i]) { a[i] = e[i]!; d = true; }
+    return d;
+  };
+  /** Nạp số tia theo lúp, nhân đôi, mức hạ. Nhân đôi hay mức ≥ 2: soi lúp vẫn 3 bước sóng (6 tia × 4 lần nảy là trần). */
+  const apPho = () => {
+    const sau = lup && !doi && mucHa < 2;
+    napPho(sau && coLua);
+    vl.uniforms.uSoBuoc.value = coLua ? (sau ? 6 : 3) : 0;
+    vl.uniforms.uSoNay.value = lup ? 4 : SO_NAY_MAX;
+    vl.uniforms.uNhanDoi.value = doi ? lechDoi : 0;
+  };
+  const datDoi = (b: boolean) => {
+    if (b === doi) return;
+    doi = b;
+    apPho();
+  };
+
+  const kq: KhucXaBvh = {
+    vl,
+    get coNhanDoi() { return lechDoi > 0; },
+    get dangNhanDoi() { return doi; },
+    datLup(b) {
+      lup = b;
+      apPho();
+    },
+    datMucHa(m) {
+      mucHa = Math.max(0, Math.floor(m));
+      if (mucHa >= 1) doi = false;
+      apPho();
+    },
+    datDaSac(ds) { napDaSac(uDaSac, ds, true); },
+    canhDoi() { canChup = true; },
+    truocVe(mesh) {
+      if (!mesh.visible || !mesh.parent) return false;
+      mesh.updateWorldMatrix(true, false);
+      // Nhân đôi: đá hay máy quay vừa đổi so với khung trước → một tia (đang xoay, đỡ tốn) và xin thêm một khung;
+      // khung đó thấy đứng yên thì bật nhân đôi cho chính nó. Sau đó không xin thêm (đứng yên: không vẽ lại).
+      if (lechDoi > 0 && mucHa < 1) {
+        nc.may.updateMatrixWorld();
+        const doiDa = khac(cuDa, mesh.matrixWorld.elements);
+        const dong = khac(cuMay, nc.may.matrixWorld.elements) || doiDa;
+        if (dong) {
+          datDoi(false);
+          nc.yeuCauVe(); // khung kế: nếu đã dừng thì vẽ có nhân đôi (đúng một khung thêm)
+        } else {
+          datDoi(true); // áp ngay cho khung đang chuẩn bị vẽ
+        }
+      }
+      mesh.matrixWorld.decompose(_p, _q, _s);
+      const tl = _s.x;
+      // Đá còn đang chạy (chuyển cảnh): chờ tới khi đứng yên một khung rồi mới chụp.
+      const dungYen = _p.distanceToSquared(viTriTruoc) < 1e-10 && Math.abs(tl - tiLeTruoc) < 1e-6;
+      viTriTruoc.copy(_p);
+      tiLeTruoc = tl;
+      const choKhac = _p.distanceToSquared(viTriChup) > 1e-8 || Math.abs(tl - tiLeChup) > 1e-5;
+      if (!(canChup || choKhac)) return false;
+      if (!dungYen) { nc.yeuCauVe(); return false; } // thêm một khung để thấy đá đã dừng
+      canChup = false;
+      viTriChup.copy(_p);
+      tiLeChup = tl;
+      // near = bán kính đá (thế giới): không chụp chính viên đá, bao thể, điểm loé, nắp độ sâu bên trong nó.
+      const gan = banKinh * tl * 1.08;
+      for (const c of mayCube.children as THREE.PerspectiveCamera[]) {
+        c.near = Math.max(0.01, gan);
+        c.updateProjectionMatrix();
+      }
+      mayCube.position.copy(_p);
+      mayCube.updateMatrixWorld(true);
+      // Ẩn chính viên đá (và con của nó: nắp, điểm loé, lượt phân cực) khi chụp: shader đang đọc texture này.
+      // Không vẽ lại shadow map 6 lần (bóng đã có từ khung trước); HUD đếm cả 6 lượt vào khung này.
+      const r = nc.renderer;
+      const hien = mesh.visible, bong = r.shadowMap.autoUpdate, tuXoa = r.info.autoReset, xoa = r.autoClear;
+      mesh.visible = false;
+      r.shadowMap.autoUpdate = false;
+      r.info.autoReset = false;
+      r.autoClear = true;
+      try {
+        mayCube.update(r, nc.canh);
+      } finally {
+        mesh.visible = hien;
+        r.shadowMap.autoUpdate = bong;
+        r.info.autoReset = tuXoa;
+        r.autoClear = xoa;
+      }
+      vl.uniforms.uCoCanh.value = 1;
+      return true;
+    },
+    dispose() {
+      vl.dispose();
+      bvh.dispose();
+      hinh.dispose();
+      rtCanh.dispose();
+    },
   };
 
   // Biên dịch thử trước khi giao: lỗi (GPU không hỗ trợ usampler/vòng lặp) thì trả null để dùng MeshPhysical.
@@ -250,9 +435,9 @@ export async function taoKhucXa(nc: NguCanh, khoi: KhoiDa, ts: ThongSoDa): Promi
     if (ct?.diagnostics && !ct.diagnostics.runnable) throw new Error('shader khúc xạ không biên dịch được');
   } catch (e) {
     thu.remove(m);
-    vl.dispose();
+    kq.dispose();
     throw e;
   }
   thu.remove(m);
-  return vl;
+  return kq;
 }

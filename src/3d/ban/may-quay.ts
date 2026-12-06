@@ -3,10 +3,12 @@
 // Khung hẹp thì lùi máy quay theo hướng nhìn cho đủ bề ngang cần thấy (bo-cuc.ts RONG_CAN). datVungTrong dời tâm khung
 // hình bằng setViewOffset để mẫu nằm giữa phần sân khấu không bị bảng điều khiển che. hopBao chiếu hộp bao ra px CSS.
 // Không xoay lệch rồi tự về (review D-5): máy quay chỉ đứng ở điểm đặt sẵn.
+// Đợt hiệu ứng 3D (A8, Đợt 2): diToi nhận độ trễ (kính lúp bay tới chắn đường trước rồi máy quay mới chui qua);
+// ghé mắt vào thị kính khúc xạ kế (TrangThaiDat.gheMat) là một điểm đặt nữa, cùng nhịp 450 ms.
 import * as THREE from 'three';
 import type { DiemMay, HopBao, MaDungCu, NguCanh, PhanCanh } from '../hop-dong';
 import { easeOutCubic } from '../nen/hoat-canh';
-import { LUP_DOI_NET, LUP_FOV, LUP_LECH, MS_CHUYEN, RONG_CAN, VI_TRI_CAMERA, rongChatLong } from './bo-cuc';
+import { GHE_MAT, LUP_DOI_NET, LUP_FOV, LUP_LECH, MS_CHUYEN, RONG_CAN, TI_LE_PHAN_CUC, VI_TRI_CAMERA, rongChatLong } from './bo-cuc';
 import { MAT_LANG_KINH } from './dung-cu/khuc-xa-ke';
 import { MAT_DIA_PC } from './dung-cu/phan-cuc';
 
@@ -27,11 +29,16 @@ export type TrangThaiDat = {
   tiLeDich: number;
   /** Đáy khối đá dưới tâm (toạ độ trong khối, trước khi lật). */
   dayVat?: number;
+  /** Khúc xạ kế: đang ghé mắt vào thị kính (máy quay ở chén mắt, nhìn dọc trục ống). */
+  gheMat?: boolean;
 };
 
 export type MayQuay = PhanCanh & {
-  /** Đi tới điểm đặt (ms mặc định 450; 0 = đặt ngay; giảm chuyển động: cắt cảnh kèm mờ 150 ms). */
-  diToi(d: DiemMay, ms?: number): void;
+  /**
+   * Đi tới điểm đặt (ms mặc định 450; 0 = đặt ngay; giảm chuyển động: cắt cảnh kèm mờ 150 ms). tre (ms): đứng yên
+   * chừng này rồi mới đi (kính lúp bay tới trước); giảm chuyển động bỏ qua.
+   */
+  diToi(d: DiemMay, ms?: number, tre?: number): void;
   datVungTrong(le: { tren: number; duoi: number }): void;
   hopBao(o: THREE.Object3D): HopBao | null;
   /** Chiếu hộp bao thế giới ra px CSS của khung (không cấp phát). false nếu hộp rỗng hoặc ở sau máy quay. */
@@ -71,7 +78,7 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
   const tuPos = new THREE.Vector3(), tuNhin = new THREE.Vector3();
   const dichPos = may.position.clone(), dichNhin = nhin.clone();
   let tuFov = f0, dichFov = f0;
-  let bd = 0, ms = 0, chuyen = false;
+  let bd = 0, ms = 0, treMs = 0, chuyen = false;
   // Lệch tâm khung (setViewOffset, px): chạy riêng 200 ms.
   let W = Math.max(1, canvas.clientWidth), H = Math.max(1, canvas.clientHeight);
   let lechDich = 0, lechHien = 0, lechTu = 0, lechBd = 0, lechChay = false;
@@ -123,7 +130,7 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
   }
 
   const mq: MayQuay = {
-    diToi(d, t = MS_CHUYEN) {
+    diToi(d, t = MS_CHUYEN, tre = 0) {
       const giong = d.pos.distanceToSquared(dichPos) < 1e-8 && d.nhin.distanceToSquared(dichNhin) < 1e-8 && Math.abs(d.fov - dichFov) < 1e-4;
       dichPos.copy(d.pos);
       dichNhin.copy(d.nhin);
@@ -139,6 +146,7 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
         tuFov = may.fov;
         bd = performance.now();
         ms = t;
+        treMs = Math.max(0, tre);
         chuyen = true;
       }
       nc.yeuCauVe();
@@ -217,6 +225,15 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
       } else if (ma === 'khuc-xa-ke') {
         s.tiLeDich = 0.36;
         ra.nhin.set(0, 0.6, 0);
+        if (s.gheMat && !s.choTuChoi) {
+          // Ghé mắt: mắt sau chén mắt theo trục ống, nhìn vào trong ống (chén phủ kín khung; thị kính 2D/GL hiện đè).
+          const [cx, cy, cz] = GHE_MAT.chenMat;
+          const tx = -Math.sin(GHE_MAT.gocOng), ty = Math.cos(GHE_MAT.gocOng);
+          ra.pos.set(cx + tx * GHE_MAT.lui, cy + ty * GHE_MAT.lui, cz);
+          ra.nhin.set(cx - tx * GHE_MAT.vao, cy - ty * GHE_MAT.vao, cz);
+          ra.fov = GHE_MAT.fov;
+          rong = 0;
+        }
         if (s.choTuChoi) daDich.set(0, MAT_LANG_KINH + 0.6, 0); // treo phía trên lăng kính, không chạm
         else daDich.set(0, MAT_LANG_KINH + 0.3 * 0.36, 0); // mặt bàn (y = 0,3 trong khối) úp sát lăng kính
       } else if (ma === 'phan-cuc') {
@@ -225,9 +242,12 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
         if (s.coNhan) {
           s.tiLeDich = 0.4;
           daDich.set(0, MAT_DIA_PC + 0.02 + DAY_DAI_NHAN * s.tiLeDich, 0);
-        } else daDich.set(0, MAT_DIA_PC + 0.01 + (s.dayVat ?? 0.86) * s.tiLeDich, 0);
+        } else {
+          s.tiLeDich = TI_LE_PHAN_CUC; // đá nằm gọn trong vành đĩa mẫu, còn thấy trường tối quanh đá
+          daDich.set(0, MAT_DIA_PC + 0.01 + (s.dayVat ?? 0.86) * s.tiLeDich, 0);
+        }
         ra.nhin.copy(daDich);
-        ra.pos.x = daDich.x; // nhìn thẳng từ trên (lệch rất ít về phía người xem để trục "lên" của máy quay xác định)
+        ra.pos.x = daDich.x; // nhìn từ trên, chếch về phía người xem (bo-cuc.ts): thấy cả hai tấm và đá ở giữa
       } else if (ma === 'chat-long') {
         daDich.set(0, 2.5, 1.2);
         s.tiLeDich = 0.26;
@@ -258,7 +278,7 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
       nc.yeuCauVe();
     },
     dangChuyen: () => chuyen || lechChay,
-    conLai: () => (chuyen ? Math.max(0, bd + ms - performance.now()) : 0),
+    conLai: () => (chuyen ? Math.max(0, bd + treMs + ms - performance.now()) : 0),
     doiCo(w, h) {
       W = Math.max(1, w);
       H = Math.max(1, h);
@@ -269,8 +289,10 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
     phienBan: () => pb,
     capNhat(_dt, t) {
       let dong = false;
-      if (chuyen) {
-        const p = Math.min(1, Math.max(0, (t - bd) / ms));
+      if (chuyen && t - bd < treMs) {
+        dong = true; // còn trễ: đứng ở chỗ cũ
+      } else if (chuyen) {
+        const p = Math.min(1, Math.max(0, (t - bd - treMs) / ms));
         const e = easeOutCubic(p);
         may.position.lerpVectors(tuPos, dichPos, e);
         nhin.lerpVectors(tuNhin, dichNhin, e);

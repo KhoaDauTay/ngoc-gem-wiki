@@ -2,12 +2,18 @@ ten: Đá tổng hợp, xử lý và đá giả
 moTa: 'Những viên đá không hoàn toàn như vẻ ngoài: tổng hợp, mô phỏng, ghép và xử lý. Chặng 2 của lộ trình Học kiểm định.'
 bai:
 - discriminant: chuDe
+  value: phan-loai-da-quy
+- discriminant: chuDe
   value: phuong-phap-tong-hop-da-quy
 - discriminant: chuDe
   value: kim-cuong-nhan-tao
 - discriminant: chuDe
   value: da-mo-phong
 - discriminant: chuDe
+  value: may-thu-kim-cuong
+- discriminant: chuDe
   value: da-ghep
 - discriminant: chuDe
   value: cac-phuong-phap-xu-ly
+- discriminant: chuDe
+  value: phan-loai-ngoc-bich-jadeite

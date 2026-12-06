@@ -1,7 +1,18 @@
-// Kính phân cực để bàn (P3, V15): đế hộp nhựa có đèn, tấm phân cực dưới đứng yên (vân chỉ phương dao động),
-// đĩa mẫu xoay riêng có vạch khắc 0/90/180/270° (sáng lên khi qua góc tắt), cột thép, tấm phân tích trên vành tròn,
-// luôn bắt chéo (không có datGocTren). Tấm trên gần trong để máy quay nhìn từ trên vẫn thấy mẫu.
-// Draw call: đế 1, cửa sáng 1, tấm lọc 1, vân 1, thép tĩnh 1, đĩa xoay 1, vạch khắc 1, bóng 1 = 8.
+// Kính phân cực để bàn (P3, V15; đợt hiệu ứng 3D 3.5, A6): đế hộp nhựa có đèn, tấm phân cực dưới đứng yên (vân chỉ
+// phương dao động), đĩa mẫu xoay riêng có vạch khắc 0/90/180/270° (sáng lên khi qua góc tắt), cột thép, tấm phân tích
+// trên vành tròn. Tấm trên xoay được (datGocTren, quyết định 3: mặc định bắt chéo 90°, nấc khoá ở UI) có tai vặn.
+// Trường tối thật: cửa sáng của đế đi qua hai tấm nên sáng theo cos²α (α = góc tấm trên so với tấm dưới; bắt chéo
+// gần tắt hẳn, song song sáng đủ). Độ sáng riêng của viên đá giữa hai kính do vật liệu đá (A3) tính theo
+// doSangPhanCucDu; nhờ trường tối, đá sáng/tối hiện rõ trên nền đen thay vì một mảng phẳng.
+// Mọi thứ nằm DƯỚI tấm trên mà ánh sáng của nó đi qua tấm dưới (cửa sáng, phản chiếu trên tấm dưới, vân tấm dưới)
+// tối theo cùng hệ số cos²α; độ sáng trường KHÔNG theo độ sáng của đá (bản V15 cho cửa sáng sáng lên khi đá sáng: sai,
+// nền phải tối đều quanh đá). Cửa sáng tự đặt cường độ ngay trước khi vẽ (onBeforeRender) nên lớp ghép ghi đè
+// emissiveIntensity cũng không đổi được trường.
+// Thang 0–90° khắc trên vành tấm trên (vạch mỗi 10°, vạch dài ở hai nấc khoá 0° song song và 90° bắt chéo), tai vặn
+// là kim chỉ: ở phía trước khi bắt chéo, quay sang phải khi song song.
+// Tấm trên gần trong để máy quay nhìn từ trên vẫn thấy mẫu.
+// Draw call: đế 1, cửa sáng 1, tấm dưới 1, tấm trên 1, vân dưới 1, vân trên 1, thép tĩnh 1, đĩa xoay 1, vạch khắc 1,
+// tai vặn 1, thang 1, bóng 1 = 12.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { DungCu3D, NguCanh, VatLieuChung } from '../../hop-dong';
@@ -13,14 +24,27 @@ export const MAT_DIA_PC = 0.47;
 /** Độ cao tấm phân tích trên. */
 export const TAM_TREN_PC = 1.9;
 
+/** Độ sáng còn lại của trường khi bắt chéo (tấm phân cực thật không tắt hẳn; giữ thấy được đế). */
+const TRUONG_TOI = 0.05;
+/** Độ sáng trường theo góc tấm trên (độ): cos²α, sàn TRUONG_TOI. */
+export const sangTruong = (gocDo: number) => {
+  const c = Math.cos((gocDo * Math.PI) / 180);
+  return TRUONG_TOI + (1 - TRUONG_TOI) * c * c;
+};
+
 export type PhanCuc3D = DungCu3D & {
-  /** Độ sáng cửa đèn theo độ sáng của đá giữa hai kính (0–1). */
+  /** Góc tấm phân tích trên so với tấm dưới (độ): 90 = bắt chéo (mặc định), 0 = song song. Không hoạt cảnh. */
+  datGocTren(gocDo: number): void;
+  /**
+   * Giữ chữ ký V15. Độ sáng của đá giữa hai kính KHÔNG đổi độ sáng trường (nền tối đều quanh đá); đá sáng/tối do vật
+   * liệu đá (A3). Hàm chỉ yêu cầu vẽ lại.
+   */
   datSang(s: number): void;
   /** Góc xoay của đĩa mẫu (rad), cùng góc xoay mẫu. */
   datGoc(rad: number): void;
   /** Vạch khắc loé lên một nhịp khi đá qua góc tắt (≤ 300 ms; giảm chuyển động: không loé dần, chỉ sáng rồi tắt). */
   loeVach(): void;
-  /** Vật liệu cửa sáng (vòng vẽ của lớp ghép đổi độ sáng theo chế độ). */
+  /** Vật liệu cửa sáng. Cường độ do dụng cụ tự đặt trước mỗi lần vẽ; lớp ghép không cần (và không nên) ghi. */
   vlSang: THREE.MeshStandardMaterial;
 };
 
@@ -69,6 +93,8 @@ export function dungPhanCuc(nc: NguCanh, vl: VatLieuChung): PhanCuc3D {
   });
   const loc = luoi(new THREE.CylinderGeometry(1.0, 1.0, 0.025, 48).translate(0, 0.37, 0), vlLoc, 'tamLoc');
   const locTren = luoi(new THREE.CylinderGeometry(0.98, 0.98, 0.012, 48).translate(0, TAM_TREN_PC, 0), vlLocTren, 'tamLocTren');
+  // Nhóm xoay của tấm trên (quanh trục đứng qua tâm): tấm, vân, tai vặn có khía.
+  const tren = new THREE.Group();
   // Vân chỉ phương: dưới dọc (0°), trên ngang (90°): hai tấm bắt chéo. Vòng mảnh nên không che mẫu.
   const van = veVan();
   const vanDuoi = new THREE.CircleGeometry(0.98, 48);
@@ -78,8 +104,12 @@ export function dungPhanCuc(nc: NguCanh, vl: VatLieuChung): PhanCuc3D {
   vanTren.rotateZ(Math.PI / 2);
   vanTren.rotateX(-Math.PI / 2);
   vanTren.translate(0, TAM_TREN_PC + 0.008, 0);
-  const vanM = luoi(gop([vanDuoi, vanTren]), new THREE.MeshBasicMaterial({ map: van, transparent: true, depthWrite: false, opacity: 0.9 }), 'van');
+  const vlVan = new THREE.MeshBasicMaterial({ map: van, transparent: true, depthWrite: false, opacity: 0.9 });
+  // Vân tấm dưới nằm dưới tấm trên: tối theo trường (vật liệu riêng, cùng texture).
+  const vlVanDuoi = vlVan.clone();
+  const vanM = luoi(vanDuoi, vlVanDuoi, 'van');
   vanM.userData.texRieng = true;
+  const vanTrenM = luoi(vanTren, vlVan, 'vanTren');
 
   // Thép tĩnh: cột, tay đỡ, vành tấm trên, vành tấm dưới.
   const vanhTren = new THREE.TorusGeometry(1.0, 0.04, 10, 64);
@@ -110,19 +140,76 @@ export function dungPhanCuc(nc: NguCanh, vl: VatLieuChung): PhanCuc3D {
   })), vlVach, 'vach');
   dia.add(diaM, vach);
 
-  g.add(de, cuaSang, loc, locTren, vanM, thep, dia, bongDuoi(nc, 2.8, 2.6, 'chu-nhat', 0.55));
+  // Tai vặn của tấm trên: khối thép có khía ở vành, phía trước (người chơi vặn ở đây).
+  const khia: THREE.BufferGeometry[] = [dat(new RoundedBoxGeometry(0.2, 0.06, 0.16, 2, 0.02), [0, TAM_TREN_PC, 1.08])];
+  for (let i = 0; i < 5; i++) khia.push(dat(new THREE.BoxGeometry(0.014, 0.07, 0.17), [-0.08 + i * 0.04, TAM_TREN_PC, 1.08]));
+  const taiVan = luoi(gop(khia), r.thepSang, 'taiVan');
+  tren.add(locTren, vanTrenM, taiVan);
+
+  // Thang 0–90° khắc trên mặt vành tấm trên (tĩnh). Góc g của tấm trên ứng với vị trí tai vặn quay (90 − g)° từ phía
+  // trước (+z) sang phải (+x): vạch g ở (sin a, cos a)·R, a = 90° − g.
+  const thang: THREE.BufferGeometry[] = [];
+  for (let gd = 0; gd <= 90; gd += 10) {
+    const a = ((90 - gd) * Math.PI) / 180;
+    const nac = gd === 0 || gd === 90;
+    const dai = nac ? 0.075 : 0.04;
+    const w = nac ? 0.016 : 0.01;
+    thang.push(dat(new THREE.BoxGeometry(w, 0.008, dai), [Math.sin(a), TAM_TREN_PC + 0.041, Math.cos(a)], [0, a, 0]));
+  }
+  const vlThang = new THREE.MeshStandardMaterial({ color: '#efe6cf', roughness: 0.45, metalness: 0.2 });
+  const thangM = luoi(gop(thang), vlThang, 'thang');
+
+  g.add(de, cuaSang, loc, tren, vanM, thep, dia, thangM, bongDuoi(nc, 2.8, 2.6, 'chu-nhat', 0.55));
   bong(g);
-  khongBong(cuaSang, loc, locTren, vanM, vach);
+  khongBong(cuaSang, loc, locTren, vanM, vanTrenM, vach, thangM);
+
+  // Cửa sáng: tự tính độ sáng (cất: × 0,4 như goiDungCu; đang dùng: × trường cos²α) và tự đặt cường độ ngay trước
+  // khi vẽ. Tấm dưới (phản chiếu môi trường) và vân tấm dưới tối theo cùng trường khi đang dùng.
+  cuaSang.userData.boQuaSang = true;
+  vanM.userData.boQuaSang = true;
+  const mauSang = sangKinhPC.emissive.clone();
+  const mauNen = sangKinhPC.color.clone();
+  const envLoc = vlLoc.envMapIntensity;
+  const ccLoc = vlLoc.clearcoat;
+  const opVan = vlVanDuoi.opacity;
+  /** Cường độ phát sáng cửa đèn: lúc dùng sáng hơn lúc nghỉ (song song 0,75; bắt chéo còn 0,05 × 0,75). */
+  const CUONG_NGHI = 0.35, CUONG_DUNG = 0.75;
+  let cuongCua = CUONG_NGHI;
+  cuaSang.onBeforeRender = () => { sangKinhPC.emissiveIntensity = cuongCua; };
+  let tt: 'nghi' | 'dang-dung' | 'cat' = 'nghi';
+  let gocTren = 90;
+  const apSang = () => {
+    const k = tt === 'cat' ? 0.4 : 1;
+    const dung = tt === 'dang-dung';
+    const f = dung ? sangTruong(gocTren) : 1;
+    sangKinhPC.emissive.copy(mauSang).multiplyScalar(k * f);
+    sangKinhPC.color.copy(mauNen).multiplyScalar(k * f);
+    cuongCua = dung ? CUONG_DUNG : CUONG_NGHI;
+    sangKinhPC.emissiveIntensity = cuongCua;
+    vlLoc.envMapIntensity = envLoc * (dung ? f : 1);
+    vlLoc.clearcoat = ccLoc * (dung ? f : 1);
+    vlVanDuoi.opacity = opVan * k * (dung ? f : 1);
+    nc.yeuCauVe();
+  };
 
   let loe: { huy(): void } | null = null;
   const dc = goiDungCu(nc, 'phan-cuc', g, {
-    boPhan: { tamDuoi: loc, tamTren: locTren, cuaSang, diaMau: dia, vach },
+    boPhan: { tamDuoi: loc, tamTren: locTren, cuaSang, diaMau: dia, vach, taiVan, nhomTren: tren, thang: thangM },
+    khiDoi(t) { tt = t; apSang(); },
     huy() { loe?.huy(); },
   });
   return {
     ...dc,
     vlSang: sangKinhPC,
-    datSang(s) { sangKinhPC.emissiveIntensity = 0.15 + s * 0.3; nc.yeuCauVe(); },
+    datGocTren(gocDo) {
+      const g0 = Math.min(90, Math.max(0, gocDo));
+      const ry = ((90 - g0) * Math.PI) / 180;
+      if (g0 === gocTren && tren.rotation.y === ry) return;
+      gocTren = g0;
+      tren.rotation.y = ry;
+      apSang();
+    },
+    datSang() { nc.yeuCauVe(); },
     datGoc(rad) {
       if (dia.rotation.y === rad) return;
       dia.rotation.y = rad;

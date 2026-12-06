@@ -11,19 +11,23 @@ const CA = '/phong-kiem-dinh/ca-kiem-dinh/';
 const cheDo = [
   {
     ma: 'kiemDinh', href: CA, ten: 'Ca kiểm định',
-    moTa: 'Khách đưa một viên đá và nói tên. Đo bằng dụng cụ trên bàn, rồi kết luận khách đúng hay nhầm.',
+    moTa: 'Khách đưa một viên đá và nói tên. Đo bằng dụng cụ trên bàn, rồi kết luận khách đúng hay nhầm.',
+
   },
   {
     ma: 'thatGia', href: '/phong-kiem-dinh/that-hay-gia/', ten: 'Tự nhiên, tổng hợp, giả hay xử lý?',
-    moTa: 'Đọc đoạn mô tả một mẫu đá, chọn: tự nhiên, tổng hợp, giả hay đã xử lý.',
+    moTa: 'Đọc đoạn mô tả một mẫu đá, chọn: tự nhiên, tổng hợp, giả hay đã xử lý.',
+
   },
   {
     ma: 'thuatNgu', href: '/phong-kiem-dinh/thuat-ngu/', ten: 'Ôn thuật ngữ',
-    moTa: 'Đọc định nghĩa hay tên tiếng Anh, chọn thuật ngữ tiếng Việt.',
+    moTa: 'Đọc định nghĩa hay tên tiếng Anh, chọn thuật ngữ tiếng Việt.',
+
   },
   {
     ma: 'nguonGoc', href: '/phong-kiem-dinh/nguon-goc/', ten: 'Đá này từ đâu?',
-    moTa: 'Lục Yên có đá gì? Spinel có ở đâu? Trả lời rồi xem bản đồ.',
+    moTa: 'Lục Yên có đá gì? Spinel có ở đâu? Trả lời rồi xem bản đồ.',
+
   },
 ];
 ---
@@ -40,7 +44,7 @@ const cheDo = [
       </p>
       <p class="pkd-so-mau-dong" data-choi-duoc={choiDuoc.join(' ')}>
         <span data-da-tham-dinh>Đã thẩm định 0/{choiDuoc.length} loại đá.</span>{' '}
-        <a href={URL_SO_MAU}>Sổ mẫu</a>
+        <a href={URL_SO_MAU}>Lịch sử</a>
       </p>
     </header>
 
@@ -49,7 +53,8 @@ const cheDo = [
         <li>
           <article class="pkd-phieu-cd">
             <h2><a href={c.href}>{c.ten}</a></h2>
-            <p>{c.moTa}</p>
+            <p>{c.moTa}</p>
+
             <p class="pkd-tien-do" data-tien-do={c.ma}>Chưa chơi</p>
           </article>
         </li>

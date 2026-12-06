@@ -1,0 +1,17 @@
+[
+  {"file": "src/3d/ban/bo-cuc.ts", "doan": "'khuc-xa-ke': [0.4, 2.5, 3.9, 34]", "loai": "chiet-suat", "lyDo": "Toạ độ đặt dụng cụ trên bàn, không phải chiết suất."},
+  {"file": "src/3d/ban/bo-cuc.ts", "doan": "'khuc-xa-ke': 1.45", "loai": "chiet-suat", "lyDo": "Tỉ lệ/khoảng cách bố cục, không phải chiết suất."},
+  {"file": "src/3d/ban/dung-cu/khuc-xa-ke.ts", "doan": "ior: 1.88", "loai": "chiet-suat", "lyDo": "Vẻ ngoài lăng kính thuỷ tinh của mô hình (chỉ hình ảnh, không vào số đo)."},
+  {"file": "src/3d/ban/dung-cu/kinh-lup.ts", "doan": "ior: 1.52", "loai": "chiet-suat", "lyDo": "Vẻ ngoài thấu kính thuỷ tinh (chỉ hình ảnh)."},
+  {"file": "src/3d/nen/vat-lieu.ts", "doan": "ior: 1.5 })", "loai": "chiet-suat", "lyDo": "Vật liệu thuỷ tinh chung của dụng cụ (chỉ hình ảnh)."},
+  {"file": "src/3d/da/vat-lieu-da.ts", "doan": "Math.min(2.333, Math.max(1.3, iorThat))", "loai": "chiet-suat", "lyDo": "Kẹp theo giới hạn ior của MeshPhysicalMaterial (three r181: 1,0–2,333), không phải số đá."},
+  {"file": "src/game/ban-tham-dinh.ts", "doan": "[1.4, 1.5, 1.6, 1.7, 1.8].map", "loai": "chiet-suat", "lyDo": "Nhãn vạch chia của thang khúc xạ kế (giao diện), không phải số đo."},
+  {"file": "src/3d/ban/dung-cu/chat-long.ts", "doan": "color: '#eef7fb'", "loai": "mau-long", "lyDo": "Màu thuỷ tinh lọ, không phải màu chất lỏng."},
+  {"file": "src/3d/ban/dung-cu/chat-long.ts", "doan": "export const MAU_LONG_MINH_HOA = '#f1eee6'", "loai": "mau-long", "lyDo": "Quyết định 9: màu chất lỏng gần không màu, như nhau ở mọi lọ, tới khi bài kiem-dinh-4-ty-trong có màu kèm nguồn (quy ước trình bày, không vào sổ)."},
+  {"file": "src/3d/ban/dung-cu/chat-long.ts", "doan": "const mauLong = new THREE.Color(MAU_LONG_MINH_HOA)", "loai": "mau-long", "lyDo": "Dùng lại MAU_LONG_MINH_HOA (quyết định 9), không thêm màu mới."},
+  {"file": "src/3d/ban/dung-cu/khuc-xa-long.ts", "doan": "const luu = { mau: new THREE.Color(), alpha: 1", "loai": "mau-long", "lyDo": "Biến lưu màu xoá của renderer để trả lại sau lượt RT, không có giá trị màu chất lỏng."},
+  {"file": "src/3d/ban/dung-cu/khuc-xa-long.ts", "doan": "renderer.setClearColor(0x000000, 0)", "loai": "mau-long", "lyDo": "Màu xoá trong suốt của RT khúc xạ, không phải màu chất lỏng."},
+  {"file": "src/3d/ban/dung-cu/khuc-xa-long.ts", "doan": "export const MUC_KHUC_XA_MINH_HOA = 1.5", "loai": "chiet-suat", "lyDo": "Quyết định 9: một mức khúc xạ chung cho mọi lọ khi bài chưa có chiết suất chất lỏng kèm nguồn; giao diện phải ghi \"minh hoạ\" (khucXaMinhHoa).", "canCo": {"file": "src/game/ban-tham-dinh.ts", "chu": "khucXaMinhHoa", "vi": "A9 chưa hiện chữ \"minh hoạ\" theo khucXaMinhHoa (quyết định 9)"}},
+  {"file": "src/3d/da/khuc-xa-gia.ts", "doan": "export const IOR_VE_KHI_THIEU = 1.55", "loai": "chiet-suat", "lyDo": "Quyết định 8: chiết suất chỉ để vẽ đá bài không ghi chiết suất (đá đục, hữu cơ); không vào sổ, không dùng cho khúc xạ kế."},
+  {"file": "src/game/ban-tham-dinh.ts", "doan": "const THANG = { min: 1.4, max: dc.khucXaKe.gioiHan }", "loai": "chiet-suat", "lyDo": "Đầu thang hiển thị của khúc xạ kế (giao diện); đầu cuối lấy từ dữ liệu (gioiHan)."}
+]

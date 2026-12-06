@@ -72,7 +72,44 @@ if (chiTiet) {
   }
 }
 
+// ---------- 2b. Dữ liệu cho hiệu ứng 3D (docs/phien-ban/hieu-ung-3d-ke-hoach.md, quyết định 4, 5, 8) ----------
+{
+  const dsQT = dl.da.filter((d) => d.quangTinh);
+  const qtTen = (d) => (d.quangTinh ? `${d.quangTinh.loai}${d.quangTinh.dau ? ` ${d.quangTinh.dau}` : ''}` : '—');
+  const coDS = dl.da.filter((d) => d.kiemDinh?.daSac?.lop?.includes('co'));
+  const tachDuoc = coDS.filter((d) => d.kiemDinh?.daSacMau?.tuBai);
+  const baMau = tachDuoc.filter((d) => d.kiemDinh.daSacMau.baMau);
+  console.log('\nDữ liệu hiệu ứng 3D (từ chữ bài):');
+  console.log(`  Quang tính: hàng bài ${dsQT.length}/${n} (có dấu ${dsQT.filter((d) => d.quangTinh.dau).length}), còn lại suy từ hệ tinh thể, không đoán dấu`);
+  console.log(`  Nhân đôi (chữ + lưỡng chiết > 0): ${dl.da.filter((d) => d.nhanDoi).map((d) => d.slug).join(', ') || 'không'}`);
+  console.log(`  Phân cực dị thường (đá đẳng hướng): ${dl.da.filter((d) => d.phanCucDiThuong).map((d) => `${d.slug}${d.phanCucDiThuong.yeu ? ' (yếu)' : ''}`).join(', ') || 'không'}`);
+  console.log(`  Đa sắc tách được ≥ 2 màu: ${tachDuoc.length}/${coDS.length} đá có đa sắc (${Math.round((100 * tachDuoc.length) / Math.max(1, coDS.length))}%), ba màu ${baMau.length}`);
+  console.log(`    Không tách được (vẽ màu thân ± độ sáng, ghi "bài không ghi màu"): ${coDS.filter((d) => !d.kiemDinh?.daSacMau?.tuBai).map((d) => d.slug).join(', ') || 'không'}`);
+  console.log(`  Lân quang (bài ghi chắc chắn): ${dl.da.filter((d) => d.kiemDinh?.lanQuang).map((d) => `${d.slug} (${d.kiemDinh.lanQuang.chu || 'không nêu màu'})`).join(', ') || 'không'}`);
+  const cl = dc.chatLong.danhSach;
+  console.log(`  Chất lỏng nặng có chiết suất trong bài: ${cl.filter((c) => c.chietSuat != null).length}/${cl.length} (thiếu thì vẽ "minh hoạ", quyết định 9)`);
+  console.log(`  Chất lỏng tiếp xúc khúc xạ kế: ${(dc.khucXaKe.chatLongTiepXuc ?? []).join(', ') || 'không đọc được'}`);
+  if (chiTiet) {
+    for (const d of dl.da) console.log(`    ${d.slug.padEnd(22)} ${qtTen(d).padEnd(18)} ${d.thongSo.heTinhThe ?? '—'}`);
+    for (const d of tachDuoc) console.log(`    ${d.slug.padEnd(22)} ${d.kiemDinh.daSacMau.mau.map((m) => `${m.chu} ${m.hex}`).join(' | ')}`);
+  }
+  // Tự kiểm: màu ô truy được về chữ bài; đá không đa sắc không có màu; nhân đôi chỉ ở đá có lưỡng chiết > 0.
+  for (const d of dl.da) {
+    const m = d.kiemDinh?.daSacMau;
+    if (m?.tuBai && !d.kiemDinh.daSac?.chu) baoLoi(`${d.slug}: có màu đa sắc mà không có chữ đa sắc`);
+    for (const x of m?.mau ?? []) {
+      const tu = x.ten.toLocaleLowerCase('vi');
+      if (tu && !d.kiemDinh.daSac.chu.toLocaleLowerCase('vi').includes(tu)) baoLoi(`${d.slug}: màu "${x.ten}" không có trong chữ bài`);
+    }
+    if (m?.tuBai && d.kiemDinh.daSac.lop?.length === 1 && d.kiemDinh.daSac.lop[0] === 'khong') baoLoi(`${d.slug}: đá không đa sắc mà có màu trục`);
+    if (d.nhanDoi && !(d.kiemDinh?.luongChiet?.max > 0)) baoLoi(`${d.slug}: nhân đôi mà không có số lưỡng chiết > 0`);
+    if (d.phanCucDiThuong && d.dangHuong !== 'dang-huong') baoLoi(`${d.slug}: phân cực dị thường ở đá không đẳng hướng`);
+    if (d.quangTinh?.loai === 'don-truc' && m?.baMau) baoLoi(`${d.slug}: đơn trục mà có ba màu đa sắc`);
+  }
+}
+
 // ---------- 3. Không lộ tên ----------
+
 const tenNhom = (d) => {
   const g = (dl.nhom ?? []).find((x) => x.slug === d.nhom);
   return g ? [g.ten, g.tenEn ?? ''] : [];

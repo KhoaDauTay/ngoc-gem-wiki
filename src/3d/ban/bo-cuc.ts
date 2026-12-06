@@ -11,8 +11,13 @@ export type CheDoMay = MaDungCu | 'nghi';
 export const VI_TRI_CAMERA: Record<CheDoMay, [number, number, number, number]> = {
   nghi: [0, 2.5, 5.6, 34],
   'khuc-xa-ke': [0.4, 2.5, 3.9, 34],
-  // Kính phân cực: nhìn thẳng từ trên qua tấm phân tích, như người dùng nhìn xuống kính thật.
-  'phan-cuc': [0, 4.6, 0.6, 32],
+  // Kính phân cực: nhìn từ trên qua tấm phân tích, chếch 23° về phía người xem để thấy cả hai tấm (vành dưới, vành
+  // trên), mặt vương miện của viên đá (không chỉ mặt bàn nhìn thẳng: hình phẳng như một mảng màu) và trường tối
+  // quanh đá. Bản V15 (0; 4,6; 0,6; 32°) đặt quá gần: tấm trên phủ kín khung, đá chiếm 60% chiều cao khung.
+  // Bây giờ đá (tỉ lệ TI_LE_PHAN_CUC) chiếm ≈ 34% chiều cao khung, ≈ 47% đường kính thị kính 2D (72% cạnh ngắn).
+  // Mọi tia từ máy quay tới đá (mép gờ gần, mép xa, mặt bàn, chóp đáy) cắt tấm trên ở bán kính ≤ 0,78 < 0,8 (vành
+  // vân của tấm trên): đá luôn được nhìn QUA tấm phân tích, vành không đè lên đá (đã kiểm bằng phép chiếu tia).
+  'phan-cuc': [0, 5.8, 2.1, 28],
   'luong-sac': [1.9, 1.9, 3.6, 32],
   'chat-long': [0, 2.6, 7.4, 34],
   uv: [0.6, 2.2, 4.4, 32],
@@ -28,13 +33,135 @@ export const DIEM_MAY = VI_TRI_CAMERA;
 export const RONG_CAN: Record<CheDoMay, number> = {
   nghi: 2.4,
   'khuc-xa-ke': 1.45,
-  'phan-cuc': 1.2,
+  'phan-cuc': 1.25,
   'luong-sac': 1.15,
   'chat-long': 2.9,
   uv: 1.15,
   'kinh-lup': 0,
 };
 export const rongChatLong = (soCoc: number) => (Math.max(1, soCoc) - 1) * 0.575 + 0.65;
+
+/** Kính phân cực: tỉ lệ đá rời trên đĩa mẫu (vành đĩa bán kính 0,62; brilliant bán kính 1 → 0,45 nằm gọn trong vành). */
+export const TI_LE_PHAN_CUC = 0.45;
+
+/**
+ * Ghé mắt vào thị kính khúc xạ kế (kế hoạch 3.4): máy quay tiến tới chén mắt, nhìn dọc trục ống. Toạ độ cục bộ của
+ * khúc xạ kế (tư thế dùng ở gốc, tỉ lệ 1, ry 0 nên trùng toạ độ thế giới). Khớp CHEN_MAT, GOC_ONG của
+ * dung-cu/khuc-xa-ke.ts (chưa export: đổi mô hình thì đổi cả ở đây).
+ */
+export const GHE_MAT = {
+  chenMat: [1.47, 0.86, 0.16] as [number, number, number],
+  gocOng: -0.96,
+  /** Mắt lùi sau chén mắt chừng này theo trục ống (chén bán kính 0,16 phủ kín khung fov 34). */
+  lui: 0.42,
+  /** Điểm nhìn: vào trong ống chừng này. */
+  vao: 0.6,
+  fov: 34,
+  /** Thị kính (SVG/GL) hiện dần sau khi máy quay tới chén mắt. */
+  msHien: 200,
+} as const;
+
+/**
+ * Mở kính lúp có hoạt cảnh (kế hoạch 3.3): kính bay từ chỗ nghỉ lên đứng chắn trên đường đi của máy quay (mặt thấu
+ * kính quay về phía máy quay), máy quay xuất phát trễ một chút rồi chui qua thấu kính; qua rồi thì mô hình ẩn và
+ * khung tròn của thị kính (lớp HTML, A9) co về đúng cỡ. Chỉ lần đầu chọn trong mẫu (lần lặp 150 ms: không bay).
+ * Giảm chuyển động: không bay, cắt cảnh như cũ.
+ */
+export const LUP_MO = {
+  /** Kính bay tới chỗ chắn trong chừng này (ms), cùng nhịp vành mở (A4, 300 ms). */
+  msBay: 300,
+  /** Máy quay xuất phát trễ (ms) để kính tới trước. */
+  treMay: 150,
+  /** Thấu kính đứng ở phần này của quãng máy quay đi (0 = chỗ máy quay bắt đầu, 1 = chỗ dừng). */
+  phanQuang: 0.8,
+  /** Quãng đi ngắn hơn chừng này thì không bay (máy quay gần như đứng yên). */
+  quangMin: 0.4,
+  /** Tâm thấu kính và pháp tuyến mặt kính trong hệ của mô hình (khớp dung-cu/kinh-lup.ts: tam, nghieng −0,42). */
+  tamKinh: [0.36, 0.2, 0.02] as [number, number, number],
+  nghieng: -0.42,
+} as const;
+
+const _n = new THREE.Vector3();
+const _w = new THREE.Vector3();
+const _c = new THREE.Vector3();
+/**
+ * Tư thế của mô hình kính lúp khi chắn đường máy quay: tâm thấu kính ở phần LUP_MO.phanQuang của quãng tuMay → toiMay,
+ * pháp tuyến mặt kính hướng về chỗ máy quay xuất phát (máy quay đi xuyên đúng tâm kính). s: tỉ lệ mô hình. Ghi vào
+ * raPos (gốc nhóm) và raQ (quaternion nhóm). Không cấp phát.
+ */
+export function tuTheKinhChan(tuMay: THREE.Vector3, toiMay: THREE.Vector3, s: number, raPos: THREE.Vector3, raQ: THREE.Quaternion) {
+  _n.set(0, -Math.sin(LUP_MO.nghieng), Math.cos(LUP_MO.nghieng)); // pháp tuyến mặt kính trong hệ mô hình
+  _w.subVectors(tuMay, toiMay).normalize();
+  raQ.setFromUnitVectors(_n, _w);
+  raPos.copy(tuMay).lerp(toiMay, LUP_MO.phanQuang);
+  raPos.sub(_c.set(...LUP_MO.tamKinh).multiplyScalar(s).applyQuaternion(raQ));
+  return raPos;
+}
+/** Phần thời gian (0–1) của lần chuyển máy quay (easeOutCubic) lúc máy quay qua mặt kính. */
+export const pQuaKinh = () => 1 - Math.cbrt(1 - LUP_MO.phanQuang);
+
+/**
+ * Kính lưỡng sắc áp sát (kế hoạch 3.6): lỗ vào cách mặt đá chừng này (đơn vị cảnh; 1 ≈ 10 cm → 5 mm), trục ống nằm
+ * ngang nhắm vào tâm đá theo hướng HUONG_LS (góc quay quanh trục đứng, cùng góc tư thế dùng cũ). Lỗ vào ở x cục bộ
+ * DAU_VAO_LS (−0,6), trục ống cao 0,1 trên gốc mô hình (dung-cu/luong-sac.ts).
+ */
+export const KHE_LS = 0.05;
+export const HUONG_LS = -0.32;
+const DAU_LS = 0.6, TRUC_LS = 0.1;
+/** Tâm đá thấp hơn gốc nhóm đá chừng này × tỉ lệ (giữa mặt bàn 0,33 và chóp đáy −0,89 của brilliant ≈ −0,28). */
+const TAM_DA_DUOI = 0.22;
+/**
+ * Tư thế dùng của kính lưỡng sắc theo chỗ và cỡ thật của mẫu: lỗ vào cách mặt ngoài của đá KHE_LS. banKinh = bán kính
+ * ngang lớn nhất của mẫu (đã nhân tỉ lệ, gồm cả chấu nhẫn nếu có).
+ */
+export function tuTheLuongSac(tamNhom: THREE.Vector3, tiLe: number, banKinh: number, ra: { x: number; y: number; z: number; s: number; ry: number }) {
+  const ry = HUONG_LS;
+  const ux = Math.cos(ry), uz = -Math.sin(ry); // hướng từ đá ra phía kính (ngược trục ống)
+  const kc = banKinh + KHE_LS + DAU_LS;
+  ra.x = tamNhom.x + ux * kc;
+  ra.z = tamNhom.z + uz * kc;
+  ra.y = tamNhom.y - TAM_DA_DUOI * tiLe - TRUC_LS;
+  ra.s = 1;
+  ra.ry = ry;
+  return ra;
+}
+
+/**
+ * Chỗ đặt nhíp khi không kẹp đá (kế hoạch 3.7): nằm trên mép trước của khay chất lỏng (khay sâu 1,05, lọ bán kính
+ * 0,4 ở z = 0), giữa dãy lọ, mũi chĩa sang phải. Toạ độ cục bộ của nhóm chất lỏng: dung-cu/chat-long.ts đặt
+ * nhip.nhom ở đây (rotation Euler XYZ) khi đang dùng mà chưa thả và sau khi thả xong.
+ * Gốc nhíp ở khớp, càng chĩa −y, mở theo x (dung-cu/nhip.ts): quay z +90° cho mũi chĩa +x, rồi x +90° cho hai càng
+ * mở theo z (nằm dẹt trên khay, không dựng đứng).
+ */
+export const NHIP_NGHI = { x: -0.46, y: 0.075, z: 0.47, rx: Math.PI / 2, ry: 0, rz: Math.PI / 2 } as const;
+
+/**
+ * Đèn nhấn (kế hoạch hiệu ứng 3D, 3.1): SpotLight hẹp không đổ bóng, luôn trong cảnh (số đèn không đổi → không biên
+ * dịch lại), cường độ lerp 0 → CUONG × hệ số của chế độ khi dụng cụ vào giữa bàn. Ánh 4500 K. Kính phân cực 0: đèn
+ * rọi từ trên làm sáng đá giữa hai kính bắt chéo, phá trường tối. Đèn UV: tắt khi UV bật (tap-trung.datToi).
+ * Vị trí: trên-phải-trước (đèn bàn ở trên-trái), để vùng dụng cụ sáng hơn vùng bàn quanh nó (đích ≥ 1,5 lần).
+ */
+export const DEN_NHAN = {
+  mau: '#ffdbba',
+  cuong: 70,
+  xa: 14,
+  suyGiam: 1.6,
+  penumbra: 0.55,
+  viTri: [1.2, 5.2, 3.4] as [number, number, number],
+  /** Góc nón (rad) kẹp trong khoảng này; tính từ bán kính vùng cần rọi. */
+  gocMin: 0.16,
+  gocMax: 0.55,
+  /** Hằng tốc (1/s): ≈ 400 ms tới 95%, cùng nhịp dụng cụ vào giữa (MS_VAO). */
+  toc: 7.5,
+} as const;
+export const HE_SO_NHAN: Record<MaDungCu, number> = {
+  'khuc-xa-ke': 1,
+  'phan-cuc': 0,
+  'luong-sac': 1,
+  'chat-long': 1,
+  uv: 1,
+  'kinh-lup': 0.6,
+};
 
 /** Kính lúp: máy quay đặt cách tâm viên đá chừng này (nhìn chếch từ trên), fov chia cho độ phóng. */
 export const LUP_LECH = new THREE.Vector3(0, 1.3, 2.2);

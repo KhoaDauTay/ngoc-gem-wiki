@@ -1,0 +1,9 @@
+ten: Phân cấp chất lượng
+moTa: 'Lab chấm cấp đá màu, kim cương và ngọc trai theo những yếu tố nào, thang ra sao.'
+bai:
+- discriminant: chuDe
+  value: danh-gia-chat-luong-da-mau
+- discriminant: chuDe
+  value: phan-cap-kim-cuong
+- discriminant: chuDe
+  value: phan-cap-ngoc-trai

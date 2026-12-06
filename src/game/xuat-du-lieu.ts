@@ -6,9 +6,11 @@ import { getCollection } from 'astro:content';
 import { docThongSo } from './doc-thong-so';
 import {
   docBangKiemDinh, docNguonGoc, tanSacTuBai, taoCheTen, coTen, coTu, BO_BIEN_THE, DOI_CHIEU_NGUON_GOC, THEM_KHONG_PHAT_HIEN, type DacTinh,
+  docQuangTinh, nhanDoiTuBai, docPhanCucDiThuong, docLanQuang, lamSach, AN_TEN,
 } from './bang-kiem-dinh';
+import { tachMauDaSac } from './mau-da-sac';
 import {
-  PHIEN_BAN, CAC_BUOC, bienTheChoiDuoc, choiDuocBienThe, type BienThe, type DaGame, type DangHuong, type DuLieuGame, type ChatLong,
+  PHIEN_BAN, CAC_BUOC, bienTheChoiDuoc, choiDuocBienThe, quangTinhCua, type BienThe, type DaGame, type DangHuong, type DuLieuGame, type ChatLong,
 } from './kiem-dinh';
 import { kieuBaoThe, moTaDauVet } from './ban';
 import { layDiem } from '../noi-xuat-hien';
@@ -32,16 +34,39 @@ const BAI_TY_TRONG = 'kiem-dinh-4-ty-trong';
 const BAI_KHUC_XA = 'kiem-dinh-2-chiet-suat-khuc-xa-ke';
 const BAI_PHAN_CUC = 'kiem-dinh-3-kinh-phan-cuc-va-luong-sac';
 
-/** Đọc bảng chất lỏng nặng trong mục "Cách 2" của bài tỷ trọng. Bài đổi/không có bảng → danh sách rỗng, dụng cụ tự tắt. */
+/**
+ * Đọc bảng chất lỏng nặng trong mục "Cách 2" của bài tỷ trọng. Bài đổi/không có bảng → danh sách rỗng, dụng cụ tự tắt.
+ * Cột "Chiết suất" (nếu bài thêm, kèm nguồn ở bài) → chietSuat; không có cột → null (quyết định 9: vẽ "minh hoạ").
+ */
 function docChatLong(than: string | undefined): ChatLong[] {
   if (!than) return [];
   const muc = than.split(/^## /m).find((m) => m.startsWith('Cách 2')) ?? '';
   const ds: ChatLong[] = [];
+  let cotCS = -1;
   for (const dong of muc.split('\n')) {
-    const m = dong.match(/^\|\s*([^|]+?)\s*\|\s*(\d+(?:,\d+)?)\b/u);
-    if (m) ds.push({ ten: m[1], tyTrong: Number(m[2].replace(',', '.')) });
+    if (!dong.trim().startsWith('|')) continue;
+    const o = dong.trim().replace(/^\||\|$/g, '').split('|').map((x) => x.trim());
+    if (/^chất lỏng$/iu.test(o[0])) {
+      cotCS = o.findIndex((x) => /^chiết suất/iu.test(x));
+      continue;
+    }
+    const m = o[1]?.match(/^(\d+(?:,\d+)?)\b/u);
+    if (!m) continue;
+    const cs = cotCS > 0 ? o[cotCS]?.match(/(?<![\d,])(1,\d{2,4})(?!\d)/u) : null;
+    ds.push({ ten: o[0], tyTrong: Number(m[1].replace(',', '.')), chietSuat: cs ? Number(cs[1].replace(',', '.')) : null });
   }
   return ds.sort((a, b) => a.tyTrong - b.tyTrong);
+}
+
+/** Các mức chất lỏng tiếp xúc trong bài Kiểm định 2 ("Chất lỏng tiếp xúc chiết suất 1,79 hoặc 1,81"); không đọc được → []. */
+function docTiepXuc(than: string | undefined): number[] {
+  for (const dong of (than ?? '').split('\n')) {
+    const d = lamSach(dong);
+    if (!/chất lỏng tiếp xúc/iu.test(d) || !/chiết suất/iu.test(d)) continue;
+    const so = [...d.matchAll(/(?<![\d,])(1,\d{2,3})(?!\d)/gu)].map((m) => Number(m[1].replace(',', '.')));
+    if (so.length) return [...new Set(so)].sort((a, b) => a - b);
+  }
+  return [];
 }
 
 // So khớp tên trong deNham (chữ tự do) với trang đá: coTu (bang-kiem-dinh.ts) tìm ten/tenEn đứng thành từ riêng.
@@ -81,6 +106,10 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
   const che = <L extends string>(v: DacTinh<L> | null) => (v ? { ...v, chu: cheTen(v.chu) } : null);
   const baiTyTrong = chuDe.find((c) => c.id === BAI_TY_TRONG && c.data.loai !== 'tin-nguong');
   const chatLong = docChatLong(baiTyTrong?.body);
+  const tiepXuc = docTiepXuc(chuDe.find((c) => c.id === BAI_KHUC_XA)?.body);
+  if (!tiepXuc.length) canhBao.push(`không đọc được chiết suất chất lỏng tiếp xúc trong /chu-de/${BAI_KHUC_XA}/: giới hạn khúc xạ kế giữ 1,81`);
+  /** Tên màu trích từ bài: che tên đá ("lục ngọc lục bảo" → "lục"). */
+  const cheMau = (s: string) => cheTen(s).replaceAll(AN_TEN, '').replace(/\s+/g, ' ').trim();
   const diemBanDo = await layDiem();
   // N15: nước bài đá có nhắc thì không lấy làm phương án nhiễu ở "Đá này từ đâu?".
   const timNuoc = taoTimNuoc(diemBanDo.filter((p) => p.da.length));
@@ -115,8 +144,23 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
         catKhai: che(bang.catKhai),
         baoThe: bang.baoThe.map(cheTen),
         baoTheGoc: bang.baoThe,
-      };
+      } as NonNullable<DaGame['kiemDinh']>;
       const bienThe = docBienThe(e.id, e.body, d);
+      // Đợt hiệu ứng 3D (quyết định 4, 5): quang tính, nhân đôi, phân cực dị thường, màu đa sắc, lân quang. Đều từ chữ bài.
+      const quangTinh = docQuangTinh(e.body);
+      const qtHe = quangTinhCua({ thongSo: { heTinhThe } as DaGame['thongSo'] });
+      if (quangTinh && qtHe && quangTinh.loai !== qtHe.loai) {
+        canhBao.push(`${e.id}: hàng Quang tính ghi ${quangTinh.loai} nhưng hệ tinh thể ${heTinhThe} cho ${qtHe.loai}`);
+      }
+      const coChuNhanDoi = nhanDoiTuBai(e.body, d.moTa);
+      const nhanDoi = coChuNhanDoi && (bang.luongChiet?.max ?? 0) > 0;
+      if (coChuNhanDoi && !nhanDoi) canhBao.push(`${e.id}: bài ghi nhân đôi nhưng không có số lưỡng chiết > 0: không vẽ nhân đôi`);
+      const phanCucDiThuong = dangHuong === 'dang-huong' ? docPhanCucDiThuong(e.body) : null;
+      const qt = quangTinhCua({ quangTinh, thongSo: { heTinhThe } as DaGame['thongSo'] });
+      const mauDS = bang.daSac ? tachMauDaSac(bang.daSac.chu, { donTruc: qt?.loai === 'don-truc' }) : null;
+      kiemDinh.daSacMau = mauDS && { ...mauDS, mau: mauDS.mau.map((m) => ({ ...m, chu: cheMau(m.chu), ten: cheMau(m.ten) })) };
+      const lq = docLanQuang(e.body);
+      kiemDinh.lanQuang = lq && { ...lq, chu: cheMau(lq.chu) };
       // Tán sắc B–G từ hàng "Tán sắc" trong bảng của bài (đã có nguồn ở bài); không có số → null, cảnh 3D đặt 0.
       const tanSac = tanSacTuBai(e.body);
       return {
@@ -130,6 +174,9 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
         thongSo: { congThuc: t.congThuc, doCung, chietSuat, tyTrong, heTinhThe },
         tanSac,
         dangHuong,
+        quangTinh,
+        nhanDoi,
+        phanCucDiThuong,
         kiemDinh,
         ...(bienThe.length ? { nguonGoc: { bienThe } } : {}),
         choiDuoc: {
@@ -192,13 +239,22 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
   }
   // Thông tin (không phải lỗi): số đá có số tán sắc trong bài (khảo sát V15: 44/107).
   canhBao.push(`tán sắc: ${dsDa.filter((d) => d.tanSac != null).length}/${dsDa.length} đá có số trong bài, còn lại cảnh 3D đặt 0`);
+  // Thông tin đợt 3D (không phải lỗi): độ phủ các trường suy từ chữ bài.
+  const dem = (f: (d: DaGame) => unknown) => dsDa.filter(f).length;
+  canhBao.push(
+    `hiệu ứng 3D: quang tính từ bài ${dem((d) => d.quangTinh)}/${dsDa.length}, nhân đôi ${dem((d) => d.nhanDoi)}, `
+    + `phân cực dị thường ${dem((d) => d.phanCucDiThuong)}, màu đa sắc tách được ${dem((d) => d.kiemDinh?.daSacMau?.tuBai && d.kiemDinh?.daSac?.lop?.includes('co'))}/`
+    + `${dem((d) => d.kiemDinh?.daSac?.lop?.includes('co'))} đá có đa sắc, lân quang ${dem((d) => d.kiemDinh?.lanQuang)}, `
+    + `chất lỏng nặng có chiết suất ${chatLong.filter((c) => c.chietSuat != null).length}/${chatLong.length}`,
+  );
   for (const c of canhBao) console.warn(`[phong-kiem-dinh] ${c}`);
 
   return {
     phienBan: PHIEN_BAN,
     taoLuc: new Date().toISOString(),
     dungCu: {
-      khucXaKe: { gioiHan: 1.81, bai: `/chu-de/${BAI_KHUC_XA}/` },
+      khucXaKe: { gioiHan: tiepXuc.at(-1) ?? 1.81, bai: `/chu-de/${BAI_KHUC_XA}/`, chatLongTiepXuc: tiepXuc },
+
       // dungSai: luật chơi (không phải số liệu sách): đá trong khoảng ±0,01 quanh mức chất lỏng tính là lơ lửng,
       // để thạch anh 2,66 "lơ lửng trong 2,65" như bài viết mô tả.
       chatLong: { danhSach: chatLong, dungSai: 0.01, bai: `/chu-de/${BAI_TY_TRONG}/` },

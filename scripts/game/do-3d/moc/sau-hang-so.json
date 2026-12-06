@@ -1,0 +1,19 @@
+{
+ "taoLuc": "2026-12-04T15:07:11.644Z",
+ "tong": 20,
+ "chuaDuyet": [],
+ "thua": [],
+ "chuaDatDk": [
+  {
+   "file": "src/3d/ban/dung-cu/khuc-xa-long.ts",
+   "doan": "export const MUC_KHUC_XA_MINH_HOA = 1.5",
+   "loai": "chiet-suat",
+   "lyDo": "Quyết định 9: một mức khúc xạ chung cho mọi lọ khi bài chưa có chiết suất chất lỏng kèm nguồn; giao diện phải ghi \"minh hoạ\" (khucXaMinhHoa).",
+   "canCo": {
+    "file": "src/game/ban-tham-dinh.ts",
+    "chu": "khucXaMinhHoa",
+    "vi": "A9 chưa hiện chữ \"minh hoạ\" theo khucXaMinhHoa (quyết định 9)"
+   }
+  }
+ ]
+}

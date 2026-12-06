@@ -1,8 +1,16 @@
 // P10 (V15): hiệu ứng phép đo trên bàn thẩm định. Ngắn (≤ 600 ms), đúng khoa học, không tài sản ngoài.
-// - goNuoc: gợn tròn lan trên mặt chất lỏng khi đá chạm mặt.
-// - bot: vài bọt khí bám đá tách ra và nổi lên (nhanh dần do sức đẩy), vỡ ở cuối.
+// - goNuoc: gợn tròn lan trên mặt chất lỏng khi đá chạm mặt. CHỈ bậc Thấp: bậc Cao, Vừa gợn nằm trong shader mặt
+//   thoáng của dung-cu/chat-long.ts (mục 3.7), vẽ thêm vòng ở đây sẽ thành hai lớp gợn.
+// - bot (đợt hiệu ứng 3D, A7, Đợt 2): bọt khí vẽ bằng một ShaderMaterial instanced (tấm quay về máy quay): rìa sáng
+//   kiểu Fresnel, lõi trong, chấm phản chiếu. Có `nguon` (nhóm đá) thì sinh trên đỉnh lưới đá (nửa dưới), bám theo
+//   đá 100–300 ms và to dần, rồi tách ra nổi lên nhanh dần (bọt to nổi nhanh hơn), lắc ngang theo sin, tới mặt thoáng
+//   thì vỡ thành một vòng nằm ngang loang ra rồi mờ. Chỉ hình ảnh, không đổi kết quả. Một draw call.
 // - loeSang: lóe sáng nhỏ bốn tia khi kính lúp bắt sáng; luôn cùng cỡ trên màn hình, đặt nhích về phía máy quay.
-// - phatQuang: đèn UV bật dần, đá phát quang tăng dần theo màu bài ghi; mau = null → tối hẳn (không bịa màu).
+// - phatQuang / phatQuangUv: đèn UV bật dần, đá phát quang tăng dần theo màu bài ghi; null → tối hẳn (không bịa màu).
+//   Đợt hiệu ứng 3D (A7, mục 3.8): bật tới 95% lúc 450 ms; tắt đèn thì lân quang (chỉ khi bài ghi) tắt dần e^(−t/τ);
+//   quầng sprite cỡ theo cường độ ở bậc Vừa, Thấp (bậc Cao dùng bloom của hậu kỳ, không vẽ sprite).
+// - phanCuc: độ sáng phân cực bậc Thấp qua emissive, làm mượt bằng lamMuot.
+// MỘT CHỦ EMISSIVE (quyết định 6): chỉ file này ghi emissive của viên đá (UV, phân cực bậc Thấp).
 // - vetDo (thêm, tuỳ chọn): vệt đỏ mờ trên mặt bàn khi dụng cụ bị từ chối (phần rung do P5 tu-choi.ts làm).
 // Giảm chuyển động: gợn, bọt bỏ qua (trạng thái cuối là không còn gì); lóe sáng và vệt đỏ chỉ hiện rồi mờ,
 // không đổi cỡ; phát quang đặt thẳng giá trị cuối.
@@ -10,7 +18,7 @@
 // Công thức thuần (phân cực |sin 2θ|², vạch bóng, quỹ đạo thả) ở ./cong-thuc.ts.
 import * as THREE from 'three';
 import { LOP } from '../hop-dong';
-import { easeOutCubic, kep } from './cong-thuc';
+import { batDanUv, easeOutCubic, kep, lamMuot, lanQuangSau } from './cong-thuc';
 
 export * from './cong-thuc';
 
@@ -18,7 +26,13 @@ export type BacHieuUng = 'cao' | 'vua' | 'thap';
 
 export interface HieuUng {
   goNuoc(viTri: THREE.Vector3, banKinh: number): void;
-  bot(viTri: THREE.Vector3, soLuong: number): void;
+  /**
+   * Bọt khí quanh viTri. tc.nguon: nhóm đá (bọt sinh trên đỉnh lưới đá, bám theo đá rồi tách); tc.matThoang: độ cao
+   * (thế giới) của mặt chất lỏng, nơi bọt vỡ (thiếu: viTri.y).
+   */
+  bot(viTri: THREE.Vector3, soLuong: number, tc?: { nguon?: THREE.Object3D | null; matThoang?: number }): void;
+  /** Lân quang sau khi tắt đèn: đá đang phát quang tắt dần e^(−t/τ) từ độ sáng đang thấy (τ giây; ≤ 0 = tắt thường). */
+  lanQuang(doiTuong: THREE.Object3D, tau: number): void;
   loeSang(viTri: THREE.Vector3): void;
   /**
    * Đặt phát quang của `doiTuong` (mọi vật liệu có `emissive` bên trong). Tăng dần trong 450 ms, giảm trong 250 ms.
@@ -27,6 +41,18 @@ export interface HieuUng {
    *   emissive gốc của vật liệu (nhả quyền điều khiển).
    */
   phatQuang(doiTuong: THREE.Object3D, mau: number | null, cuongDo: number): void;
+  /**
+   * Đèn UV theo dữ liệu bài (A7, mục 3.8). `bat` true: `pq` null = trơ (emissive 0, không quầng); có pq: bật dần
+   * tới màu × cuong (95% lúc 450 ms). `bat` false: pq có lân quang (τ > 0, bài ghi) → tắt dần e^(−t/τ) theo màu lân
+   * quang; không thì tắt trong 250 ms. Giảm chuyển động: đặt thẳng trạng thái cuối (tắt là tắt hẳn).
+   * Nhận cả `PhatQuangUv` của src/game/ban.ts và `MauUv` của hop-dong.ts.
+   */
+  phatQuangUv(doiTuong: THREE.Object3D, pq: PhatQuangVao | null, bat: boolean): void;
+  /**
+   * Phân cực bậc Thấp (A3 không có lượt vẽ phân cực): emissive = mau × sang × 1,4, làm mượt bằng lamMuot (τ 0,08 s).
+   * `mau` null = nhả (trả emissive gốc). Gọi mỗi lần độ sáng đích đổi, không cần gọi mỗi khung.
+   */
+  phanCuc(doiTuong: THREE.Object3D, mau: number | null, sang: number): void;
   /** Thêm (tuỳ chọn): vệt đỏ mờ trên mặt phẳng ngang tại viTri, bán kính banKinh (mặc định 0,5), 500 ms. */
   vetDo?(viTri: THREE.Vector3, banKinh?: number): void;
   /** Thêm (tuỳ chọn): đổi bậc hoặc giảm chuyển động tại chỗ. */
@@ -35,6 +61,14 @@ export interface HieuUng {
   capNhat(dtGiay: number): boolean;
   huy(): void;
 }
+
+/** Phát quang đầu vào: `PhatQuangUv` (ban.ts, lanQuang {mau, tau}) hoặc `MauUv` (hop-dong.ts, lanQuang = τ). */
+export type PhatQuangVao = {
+  mau: string;
+  /** 0–1 (quy ước trình bày, quyết định 8). */
+  cuong: number;
+  lanQuang?: number | { mau: string; tau: number } | null;
+};
 
 // ---------- texture sinh bằng code (DataTexture, không cần canvas) ----------
 
@@ -85,33 +119,104 @@ function taoTextureQuang(px = 64): THREE.DataTexture {
 
 const MS_GON = 440;          // một vòng gợn
 const TRE_GON = 70;          // gợn sau trễ hơn gợn trước
-const MS_BOT = 560;          // tối đa cho một bọt (kể cả trễ xuất phát)
+/**
+ * Bọt (quy ước trình bày, quyết định 8): trễ xuất hiện, thời gian bám đá 100–300 ms, gia tốc nổi (theo bán kính
+ * 0,015), trần vận tốc, thời gian vỡ thành vòng, tuổi tối đa (bọt chưa tới mặt thì vỡ tại chỗ). Đơn vị thế giới, ms.
+ */
+export const BOT = { tre: 120, bamMin: 100, bamMax: 300, giaToc: 2.4, vMax: 0.9, msVo: 200, tuoiMax: 1600 } as const;
 const MS_LOE = 380;
 const MS_VET = 500;
-const MS_UV_LEN = 450;
+/**
+ * Thời lượng đường cong bật UV (batDanUv = easeOutCubic): tới 95% lúc 0,632 × 712 ≈ 450 ms (mục 3.8: 450 ± 50 ms).
+ * A10 đo bằng `batDanUv(t, MS_UV_BAT)`.
+ */
+export const MS_UV_BAT = 712;
 const MS_UV_XUONG = 250;
-const CUONG_DO_MAX = 1.8;    // emissiveIntensity khi cuongDo = 1 (cùng thang V14: 1,6)
+/** emissive khi cuong = 1. "Yếu" (0,3) → 0,54 < 1 sau tone mapping, không loé bloom (mục 3.8). */
+export const CUONG_DO_MAX = 1.8;
+/** Quầng sprite (bậc Vừa, Thấp): độ đục và cỡ (bội số bán kính hình bao) theo cường độ. Bậc Cao: 0 (bloom). */
+export const QUANG_UV = { duc: { vua: 0.42, thap: 0.3 }, coGoc: 2.2, coTheoCuong: 1.6 } as const;
+/** Lân quang tắt hẳn (nhả emissive) khi còn dưới mức này. */
+const LQ_NGUONG = 0.01;
+const PC_SANG = 1.4;         // cùng thang V14 (vat-lieu-da.ts)
+const PC_TAU = 0.08;
 
 type Gon = { mesh: THREE.Mesh; vl: THREE.MeshBasicMaterial; t: number; tre: number; r: number; chay: boolean };
-type Bot = { t: number; tre: number; song: number; x: number; y: number; z: number; r: number; pha: number; leo: number; chay: boolean };
+/** pha: 0 trễ, 1 bám đá, 2 nổi, 3 vỡ. */
+type Bot = {
+  chay: boolean; pha: 0 | 1 | 2 | 3; t: number; tuoi: number; tre: number; bam: number; r: number; lac: number;
+  x: number; y: number; z: number; v: number; mat: number;
+  /** Mesh đá và đỉnh (toạ độ của mesh) để bám theo; null = đứng tại x, y, z. */
+  luoi: THREE.Object3D | null; dinh: THREE.Vector3;
+};
+
+const VS_BOT = /* glsl */ `
+attribute vec3 aTam;
+attribute float aCo;
+attribute float aVo;
+varying vec2 vUv;
+varying float vVo;
+void main() {
+  vUv = uv * 2.0 - 1.0;
+  vVo = aVo;
+  vec4 mv;
+  if ( aVo > 0.0 ) {
+    // Vỡ: vòng nằm ngang trên mặt thoáng, loang ra.
+    float co = aCo * ( 1.0 + aVo * 2.2 );
+    mv = modelViewMatrix * vec4( aTam + vec3( position.x, 0.0, - position.y ) * co, 1.0 );
+  } else {
+    mv = modelViewMatrix * vec4( aTam, 1.0 );
+    mv.xy += position.xy * aCo;
+  }
+  gl_Position = projectionMatrix * mv;
+}`;
+
+const FS_BOT = /* glsl */ `
+uniform float uDuc;
+varying vec2 vUv;
+varying float vVo;
+void main() {
+  float d = length( vUv );
+  if ( d > 1.0 ) discard;
+  vec3 mau;
+  float a;
+  if ( vVo > 0.0 ) {
+    float vong = smoothstep( 0.6, 0.82, d ) * ( 1.0 - smoothstep( 0.86, 1.0, d ) );
+    a = vong * ( 1.0 - vVo ) * 0.75;
+    mau = vec3( 0.93, 0.95, 0.97 );
+  } else {
+    // Cầu nhìn từ trước: z = sqrt(1 - d^2); rìa Fresnel (1 - z)^2, lõi gần trong suốt, chấm phản chiếu trên-trái
+    // và một chấm nhỏ dưới-phải (ánh sáng đi xuyên bọt hội tụ).
+    float z = sqrt( max( 0.0, 1.0 - d * d ) );
+    float vien = pow( 1.0 - z, 2.0 );
+    float cham = 1.0 - smoothstep( 0.0, 0.2, length( vUv - vec2( - 0.36, 0.38 ) ) );
+    float cham2 = ( 1.0 - smoothstep( 0.0, 0.12, length( vUv - vec2( 0.3, - 0.34 ) ) ) ) * 0.45;
+    a = clamp( 0.05 + vien * 0.9 + cham + cham2, 0.0, 1.0 );
+    mau = vec3( 0.86, 0.9, 0.95 ) * ( 0.55 + 0.45 * vien ) + vec3( cham + cham2 ) * 1.3;
+  }
+  gl_FragColor = vec4( mau, a * uDuc );
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
 type Loe = { sprite: THREE.Sprite; vl: THREE.SpriteMaterial; t: number; chay: boolean; goc: number };
 type VlGoc = { vl: THREE.Material & { emissive: THREE.Color; emissiveIntensity: number }; mau: THREE.Color; cuong: number };
 type PhatQuang = {
   obj: THREE.Object3D;
   goc: VlGoc[];
   mauDau: THREE.Color; mauDich: THREE.Color; mauHien: THREE.Color;
-  cdDau: number; cdDich: number; cdHien: number;
   quangDau: number; quangDich: number; quangHien: number;
+  /** 'chuyen': nội suy mauDau → mauDich; 'lan': lân quang mauDau × e^(−t/τ); 'pc': phân cực, lamMuot về mauDich. */
+  pha: 'chuyen' | 'lan' | 'pc';
+  tau: number;
   t: number; ms: number; chay: boolean; nha: boolean;
+  /** Lân quang chờ dùng khi tắt đèn (màu đã nhân cường độ, τ giây); tau 0 = không. */
+  lqMau: THREE.Color; lqTau: number;
   quang: THREE.Sprite; vlQuang: THREE.SpriteMaterial; banKinh: number;
 };
 
 // biến tạm đầu module: không cấp phát trong vòng vẽ
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
-const _m = new THREE.Matrix4();
-const _q = new THREE.Quaternion();
-const _s = new THREE.Vector3();
 const _hop = new THREE.Box3();
 const _cau = new THREE.Sphere();
 
@@ -141,24 +246,70 @@ export function taoHieuUng(canh: THREE.Scene, tuyChon: { giam: boolean; bac: Bac
     gon.push({ mesh, vl, t: 0, tre: 0, r: 0, chay: false });
   }
 
-  // ----- bọt khí: một InstancedMesh -----
+  // ----- bọt khí: một lưới instanced (tấm vuông quay về máy quay), ShaderMaterial -----
   const SO_BOT = 32;
-  const hinhBot = new THREE.SphereGeometry(1, 10, 8);
-  const vlBot = new THREE.MeshStandardMaterial({
-    color: 0xffffff, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.55, depthWrite: false,
-    envMapIntensity: 1.4,
+  const tamBot = new THREE.PlaneGeometry(2, 2);
+  const hinhBot = new THREE.InstancedBufferGeometry();
+  hinhBot.index = tamBot.index;
+  hinhBot.setAttribute('position', tamBot.getAttribute('position'));
+  hinhBot.setAttribute('uv', tamBot.getAttribute('uv'));
+  const aTam = new THREE.InstancedBufferAttribute(new Float32Array(SO_BOT * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  const aCo = new THREE.InstancedBufferAttribute(new Float32Array(SO_BOT), 1).setUsage(THREE.DynamicDrawUsage);
+  const aVo = new THREE.InstancedBufferAttribute(new Float32Array(SO_BOT), 1).setUsage(THREE.DynamicDrawUsage);
+  hinhBot.setAttribute('aTam', aTam);
+  hinhBot.setAttribute('aCo', aCo);
+  hinhBot.setAttribute('aVo', aVo);
+  hinhBot.instanceCount = SO_BOT;
+  const vlBot = new THREE.ShaderMaterial({
+    uniforms: { uDuc: { value: 0.8 } }, vertexShader: VS_BOT, fragmentShader: FS_BOT,
+    transparent: true, depthWrite: false, depthTest: true,
   });
-  const botMesh = new THREE.InstancedMesh(hinhBot, vlBot, SO_BOT);
-  botMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const botMesh = new THREE.Mesh(hinhBot, vlBot);
+  botMesh.name = 'botKhi';
   botMesh.frustumCulled = false;
-  botMesh.renderOrder = LOP.KINH;
+  botMesh.renderOrder = LOP.KINH + 0.05; // sau thân và mặt chất lỏng (chat-long.ts: +0, +0,02), trước thành lọ (+0,1)
   botMesh.visible = false;
   botMesh.castShadow = false;
-  _m.makeScale(0, 0, 0);
-  for (let i = 0; i < SO_BOT; i++) botMesh.setMatrixAt(i, _m);
   nhom.add(botMesh);
   const bots: Bot[] = [];
-  for (let i = 0; i < SO_BOT; i++) bots.push({ t: 0, tre: 0, song: 0, x: 0, y: 0, z: 0, r: 0, pha: 0, leo: 0, chay: false });
+  for (let i = 0; i < SO_BOT; i++) {
+    bots.push({
+      chay: false, pha: 0, t: 0, tuoi: 0, tre: 0, bam: 0, r: 0, lac: 0, x: 0, y: 0, z: 0, v: 0, mat: 0,
+      luoi: null, dinh: new THREE.Vector3(),
+    });
+  }
+  const _hopDa = new THREE.Box3();
+  const _tamDa = new THREE.Vector3();
+  /** Chọn đỉnh nửa dưới của lưới đá, đẩy ra ngoài 4% (bọt nằm trên mặt đá). Ghi vào out; false nếu không có đỉnh. */
+  const dinhDa = (luoiDa: THREE.Mesh, out: THREE.Vector3) => {
+    const pos = luoiDa.geometry.getAttribute('position');
+    if (!pos || pos.count === 0) return false;
+    if (!luoiDa.geometry.boundingBox) luoiDa.geometry.computeBoundingBox();
+    _hopDa.copy(luoiDa.geometry.boundingBox!);
+    _hopDa.getCenter(_tamDa);
+    for (let k = 0; k < 10; k++) {
+      out.fromBufferAttribute(pos as THREE.BufferAttribute, Math.floor(ngauNhien() * pos.count));
+      if (out.y <= _tamDa.y) break;
+    }
+    out.sub(_tamDa).multiplyScalar(1.04).add(_tamDa);
+    return true;
+  };
+  /**
+   * Lưới đá để sinh bọt: chính `o` nếu là Mesh (nên truyền lưới viên đá); nhóm thì lấy lưới đang hiện có hình bao
+   * lớn nhất (viên đá lớn hơn bao thể, nắp, chấu).
+   */
+  const timLuoi = (o: THREE.Object3D): THREE.Mesh | null => {
+    if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).geometry?.getAttribute('position')) return o as THREE.Mesh;
+    let kq: THREE.Mesh | null = null, lon = 0;
+    o.traverseVisible((x) => {
+      const m = x as THREE.Mesh;
+      if (!m.isMesh || m.userData.hitbox || !m.geometry?.getAttribute('position')) return;
+      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+      const r = m.geometry.boundingSphere!.radius * m.getWorldScale(_tamDa).x;
+      if (r > lon) { lon = r; kq = m; }
+    });
+    return kq;
+  };
   let hatBot = 0x2f6b9a;
   const ngauNhien = () => {
     // LCG nhỏ, không cấp phát
@@ -232,7 +383,7 @@ export function taoHieuUng(canh: THREE.Scene, tuyChon: { giam: boolean; bac: Bac
   const apPQ = (p: PhatQuang) => {
     for (const g of p.goc) {
       g.vl.emissive.copy(p.mauHien);
-      g.vl.emissiveIntensity = p.cdHien;
+      g.vl.emissiveIntensity = 1;
     }
     p.vlQuang.color.copy(p.mauHien);
     p.vlQuang.opacity = p.quangHien;
@@ -256,9 +407,69 @@ export function taoHieuUng(canh: THREE.Scene, tuyChon: { giam: boolean; bac: Bac
     _hop.getBoundingSphere(_cau);
     p.quang.position.copy(_cau.center);
     p.banKinh = _cau.radius;
-    const co = _cau.radius * 3.2;
+  };
+  /** Cỡ quầng theo cường độ (bội số bán kính hình bao). */
+  const coQuang = (p: PhatQuang, cuong: number) => {
+    const co = p.banKinh * (QUANG_UV.coGoc + QUANG_UV.coTheoCuong * kep(cuong));
     p.quang.scale.set(co, co, 1);
   };
+  /** Bậc Cao: 0 (bloom của hậu kỳ lo quầng). Vừa, Thấp: sprite đục theo cường độ. */
+  const ducQuang = (cuong: number) => (bac === 'cao' ? 0 : QUANG_UV.duc[bac] * kep(cuong));
+
+  /** Lấy (hoặc tạo) mục phát quang của vật; mục mới bắt đầu từ emissive đang thấy (gộp cường độ vào màu). */
+  const layPQ = (obj: THREE.Object3D): PhatQuang => {
+    const co = timPQ(obj);
+    if (co) return co;
+    const vlQuang = new THREE.SpriteMaterial({
+      map: texQuang, color: 0x000000, transparent: true, opacity: 0, depthTest: true, depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const quang = new THREE.Sprite(vlQuang);
+    quang.visible = false;
+    quang.renderOrder = LOP.KINH; // sau nắp: phần giữa bị mặt đá che, chỉ còn quầng quanh mẫu (không phủ màu phát quang)
+    quang.frustumCulled = false;
+    nhom.add(quang);
+    const goc = ganVatLieu(obj);
+    const mau0 = goc[0] ? goc[0].vl.emissive.clone().multiplyScalar(goc[0].vl.emissiveIntensity) : new THREE.Color(0);
+    const p: PhatQuang = {
+      obj, goc,
+      mauDau: new THREE.Color(), mauDich: new THREE.Color(), mauHien: mau0,
+      quangDau: 0, quangDich: 0, quangHien: 0,
+      pha: 'chuyen', tau: 0,
+      t: 0, ms: MS_UV_BAT, chay: false, nha: false,
+      lqMau: new THREE.Color(), lqTau: 0,
+      quang, vlQuang, banKinh: 0,
+    };
+    pqs.push(p);
+    return p;
+  };
+
+  /** Chuyển tới màu đích `dich` (đã nhân cường độ; null = tối). nha = xong thì trả emissive gốc. */
+  const chuyenPQ = (p: PhatQuang, dich: THREE.Color | null, cuong: number, nha: boolean, ms: number) => {
+    viTriQuang(p);
+    p.pha = 'chuyen';
+    p.mauDau.copy(p.mauHien);
+    if (dich) p.mauDich.copy(dich);
+    else p.mauDich.setRGB(0, 0, 0);
+    p.quangDau = p.quangHien;
+    p.quangDich = dich ? ducQuang(cuong) : 0;
+    if (dich) coQuang(p, cuong);
+    p.nha = nha;
+    p.t = 0;
+    p.ms = ms;
+    if (giam) {
+      p.mauHien.copy(p.mauDich);
+      p.quangHien = p.quangDich;
+      p.chay = false;
+      if (nha) nhaPQ(p);
+      else apPQ(p);
+      return;
+    }
+    p.chay = true;
+    dangChay = true;
+  };
+
+  const _mauTam = new THREE.Color();
 
   const soVongGon = () => (bac === 'cao' ? 3 : bac === 'vua' ? 2 : 1);
   const tranBot = () => (bac === 'cao' ? SO_BOT : bac === 'vua' ? 16 : 8);
@@ -267,7 +478,7 @@ export function taoHieuUng(canh: THREE.Scene, tuyChon: { giam: boolean; bac: Bac
 
   const hu: HieuUng = {
     goNuoc(viTri, banKinh) {
-      if (giam) return;
+      if (giam || bac !== 'thap') return; // Cao, Vừa: gợn trong shader mặt thoáng (chat-long.ts)
       const n = soVongGon();
       let dat = 0;
       for (const g of gon) {
@@ -286,25 +497,36 @@ export function taoHieuUng(canh: THREE.Scene, tuyChon: { giam: boolean; bac: Bac
       dangChay = true;
     },
 
-    bot(viTri, soLuong) {
+    bot(viTri, soLuong, tc) {
       if (giam) return;
       const n = Math.min(Math.max(0, Math.round(soLuong)), tranBot());
+      const luoiDa = tc?.nguon ? timLuoi(tc.nguon) : null;
+      if (luoiDa) luoiDa.updateWorldMatrix(true, false);
+      const mat = tc?.matThoang ?? viTri.y;
       let dat = 0;
       for (const b of bots) {
         if (dat >= n) break;
         if (b.chay) continue;
-        const goc = ngauNhien() * Math.PI * 2, rr = Math.sqrt(ngauNhien()) * 0.07;
         b.chay = true;
+        b.pha = 0;
         b.t = 0;
-        b.tre = ngauNhien() * 140;
-        b.song = MS_BOT - b.tre - ngauNhien() * 80;
-        b.x = viTri.x + Math.cos(goc) * rr;
-        b.y = viTri.y;
-        b.z = viTri.z + Math.sin(goc) * rr;
-        b.r = 0.008 + ngauNhien() * 0.016;
-        b.pha = ngauNhien() * Math.PI * 2;
-        // bọt to nổi nhanh hơn (Stokes: v ~ r²), quãng leo 0,18–0,4 trong thời gian sống
-        b.leo = 0.18 + (b.r - 0.008) / 0.016 * 0.22;
+        b.tuoi = 0;
+        b.tre = ngauNhien() * BOT.tre;
+        b.bam = BOT.bamMin + ngauNhien() * (BOT.bamMax - BOT.bamMin);
+        b.r = 0.008 + ngauNhien() * 0.014;
+        b.lac = ngauNhien() * Math.PI * 2;
+        b.v = 0;
+        b.mat = mat;
+        b.luoi = luoiDa && dinhDa(luoiDa, b.dinh) ? luoiDa : null;
+        if (b.luoi) {
+          _v.copy(b.dinh).applyMatrix4(b.luoi.matrixWorld);
+          b.x = _v.x; b.y = _v.y; b.z = _v.z;
+        } else {
+          const goc = ngauNhien() * Math.PI * 2, rr = Math.sqrt(ngauNhien()) * 0.07;
+          b.x = viTri.x + Math.cos(goc) * rr;
+          b.y = Math.min(viTri.y, mat - 0.03);
+          b.z = viTri.z + Math.sin(goc) * rr;
+        }
         dat++;
       }
       if (dat > 0) {
@@ -330,50 +552,83 @@ export function taoHieuUng(canh: THREE.Scene, tuyChon: { giam: boolean; bac: Bac
 
     phatQuang(doiTuong, mau, cuongDo) {
       const cd = kep(cuongDo);
-      let p = timPQ(doiTuong);
-      if (!p) {
-        if (cd === 0) return; // chưa từng bật: không có gì để tắt
-        const vlQuang = new THREE.SpriteMaterial({
-          map: texQuang, color: 0x000000, transparent: true, opacity: 0, depthTest: true, depthWrite: false,
-          blending: THREE.AdditiveBlending,
-        });
-        const quang = new THREE.Sprite(vlQuang);
-        quang.visible = false;
-        quang.renderOrder = LOP.KINH; // sau nắp: phần giữa bị mặt đá che, chỉ còn quầng quanh mẫu (không phủ màu phát quang)
-        quang.frustumCulled = false;
-        nhom.add(quang);
-        const goc = ganVatLieu(doiTuong);
-        const mau0 = goc[0] ? goc[0].vl.emissive.clone().multiplyScalar(goc[0].vl.emissiveIntensity) : new THREE.Color(0);
-        p = {
-          obj: doiTuong, goc,
-          mauDau: new THREE.Color(), mauDich: new THREE.Color(), mauHien: mau0,
-          cdDau: 0, cdDich: 0, cdHien: goc[0] ? 1 : 0,
-          quangDau: 0, quangDich: 0, quangHien: 0,
-          t: 0, ms: MS_UV_LEN, chay: false, nha: false,
-          quang, vlQuang, banKinh: 0,
-        };
-        // emissive gốc được gộp vào mauHien (cường độ 1) để chuyển mượt từ trạng thái đang thấy
-        pqs.push(p);
+      if (cd === 0) {
+        const p = timPQ(doiTuong);
+        if (p) chuyenPQ(p, null, 0, true, MS_UV_XUONG);
+        return;
       }
-      viTriQuang(p);
-      p.mauDau.copy(p.mauHien).multiplyScalar(p.cdHien);
-      p.cdDau = 1;
-      p.mauHien.copy(p.mauDau);
-      p.cdHien = 1;
-      p.quangDau = p.quangHien;
-      // Màu đích: màu bài ghi × cường độ. Không có màu (trơ, chưa rõ) → đen: đá tối hẳn, không quầng.
-      if (mau == null || cd === 0) p.mauDich.setRGB(0, 0, 0);
-      else p.mauDich.setHex(mau).multiplyScalar(cd * CUONG_DO_MAX);
-      p.cdDich = 1;
-      p.quangDich = mau == null ? 0 : cd * (bac === 'thap' ? 0.25 : 0.4);
-      p.nha = cd === 0;
-      p.t = 0;
-      p.ms = p.nha || mau == null ? MS_UV_XUONG : MS_UV_LEN;
+      const p = layPQ(doiTuong);
+      p.lqTau = 0;
+      if (mau == null) chuyenPQ(p, null, 0, false, MS_UV_XUONG);
+      else chuyenPQ(p, _mauTam.setHex(mau).multiplyScalar(cd * CUONG_DO_MAX), cd, false, MS_UV_BAT);
+    },
+
+    phatQuangUv(doiTuong, pq, bat) {
+      if (bat) {
+        const p = layPQ(doiTuong);
+        if (!pq) {
+          // Trơ / bài không ghi sóng này: tối hẳn, không quầng, không lân quang.
+          p.lqTau = 0;
+          chuyenPQ(p, null, 0, false, MS_UV_XUONG);
+          return;
+        }
+        const cd = kep(pq.cuong);
+        const lq = pq.lanQuang;
+        const tau = typeof lq === 'number' ? lq : lq?.tau ?? 0;
+        p.lqTau = tau > 0 ? tau : 0;
+        if (p.lqTau > 0) p.lqMau.set(typeof lq === 'object' && lq ? lq.mau : pq.mau);
+        chuyenPQ(p, _mauTam.set(pq.mau).multiplyScalar(cd * CUONG_DO_MAX), cd, false, MS_UV_BAT);
+        return;
+      }
+      const p = timPQ(doiTuong);
+      if (!p) return;
+      const sang = Math.max(p.mauHien.r, p.mauHien.g, p.mauHien.b);
+      if (p.lqTau > 0 && !giam && p.pha !== 'pc' && sang > 1e-3) {
+        // Lân quang (chỉ khi bài ghi): bắt đầu từ độ sáng đang thấy, theo màu lân quang bài ghi, tắt dần e^(−t/τ).
+        const mMax = Math.max(p.lqMau.r, p.lqMau.g, p.lqMau.b, 1e-6);
+        p.mauDau.copy(p.lqMau).multiplyScalar(sang / mMax);
+        p.pha = 'lan';
+        p.tau = p.lqTau;
+        p.quangDau = p.quangHien;
+        p.nha = true;
+        p.t = 0;
+        p.chay = true;
+        dangChay = true;
+        return;
+      }
+      chuyenPQ(p, null, 0, true, MS_UV_XUONG);
+    },
+
+    lanQuang(doiTuong, tau) {
+      // Cho ban/index.ts (gọi khi tắt đèn, kèm τ của bài): lân quang theo màu đang phát, tắt dần e^(−t/τ).
+      const p = timPQ(doiTuong);
+      if (!p) return;
+      p.lqTau = tau > 0 ? tau : 0;
+      if (p.lqTau > 0) {
+        p.lqMau.copy(p.pha === 'chuyen' ? p.mauDich : p.mauHien);
+        const m = Math.max(p.lqMau.r, p.lqMau.g, p.lqMau.b);
+        if (m > 1e-6) p.lqMau.multiplyScalar(1 / m);
+      }
+      hu.phatQuangUv(doiTuong, null, false);
+    },
+
+    phanCuc(doiTuong, mau, sang) {
+      let p = timPQ(doiTuong);
+      if (mau == null) {
+        if (p) nhaPQ(p);
+        return;
+      }
+      if (p && p.pha !== 'pc') { nhaPQ(p); p = null; } // UV còn sót (đổi chế độ): trả gốc rồi mới bắt đầu
+      if (!p) p = layPQ(doiTuong);
+      p.pha = 'pc';
+      p.quangDich = p.quangHien = 0;
+      p.lqTau = 0;
+      p.mauDich.setHex(mau).multiplyScalar(kep(sang) * PC_SANG);
+      p.nha = false;
       if (giam) {
         p.mauHien.copy(p.mauDich);
-        p.quangHien = p.quangDich;
-        if (p.nha) nhaPQ(p);
-        else apPQ(p);
+        p.chay = false;
+        apPQ(p);
         return;
       }
       p.chay = true;
@@ -417,34 +672,66 @@ export function taoHieuUng(canh: THREE.Scene, tuyChon: { giam: boolean; bac: Bac
         g.vl.opacity = 0.55 * (1 - p) ** 1.6 * Math.min(1, p * 6);
       }
 
-      // bọt: nổi nhanh dần (sức đẩy), lắc ngang nhẹ, phồng ra khi tách, vỡ (co lại) ở 12% cuối
-      let coBot = false;
+      // bọt: trễ → bám đá (to dần, theo đá) → nổi nhanh dần, lắc ngang → vỡ thành vòng trên mặt thoáng
+      let coBot = false, conBot = false;
       for (let i = 0; i < SO_BOT; i++) {
         const b = bots[i]!;
         if (!b.chay) continue;
-        b.t += dt;
-        const p = (b.t - b.tre) / b.song;
-        if (p >= 1) {
-          b.chay = false;
-          _m.makeScale(0, 0, 0);
-          botMesh.setMatrixAt(i, _m);
-          coBot = true;
-          continue;
-        }
-        con = true;
         coBot = true;
-        if (p <= 0) { _m.makeScale(0, 0, 0); botMesh.setMatrixAt(i, _m); continue; }
-        const y = b.y + b.leo * p * p * (1.4 - 0.4 * p);
-        const lac = Math.sin(b.pha + p * 14) * b.r * 0.9 * p;
-        const phong = p < 0.15 ? p / 0.15 : p > 0.88 ? (1 - p) / 0.12 : 1;
-        const r = b.r * phong;
-        _v.set(b.x + lac, y, b.z + Math.cos(b.pha + p * 11) * b.r * 0.5 * p);
-        _s.set(r, r * (1 - 0.15 * p), r);
-        _m.compose(_v, _q.identity(), _s);
-        botMesh.setMatrixAt(i, _m);
+        b.t += dt;
+        b.tuoi += dt;
+        let co = 0, vo = 0;
+        if (b.pha === 0 && b.t >= b.tre) { b.pha = 1; b.t = 0; }
+        if (b.pha === 1) {
+          if (b.luoi) {
+            _v.copy(b.dinh).applyMatrix4(b.luoi.matrixWorld);
+            b.x = _v.x; b.y = _v.y; b.z = _v.z;
+          }
+          const p = Math.min(1, b.t / b.bam);
+          co = b.y < b.mat ? b.r * (0.35 + 0.65 * p * p * (3 - 2 * p)) : 0; // trên mặt thoáng: chưa thành bọt
+          if (p >= 1) {
+            b.pha = b.y < b.mat - b.r * 0.5 ? 2 : 3;
+            b.t = 0;
+            if (b.pha === 3) b.y = b.mat; // đã ở (sát) mặt thoáng: vỡ ngay trên mặt
+          }
+        } else if (b.pha === 2) {
+          // sức đẩy: bọt to nổi nhanh hơn
+          b.v = Math.min(BOT.vMax, b.v + BOT.giaToc * (b.r / 0.015) * dt / 1000);
+          b.y += b.v * dt / 1000;
+          co = b.r;
+          if (b.y >= b.mat - b.r * 0.5 || b.tuoi > BOT.tuoiMax) {
+            if (b.y >= b.mat - b.r * 0.5) b.y = b.mat; // tới mặt: vỡ trên mặt; quá tuổi: vỡ tại chỗ
+            b.pha = 3;
+            b.t = 0;
+          }
+        }
+        if (b.pha === 3) {
+          const p = b.t / BOT.msVo;
+          if (p >= 1) {
+            b.chay = false;
+            aCo.setX(i, 0);
+            aVo.setX(i, 0);
+            continue;
+          }
+          co = b.r;
+          vo = Math.max(1e-3, p);
+        }
+        conBot = true;
+        const noi = b.pha === 2;
+        aTam.setXYZ(i,
+          b.x + (noi ? Math.sin(b.lac + b.t * 0.018) * b.r * 0.8 : 0),
+          b.y,
+          b.z + (noi ? Math.cos(b.lac + b.t * 0.013) * b.r * 0.4 : 0));
+        aCo.setX(i, co);
+        aVo.setX(i, vo);
       }
-      if (coBot) botMesh.instanceMatrix.needsUpdate = true;
-      if (!bots.some((b) => b.chay)) botMesh.visible = false;
+      if (coBot) {
+        aTam.needsUpdate = true;
+        aCo.needsUpdate = true;
+        aVo.needsUpdate = true;
+      }
+      if (conBot) con = true;
+      else botMesh.visible = false;
 
       // lóe: bật nhanh tới đỉnh ở 22%, tắt dần; xoay nhẹ. Giảm chuyển động: cùng cỡ, chỉ mờ.
       for (const l of loes) {
@@ -477,21 +764,41 @@ export function taoHieuUng(canh: THREE.Scene, tuyChon: { giam: boolean; bac: Bac
         }
       }
 
-      // phát quang: nội suy màu (đã nhân cường độ) và quầng
+      // phát quang: nội suy màu (đã nhân cường độ) và quầng; lân quang tắt dần; phân cực làm mượt
       for (let i = pqs.length - 1; i >= 0; i--) {
         const p = pqs[i]!;
         if (!p.chay) continue;
         p.t += dt;
+        if (p.pha === 'pc') {
+          const d = dt / 1000;
+          const h = p.mauHien, m = p.mauDich;
+          h.r = lamMuot(h.r, m.r, d, PC_TAU);
+          h.g = lamMuot(h.g, m.g, d, PC_TAU);
+          h.b = lamMuot(h.b, m.b, d, PC_TAU);
+          if (Math.abs(h.r - m.r) + Math.abs(h.g - m.g) + Math.abs(h.b - m.b) < 1e-3) { h.copy(m); p.chay = false; } else con = true;
+          apPQ(p);
+          continue;
+        }
+        if (p.pha === 'lan') {
+          const f = lanQuangSau(p.t / 1000, p.tau);
+          p.mauHien.copy(p.mauDau).multiplyScalar(f);
+          p.quangHien = p.quangDau * f;
+          if (f < LQ_NGUONG) { p.chay = false; nhaPQ(p); continue; }
+          con = true;
+          apPQ(p);
+          continue;
+        }
         const k = kep(p.t / p.ms);
-        // bật dần kiểu ống đèn nóng lên (ease-out), tắt nhanh hơn
-        const e = easeOutCubic(k);
+        // Bật: batDanUv trên MS_UV_BAT (95% lúc 450 ms). Tắt: ease-out 250 ms.
+        const e = p.ms === MS_UV_BAT ? batDanUv(p.t, p.ms) : easeOutCubic(k);
         p.mauHien.copy(p.mauDau).lerp(p.mauDich, e);
-        p.cdHien = 1;
         p.quangHien = p.quangDau + (p.quangDich - p.quangDau) * e;
-        _hop.setFromObject(p.obj);
-        if (!_hop.isEmpty()) {
-          _hop.getBoundingSphere(_cau);
-          p.quang.position.copy(_cau.center);
+        if (p.quangHien > 0.002) {
+          _hop.setFromObject(p.obj);
+          if (!_hop.isEmpty()) {
+            _hop.getBoundingSphere(_cau);
+            p.quang.position.copy(_cau.center);
+          }
         }
         if (k >= 1) {
           p.chay = false;
@@ -510,8 +817,8 @@ export function taoHieuUng(canh: THREE.Scene, tuyChon: { giam: boolean; bac: Bac
       hinhVong.dispose();
       for (const g of gon) g.vl.dispose();
       hinhBot.dispose();
+      tamBot.dispose();
       vlBot.dispose();
-      botMesh.dispose();
       for (const l of loes) l.vl.dispose();
       hinhVet.dispose();
       vlVet.dispose();

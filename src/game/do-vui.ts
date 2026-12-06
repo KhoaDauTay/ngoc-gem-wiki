@@ -1,7 +1,8 @@
 // Khung chạy chung cho ba chế độ trắc nghiệm (thật/giả, thuật ngữ, nguồn gốc).
 // Vanilla TS, dựng DOM bằng textContent (không innerHTML với dữ liệu).
 import { PHIEN_BAN, type DuLieuGame } from './kiem-dinh';
-import { ghiNhan, docPhimSo, ghiPhimSo, type CheDo, type TienDo } from './luu';
+import { ghiNhan, docPhimSo, ghiPhimSo, ghiBanGhi, type CheDo, type LoaiTro, type TienDo } from './luu';
+import { URL_SO_MAU } from './lien-ket-url';
 import type { Cau } from './cau-hoi';
 
 export const $ = <T extends HTMLElement>(sel: string, goc: ParentNode = document) => goc.querySelector<T>(sel)!;
@@ -89,6 +90,18 @@ export function ganPhimSo(goc: HTMLElement, khu: HTMLElement, ds: HTMLElement, t
 /** Số câu một lượt (U21): hết lượt thì tổng kết, không chạy vô tận. */
 export const SO_CAU_LUOT = 10;
 
+/** Chế độ câu hỏi → mã trò trong lịch sử chung (luu.ts). */
+const TRO_CUA: Partial<Record<CheDo, LoaiTro>> = { thatGia: 'that-gia', thuatNgu: 'thuat-ngu', nguonGoc: 'nguon-goc' };
+
+/** Slug đá trong một câu, để lọc lịch sử theo đá. Câu thuật ngữ không có đá. */
+function daTrongCau(c: Cau): string | null {
+  const [loai, a, b] = c.id.split(':');
+  if (loai === 'tg') return a || null; // tg:<slug đá>:<tên mục>
+  if (loai === 'ng' && a === 'da') return b || null; // ng:da:<slug đá>
+  if (loai === 'ng' && a === 'noi') return c.dung || null; // ng:noi:<nơi>, đáp án là slug đá
+  return null;
+}
+
 export type TuyChonDoVui<T> = {
   cheDo: CheDo;
   taoCau: (dl: T, rand: () => number, boQua?: string) => Cau | null;
@@ -112,11 +125,29 @@ export async function khoiDongDoVui<T extends { phienBan: number }>(goc: HTMLEle
   let xong = false;
   // Bảng điểm chỉ tính lượt đang chơi (U21); tổng cộng dồn vẫn ghi vào localStorage cho trang chọn chế độ.
   let luot = { diem: 0, dung: 0, tong: 0, chuoi: 0 };
+  // Lịch sử chung: một lượt = một dòng, tạo khi trả lời câu đầu và cập nhật sau mỗi câu.
+  const tro = TRO_CUA[tc.cheDo];
+  let idLuot: string | undefined;
+  let daLuot: string[] = [];
 
   veBangDiem(diemEl, luot);
 
+  function ghiLuot(hetLuot: boolean) {
+    if (!tro) return;
+    idLuot = ghiBanGhi({
+      id: idLuot, tro,
+      ket: hetLuot ? 'xong' : 'do',
+      tom: hetLuot ? `${luot.dung}/${luot.tong} đúng` : `Dừng ở câu ${luot.tong}/${SO_CAU_LUOT}, đúng ${luot.dung}`,
+      diem: luot.diem,
+      ...(daLuot.length ? { daKhac: daLuot } : {}),
+      moLai: location.pathname,
+    });
+  }
+
   function luotMoi() {
     luot = { diem: 0, dung: 0, tong: 0, chuoi: 0 };
+    idLuot = undefined;
+    daLuot = [];
     soCau = 0;
     veBangDiem(diemEl, luot);
     cauMoi();
@@ -169,6 +200,9 @@ export async function khoiDongDoVui<T extends { phienBan: number }>(goc: HTMLEle
     const td = luot;
     veBangDiem(diemEl, luot);
     const hetLuot = soCau >= SO_CAU_LUOT;
+    const da = daTrongCau(cau);
+    if (da && !daLuot.includes(da)) daLuot = [...daLuot, da].slice(-10);
+    ghiLuot(hetLuot);
     const tenDung = cau.luaChon.find((x) => x.ma === cau!.dung)!.chu;
     for (const nut of dsEl.querySelectorAll<HTMLButtonElement>('button')) {
       nut.setAttribute('aria-disabled', 'true');
@@ -222,7 +256,8 @@ export async function khoiDongDoVui<T extends { phienBan: number }>(goc: HTMLEle
     const lai = tao('button', { type: 'button', class: 'pkd-nut pkd-chinh' }, 'Chơi lượt mới');
     lai.addEventListener('click', luotMoi);
     phanHoi.replaceChildren(tao('div', { class: 'pkd-ket' },
-      tao('p', { class: 'pkd-hang' }, lai, tao('a', { href: '/phong-kiem-dinh/', class: 'pkd-lien' }, 'Về Phòng kiểm định'))));
+      tao('p', { class: 'pkd-hang' }, lai, tao('a', { href: URL_SO_MAU, class: 'pkd-lien' }, 'Lịch sử'),
+      tao('a', { href: '/phong-kiem-dinh/', class: 'pkd-lien' }, 'Về Phòng kiểm định'))));
     phanHoi.hidden = false;
     tieuDe.focus();
   }

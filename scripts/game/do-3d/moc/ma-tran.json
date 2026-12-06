@@ -1,0 +1,776 @@
+[
+ {
+  "id": "hong-ngoc/cao/nghi",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=hong-ngoc&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn"
+  ],
+  "do": [
+   "chup({ mauSac: <mau của bài>, anh: true })",
+   "dungYen(5000)",
+   "xoay đá 3 s rồi ketQua() (khung, draw, tam giác, LoAF)"
+  ]
+ },
+ {
+  "id": "hong-ngoc/vua/nghi",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=hong-ngoc&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn"
+  ],
+  "do": [
+   "chup({ mauSac: <mau của bài>, anh: true })",
+   "dungYen(5000)",
+   "xoay đá 3 s rồi ketQua() (khung, draw, tam giác, LoAF)"
+  ]
+ },
+ {
+  "id": "hong-ngoc/thap/nghi",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=hong-ngoc&bac=thap&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn"
+  ],
+  "do": [
+   "chup({ mauSac: <mau của bài>, anh: true })",
+   "dungYen(5000)",
+   "xoay đá 3 s rồi ketQua() (khung, draw, tam giác, LoAF)"
+  ]
+ },
+ {
+  "id": "ngoc-luc-bao/cao/nghi",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=ngoc-luc-bao&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn"
+  ],
+  "do": [
+   "chup({ mauSac: <mau của bài>, anh: true })",
+   "dungYen(5000)",
+   "xoay đá 3 s rồi ketQua() (khung, draw, tam giác, LoAF)"
+  ]
+ },
+ {
+  "id": "ngoc-luc-bao/vua/nghi",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=ngoc-luc-bao&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn"
+  ],
+  "do": [
+   "chup({ mauSac: <mau của bài>, anh: true })",
+   "dungYen(5000)",
+   "xoay đá 3 s rồi ketQua() (khung, draw, tam giác, LoAF)"
+  ]
+ },
+ {
+  "id": "ngoc-luc-bao/thap/nghi",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=ngoc-luc-bao&bac=thap&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn"
+  ],
+  "do": [
+   "chup({ mauSac: <mau của bài>, anh: true })",
+   "dungYen(5000)",
+   "xoay đá 3 s rồi ketQua() (khung, draw, tam giác, LoAF)"
+  ]
+ },
+ {
+  "id": "tanzanite/cao/nghi",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=tanzanite&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn"
+  ],
+  "do": [
+   "chup({ mauSac: <mau của bài>, anh: true })",
+   "dungYen(5000)",
+   "xoay đá 3 s rồi ketQua() (khung, draw, tam giác, LoAF)"
+  ]
+ },
+ {
+  "id": "tanzanite/vua/nghi",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=tanzanite&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn"
+  ],
+  "do": [
+   "chup({ mauSac: <mau của bài>, anh: true })",
+   "dungYen(5000)",
+   "xoay đá 3 s rồi ketQua() (khung, draw, tam giác, LoAF)"
+  ]
+ },
+ {
+  "id": "tanzanite/thap/nghi",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=tanzanite&bac=thap&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn"
+  ],
+  "do": [
+   "chup({ mauSac: <mau của bài>, anh: true })",
+   "dungYen(5000)",
+   "xoay đá 3 s rồi ketQua() (khung, draw, tam giác, LoAF)"
+  ]
+ },
+ {
+  "id": "kim-cuong/cao/nghi",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=kim-cuong&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn"
+  ],
+  "do": [
+   "chup({ mauSac: <mau của bài>, anh: true })",
+   "dungYen(5000)",
+   "xoay đá 3 s rồi ketQua() (khung, draw, tam giác, LoAF)"
+  ]
+ },
+ {
+  "id": "kim-cuong/vua/nghi",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=kim-cuong&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn"
+  ],
+  "do": [
+   "chup({ mauSac: <mau của bài>, anh: true })",
+   "dungYen(5000)",
+   "xoay đá 3 s rồi ketQua() (khung, draw, tam giác, LoAF)"
+  ]
+ },
+ {
+  "id": "kim-cuong/thap/nghi",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=kim-cuong&bac=thap&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn"
+  ],
+  "do": [
+   "chup({ mauSac: <mau của bài>, anh: true })",
+   "dungYen(5000)",
+   "xoay đá 3 s rồi ketQua() (khung, draw, tam giác, LoAF)"
+  ]
+ },
+ {
+  "id": "zircon/cao/nghi",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=zircon&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn"
+  ],
+  "do": [
+   "chup({ mauSac: <mau của bài>, anh: true })",
+   "dungYen(5000)",
+   "xoay đá 3 s rồi ketQua() (khung, draw, tam giác, LoAF)"
+  ]
+ },
+ {
+  "id": "zircon/vua/nghi",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=zircon&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn"
+  ],
+  "do": [
+   "chup({ mauSac: <mau của bài>, anh: true })",
+   "dungYen(5000)",
+   "xoay đá 3 s rồi ketQua() (khung, draw, tam giác, LoAF)"
+  ]
+ },
+ {
+  "id": "zircon/thap/nghi",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=zircon&bac=thap&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn"
+  ],
+  "do": [
+   "chup({ mauSac: <mau của bài>, anh: true })",
+   "dungYen(5000)",
+   "xoay đá 3 s rồi ketQua() (khung, draw, tam giác, LoAF)"
+  ]
+ },
+ {
+  "id": "hong-ngoc/cao/kinh-lup",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=hong-ngoc&dc=kinh-lup&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-kinh-lup') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "danhDau(\"bay-lup\") rồi bấm kính lúp (đo khung lúc kính bay)",
+   "núm lấy nét nông / giữa / sâu: chup \"net-nong\" / \"net-giua\" / \"net-sau\"",
+   "trường sáng / tối: chup \"truong-sang\" / \"truong-toi\"",
+   "bậc Cao: danhDau(\"truoc-bvh-lup\") trước khi soi, danhDau(\"bvh-lup\") khi đang soi (BVH 6 tia thêm ≤ 2,5 ms GPU)"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "hong-ngoc/vua/kinh-lup",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=hong-ngoc&dc=kinh-lup&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-kinh-lup') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "danhDau(\"bay-lup\") rồi bấm kính lúp (đo khung lúc kính bay)",
+   "núm lấy nét nông / giữa / sâu: chup \"net-nong\" / \"net-giua\" / \"net-sau\"",
+   "trường sáng / tối: chup \"truong-sang\" / \"truong-toi\"",
+   "bậc Cao: danhDau(\"truoc-bvh-lup\") trước khi soi, danhDau(\"bvh-lup\") khi đang soi (BVH 6 tia thêm ≤ 2,5 ms GPU)"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "zircon/cao/kinh-lup",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=zircon&dc=kinh-lup&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-kinh-lup') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "danhDau(\"bay-lup\") rồi bấm kính lúp (đo khung lúc kính bay)",
+   "núm lấy nét nông / giữa / sâu: chup \"net-nong\" / \"net-giua\" / \"net-sau\"",
+   "trường sáng / tối: chup \"truong-sang\" / \"truong-toi\"",
+   "bậc Cao: danhDau(\"truoc-bvh-lup\") trước khi soi, danhDau(\"bvh-lup\") khi đang soi (BVH 6 tia thêm ≤ 2,5 ms GPU)"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "zircon/vua/kinh-lup",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=zircon&dc=kinh-lup&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-kinh-lup') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "danhDau(\"bay-lup\") rồi bấm kính lúp (đo khung lúc kính bay)",
+   "núm lấy nét nông / giữa / sâu: chup \"net-nong\" / \"net-giua\" / \"net-sau\"",
+   "trường sáng / tối: chup \"truong-sang\" / \"truong-toi\"",
+   "bậc Cao: danhDau(\"truoc-bvh-lup\") trước khi soi, danhDau(\"bvh-lup\") khi đang soi (BVH 6 tia thêm ≤ 2,5 ms GPU)"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "ngoc-luc-bao/cao/kinh-lup",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=ngoc-luc-bao&dc=kinh-lup&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-kinh-lup') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "danhDau(\"bay-lup\") rồi bấm kính lúp (đo khung lúc kính bay)",
+   "núm lấy nét nông / giữa / sâu: chup \"net-nong\" / \"net-giua\" / \"net-sau\"",
+   "trường sáng / tối: chup \"truong-sang\" / \"truong-toi\"",
+   "bậc Cao: danhDau(\"truoc-bvh-lup\") trước khi soi, danhDau(\"bvh-lup\") khi đang soi (BVH 6 tia thêm ≤ 2,5 ms GPU)"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "ngoc-luc-bao/vua/kinh-lup",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=ngoc-luc-bao&dc=kinh-lup&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-kinh-lup') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "danhDau(\"bay-lup\") rồi bấm kính lúp (đo khung lúc kính bay)",
+   "núm lấy nét nông / giữa / sâu: chup \"net-nong\" / \"net-giua\" / \"net-sau\"",
+   "trường sáng / tối: chup \"truong-sang\" / \"truong-toi\"",
+   "bậc Cao: danhDau(\"truoc-bvh-lup\") trước khi soi, danhDau(\"bvh-lup\") khi đang soi (BVH 6 tia thêm ≤ 2,5 ms GPU)"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "zircon/cao/khuc-xa-ke",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=zircon&dc=khuc-xa-ke&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-khuc-xa-ke') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "danhDau(\"truoc-thi-kinh\") trước khi ghé mắt, danhDau(\"thi-kinh\") sau khi thị kính GL hiện (GPU thêm ≤ 0,5 ms)",
+   "kính phân cực 0° / 90°",
+   "xoay đá 0 / 45 / 90°"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "zircon/vua/khuc-xa-ke",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=zircon&dc=khuc-xa-ke&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-khuc-xa-ke') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "danhDau(\"truoc-thi-kinh\") trước khi ghé mắt, danhDau(\"thi-kinh\") sau khi thị kính GL hiện (GPU thêm ≤ 0,5 ms)",
+   "kính phân cực 0° / 90°",
+   "xoay đá 0 / 45 / 90°"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "tanzanite/cao/khuc-xa-ke",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=tanzanite&dc=khuc-xa-ke&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-khuc-xa-ke') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "danhDau(\"truoc-thi-kinh\") trước khi ghé mắt, danhDau(\"thi-kinh\") sau khi thị kính GL hiện (GPU thêm ≤ 0,5 ms)",
+   "kính phân cực 0° / 90°",
+   "xoay đá 0 / 45 / 90°"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "tanzanite/vua/khuc-xa-ke",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=tanzanite&dc=khuc-xa-ke&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-khuc-xa-ke') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "danhDau(\"truoc-thi-kinh\") trước khi ghé mắt, danhDau(\"thi-kinh\") sau khi thị kính GL hiện (GPU thêm ≤ 0,5 ms)",
+   "kính phân cực 0° / 90°",
+   "xoay đá 0 / 45 / 90°"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "ngoc-luc-bao/cao/khuc-xa-ke",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=ngoc-luc-bao&dc=khuc-xa-ke&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-khuc-xa-ke') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "danhDau(\"truoc-thi-kinh\") trước khi ghé mắt, danhDau(\"thi-kinh\") sau khi thị kính GL hiện (GPU thêm ≤ 0,5 ms)",
+   "kính phân cực 0° / 90°",
+   "xoay đá 0 / 45 / 90°"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "ngoc-luc-bao/vua/khuc-xa-ke",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=ngoc-luc-bao&dc=khuc-xa-ke&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-khuc-xa-ke') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "danhDau(\"truoc-thi-kinh\") trước khi ghé mắt, danhDau(\"thi-kinh\") sau khi thị kính GL hiện (GPU thêm ≤ 0,5 ms)",
+   "kính phân cực 0° / 90°",
+   "xoay đá 0 / 45 / 90°"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "hong-ngoc/cao/phan-cuc",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=hong-ngoc&dc=phan-cuc&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-phan-cuc') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "chup vùng \"da\" (đá) và \"truong\" (nền trong đĩa, ngoài đá) ở: \"goc-tat\", \"goc-45\" (bắt chéo), \"song-song-45\" (tấm trên 0°)",
+   "danhDau(\"truoc-phan-cuc\") ở bàn, danhDau(\"phan-cuc\") khi đang dùng (Vừa: thêm ≤ 1,5 ms GPU)",
+   "phải thấy viên đá, không phải mảng phẳng: vùng \"da\" khác vùng \"truong\""
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "hong-ngoc/vua/phan-cuc",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=hong-ngoc&dc=phan-cuc&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-phan-cuc') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "chup vùng \"da\" (đá) và \"truong\" (nền trong đĩa, ngoài đá) ở: \"goc-tat\", \"goc-45\" (bắt chéo), \"song-song-45\" (tấm trên 0°)",
+   "danhDau(\"truoc-phan-cuc\") ở bàn, danhDau(\"phan-cuc\") khi đang dùng (Vừa: thêm ≤ 1,5 ms GPU)",
+   "phải thấy viên đá, không phải mảng phẳng: vùng \"da\" khác vùng \"truong\""
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "kim-cuong/cao/phan-cuc",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=kim-cuong&dc=phan-cuc&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-phan-cuc') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "chup vùng \"da\" (đá) và \"truong\" (nền trong đĩa, ngoài đá) ở: \"goc-tat\", \"goc-45\" (bắt chéo), \"song-song-45\" (tấm trên 0°)",
+   "danhDau(\"truoc-phan-cuc\") ở bàn, danhDau(\"phan-cuc\") khi đang dùng (Vừa: thêm ≤ 1,5 ms GPU)",
+   "phải thấy viên đá, không phải mảng phẳng: vùng \"da\" khác vùng \"truong\""
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "kim-cuong/vua/phan-cuc",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=kim-cuong&dc=phan-cuc&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-phan-cuc') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "chup vùng \"da\" (đá) và \"truong\" (nền trong đĩa, ngoài đá) ở: \"goc-tat\", \"goc-45\" (bắt chéo), \"song-song-45\" (tấm trên 0°)",
+   "danhDau(\"truoc-phan-cuc\") ở bàn, danhDau(\"phan-cuc\") khi đang dùng (Vừa: thêm ≤ 1,5 ms GPU)",
+   "phải thấy viên đá, không phải mảng phẳng: vùng \"da\" khác vùng \"truong\""
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "tanzanite/cao/phan-cuc",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=tanzanite&dc=phan-cuc&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-phan-cuc') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "chup vùng \"da\" (đá) và \"truong\" (nền trong đĩa, ngoài đá) ở: \"goc-tat\", \"goc-45\" (bắt chéo), \"song-song-45\" (tấm trên 0°)",
+   "danhDau(\"truoc-phan-cuc\") ở bàn, danhDau(\"phan-cuc\") khi đang dùng (Vừa: thêm ≤ 1,5 ms GPU)",
+   "phải thấy viên đá, không phải mảng phẳng: vùng \"da\" khác vùng \"truong\""
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "tanzanite/vua/phan-cuc",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=tanzanite&dc=phan-cuc&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-phan-cuc') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "chup vùng \"da\" (đá) và \"truong\" (nền trong đĩa, ngoài đá) ở: \"goc-tat\", \"goc-45\" (bắt chéo), \"song-song-45\" (tấm trên 0°)",
+   "danhDau(\"truoc-phan-cuc\") ở bàn, danhDau(\"phan-cuc\") khi đang dùng (Vừa: thêm ≤ 1,5 ms GPU)",
+   "phải thấy viên đá, không phải mảng phẳng: vùng \"da\" khác vùng \"truong\""
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "spinel/cao/phan-cuc",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=spinel&dc=phan-cuc&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-phan-cuc') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "chup vùng \"da\" (đá) và \"truong\" (nền trong đĩa, ngoài đá) ở: \"goc-tat\", \"goc-45\" (bắt chéo), \"song-song-45\" (tấm trên 0°)",
+   "danhDau(\"truoc-phan-cuc\") ở bàn, danhDau(\"phan-cuc\") khi đang dùng (Vừa: thêm ≤ 1,5 ms GPU)",
+   "phải thấy viên đá, không phải mảng phẳng: vùng \"da\" khác vùng \"truong\""
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "spinel/vua/phan-cuc",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=spinel&dc=phan-cuc&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-phan-cuc') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "chup vùng \"da\" (đá) và \"truong\" (nền trong đĩa, ngoài đá) ở: \"goc-tat\", \"goc-45\" (bắt chéo), \"song-song-45\" (tấm trên 0°)",
+   "danhDau(\"truoc-phan-cuc\") ở bàn, danhDau(\"phan-cuc\") khi đang dùng (Vừa: thêm ≤ 1,5 ms GPU)",
+   "phải thấy viên đá, không phải mảng phẳng: vùng \"da\" khác vùng \"truong\""
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "tanzanite/cao/luong-sac",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=tanzanite&dc=luong-sac&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-luong-sac') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "xoay ống 0 / 45 / 90°",
+   "đổi hướng đá (tanzanite ba màu)",
+   "danhDau(\"truoc-luong-sac-rt\") trước, danhDau(\"luong-sac-rt\") khi mở thị kính (GPU ms RT lưỡng sắc, chỉ in)"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "tanzanite/vua/luong-sac",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=tanzanite&dc=luong-sac&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-luong-sac') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "xoay ống 0 / 45 / 90°",
+   "đổi hướng đá (tanzanite ba màu)",
+   "danhDau(\"truoc-luong-sac-rt\") trước, danhDau(\"luong-sac-rt\") khi mở thị kính (GPU ms RT lưỡng sắc, chỉ in)"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "hong-ngoc/cao/luong-sac",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=hong-ngoc&dc=luong-sac&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-luong-sac') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "xoay ống 0 / 45 / 90°",
+   "đổi hướng đá (tanzanite ba màu)",
+   "danhDau(\"truoc-luong-sac-rt\") trước, danhDau(\"luong-sac-rt\") khi mở thị kính (GPU ms RT lưỡng sắc, chỉ in)"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "hong-ngoc/vua/luong-sac",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=hong-ngoc&dc=luong-sac&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-luong-sac') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "xoay ống 0 / 45 / 90°",
+   "đổi hướng đá (tanzanite ba màu)",
+   "danhDau(\"truoc-luong-sac-rt\") trước, danhDau(\"luong-sac-rt\") khi mở thị kính (GPU ms RT lưỡng sắc, chỉ in)"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "kim-cuong/cao/luong-sac",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=kim-cuong&dc=luong-sac&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-luong-sac') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "xoay ống 0 / 45 / 90°",
+   "đổi hướng đá (tanzanite ba màu)",
+   "danhDau(\"truoc-luong-sac-rt\") trước, danhDau(\"luong-sac-rt\") khi mở thị kính (GPU ms RT lưỡng sắc, chỉ in)"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "kim-cuong/vua/luong-sac",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=kim-cuong&dc=luong-sac&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-luong-sac') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "xoay ống 0 / 45 / 90°",
+   "đổi hướng đá (tanzanite ba màu)",
+   "danhDau(\"truoc-luong-sac-rt\") trước, danhDau(\"luong-sac-rt\") khi mở thị kính (GPU ms RT lưỡng sắc, chỉ in)"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "hong-ngoc/cao/chat-long",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=hong-ngoc&dc=chat-long&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-chat-long') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "thả vào từng lọ",
+   "chụp giữa cú thả (0,3 s) và sau khi yên"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "hong-ngoc/vua/chat-long",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=hong-ngoc&dc=chat-long&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-chat-long') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "thả vào từng lọ",
+   "chụp giữa cú thả (0,3 s) và sau khi yên"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "ngoc-luc-bao/cao/chat-long",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=ngoc-luc-bao&dc=chat-long&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-chat-long') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "thả vào từng lọ",
+   "chụp giữa cú thả (0,3 s) và sau khi yên"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "ngoc-luc-bao/vua/chat-long",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=ngoc-luc-bao&dc=chat-long&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-chat-long') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "thả vào từng lọ",
+   "chụp giữa cú thả (0,3 s) và sau khi yên"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "kim-cuong/cao/chat-long",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=kim-cuong&dc=chat-long&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-chat-long') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "thả vào từng lọ",
+   "chụp giữa cú thả (0,3 s) và sau khi yên"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "kim-cuong/vua/chat-long",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=kim-cuong&dc=chat-long&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-chat-long') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "thả vào từng lọ",
+   "chụp giữa cú thả (0,3 s) và sau khi yên"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "hong-ngoc/cao/uv",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=hong-ngoc&dc=uv&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-uv') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "sóng dài / sóng ngắn",
+   "tắt đèn (lân quang nếu bài ghi)",
+   "danhDau(\"bat-tat-uv\") rồi bật/tắt, đổi sóng 3 lần: programMoi phải 0"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "hong-ngoc/vua/uv",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=hong-ngoc&dc=uv&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-uv') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "sóng dài / sóng ngắn",
+   "tắt đèn (lân quang nếu bài ghi)",
+   "danhDau(\"bat-tat-uv\") rồi bật/tắt, đổi sóng 3 lần: programMoi phải 0"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "zircon/cao/uv",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=zircon&dc=uv&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-uv') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "sóng dài / sóng ngắn",
+   "tắt đèn (lân quang nếu bài ghi)",
+   "danhDau(\"bat-tat-uv\") rồi bật/tắt, đổi sóng 3 lần: programMoi phải 0"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "zircon/vua/uv",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=zircon&dc=uv&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-uv') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "sóng dài / sóng ngắn",
+   "tắt đèn (lân quang nếu bài ghi)",
+   "danhDau(\"bat-tat-uv\") rồi bật/tắt, đổi sóng 3 lần: programMoi phải 0"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "kim-cuong/cao/uv",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=kim-cuong&dc=uv&bac=cao&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-uv') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "sóng dài / sóng ngắn",
+   "tắt đèn (lân quang nếu bài ghi)",
+   "danhDau(\"bat-tat-uv\") rồi bật/tắt, đổi sóng 3 lần: programMoi phải 0"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "kim-cuong/vua/uv",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=kim-cuong&dc=uv&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "danhDau('mo-uv') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau",
+   "sóng dài / sóng ngắn",
+   "tắt đèn (lân quang nếu bài ghi)",
+   "danhDau(\"bat-tat-uv\") rồi bật/tắt, đổi sóng 3 lần: programMoi phải 0"
+  ],
+  "do": [
+   "chup({ anh: true, vung: [{ ten: \"dung-cu\", … }, { ten: \"ban\", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)",
+   "ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)"
+  ]
+ },
+ {
+  "id": "hong-ngoc/vua/giam-chuyen-dong",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=hong-ngoc&dc=kinh-lup&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "chup \"cuoi\" sau khi kính lúp mở xong",
+   "bật Rendering > prefers-reduced-motion: reduce, tải lại, mở kính lúp, chup \"cuoi-giam\""
+  ],
+  "do": [
+   "\"cuoi\" và \"cuoi-giam\": ΔE tâm và quanh ≤ 2"
+  ]
+ },
+ {
+  "id": "kim-cuong/vua/giam-chuyen-dong",
+  "url": "http://localhost:4321/phong-kiem-dinh/?ca=4096&da=kim-cuong&dc=kinh-lup&bac=vua&debug=hieu-nang",
+  "thaoTac": [
+   "__do3d.batDau() sau khi chữ \"Đang dọn bàn\" ẩn",
+   "chup \"cuoi\" sau khi kính lúp mở xong",
+   "bật Rendering > prefers-reduced-motion: reduce, tải lại, mở kính lúp, chup \"cuoi-giam\""
+  ],
+  "do": [
+   "\"cuoi\" và \"cuoi-giam\": ΔE tâm và quanh ≤ 2"
+  ]
+ }
+]

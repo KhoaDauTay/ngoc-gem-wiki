@@ -3,6 +3,7 @@
 // (trước là khối tiện tròn 16 cạnh, pháp tuyến mượt nên giác nhoè), để điểm loé và khúc xạ có mặt giác thật.
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
+import { mergeGeometries as mergeGeometriesCoChiSo } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { KhoiDa, ThongSoDa } from '../hop-dong';
 
 // ---------- Khối đá mài giác (bao lồi của các đỉnh, mỗi mặt là một giác phẳng) ----------
@@ -12,17 +13,44 @@ export const vong = (n: number, r: number, y: number, lech = 0, sx = 1, sz = 1) 
     return new THREE.Vector3(Math.cos(g) * r * sx, y, Math.sin(g) * r * sz);
   });
 
-/** Giác tròn kiểu brilliant: mặt bàn 56%, vương miện ~34°, đáy ~41°, 8 giác sao, 16 giác gờ trên, 8 giác đáy chính. */
+/**
+ * Tỉ lệ brilliant tròn (đợt hiệu ứng 3D, mục 3.2): mặt bàn 57% (đo qua góc), vương miện 34,5°, đáy 40,8°, gờ 3%,
+ * giác sao dài 50%, giác gờ dưới dài 77%. Bán kính gờ 1 (mũi nhíp, khay, đĩa phân cực tính theo bán kính 1).
+ */
+export const TI_LE_BRILLIANT = { ban: 0.57, vuongMien: 34.5, day: 40.8, go: 0.03, sao: 0.5, goDuoi: 0.77 } as const;
+
+/**
+ * Giác tròn brilliant 57 giác tường minh: 1 mặt bàn, 8 giác sao, 8 giác bezel (hình diều), 16 giác gờ trên,
+ * 8 giác đáy chính (hình diều), 16 giác gờ dưới; không có culet. Gờ là dải 16 mặt đứng (không tính vào 57).
+ * Mỗi đỉnh đặt đúng trên mặt phẳng giác của nó (bezel, đáy chính) nên bao lồi cho ra đúng các giác trên.
+ * Mốc: gờ ở y = ±0,03, mặt bàn y ≈ 0,326, chóp đáy y ≈ −0,893 (khoiDa đọc từ hộp bao, nơi dùng đọc dinh/day).
+ */
 export function giacBrilliant(sx = 1, sz = 1) {
-  const t = Math.PI / 8;
-  const d = [
-    ...vong(8, 0.56, 0.3, 0, sx, sz), // mặt bàn
-    ...vong(8, 0.8, 0.165, t, sx, sz), // đỉnh giác sao
-    ...vong(16, 1, 0.03, 0, sx, sz), // gờ trên
-    ...vong(16, 1, -0.03, t / 2, sx, sz), // gờ dưới
-    ...vong(8, 0.45, -0.49, 0, sx, sz), // đỉnh giác gờ dưới
-    new THREE.Vector3(0, -0.86, 0), // chóp đáy
-  ];
+  const T = TI_LE_BRILLIANT;
+  const tanC = Math.tan((T.vuongMien * Math.PI) / 180);
+  const tanP = Math.tan((T.day * Math.PI) / 180);
+  const g = T.go;
+  const c225 = Math.cos(Math.PI / 8);
+  const diem = (r: number, goc: number, y: number) => new THREE.Vector3(Math.cos(goc) * r * sx, y, Math.sin(goc) * r * sz);
+  const d: THREE.Vector3[] = [];
+  const yBan = g + (1 - T.ban) * tanC;
+  // Đỉnh giác sao: giữa mép mặt bàn và gờ theo hướng lệch 22,5°, nằm trên hai mặt bezel kề nhau.
+  const rMepBan = T.ban * c225;
+  const rSao = rMepBan + T.sao * (1 - rMepBan);
+  const ySao = g + (1 - rSao * c225) * tanC;
+  // Đỉnh giác gờ dưới: còn (1 − 77%) bán kính tới chóp, nằm trên hai mặt đáy chính kề nhau.
+  const rDuoi = 1 - T.goDuoi;
+  const yDuoi = -g - (1 - rDuoi * c225) * tanP;
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4;
+    const b = a + Math.PI / 8;
+    d.push(diem(T.ban, a, yBan)); // góc mặt bàn (đỉnh trên của bezel)
+    d.push(diem(rSao, b, ySao)); // đỉnh giác sao
+    d.push(diem(1, a, g), diem(1, b, g)); // gờ trên: điểm chính (đáy bezel) và điểm giữa
+    d.push(diem(1, a, -g), diem(1, b, -g)); // gờ dưới
+    d.push(diem(rDuoi, b, yDuoi)); // đỉnh giác gờ dưới
+  }
+  d.push(new THREE.Vector3(0, -g - tanP, 0)); // chóp đáy (không mài culet)
   return new ConvexGeometry(d);
 }
 
@@ -68,6 +96,30 @@ function giacTron(soMat: number) {
   return new THREE.LatheGeometry(p, soMat);
 }
 
+/** Cabochon: vòm Lathe, gờ đứng thấp, đáy phẳng kín (xoay 360° không lộ lỗ). Cao 0,55, đáy ở y = 0 (giữ mốc V14). */
+const CAB = { cao: 0.55, go: 0.04, soMat: 64, soBac: 20 } as const;
+export function cabochon(sz = 1) {
+  const { cao, go, soMat, soBac } = CAB;
+  // Mặt cắt vòm: góc phần tư elip từ mép gờ (1, go) lên đỉnh (0, cao); Lathe cần điểm từ dưới lên.
+  const p = Array.from({ length: soBac + 1 }, (_, i) => {
+    const a = (i / soBac) * (Math.PI / 2);
+    return new THREE.Vector2(Math.max(Math.cos(a), 0), go + (cao - go) * Math.sin(a));
+  });
+  p[soBac].x = 0;
+  const vom = new THREE.LatheGeometry(p, soMat);
+  const dai = new THREE.CylinderGeometry(1, 1, go, soMat, 1, true);
+  dai.translate(0, go / 2, 0);
+  const day = new THREE.CircleGeometry(1, soMat);
+  day.rotateX(Math.PI / 2); // mặt +z → −y: đáy quay xuống
+  // Ba phần cùng số cạnh, cùng góc đỉnh (Lathe, Cylinder theo sin/cos; Circle theo cos/sin; cùng tập bội 2π/64): không hở mép.
+  const gop: THREE.BufferGeometry | null = mergeGeometriesCoChiSo([vom, dai, day]);
+  dai.dispose(); day.dispose();
+  const kq = gop ?? vom; // không gộp được (không xảy ra với ba khối cùng thuộc tính): còn vòm
+  if (gop) vom.dispose();
+  if (sz !== 1) kq.scale(1, 1, sz);
+  return kq;
+}
+
 // Gộp hai BufferGeometry không chỉ số (chỉ vị trí + pháp tuyến), tránh kéo thêm addon.
 function mergeGeometries(ds: THREE.BufferGeometry[]) {
   const pos: number[] = [];
@@ -80,11 +132,7 @@ function mergeGeometries(ds: THREE.BufferGeometry[]) {
 
 export function khoi(kieu: string): { hinh: THREE.BufferGeometry; mai: boolean } {
   if (kieu === 'ngoc-trai') return { hinh: new THREE.SphereGeometry(0.85, 48, 32), mai: true };
-  if (MAI_TRON.has(kieu)) {
-    const h = new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2);
-    h.scale(1, 0.55, kieu === 'cabochon' || kieu === 'cabochon-van' ? 0.8 : 1);
-    return { hinh: h, mai: true };
-  }
+  if (MAI_TRON.has(kieu)) return { hinh: cabochon(kieu === 'cabochon' || kieu === 'cabochon-van' ? 0.8 : 1), mai: true };
   if (kieu === 'tinh-the') {
     // Lăng trụ sáu mặt có chóp: dạng tinh thể thường gặp (thạch anh, beryl, tourmaline).
     const than = new THREE.CylinderGeometry(0.42, 0.42, 1.3, 6, 1, false);

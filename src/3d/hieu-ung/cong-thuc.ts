@@ -1,6 +1,8 @@
 // P10 (V15): công thức thuần cho hiệu ứng phép đo. Không import three, không DOM: dùng được ở 3D, cảnh 2D,
 // thị kính SVG và test node. Mọi hàm đều không cấp phát (trừ quyDaoTha tạo một object khi bắt đầu thả).
 import type { KetQuaNoi } from '../../game/ban';
+import type { QuangTinh } from '../hop-dong';
+import { BUOC_SONG_RGB, lechChietSuat } from '../da/tan-sac.ts';
 
 export const kep = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 export const easeOutCubic = (p: number) => 1 - (1 - kep(p)) ** 3;
@@ -33,25 +35,6 @@ export function lamMuot(hienTai: number, dich: number, dtGiay: number, tau = 0.0
   if (tau <= 0) return dich;
   const k = 1 - Math.exp(-Math.max(0, dtGiay) / tau);
   return hienTai + (dich - hienTai) * k;
-}
-
-/**
- * Mặt cắt vạch bóng của khúc xạ kế: phần sáng ở vị trí thang `x` (chiết suất), 0 = tối, 1 = sáng.
- * Trên thang khúc xạ kế, phần chiết suất cao hơn vạch bóng là tối, thấp hơn là sáng.
- * Hai vạch (đá lưỡng chiết): giữa hai vạch sáng một nửa (một tia đã bị chặn).
- * `doSac`: nửa bề rộng vùng chuyển. Đèn natri (đơn sắc) sắc: 0,0006; ánh trắng nhoè do tán sắc: 0,004.
- * `vach` phải sắp tăng dần; mảng rỗng (kết quả âm) thì toàn trường tối trừ phần thang dưới vạch chất lỏng
- * do bên gọi tự vẽ.
- */
-export function bienVachBong(x: number, vach: readonly number[], doSac = 0.0006): number {
-  if (vach.length === 0) return 0;
-  let s = 0;
-  for (let i = 0; i < vach.length; i++) {
-    const v = vach[i]!;
-    // 1 khi x << v (sáng), 0 khi x >> v (tối)
-    s += 1 - easeInOut((x - v + doSac) / (2 * doSac));
-  }
-  return s / vach.length;
 }
 
 export type QuyDaoTha = {
@@ -124,3 +107,278 @@ export function quyDaoTha(ket: KetQuaNoi, chenh: number): QuyDaoTha {
 export function batDanUv(tMs: number, ms = 450): number {
   return easeOutCubic(tMs / ms);
 }
+
+// =====================================================================================================================
+// Đợt hiệu ứng 3D (docs/phien-ban/hieu-ung-3d-ke-hoach.md), Đợt 0, A2. Mỗi số đo hiện trên màn (vạch khúc xạ, độ sáng
+// phân cực, màu lưỡng sắc, cường độ UV) do MỘT hàm dưới đây tính; 3D, thị kính GL, SVG 2D và test cùng gọi.
+// Không cấp phát trong vòng vẽ: hàm nhận `out` để ghi vào.
+// =====================================================================================================================
+
+// ---------- Kính phân cực ----------
+
+/** δ mặc định (quy ước trình bày, quyết định 8): π → sin²(δ/2) = 1, đá dị hướng sáng hẳn ở 45°. */
+export const DELTA_MAC_DINH = Math.PI;
+/** Góc tấm trên (rad) khi bắt chéo. */
+export const GOC_CHEO = Math.PI / 2;
+
+/**
+ * Độ sáng giữa hai kính phân cực, 0–1, tấm trên lệch tấm dưới góc `gocTren` (rad; π/2 = bắt chéo, 0 = song song).
+ *   I = cos²β − sin2θ · sin2(θ − β) · sin²(δ/2)
+ * Bắt chéo: sin²2θ·sin²(δ/2) (Malus, như sangPhanCuc). Song song: 1 − sin²2θ·sin²(δ/2). Đẳng hướng (δ = 0): cos²β.
+ * `theta` (rad): hướng rung của đá so với tấm dưới. ADR / lượt vẽ đá theo điểm: truyền θ + φ của điểm đó.
+ * diHuong null (bài không ghi) → null: không vẽ sáng/tối, UI không cho ghi (bỏ hằng 0,3 cũ).
+ */
+export function doSangPhanCucDu(theta: number, gocTren: number, diHuong: boolean | null, delta = DELTA_MAC_DINH): number | null {
+  if (diHuong == null) return null;
+  const cb = Math.cos(gocTren);
+  if (!diHuong) return cb * cb;
+  const sd = Math.sin(delta / 2);
+  return kep(cb * cb - Math.sin(2 * theta) * Math.sin(2 * (theta - gocTren)) * sd * sd);
+}
+
+/** Nấc khoá tấm trên (quyết định 3): trong `nac` độ quanh 0° hoặc 90° thì hút về đúng nấc. Vào/ra theo độ, kẹp 0–90. */
+export function khoaGocTren(gocDo: number, nac = 4): number {
+  const g = kep(gocDo, 0, 90);
+  if (g <= nac) return 0;
+  if (g >= 90 - nac) return 90;
+  return g;
+}
+/** Tên nấc của góc tấm trên (độ): 'cheo' | 'song-song' | null (giữa hai nấc). */
+export const nacGocTren = (gocDo: number): 'cheo' | 'song-song' | null =>
+  gocDo >= 90 - 1e-6 ? 'cheo' : gocDo <= 1e-6 ? 'song-song' : null;
+
+// ---------- Khúc xạ kế ----------
+
+export type DauVaoKhucXa = {
+  /** Mép bóng thấp trên mẫu (QuanSat.ri.gt); null = bài không ghi chiết suất. */
+  nThap: number | null;
+  /** Lưỡng chiết trên mẫu (QuanSat.luongChiet); 0 / null = một vạch. */
+  luongChiet: number | null;
+  /** QuanSat.ri là { otl: true }: mọi vạch đá vượt thang. */
+  vuotThang?: boolean;
+  quangTinh: QuangTinh | null;
+  /** nβ của đá lưỡng trục nếu bài ghi; thiếu thì hai vạch đứng yên, chỉ đổi độ đậm. */
+  nBeta?: number | null;
+  /** Tán sắc B–G bài ghi; null → ánh trắng chỉ nhoè, không tách màu. */
+  tanSac: number | null;
+  /** Chiết suất chất lỏng tiếp xúc = giới hạn thang (dữ liệu: dc.khucXaKe.gioiHan). */
+  gioiHan: number;
+  /** Bề rộng vùng mờ của vạch chất lỏng dưới giới hạn (bài Kiểm định 2: vạch mờ quanh giới hạn); mặc định 0,02. */
+  rongChatLong?: number;
+  /** Đo điểm (cabochon): một vạch nhoè, không đọc lưỡng chiết. */
+  diem?: boolean;
+};
+
+export type KetQuaKhucXa = {
+  /** Số vạch đá thấy được (0–2), sắp tăng dần trong n[0..so). */
+  so: number;
+  n: [number, number];
+  /** Độ đậm (tương phản) mỗi vạch 0–1: không kính phân cực → 1; có kính → cos²/sin²(gócPC − gócĐá). */
+  dam: [number, number];
+  /** Kết quả âm: đá có chiết suất nhưng mọi vạch ≥ giới hạn; chỉ còn vạch chất lỏng. */
+  am: boolean;
+  /** Bài không ghi chiết suất. */
+  khongDuLieu: boolean;
+  chatLong: number;
+  rongChatLong: number;
+  /** Nửa bề rộng vùng chuyển của mép đá: natri 0,0005; ánh trắng 0,002 (có số tán sắc) / 0,004 (không); điểm 0,005. */
+  doSac: number;
+  /** Lệch vị trí mép theo kênh R, G, B (ánh trắng, Cauchy theo tanSac); natri hoặc không có số → 0. */
+  lechMau: [number, number, number];
+  /** Chênh hai vạch đang thấy (0 nếu một vạch). */
+  chenh: number;
+};
+
+export const taoKetQuaKhucXa = (): KetQuaKhucXa => ({
+  so: 0, n: [0, 0], dam: [0, 0], am: false, khongDuLieu: true, chatLong: 0, rongChatLong: 0.02,
+  doSac: 0.0005, lechMau: [0, 0, 0], chenh: 0,
+});
+
+export const DO_SAC_NATRI = 0.0005;
+export const DO_SAC_TRANG = 0.002;
+export const DO_SAC_TRANG_KHONG_SO = 0.004;
+export const DO_SAC_DIEM = 0.005;
+
+/**
+ * Vạch bóng khúc xạ kế (3.4). Góc tính bằng rad. `gocDa`: góc xoay đá trên lăng kính (bên gọi đã cộng góc ngẫu nhiên
+ * của mẫu), `gocPC`: góc kính phân cực ở thị kính, null = không đặt kính.
+ *   Đơn trục: ω đứng yên; ε′ = ω + (ε − ω)·sin²θ. Dấu + → ω = mép thấp; dấu − → ω = mép cao (scapolite: ε dưới ω).
+ *   Lưỡng trục có nβ: vạch thấp đi nα → nβ, vạch cao nβ → nγ (cùng θ). Không nβ, hoặc đơn trục không rõ dấu
+ *   (không đoán dấu): hai vạch đứng yên, chỉ đổi độ đậm.
+ *   Kính phân cực: vạch thứ nhất (ω / nα) đậm cos²(gocPC − gocDa), vạch kia sin²(…).
+ *   Vạch ≥ giới hạn chất lỏng bị bỏ; không còn vạch nào → am.
+ */
+export function vachKhucXa(ts: DauVaoKhucXa, gocDa: number, gocPC: number | null, den: 'natri' | 'trang',
+  out: KetQuaKhucXa = taoKetQuaKhucXa()): KetQuaKhucXa {
+  out.chatLong = ts.gioiHan;
+  out.rongChatLong = ts.rongChatLong ?? 0.02;
+  out.so = 0; out.am = false; out.chenh = 0;
+  out.lechMau[0] = out.lechMau[1] = out.lechMau[2] = 0;
+  out.khongDuLieu = ts.nThap == null && !ts.vuotThang;
+  const trang = den === 'trang';
+  out.doSac = ts.diem ? DO_SAC_DIEM
+    : trang ? (ts.tanSac != null && ts.tanSac > 0 ? DO_SAC_TRANG : DO_SAC_TRANG_KHONG_SO) : DO_SAC_NATRI;
+  if (trang) for (let k = 0; k < 3; k++) out.lechMau[k] = lechChietSuat(ts.tanSac, BUOC_SONG_RGB[k]!);
+  if (ts.vuotThang) { out.am = true; return out; }
+  if (ts.nThap == null) return out;
+
+  const lo = ts.nThap;
+  const bc = ts.luongChiet && ts.luongChiet > 0 && !ts.diem ? ts.luongChiet : 0;
+  const haiVach = bc > 0;
+  let a = lo, b = lo;
+  if (haiVach) {
+    const hi = lo + bc;
+    const qt = ts.quangTinh;
+    const s2 = Math.sin(gocDa) ** 2;
+    if (qt?.loai === 'don-truc' && qt.dau === '+') { a = lo; b = lo + (hi - lo) * s2; }
+    else if (qt?.loai === 'don-truc' && qt.dau === '-') { a = hi; b = hi + (lo - hi) * s2; }
+    else if (qt?.loai === 'luong-truc' && ts.nBeta != null && ts.nBeta >= lo && ts.nBeta <= hi) {
+      a = lo + (ts.nBeta - lo) * s2;
+      b = ts.nBeta + (hi - ts.nBeta) * s2;
+    } else { a = lo; b = hi; }
+  }
+  let da = 1, db = 1;
+  if (haiVach && gocPC != null) {
+    const c = Math.cos(gocPC - gocDa);
+    da = c * c; db = 1 - da;
+  }
+  // a = vạch thứ nhất (ω / nα), b = vạch kia; sắp tăng dần, bỏ vạch vượt giới hạn
+  const L = ts.gioiHan;
+  if (!haiVach || Math.abs(a - b) < 1e-7) ghiVach(out, a, 1, L); // trùng nhau: một vạch
+  else if (a <= b) { ghiVach(out, a, da, L); ghiVach(out, b, db, L); }
+  else { ghiVach(out, b, db, L); ghiVach(out, a, da, L); }
+  if (out.so === 0) out.am = true;
+  if (out.so === 2) out.chenh = out.n[1] - out.n[0];
+  return out;
+}
+
+function ghiVach(out: KetQuaKhucXa, n: number, d: number, L: number) {
+  if (n < L && out.so < 2) { out.n[out.so] = n; out.dam[out.so] = d; out.so++; }
+}
+
+/**
+ * Độ sáng thị kính khúc xạ kế tại vị trí thang `x`, 0 = tối, 1 = sáng; kênh 0/1/2 = R/G/B (ánh trắng lệch mép theo
+ * lechMau), bỏ trống = không tách màu. Thang tăng từ trên xuống; theo bài Kiểm định 2 ("vùng tối phía trên và vùng
+ * sáng phía dưới"): dưới chiết suất đá (phía trên thang) tối, trên chiết suất đá sáng (phản xạ toàn phần); hai vạch →
+ * giữa sáng theo tỉ lệ độ đậm; đá vượt thang tối tới vạch chất lỏng rồi sáng (mép mờ rộng rongChatLong). Không cấp phát.
+ */
+export function matCatKhucXa(x: number, kq: KetQuaKhucXa, kenh?: 0 | 1 | 2): number {
+  const lech = kenh == null ? 0 : kq.lechMau[kenh];
+  let I = 1;
+  if (kq.so > 0) {
+    let s = 0, t = 0;
+    const d = kq.doSac;
+    for (let i = 0; i < kq.so; i++) {
+      const w = kq.dam[i]!;
+      s += w * (1 - easeInOut((x - (kq.n[i]! + lech) + d) / (2 * d)));
+      t += w;
+    }
+    I = t > 1e-6 ? s / t : 1;
+  }
+  const r = Math.max(1e-4, kq.rongChatLong);
+  // I·L là phần TỐI-hoá ngược (sáng phía chiết suất thấp); độ sáng thật là phần bù.
+  return 1 - I * (1 - easeInOut((x - kq.chatLong + r) / r));
+}
+
+// ---------- Kính lưỡng sắc, đá đổi màu theo hướng nhìn ----------
+
+/** sRGB hex ('#rrggbb' hoặc '#rgb') → RGB tuyến tính 0–1 ghi vào out[o..o+2]. */
+export function hexSangTuyenTinh(hex: string, out: Float32Array | number[], o = 0): void {
+  let h = hex.trim().replace('#', '');
+  if (h.length === 3) h = h[0]! + h[0] + h[1] + h[1] + h[2] + h[2];
+  const v = parseInt(h.slice(0, 6), 16) || 0;
+  for (let k = 0; k < 3; k++) {
+    const c = ((v >> (16 - 8 * k)) & 255) / 255;
+    out[o + k] = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }
+}
+
+/** RGB tuyến tính → sRGB hex. */
+export function tuyenTinhSangHex(r: number, g: number, b: number): string {
+  const m = (c: number) => {
+    const x = kep(c);
+    const s = x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055;
+    return Math.round(s * 255).toString(16).padStart(2, '0');
+  };
+  return `#${m(r)}${m(g)}${m(b)}`;
+}
+
+/**
+ * Màu hai ô kính lưỡng sắc (3.6). `O`, `E`: màu hai trục (RGB tuyến tính, chỉ số 0..2). Ô 1 = k·O + (1−k)·E,
+ * ô 2 = (1−k)·O + k·E với k = cos²(θ − φ): chênh giữa hai ô ∝ |cos 2(θ − φ)|, lặp mỗi 90°, bằng 0 ở 45°.
+ * `tuongPhan` (quyết định 8) kéo hai màu trục về trung bình của chúng. Trả |cos 2(θ − φ)|·tuongPhan.
+ * Đá không đa sắc / đẳng hướng: truyền O = E (hai ô luôn bằng nhau).
+ */
+export function oLuongSac(O: ArrayLike<number>, E: ArrayLike<number>, theta: number, phi: number, tuongPhan: number,
+  o1: Float32Array | number[], o2: Float32Array | number[]): number {
+  const c = Math.cos(theta - phi);
+  const k = c * c;
+  const tp = kep(tuongPhan);
+  for (let i = 0; i < 3; i++) {
+    const tb = (O[i]! + E[i]!) / 2;
+    const oo = tb + (O[i]! - tb) * tp, ee = tb + (E[i]! - tb) * tp;
+    o1[i] = k * oo + (1 - k) * ee;
+    o2[i] = (1 - k) * oo + k * ee;
+  }
+  return Math.abs(Math.cos(2 * (theta - phi))) * tp;
+}
+
+/**
+ * Độ tương phản hai ô (và màu đá theo hướng) từ cường độ đa sắc theo chữ bài (CUONG_DO_CHU, quyết định 8). Màu trục đã
+ * là chữ bài ("vàng nhạt" / "vàng"), nên không kéo về trung bình quá mạnh: sàn 0,4 để "yếu" vẫn phân biệt được
+ * (kế hoạch 3.6: ΔE ≥ 4), "rất mạnh" giữ đúng màu bài. Quy ước trình bày, không phải số đo. null = bài không ghi mức → 1.
+ */
+export const TUONG_PHAN_SAN = 0.4;
+export const tuongPhanDaSac = (cuong: number | null | undefined): number =>
+  cuong == null ? 1 : TUONG_PHAN_SAN + (1 - TUONG_PHAN_SAN) * kep(cuong);
+
+/** Cặp trục thấy được của đá ba màu theo hướng đá (0, 1, 2): XY, YZ, XZ. Đổi hướng đá → đổi cặp. */
+export const CAP_BA_MAU: readonly (readonly [number, number])[] = [[0, 1], [1, 2], [0, 2]];
+
+/**
+ * Màu thân đá nhìn theo hướng v (hệ trục đá, không cần chuẩn hoá), ánh sáng không phân cực (3.6 "đá đổi màu khi
+ * xoay"): trọng số trục i = (1 − v̂ᵢ²)/2 (tổng = 1). `mau`: 3 màu trục X, Y, Z liền nhau (9 số, RGB tuyến tính);
+ * đơn trục: X = Y = O, Z = E (trục c). `tuongPhan` kéo về trung bình. Ghi vào out[0..2]. Shader của A3 dùng đúng
+ * công thức này (test so với hàm này).
+ */
+export function mauTheoHuongNhin(vx: number, vy: number, vz: number, mau: ArrayLike<number>, tuongPhan: number,
+  out: Float32Array | number[]): void {
+  const l2 = vx * vx + vy * vy + vz * vz || 1;
+  const w0 = (1 - (vx * vx) / l2) / 2, w1 = (1 - (vy * vy) / l2) / 2, w2 = (1 - (vz * vz) / l2) / 2;
+  const tp = kep(tuongPhan);
+  for (let k = 0; k < 3; k++) {
+    const tb = (mau[k]! + mau[3 + k]! + mau[6 + k]!) / 3;
+    const x = tb + (mau[k]! - tb) * tp, y = tb + (mau[3 + k]! - tb) * tp, z = tb + (mau[6 + k]! - tb) * tp;
+    out[k] = w0 * x + w1 * y + w2 * z;
+  }
+}
+
+// ---------- Đèn UV ----------
+
+/**
+ * Quy ước trình bày chữ → cường độ (quyết định 8; không phải số đo, không ghi sổ). A1 tách chữ trong bài rồi gọi
+ * cuongDoUv; bài không ghi mức thì 'vua'.
+ */
+export const CUONG_DO_CHU = { 'rat-manh': 1, manh: 0.8, vua: 0.55, yeu: 0.3, 'rat-yeu': 0.18 } as const;
+export type MucCuongDo = keyof typeof CUONG_DO_CHU;
+/** "Mạnh hơn dưới sóng X": sóng kia nhân hệ số này. */
+export const HE_SO_SONG_KIA = 0.6;
+/** Màu phát quang khi bài không nêu màu (3.8). */
+export const MAU_PQ_KHONG_RO = '#e9efff';
+
+/**
+ * Cường độ phát quang dưới một sóng. `song` = sóng đang bật, `manhHonDuoi` = sóng bài ghi "mạnh hơn dưới …"
+ * (null = bài không so). Ví dụ "vàng yếu, mạnh hơn dưới sóng dài": dài 0,3; ngắn 0,18.
+ */
+export function cuongDoUv(muc: MucCuongDo | null, song: 'dai' | 'ngan', manhHonDuoi: 'dai' | 'ngan' | null = null): number {
+  const c = CUONG_DO_CHU[muc ?? 'vua'];
+  return manhHonDuoi && manhHonDuoi !== song ? c * HE_SO_SONG_KIA : c;
+}
+
+/** Lân quang sau khi tắt đèn t giây: e^(−t/τ); τ ≤ 0 → 0. */
+export function lanQuangSau(tGiay: number, tau: number): number {
+  return tau > 0 ? Math.exp(-Math.max(0, tGiay) / tau) : 0;
+}
+
+/** Độ → rad (UI dùng thang độ, hàm thuần dùng rad). */
+export const doSangRad = (d: number) => (d * Math.PI) / 180;

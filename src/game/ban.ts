@@ -13,6 +13,9 @@ import {
   type BienThe, type Ca, type DaGame, type DauHieuNguonGoc, type DuLieuGame, type DungCu, type MaPhepDo, type SongUV,
 } from './kiem-dinh.ts';
 import type { Doan, GiaTriSo } from './doc-thong-so.ts';
+import { CUONG_DO, cuongUvTuChu } from './bang-kiem-dinh.ts';
+import { mauDuPhong } from './mau-da-sac.ts';
+
 export type { SongUV } from './kiem-dinh.ts';
 
 // ---------- Hình thức mẫu ----------
@@ -495,11 +498,70 @@ export function kieuBaoThe(chu: string[], dauVet = false): KieuBaoThe[] {
  * lopTheoSong): bài chỉ ghi chung "phát quang" hay chỉ ghi sóng kia thì đá không sáng, để hình không nói điều bài không ghi.
  */
 export function mauUv(ca: CaBan, song: SongUV): string | null {
+  return phatQuangUv(ca, song)?.mau ?? null;
+}
+
+/** Màu vẽ khi bài ghi phát quang mà không nêu màu (sổ ghi "bài không nêu màu"). */
+export const MAU_PQ_KHONG_RO = '#e9efff';
+/** Cường độ vẽ khi bài không ghi mức độ ("vừa", quyết định 8); sổ không ghi chữ mạnh / yếu. */
+export const CUONG_UV_MAC_DINH = CUONG_DO['vừa'];
+export type PhatQuangUv = {
+  mau: string;
+  /** false = bài không nêu màu (mau = MAU_PQ_KHONG_RO). */
+  mauTuBai: boolean;
+  /** 0–1 theo chữ mức độ của bài (quyết định 8); bài không ghi thì CUONG_UV_MAC_DINH. */
+  cuong: number;
+  /** Chữ mức độ bài ghi cho sóng này ("yếu", "vừa đến rất mạnh", "yếu hơn"); null = bài không ghi, sổ không ghi. */
+  mucChu: string | null;
+  /** Lân quang khi bài ghi chắc chắn; tau giây (quy ước trình bày). */
+  lanQuang: { mau: string; tau: number } | null;
+};
+/**
+ * Phát quang của sóng đang bật (đợt 3D, mục 3.8). null = trơ / chưa rõ (không phát sáng): chỉ theo giá trị của sóng đó
+ * (quanSat theo lopTheoSong), bài chỉ ghi chung "phát quang" hay chỉ ghi sóng kia thì đá không sáng.
+ */
+export function phatQuangUv(ca: CaBan, song: SongUV): PhatQuangUv | null {
   const kd = ca.dapAn.kiemDinh;
   const m = song === 'dai' ? 'phatQuangDai' : 'phatQuangNgan';
   if (ca.quanSat[m] !== 'phat-quang') return null;
-  return mauPhatQuang((coDuLieuSong(ca.dapAn, song) ? kd?.[m]?.chu : undefined) ?? kd?.phatQuang?.chu) ?? '#e9efff';
+  const mauBai = mauPhatQuang((coDuLieuSong(ca.dapAn, song) ? kd?.[m]?.chu : undefined) ?? kd?.phatQuang?.chu);
+  const c = cuongUvTuChu(kd?.phatQuang?.chu)[song];
+  const mau = mauBai ?? MAU_PQ_KHONG_RO;
+  const lq = kd?.lanQuang;
+  return {
+    mau,
+    mauTuBai: !!mauBai,
+    cuong: c?.cuong ?? CUONG_UV_MAC_DINH,
+    mucChu: c?.chu ?? null,
+    lanQuang: lq ? { mau: mauPhatQuang(lq.chu) ?? mau, tau: lq.tau } : null,
+  };
 }
+
+export type OLuongSac = {
+  /** Màu các trục (2 hoặc 3). Đá không đa sắc: hai màu như nhau (màu thân đá). */
+  mau: string[];
+  /** Tên màu theo chữ bài (đã che tên đá); null = bài không ghi màu (dùng màu thân ± độ sáng). Chỉ hiện sau khi ghi kết quả. */
+  ten: (string | null)[];
+  /** false = bài không ghi màu trục: ghi "bài không ghi màu". */
+  tuBai: boolean;
+  /** Cường độ theo chữ bài (quyết định 8), null = bài không ghi. */
+  cuong: number | null;
+};
+/**
+ * Màu hai (ba) ô kính lưỡng sắc của mẫu, thay lechMau ±28° (đợt 3D, mục 3.6). Chỉ đá quanSat.daSac 'co' mới khác màu;
+ * 'khong' hay chưa rõ: hai ô cùng màu thân (ΔE = 0). Màu ba chỉ khi bài ghi ba màu và đá không đơn trục.
+ */
+export function oLuongSac(ca: CaBan): OLuongSac {
+  const than = ca.dapAn.mau;
+  if (ca.quanSat.daSac !== 'co') return { mau: [than, than], ten: [null, null], tuBai: false, cuong: null };
+  const ds = ca.dapAn.kiemDinh?.daSacMau;
+  if (ds?.tuBai && ds.mau.length >= 2) {
+    return { mau: ds.mau.map((x) => x.hex), ten: ds.mau.map((x) => x.chu || x.ten), tuBai: true, cuong: ds.cuong };
+  }
+  const cuong = ds?.cuong ?? null;
+  return { mau: mauDuPhong(than, cuong), ten: [null, null], tuBai: false, cuong };
+}
+
 
 /** Màu phát quang nêu ĐẦU TIÊN trong câu của bài (để tô vầng sáng); không nêu thì null (vẽ màu trung tính). */
 export function mauPhatQuang(chu?: string): string | null {

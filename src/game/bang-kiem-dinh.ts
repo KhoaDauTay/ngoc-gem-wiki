@@ -7,7 +7,7 @@
 //   - `lop`: lớp thô để loại nghi vấn, CHỈ xếp theo danh sách từ đóng. Câu rào đón, hai nguồn mâu thuẫn
 //     hay không khớp danh sách → `lop` = null: vẫn hiện cho người chơi đọc nhưng không loại nghi vấn nào.
 import { docThongSo, type GiaTriSo } from './doc-thong-so.ts';
-import type { BienThe, DauHieuNguonGoc, DungCuDauHieu, LoaiBienThe } from './kiem-dinh.ts';
+import type { BienThe, DauHieuNguonGoc, DungCuDauHieu, LoaiBienThe, SongUV } from './kiem-dinh.ts';
 
 export type LopDaSac = 'co' | 'khong';
 export type LopUV = 'tro' | 'phat-quang';
@@ -636,4 +636,190 @@ export function docNguonGoc(
   });
 
   return ds.filter((b) => b.dauHieu.length > 0 || b.canLab || b.khongPhatHien);
+}
+
+// ---------- Đợt hiệu ứng 3D (docs/phien-ban/hieu-ung-3d-ke-hoach.md, quyết định 4, 5, 8) ----------
+/**
+ * Quy ước trình bày (quyết định 8, KHÔNG phải số đo, không ghi vào sổ): chữ mức độ của bài → cường độ 0–1.
+ * Dùng cho độ tương phản đa sắc và độ sáng phát quang. "rõ"/"trung bình" xếp như "vừa", "mờ" như "yếu", "khá mạnh" như "mạnh".
+ */
+export const CUONG_DO: Record<string, number> = {
+  'rất mạnh': 1, 'khá mạnh': 0.8, mạnh: 0.8, vừa: 0.55, 'trung bình': 0.55, rõ: 0.55,
+  yếu: 0.3, mờ: 0.3, 'rất yếu': 0.18, 'rất mờ': 0.18,
+};
+/** "mạnh hơn dưới sóng X": sóng kia lấy cường độ sóng X nhân hệ số này (quyết định 8). */
+export const HE_SO_SONG_YEU = 0.6;
+const TU_MUC = String.raw`rất mạnh|khá mạnh|mạnh|trung bình|rất yếu|yếu|vừa|rõ|rất mờ|mờ`;
+const RE_MUC = new RegExp(String.raw`(?<!\p{L})(${TU_MUC})(?!\p{L})(?!\s+(?:hơn|nhất))(?:\s+(?:đến|tới)\s+(${TU_MUC})(?!\p{L}))?`, 'u');
+
+/**
+ * Mức độ đầu tiên bài ghi trong chữ ("Yếu đến vừa: …" → 0,425, chu "yếu đến vừa"). Khoảng "X đến Y" lấy trung bình.
+ * Bỏ cụm so sánh ("mạnh hơn", "rõ nhất") vì đó không phải mức độ. null = bài không ghi chữ mức độ.
+ */
+export function cuongTheoChu(chu: string): { cuong: number; chu: string } | null {
+  const t = thuong(chu).replace(/thấy rõ|rõ ràng|rõ hơn|rõ nhất|mạnh hơn|yếu hơn|mạnh nhất/gu, ' ');
+  const m = t.match(RE_MUC);
+  if (!m) return null;
+  const a = CUONG_DO[m[1]];
+  const b = m[2] ? CUONG_DO[m[2]] : a;
+  return { cuong: Math.round(((a + b) / 2) * 1000) / 1000, chu: m[2] ? `${m[1]} đến ${m[2]}` : m[1] };
+}
+
+export type LoaiQuangTinh = 'dang-huong' | 'don-truc' | 'luong-truc';
+export type DauQuangTinh = 'duong' | 'am';
+/** Quang tính bài ghi ở hàng "Quang tính" (quyết định 5). dau null = bài không ghi dấu, hoặc ghi cả hai dấu (không đoán). */
+export type QuangTinhBai = { loai: LoaiQuangTinh; dau: DauQuangTinh | null };
+
+const RE_LOAI_QT: [RegExp, LoaiQuangTinh][] = [
+  [/(?<!\p{L})(?:đẳng hướng|đơn chiết)(?!\p{L})/u, 'dang-huong'],
+  [/(?<!\p{L})(?:đơn trục|một trục)(?!\p{L})/u, 'don-truc'],
+  [/(?<!\p{L})(?:lưỡng trục|hai trục)(?!\p{L})/u, 'luong-truc'],
+];
+/** Đọc chữ của ô "Quang tính". Loại = loại nêu ĐẦU TIÊN (phần sau thường là "đôi khi lưỡng trục dị thường"). */
+export function quangTinhTuChu(chu: string): QuangTinhBai | null {
+  const t = thuong(boNgoac(lamSach(chu)));
+  let tot: [number, LoaiQuangTinh] | null = null;
+  for (const [re, loai] of RE_LOAI_QT) {
+    const i = t.search(re);
+    if (i >= 0 && (!tot || i < tot[0])) tot = [i, loai];
+  }
+  if (!tot) return null;
+  if (tot[1] === 'dang-huong') return { loai: 'dang-huong', dau: null };
+  const duong = /(?<!\p{L})dương(?!\p{L})/u.test(t);
+  const am = /(?<!\p{L})âm(?!\p{L})/u.test(t);
+  // Hai dấu cùng có ("thường dương; có mẫu âm", "dương hoặc âm") hoặc rào đón "thường" trước dấu: không đoán dấu.
+  const rao = /thường (?:dương|âm)/u.test(t);
+  return { loai: tot[1], dau: duong && !am && !rao ? 'duong' : am && !duong && !rao ? 'am' : null };
+}
+
+/** Hàng "Quang tính" của bảng (hoặc dòng "- **Quang tính:** …") trong mục "Nhận biết & kiểm định". null = bài không ghi. */
+export function docQuangTinh(than: string | undefined): QuangTinhBai | null {
+  const muc = mucNhanBiet(than);
+  if (!muc) return null;
+  const h = docHang(muc).find((x) => /^quang tính/iu.test(x.nhan) && x.o.length);
+  if (h) return quangTinhTuChu(h.o.map((x) => x.chu).join('; '));
+  for (const dong of muc.split('\n')) {
+    const m = lamSach(dong).match(/^[-*]\s*Quang tính\s*:\s*(.+)$/iu);
+    if (m) return quangTinhTuChu(m[1]);
+  }
+  return null;
+}
+
+/** Câu phủ định nhân đôi: "không nhân đôi", "không bao giờ nhân đôi", "không thấy nhân đôi". */
+const RE_KHONG_NHAN_DOI = /(?<!\p{L})(?:không|chẳng|chưa)(?:\s+\p{L}+){0,3}\s+(?:nhân đôi|hiện đôi|doubling)/u;
+/**
+ * Bài có ghi hiện tượng nhân đôi ảnh ở CHÍNH đá này không (quyết định 4: điều kiện chung = có số lưỡng chiết VÀ chữ
+ * "nhân đôi"/"doubling"; phần số do xuat-du-lieu.ts kiểm). Chỉ đọc thân bài và moTa (mục deNham nói về đá khác),
+ * bỏ câu phủ định. Không tự đặt ngưỡng lưỡng chiết.
+ */
+export function nhanDoiTuBai(than: string | undefined, moTa?: string | null): boolean {
+  const chu = [moTa ?? '', than ?? ''].join('\n');
+  return chu
+    .split('\n')
+    .flatMap((d) => tachCau(lamSach(d)))
+    .some((c) => {
+      const t = thuong(c);
+      // "hiện đôi" (cạnh giác/bao thể hiện đôi) là cùng hiện tượng, bài zircon ghi kèm liên kết thuật ngữ nhan-doi.
+      return /(?<!\p{L})(?:nhân đôi|hiện đôi|doubling)(?!\p{L})/u.test(t) && !RE_KHONG_NHAN_DOI.test(t);
+    });
+}
+
+/**
+ * Phân cực dị thường (lưỡng chiết / tắt sáng dị thường do ứng suất, ADR) bài ghi trong mục "Nhận biết & kiểm định"
+ * (hàng Lưỡng chiết, Quang tính, Kính phân cực hay câu văn trong mục). Chỉ có nghĩa với đá đẳng hướng: xuat-du-lieu.ts
+ * chỉ gán cho đá dangHuong 'dang-huong'. yeu = bài ghi "yếu". null = bài không ghi.
+ */
+const RE_DI_THUONG = /(?:lưỡng chiết|tắt sáng|dị hướng|lưỡng trục|sáng tối|vùng tắt)\s+(?:\p{L}+\s+)?(?:dị thường|bất thường)/u;
+export function docPhanCucDiThuong(than: string | undefined): { yeu: boolean } | null {
+  const muc = mucNhanBiet(than);
+  if (!muc) return null;
+  const cau = muc
+    .split('\n')
+    .filter((d) => !/^\s*###/.test(d))
+    .flatMap((d) => (d.trim().startsWith('|') ? tachO(d) : tachCau(lamSach(d))))
+    .map(thuong)
+    .filter((c) => RE_DI_THUONG.test(c) && !/tia bất thường/u.test(c.match(RE_DI_THUONG)![0]));
+  if (!cau.length) return null;
+  return { yeu: cau.every((c) => /(?<!\p{L})(?:yếu|nhẹ|hơi)(?!\p{L})/u.test(c)) };
+}
+
+/**
+ * Lân quang bài ghi chắc chắn (không rào đón "đôi khi", "có thể", "một số", "có viên") cho đá tự nhiên, ở hàng
+ * Phát quang hoặc hàng "Lân quang". Bỏ mệnh đề nói tia X, chất nhuộm, nhiệt phát quang. tau (giây) là quy ước trình bày
+ * (quyết định 8): "vài giây" và mặc định đều 1 s. chu = chữ màu lân quang của bài (chưa đổi sang hex), rỗng = bài không nêu màu.
+ */
+export function docLanQuang(than: string | undefined): { chu: string; tau: number } | null {
+  const muc = mucNhanBiet(than);
+  if (!muc) return null;
+  const hang = docHang(muc);
+  const hopLe = (t: string) =>
+    !/tia x|nhuộm|nhiệt phát quang|tổng hợp|phủ/u.test(t)
+    && !RAO_DON.test(t) && !/(?<!\p{L})(?:có viên|có mẫu|đôi khi|có thể)(?!\p{L})/u.test(t);
+  // Hàng riêng "Lân quang | Có, đỏ đến hồng".
+  const lq = timHang(hang, /^lân quang/iu);
+  if (lq) {
+    const t = thuong(boNgoac(lq.o.map((x) => x.chu).join('; ')));
+    if (/^có(?!\p{L})/u.test(t) && hopLe(t)) return { chu: t.replace(/^có[,:]?\s*/u, '').trim(), tau: 1 };
+  }
+  // Mệnh đề "lân quang …" trong hàng Phát quang (không tách theo dấu phẩy: rào đón "có viên …, kèm lân quang" nằm trước dấu phẩy).
+  const pq = timHang(hang, /^(phát quang|huỳnh quang)/iu) ?? docGachPhatQuang(muc);
+  for (const x of pq?.o ?? []) {
+    for (const m of tachMenh(boNgoac(x.chu))) {
+      const t = thuong(m);
+      if (!/lân quang/u.test(t) || /không (?:có )?lân quang/u.test(t) || !hopLe(t)) continue;
+      return { chu: t.slice(t.indexOf('lân quang') + 'lân quang'.length).replace(/^[\s,:]+|[.\s]+$/gu, ''), tau: 1 };
+    }
+  }
+  return null;
+}
+
+export type CuongSong = { cuong: number; chu: string | null } | null;
+/**
+ * Cường độ phát quang từng sóng theo chữ bài (quyết định 8). Một ô Phát quang (đã lọc chuUV) → { dai, ngan }.
+ * - Mức của sóng = chữ mức độ đầu tiên trong các mệnh đề nói tới sóng đó (bỏ cụm so sánh).
+ * - "mạnh hơn dưới sóng X", "mạnh dưới sóng X hơn sóng Y", "yếu hơn dưới sóng Y": sóng yếu = sóng mạnh × HE_SO_SONG_YEU
+ *   khi sóng yếu không có mức riêng (hay dùng chung mệnh đề với sóng mạnh).
+ * - null = bài không ghi mức cho sóng đó (nơi vẽ dùng mức mặc định, sổ không ghi chữ mạnh / yếu).
+ * Ví dụ: "phát quang vàng yếu, mạnh hơn dưới sóng dài" → dài 0,3, ngắn 0,18.
+ */
+export function cuongUvTuChu(chu: string | null | undefined): { dai: CuongSong; ngan: CuongSong } {
+  if (!chu) return { dai: null, ngan: null };
+  const t = thuong(boNgoac(chu)).replace(/(tia )?cực tím/gu, 'uv');
+  const S = String.raw`(?:dưới|ở|với)\s+(?:cả\s+)?(?:đèn\s+)?(?:uv\s+)?sóng\s+(dài|ngắn)`;
+  const songKia = (x: string): SongUV => (x === 'dài' ? 'ngan' : 'dai');
+  const songCua = (x: string): SongUV => (x === 'dài' ? 'dai' : 'ngan');
+  let manh: SongUV | null = null;
+  let yeuCoChu = false;
+  let m = t.match(new RegExp(String.raw`(?:mạnh|rõ|sáng)\s+hơn,?\s+${S}`, 'u'))
+    ?? t.match(new RegExp(String.raw`(?:mạnh|rõ|sáng)\s+${S}\s+hơn`, 'u'));
+  if (m) manh = songCua(m[1]);
+  else if ((m = t.match(new RegExp(String.raw`yếu hơn,?\s+${S}`, 'u')))) {
+    manh = songKia(m[1]);
+    yeuCoChu = true;
+  }
+  const r = tachSongCT(chu);
+  const goc = (x: KetSong | undefined): CuongSong => {
+    const c = x ? cuongTheoChu(x.chu) : null;
+    return c ? { cuong: c.cuong, chu: c.chu } : null;
+  };
+  const kq = { dai: goc(r.dai), ngan: goc(r.ngan) };
+  // Câu không nêu sóng nào ("Đỏ yếu, mạnh hơn dưới sóng dài" đã gán vào sóng dài); mức chung cho sóng mạnh nếu nó chưa có.
+  if (!manh) return kq;
+  const yeu: SongUV = manh === 'dai' ? 'ngan' : 'dai';
+  const lam = (x: number) => Math.round(Math.min(1, x) * 1000) / 1000;
+  const chungMenh = r[manh] && r[yeu] && r[manh]!.chu === r[yeu]!.chu;
+  if (!kq[manh] && kq[yeu] && !chungMenh) {
+    // "vừa dưới sóng dài; … hơi mạnh hơn dưới sóng ngắn": sóng mạnh = sóng yếu ÷ hệ số (cùng quy ước, chặn ở 1).
+    kq[manh] = { cuong: lam(kq[yeu]!.cuong / HE_SO_SONG_YEU), chu: yeuCoChu ? null : 'mạnh hơn' };
+    return kq;
+  }
+  if (!kq[manh]) {
+    const c = cuongTheoChu(t);
+    if (c) kq[manh] = { cuong: c.cuong, chu: c.chu };
+  }
+  if (kq[manh] && (!kq[yeu] || chungMenh)) {
+    kq[yeu] = { cuong: lam(kq[manh]!.cuong * HE_SO_SONG_YEU), chu: yeuCoChu ? 'yếu hơn' : null };
+  }
+  return kq;
+
 }

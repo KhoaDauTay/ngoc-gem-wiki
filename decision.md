@@ -4,6 +4,63 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-06 — Đợt hiệu ứng 3D: quy ước trình bày (quyết định 8) và sửa khi ghép
+- **Bối cảnh:** Các vai A2–A9 đặt hằng hình ảnh không có trong bài; bước kiểm cuối tìm thêm vài chỗ lệch giữa các vai.
+- **Quy ước trình bày (không phải số đo, không vào sổ):** δ phân cực dị hướng π/2, ADR 0,64, ADR yếu 0,4; 3D: δ mỗi điểm = δ × (0,5–1,5), `DELTA_ADR` 0,9 chỉ khi mẫu thiếu δ, `HE_SANG_PC` 1,7, `BU_PHOI_MAX` 2; ngưỡng phép thử 90° (tỉ số 3 / 1,5, mức 0,8 "chỗ sáng nhất"); quán tính xoay τ 0,16 s; độ tương phản đa sắc `tuongPhanDaSac` = 0,4 + 0,6 × cường độ chữ (`hieu-ung/cong-thuc.ts`); nhân đôi `HE_SO_NHAN_DOI` 1,5 (bao thể và tia BVH); bán kính nhoè bao thể 1,2% chiều cao khung (≥ 6 px), đèn bút `HUONG_DEN_BUT`/`CUONG_VET_SANG`; `IOR_VE_KHI_THIEU` khi bài thiếu chiết suất (chỉ để vẽ); `MAU_LONG_MINH_HOA`, `MUC_KHUC_XA_MINH_HOA` 1,5 (quyết định 9); mặt khum, gợn, bọt (`KHUM`, `GON`, `BOT`); nhịp ống đèn UV (`NHIP_DEN_UV`), `DEN_UV` (SpotLight 25°, penumbra 0,8), đá sáng 95% lúc 450 ms; `KHUNG_KINH`, `COC`, `PHAN_CHIEU`, `DEN_NHAN` (4500 K); bề rộng vạch chất lỏng 0,02 trên khúc xạ kế; máy quay kính phân cực, khe kính lưỡng sắc 5 mm, nhịp kính lúp (`LUP_MO`), `GHE_MAT`; điểm sáng môi trường `DIEM_SANG`, `LUA_BAO_HOA`; điểm nét CoC: mỗi 14 nấc núm ≈ 0,12 đơn vị khối.
+- **Sửa khi ghép:**
+  - Mặt cắt khúc xạ kế (`matCatKhucXa`) đảo lại theo bài Kiểm định 2 ("vùng tối phía trên và vùng sáng phía dưới"): dưới chiết suất đá tối, trên sáng; đá vượt thang tối tới vạch chất lỏng. SVG và thị kính GL cùng hàm nên cùng đổi.
+  - Nhân đôi nhận cả chữ "hiện đôi" (bài zircon ghi "cạnh giác… hiện đôi" kèm liên kết thuật ngữ nhân đôi); câu phủ định vẫn loại; mục `deNham` không đọc.
+  - Ba màu đa sắc: bài liệt kê ba màu trục ở hàng "Đa sắc" (dumortierite, hiddenite, malachite, rhodonite, sinhalite) coi như bài ghi ba màu; không bịa màu.
+- **Lý do:** Giữ khớp 2D/3D bằng một hàm và không lấy số ngoài bài.
+- **Đảo ngược:** hằng nằm ở file ghi trong ngoặc; đổi một chỗ.
+
+### 2026-12-04 — Chủ dự án đổi hướng sau V15: bỏ V16, làm Xưởng dụng cụ, bài lab đầy đủ, một lịch sử
+- **Chủ dự án quyết:**
+  - Bỏ trò so màu alexandrite.
+  - Bỏ V16 "Tự suy luận, tự cân đo".
+  - Không làm "chạy lại ca sai": ôn tập hiện có đã đủ.
+  - Không tạo thêm quiz ở bất cứ đâu.
+  - Mọi dụng cụ phòng lab mang ra ngoài cho người dùng tự chơi, thực hành.
+  - Bài Lab kiểm định, Phân loại, Phân cấp phải đầy đủ.
+  - Một lịch sử duy nhất cho mọi trò và ca đã làm, không tách theo chế độ.
+  - Làm thẳng trên main.
+- **AI quyết theo đó:**
+  - Phần A (căn cứ, sổ đối chiếu) và B (ôn ngắt quãng) của `docs/game/v16-dac-ta.md` bỏ hẳn.
+  - Phần C (kính quang phổ, cân thuỷ tĩnh) không bỏ: hai dụng cụ này đưa vào danh mục dụng cụ của Xưởng.
+  - Ba chế độ quiz cũ (Thật hay giả, Ôn thuật ngữ, Đá này từ đâu) giữ như hiện có, không mở rộng. Lịch sử chung có ghi lượt chơi của chúng.
+  - Câu đố bao thể gộp vào dụng cụ kính hiển vi của Xưởng, không làm thành trò riêng.
+- **Lý do:** chủ dự án thấy ôn tập đã đủ và muốn người học tự thao tác dụng cụ; quiz không nâng được hiểu biết.
+
+### 2026-12-04 — Đợt hiệu ứng 3D: chín quyết định gộp (kế hoạch `docs/phien-ban/hieu-ung-3d-ke-hoach.md` mục 2)
+- **Bối cảnh:** Gộp 8 báo cáo nghiên cứu (kính lúp, khúc xạ kế, phân cực, lưỡng sắc, chất lỏng nặng, UV, vật liệu đá, bàn và hậu kỳ) thành một đợt; các báo cáo đề xuất trùng hoặc trái nhau.
+- **Quyết định:**
+  1. Bậc Vừa bỏ composer: canvas `antialias`, vignette và dither bằng CSS hay vật liệu nền, bloom thay bằng sprite quầng. Hiệu ứng cần composer (độ sâu trường ảnh, bloom chùm sáng, pass khung kính) chỉ ở bậc Cao.
+  2. Không dùng BokehPass. Độ sâu trường ảnh ở Cao là pass CoC tự viết đọc `DepthTexture` của composer.
+  3. Mở lại D-7: tấm phân cực phía trên xoay được (dạy phép thử ADR của bài Kiểm định 3). Mặc định vẫn bắt chéo, có nấc khoá 0°/90°.
+  4. Nhân đôi ảnh: chỉ khi bài có số lưỡng chiết > 0 **và** chữ "nhân đôi"/"doubling" nói về chính đá đó (bỏ câu phủ định, bỏ mục `deNham`). Không tự đặt ngưỡng lưỡng chiết.
+  5. Quang tính đọc từ hàng "Quang tính" của bài; thiếu thì suy đơn / lưỡng trục / đẳng hướng từ hệ tinh thể, không đoán dấu. Một hàm `quangTinhCua(da)` (`src/game/kiem-dinh.ts`) cho khúc xạ kế, phân cực, lưỡng sắc.
+  6. Một chủ emissive: chỉ `src/3d/hieu-ung/index.ts` ghi emissive.
+  7. Một chủ vật liệu đá: mọi vá shader đá ở `src/3d/da/vat-lieu-da.ts`, một `customProgramCacheKey`, uniform khai báo sẵn.
+  8. Quy ước trình bày (không phải số đo, không ghi vào sổ): chữ → cường độ "rất mạnh 1 / mạnh 0,8 / vừa 0,55 / yếu 0,3 / rất yếu 0,18" ("rõ", "trung bình" như vừa; "mờ" như yếu; "X đến Y" lấy trung bình); "mạnh hơn dưới sóng X" → sóng kia × 0,6; từ điển tên màu → sRGB cho đa sắc; δ phân cực, quang sai kính lúp, vị trí ba lớp bao thể.
+  9. Chất lỏng nặng: chiết suất, màu, độ nhớt chưa có trong bài. Tới khi bảng của `kiem-dinh-4-ty-trong` có cột "Chiết suất" kèm nguồn: khúc xạ một mức chung ghi "minh hoạ", màu chất lỏng gần không màu, không làm hiệu ứng "đá tan biến".
+- **Lý do:** Giữ khung hình ở bậc Vừa (điện thoại), một chủ cho mỗi tài nguyên dùng chung để khỏi đè nhau và biên dịch lại shader, và không lấy số không có trong bài.
+- **Phương án bỏ:** bloom nửa độ phân giải ở Vừa (tốn một RT); ngưỡng lưỡng chiết 0,01 cho nhân đôi (số tự đặt); đoán dấu quang tính theo hệ tinh thể (sai cho nhiều đá).
+- **Đảo ngược:** theo từng mục; dữ liệu ở `src/game/bang-kiem-dinh.ts`, `mau-da-sac.ts`, `xuat-du-lieu.ts`.
+
+### 2026-12-04 — Đợt hiệu ứng 3D: dữ liệu suy từ chữ bài, không thêm trường Keystatic
+- **Bối cảnh:** Kế hoạch nêu trường `quangTinh` và `phanCucDiThuong` (kèm `nguon`) cho schema. Khảo sát 107 bài: 62 bài đã có hàng "Quang tính"; 9 đá đẳng hướng đã ghi "lưỡng chiết / tắt sáng dị thường (bất thường)" trong mục "Nhận biết & kiểm định" (không chỉ sphalerite như kế hoạch ước).
+- **Quyết định:** Không thêm trường vào `keystatic.config.ts` / `content.config.ts`. `xuat-du-lieu.ts` suy lúc build và đưa vào `du-lieu.json` (thêm trường, `PHIEN_BAN` giữ 2): `quangTinh`, `nhanDoi`, `phanCucDiThuong` (chỉ đá `dangHuong` đẳng hướng), `kiemDinh.daSacMau`, `kiemDinh.lanQuang`, `dungCu.khucXaKe.chatLongTiepXuc` (đọc "1,79 hoặc 1,81" ở bài Kiểm định 2), `chatLong[].chietSuat` (cột "Chiết suất" nếu bài thêm). Lân quang chỉ lấy câu không rào đón ("đôi khi", "có thể", "một số", "có viên"): hiện có sodalite, tugtupite. Đa sắc không tách được ≥ 2 màu (10/46 đá, vd. iolite "Ba màu, rất mạnh" không nêu màu) thì vẽ màu thân ± độ sáng, ghi "bài không ghi màu". `npm run kiem` cảnh báo (không chặn) khi hàng Quang tính không đọc được hay trái hệ tinh thể.
+- **Lý do:** Bài đã là nguồn có trích dẫn; thêm trường bắt designer gõ lại cùng điều đó ở hai chỗ và dễ lệch. Suy từ chữ thì sửa bài là game đổi theo.
+- **Phương án bỏ:** trường Keystatic `phanCucDiThuong` + `nguon` (trùng bài); lấy cả lân quang có rào đón (mẫu bất kỳ sẽ sáng điều bài chỉ nói "đôi khi").
+- **Đảo ngược:** dễ: thêm trường vào hai file schema rồi ưu tiên trường đó trong `xuat-du-lieu.ts`.
+
+### 2026-12-04 — Đợt hiệu ứng 3D: chưa thêm chiết suất chất lỏng nặng vào bài
+- **Bối cảnh:** Kế hoạch mục 3.7 muốn thêm chiết suất, màu chất lỏng (CRC Handbook) vào bài `kiem-dinh-4-ty-trong`.
+- **Quyết định:** Đợt 0 chỉ làm phần đọc (cột "Chiết suất" của bảng "Cách 2" → `chatLong[].chietSuat`). Chưa ghi số vào bài vì chưa tra được bản CRC có số trang; tới lúc đó áp quyết định 9 ("minh hoạ").
+- **Lý do:** Không ghi số ngọc học / hoá học khi chưa đối chiếu nguồn (`CLAUDE.md`).
+- **Đảo ngược:** thêm cột "Chiết suất" kèm `nguon` vào bảng; game tự đọc.
+
+
 ### 2026-12-04 — V15: sổ không ghi dòng "chưa ghi" khi bài không có dữ liệu (UV, khúc xạ kế)
 - **Bối cảnh:** Đặc tả `v15-chot.md` mục 1.2 có dòng `Khúc xạ kế: bài chưa ghi` và `UV dài: chưa rõ`. Bảng số tham chiếu cũng để ô trống cho đá bài không ghi, nên dòng sổ "chưa ghi" cho biết ngay đáp án là đá có ô trống.
 - **Quyết định:** Bài không có số chiết suất thì khúc xạ kế không ghi dòng nào. Một sóng UV không xếp được trơ / phát quang (`lopTheoSong` trả null) thì sóng đó không ghi dòng nào. Lưỡng chiết vượt thang cũng không ghi. Sửa hai dòng trong bảng của `v15-chot.md`.

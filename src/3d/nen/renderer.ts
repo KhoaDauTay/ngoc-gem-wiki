@@ -3,10 +3,16 @@
 // Logic vòng vẽ chuyển nguyên từ ban-3d.ts V14 (canVe / conDong / bongCan, nghỉ tối đa 30 khung/giây).
 // Thêm ở V15: thông số theo bậc (Cao / Vừa / Thấp), compileAsync trước khung đầu, đo 2 giây đầu (bỏ 30 khung đầu):
 // trung vị > 22 ms thì hạ pixelRatio 0,25 một bước, chạm sàn thì hạ bậc; tối đa một lần, ghi khoá ban3d-bac.
-// ?debug=hieu-nang in renderer.info mỗi giây.
+// Đợt hiệu ứng 3D (kế hoạch mục 3.1): canvas luôn antialias (Vừa, Thấp vẽ thẳng không composer: hau-ky.ts); màn cảm ứng
+// vào Vừa, trần dpr 1,5 (kha-nang.ts). Mẫu đo khung nằm trong vòng cố định (không cấp phát trong vòng vẽ).
+// ?debug=hieu-nang: HUD (hieu-nang.ts taoHud) và renderer.info ra console mỗi 5 giây.
+// Đợt 3 (biên dịch sẵn toàn bộ): đổi bậc giữa phiên (tự hạ, hay datBac) làm đổi shader (bóng tắt ở Thấp, đá bỏ
+// transmission, không còn composer). Vòng vẽ dừng vẽ cho tới khi chuanBiCanh biên dịch xong (tối đa MS_CHO_BAC):
+// ảnh đứng yên một lúc thay cho một khung dài biên dịch đồng bộ.
 import * as THREE from 'three';
 import type { Bac, NguCanh, PhanCanh } from '../hop-dong';
 import { bacDuoi, duocTuHa, ghiBac, giamChuyenDong } from './kha-nang';
+import { chuanBiCanh, taoHud, type Hud } from '../hieu-nang';
 
 export type TuyChonNguCanh = {
   bac: Bac;
@@ -44,7 +50,7 @@ export type NguCanhDayDu = NguCanh & {
   nhe: boolean;
 };
 
-/** Thông số renderer theo bậc (đặc tả mỹ thuật mục 7). */
+/** Thông số renderer theo bậc (đặc tả mỹ thuật mục 7; Vừa: trần dpr 1,5, transmission nửa độ phân giải). */
 const THONG_SO: Record<Bac, { dpr: number; truyenQua: number; bong: boolean }> = {
   cao: { dpr: 2, truyenQua: 1, bong: true },
   vua: { dpr: 1.5, truyenQua: 0.5, bong: true },
@@ -55,6 +61,9 @@ const BUOC_DPR = 0.25;
 const KHUNG_BO = 30;
 const MS_DO = 2000;
 const NGUONG_MS = 22;
+const SO_MAU_TOI_DA = 512; // 2 giây ở 240 Hz vẫn đủ chỗ
+/** Chờ tối đa (ms) biên dịch lại sau khi đổi bậc; quá thì vẽ tiếp (phần còn lại biên dịch khi vẽ). */
+const MS_CHO_BAC = 2500;
 
 const debugHieuNang = () => {
   try {
@@ -69,8 +78,10 @@ const THU_BAC: Bac[] = ['thap', 'vua', 'cao'];
 export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu {
   const giam = giamChuyenDong();
   let bac: Bac = o.bac;
-  // Thấp vẽ thẳng (không composer) nên khử răng cưa bằng MSAA của canvas; bậc khác khử ở render target của composer.
-  const renderer = new THREE.WebGLRenderer({ antialias: bac === 'thap', alpha: o.nen === null, powerPreference: 'high-performance' });
+  // Vừa, Thấp vẽ thẳng (không composer) nên khử răng cưa bằng MSAA của canvas. Cao khử ở render target của composer;
+  // canvas vẫn tạo antialias vì antialias không đổi được sau khi tạo context mà bàn có thể tự hạ Cao → Vừa giữa phiên.
+  // (RT transmission của three luôn 4 mẫu, không phụ thuộc cờ này.)
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: o.nen === null, powerPreference: 'high-performance' });
   const dprGoc = (b: Bac) => Math.min(devicePixelRatio || 1, THONG_SO[b].dpr);
   renderer.setPixelRatio(dprGoc(bac));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -127,18 +138,18 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
   const tuDieuChinh = (o.tuDieuChinh ?? true) && duocTuHa();
   let daChot = false; // đã chốt: đủ nhanh, hoặc đã hạ bậc (tối đa một lần)
   let soKhungBo = KHUNG_BO;
-  let mau: number[] = [];
+  const mau = new Float64Array(SO_MAU_TOI_DA);
+  let soMau = 0;
   let tongMau = 0;
   let khungTruocVe = false; // khung rAF trước có vẽ (để chỉ đo khoảng giữa hai khung vẽ liền nhau)
   function ghiMau(ms: number) {
     if (soKhungBo > 0) { soKhungBo--; return; }
     if (ms > 100) return; // khựng do tab, GC: bỏ
-    mau.push(ms);
+    if (soMau < SO_MAU_TOI_DA) mau[soMau++] = ms;
     tongMau += ms;
     if (tongMau < MS_DO) return;
-    const s = mau.slice().sort((a, b) => a - b);
-    const trungVi = s[s.length >> 1];
-    mau = [];
+    const trungVi = soMau ? mau.subarray(0, soMau).sort()[soMau >> 1] : 0;
+    soMau = 0;
     tongMau = 0;
     for (const cb of fpsCb) cb(trungVi);
     if (!tuDieuChinh || daChot) return;
@@ -179,6 +190,25 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
     for (const cb of doiBacCb) cb(b);
     coKhung();
     bongCan = true;
+    bienDichSauDoiBac();
+  }
+
+  /** Dừng vẽ trong lúc biên dịch biến thể của bậc mới (lượt đổi sau thay lượt trước). */
+  let choBac = 0;
+  function bienDichSauDoiBac() {
+    if (daHuy || matCtx) return;
+    const luot = ++choBac;
+    let xong = false;
+    const moi = () => {
+      if (xong) return;
+      xong = true;
+      if (luot !== choBac) return;
+      choBac = 0;
+      canVe = true;
+      bongCan = true;
+    };
+    window.setTimeout(moi, MS_CHO_BAC);
+    chuanBiCanh(renderer, canh, may).then(moi, moi);
   }
 
   let truoc = 0;
@@ -187,6 +217,7 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
   function vongVe(t: number) {
     if (!chay || !ve) return;
     idVe = requestAnimationFrame(vongVe);
+    if (choBac) { truoc = 0; khungTruocVe = false; return; } // đang biên dịch cho bậc mới: giữ ảnh cũ
     const quay = nhip.nghi?.(t) ?? false;
     const coViec = canVe || conDong || giu.size > 0 || (nhip.ban?.(t) ?? false);
     if (!coViec && !quay) {
@@ -196,7 +227,8 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
     }
     if (!coViec && t - daVe < 1000 / 30 - 2) { khungTruocVe = false; return; } // chỉ còn hoạt cảnh nền: ≤ 30 khung/giây
     // Chỉ đo khoảng giữa hai khung vẽ liền nhau ở nhịp đầy (không đo nhịp nghỉ 30 khung/giây).
-    if (khungTruocVe && coViec && truoc) ghiMau(t - truoc);
+    const lien = khungTruocVe && coViec && truoc > 0;
+    if (lien) ghiMau(t - truoc);
     khungTruocVe = coViec;
     daVe = t;
     const dtTho = truoc ? t - truoc : 16;
@@ -206,7 +238,9 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
     for (const p of phan) if (p.capNhat?.(dt, t, dtTho)) dong = true;
     if (bongCan) renderer.shadowMap.needsUpdate = true;
     renderer.info.reset();
+    hud?.truocVe();
     ve();
+    hud?.sauVe(lien ? dtTho : 0);
     canVe = false;
     bongCan = false;
     conDong = dong;
@@ -243,14 +277,16 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
   canvas.addEventListener('webglcontextlost', khiMatContext);
 
   let henDebug = 0;
+  let hud: Hud | null = null;
   if (debugHieuNang()) {
+    try { hud = taoHud(khung, renderer, () => bac); } catch (e) { console.info('[hieu-nang] không tạo được HUD', e); }
     henDebug = window.setInterval(() => {
       const i = renderer.info;
       console.info('[hieu-nang]', {
         bac, dpr: renderer.getPixelRatio(), frame: i.render.frame, calls: i.render.calls, triangles: i.render.triangles,
         geometries: i.memory.geometries, textures: i.memory.textures, programs: i.programs?.length ?? 0,
       });
-    }, 1000);
+    }, 5000);
   }
 
   const nc: NguCanhDayDu = {
@@ -292,6 +328,8 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
       chay = false;
       cancelAnimationFrame(idVe);
       window.clearInterval(henDebug);
+      hud?.huy();
+      hud = null;
       ro.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', khiDoiTab);

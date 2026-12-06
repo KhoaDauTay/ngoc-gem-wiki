@@ -7,8 +7,20 @@
 // Chuyển cảnh (chọn dụng cụ): máy quay và viên đá 450 ms ease-out cubic, dụng cụ mới vào theo đường cung ≤ 400 ms,
 // dụng cụ khác lùi khỏi khung rồi ẩn, cùng chạy song song trong capNhat của vòng vẽ; lần thứ hai cùng mẫu 150 ms.
 // Giảm chuyển động: cắt cảnh, mờ 150 ms. Đứng yên thì không vẽ khung nào (bỏ xoay chậm tự phát của V14).
+//
+// Đợt hiệu ứng 3D (docs/phien-ban/hieu-ung-3d-ke-hoach.md), A8: MauVat mang ThongSoQuang (quang tính, lưỡng chiết,
+// nhân đôi, đa sắc, phân cực) chuyển thẳng vào vật liệu đá; CanhBan hiện thực CanhBanMoRong (capNhatDaSac, datGocTren,
+// datUv nhận MauUv). Đèn nhấn và vignette khi dùng dụng cụ ở tap-trung.ts; hai ngón ở kính lúp ở tuong-tac.ts.
+// Đợt 2: kính lúp bay lên chắn đường rồi máy quay chui qua (tap-trung.bayLup, sự kiện 'qua-kinh' cho khung tròn của
+// UI); ghé mắt vào thị kính khúc xạ kế (gheMat: máy quay tới chén mắt, đậy nắp, thị kính GL hiện dần 200 ms); kính
+// lưỡng sắc áp sát đá theo cỡ thật của mẫu (bo-cuc.ts tuTheLuongSac); nối API của A3 (kiemBienDich, loe.doiBac),
+// A4 (độ sâu biểu kiến, trường sáng/tối, chuanBi), A6 (thị kính GL, nắp, sợi chỉ, kính phân cực ở thị kính, tấm trên),
+// A7 (phatQuangUv, phân cực bậc Thấp, hạt giống cú thả).
 import * as THREE from 'three';
-import { hatGiong, type Bac, type DiemMay, type DungCu3D, type HinhThuc, type HopBao, type KetQuaNoi, type KieuBaoThe, type MaDungCu, type MaTuChoi, type PhanCanh, type SongUV, type ThongSoDa } from '../hop-dong';
+import {
+  hatGiong, type Bac, type CanhBanMoRong, type DaSac3D, type DiemMay, type DungCu3D, type HinhThuc, type HopBao, type KetQuaNoi,
+  type KieuBaoThe, type MaDungCu, type MaTuChoi, type MauUv, type PhanCanh, type SongUV, type ThongSoDa, type ThongSoQuang,
+} from '../hop-dong';
 import { taoNguCanh } from '../nen/renderer';
 import { chonBac, ghiBac } from '../nen/kha-nang';
 import { taoMoiTruong } from '../nen/moi-truong';
@@ -20,14 +32,17 @@ import { khoiDa } from '../da/hinh';
 import { taoVatLieuDaDongBo, type VatLieuDaV14 } from '../da/vat-lieu-da';
 import { taoBaoThe } from '../da/bao-the';
 import { taoDiemLoe } from '../da/diem-loe';
-import { taoHieuUng, type HieuUng } from '../hieu-ung';
+import { taoHieuUng, type HieuUng, type PhatQuangVao } from '../hieu-ung';
 import { chuanBiCanh, taoBoDieuTiet } from '../hieu-nang';
+import { dichBieuKien, type TruongSang } from '../da/lop-bao-the';
+import type { TieuDiem } from '../nen/hau-ky';
 import { dungBan } from './ban-go';
 import { dungGiaDo } from './gia-do';
-import { LUP_FOV, MS_CHUYEN, MS_LAP } from './bo-cuc';
+import { GHE_MAT, LUP_FOV, LUP_MO, MS_CHUYEN, MS_LAP, pQuaKinh, tuTheLuongSac } from './bo-cuc';
+import { taoThiKinhGl, type KhungThiKinh, type ThiKinhGl, type TrangThaiKhucXaGl, type TrangThaiLuongSacGl } from './thi-kinh-gl';
 import { taoMayQuay, type TrangThaiDat } from './may-quay';
 import { taoTapTrung } from './tap-trung';
-import { taoTuongTac } from './tuong-tac';
+import { taoTuongTac, type HaiNgon } from './tuong-tac';
 import { taoTuChoi, type Hoat } from './tu-choi';
 import { dungKhucXaKe } from './dung-cu/khuc-xa-ke';
 import { dungPhanCuc } from './dung-cu/phan-cuc';
@@ -37,8 +52,13 @@ import { dungChatLong } from './dung-cu/chat-long';
 import { dungKinhLup } from './dung-cu/kinh-lup';
 
 export type { HopBao } from '../hop-dong';
+export type { HaiNgon } from './tuong-tac';
 
-export type MauVat = {
+/**
+ * Mẫu đang bày. Trường quang học (ThongSoQuang: quangTinh, luongChiet, nhanDoi, daSac, phanCuc) đều tuỳ chọn: thiếu =
+ * bài không ghi → hiệu ứng tắt. ban-tham-dinh.ts điền từ DaGame (A1: quangTinhCua, nhanDoi, kiemDinh.daSacMau...).
+ */
+export type MauVat = ThongSoQuang & {
   mau: string; kieu: string; hinhThuc: HinhThuc; baoThe: KieuBaoThe[]; catKhaiRo: boolean;
   /** Chiết suất (mép thấp trong bài) để vật liệu khúc xạ đúng độ "lửa"; null = dùng 1,55. */
   ri: number | null;
@@ -46,7 +66,7 @@ export type MauVat = {
   tanSac: number | null;
 };
 
-export interface CanhBan {
+export interface CanhBan extends CanhBanMoRong {
   // Giữ nguyên từ V14
   datMauVat(m: MauVat): void;
   /** Dựng lại lớp bao thể của mẫu đang bày (bước nguồn gốc thêm dấu vết), giữ nguyên viên đá và góc xoay. */
@@ -55,10 +75,16 @@ export interface CanhBan {
   cheDo(ma: MaDungCu | null): void;
   datYaw(d: number): void;
   hienBaoThe(v: number): void;
-  /** Đèn UV: bat, màu phát quang trong bài (null = trơ / không rõ), sóng. */
-  datUv(bat: boolean, mau: string | null, song: SongUV): void;
+  /**
+   * Đèn UV: bat, phát quang dưới sóng này (MauUv của A1/A2; null = trơ), sóng. Nhận cả chuỗi màu kiểu cũ (V15) trong
+   * lúc ban-tham-dinh.ts chuyển sang MauUv: chuỗi = cường độ 1, không lân quang.
+   */
+  datUv(bat: boolean, pq: MauUv | string | null, song: SongUV): void;
   datPhanCuc(s: number): void;
-  dungCoc(nhan: string[]): void;
+  /** chietSuat (thêm): chiết suất từng lọ theo bài (null = chưa có nguồn, khúc xạ "minh hoạ", quyết định 9). */
+  dungCoc(nhan: string[], chietSuat?: (number | null)[]): void;
+  /** Khúc xạ trong lọ i chỉ là minh hoạ (bài chưa có chiết suất chất lỏng). */
+  khucXaMinhHoa(i: number): boolean;
   /** R5: chặn lúc áp, không chặn lúc chọn. Dụng cụ vẫn tiến vào giữa bàn, đá thử áp rồi lùi về tư thế chờ. */
   tuChoi(ma: MaDungCu, lyDo: MaTuChoi): Promise<void>;
   /**
@@ -87,6 +113,38 @@ export interface CanhBan {
    */
   on(su: 'chon' | 're', cb: (ma: MaDungCu | null) => void): () => void;
   on(su: 'hop-mau', cb: (h: HopBao | null) => void): () => void;
+  /**
+   * 'hai-ngon' (thêm): chụm/mở hai ngón và kéo hai ngón dọc khi soi kính lúp (màn cảm ứng). Cảnh không tự đổi gì:
+   * UI nhân độ phóng với c.tiLe (kẹp 1–2,5) rồi gọi datPhong, cộng c.dy vào núm lấy nét rồi gọi datTieuCu.
+   */
+  on(su: 'hai-ngon', cb: (c: HaiNgon) => void): () => void;
+  /**
+   * 'qua-kinh' (thêm): chọn kính lúp, máy quay vừa chui qua thấu kính (hoặc ngay khi chọn, nếu không có hoạt cảnh:
+   * lần lặp, giảm chuyển động). ms = thời gian máy quay còn đi tiếp: UI co khung tròn thị kính về đúng cỡ trong chừng
+   * ấy (0 = hiện ngay đúng cỡ).
+   */
+  on(su: 'qua-kinh', cb: (ms: number) => void): () => void;
+  /**
+   * Khúc xạ kế: ghé mắt vào thị kính (true) hay rời mắt (false). Máy quay tới chén mắt 450 ms, đậy nắp (bài Kiểm định
+   * 2), rồi thị kính GL hiện dần 200 ms. Promise xong khi máy quay tới nơi (UI mở thị kính SVG lúc đó). Ngoài chế độ
+   * khúc xạ kế: không làm gì. Giảm chuyển động: cắt cảnh, thị kính hiện ngay.
+   */
+  gheMat(bat: boolean): Promise<void>;
+  /**
+   * Thị kính khúc xạ kế vẽ bằng WebGL (A6, thi-kinh-gl.ts). tt null = đóng. Trả true khi GL đang vẽ (UI chỉ giữ vành,
+   * nút; không tô nền/thang/chỉ của SVG); false ở bậc Thấp: UI vẽ SVG. Đồng thời quay núm thang theo sợi chỉ và lắp/tháo
+   * vòng kính phân cực ở thị kính của mô hình. khung: px CSS so với canvas (null = giữa, 36% cạnh ngắn).
+   */
+  thiKinhKhucXa(tt: TrangThaiKhucXaGl | null, khung?: KhungThiKinh | null): boolean;
+  /**
+   * Thị kính kính lưỡng sắc bằng WebGL (A6 datLuongSac): hai ô là ảnh thật của đá qua lỗ vào (máy quay phụ), nhân màu
+   * hai ô do UI tính (oLuongSac). tt null = đóng. true = GL đang vẽ (UI bỏ hai ô SVG); false ở bậc Thấp.
+   */
+  thiKinhLuongSac(tt: TrangThaiLuongSacGl | null, khung?: KhungThiKinh | null): boolean;
+  /** Hạ chất lượng vật liệu đá (A3 datMucHa 0–3) khi khung chậm, trước khi hạ cả bậc. Bộ điều tiết tự gọi. */
+  datMucHa(muc: number): void;
+  /** Kính lúp: trường tối (mặc định, đèn bút chiếu xiên) hay trường sáng (đèn sau mẫu). */
+  datTruong(t: TruongSang): void;
   /** Mô tả tĩnh cho aria-label: hình thức mẫu, dụng cụ đang cầm (không lộ tên đá). */
   moTa(): string;
   bac(): Bac;
@@ -122,6 +180,8 @@ const MS_NAY = 160;
 // Phần tuỳ chọn của các module khác (đã có ở khung hoặc vai khác thêm): gọi qua kiểu này để không vỡ khi bị bỏ.
 type CoV14<T> = T & Partial<{ capNhatV14(...a: unknown[]): void }>;
 type DungCuMo = DungCu3D & Partial<{ khoanhKhac(k: string): void }>;
+/** API quang học mới mà vật liệu đá (A3), dụng cụ (A6) có thể có; gọi qua ?. để không vỡ khi chưa có. */
+type CoQuang = Partial<{ capNhatDaSac(ds: DaSac3D | null): void; datGocTren(gocDo: number): void }>;
 
 const vTam = new THREE.Vector3();
 
@@ -158,7 +218,18 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
   canh.add(nhomDa);
   let vat: THREE.Mesh | null = null;
   let vlDa: VatLieuDaV14 | null = null;
-  let loe: (PhanCanh & { datGoc(yaw: number): void }) | null = null;
+  /** Mức hạ chất lượng vật liệu đá (A3 datMucHa 0–3) của cả phiên: mẫu mới giữ mức đã hạ; đổi bậc thì về 0. */
+  let mucHa = 0;
+  /** Cảnh quanh đá vừa đổi (dụng cụ, nhẫn, đèn, UV): khi chuyển cảnh dừng thì vật liệu đá chụp lại cube (A3 canhDoi). */
+  let canhDoiCho = false;
+  /** Tiêu điểm kính lúp cho độ sâu trường ảnh (A5 hk.datTieuDiem, chỉ bậc Cao): cập nhật tại chỗ mỗi khung ở kính lúp. */
+  const tdLup: TieuDiem = { net: new THREE.Vector3(), tamDa: new THREE.Vector3(), banKinhDa: 0.62 };
+  let tdBat = false;
+  const vUv = new THREE.Vector3();
+  const vUvDen = new THREE.Vector3();
+  let loe: (PhanCanh & { datGoc(yaw: number): void; doiBac?(b: Bac): void }) | null = null;
+  /** Bán kính ngang lớn nhất của khối đá (toạ độ khối, bất biến khi xoay quanh trục đứng): kính lưỡng sắc áp sát. */
+  let banKinhNgang = 1;
   const mauUvC = new THREE.Color(MAU_UV_MAC_DINH);
   const baoThe = new THREE.Group(); // chứa lớp bao thể của mẫu đang bày
   const giaDo = dungGiaDo(nc, vl);
@@ -203,13 +274,16 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
   for (const d of dungCu) canh.add(d.nhom);
   const tc3 = taoTuChoi(nc, vl.kim as THREE.MeshStandardMaterial, cl.nhom, () => cl.xCoc?.(0));
 
-  // ---- Máy quay, chế độ tập trung, tương tác ----
-  const mq = taoMayQuay(nc);
-  const tt = taoTapTrung(nc, dungCu, { mq, mau: () => vatMau });
-  const tg = taoTuongTac(nc, dungCu, { re: (ma) => tt.datRe(ma) });
-
   // ---- Hậu kỳ (P2): bloom, vignette; MSAA ở render target ----
   const hk = taoHauKy(nc);
+  /** Thị kính khúc xạ kế bằng WebGL (A6): vẽ đè sau hk.ve(); datDoMo (nếu A6 có) cho lúc hiện dần khi ghé mắt. */
+  let tkgl: ThiKinhGl | null = null;
+  try { tkgl = taoThiKinhGl(nc); } catch (e) { console.info('[ban-3d] không tạo được thị kính GL', e); }
+
+  // ---- Máy quay, chế độ tập trung (kèm đèn nhấn, vignette theo dụng cụ), tương tác ----
+  const mq = taoMayQuay(nc);
+  const tt = taoTapTrung(nc, dungCu, { mq, mau: () => vatMau, hk });
+  const tg = taoTuongTac(nc, dungCu, { re: (ma) => tt.datRe(ma) });
 
   // ---- Hiệu ứng (P10) và hiệu năng (P12): lỗi ở đây không được làm hỏng bàn ----
   let hu: HieuUng | null = null;
@@ -221,7 +295,18 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
     try { bdt?.dung(); } catch { /* đã dừng */ }
     bdt = null;
     try {
-      bdt = taoBoDieuTiet(nc.renderer, { bac: bacHien, onDoi: () => { nc.doiCo(); nc.yeuCauVe(); } });
+      bdt = taoBoDieuTiet(nc.renderer, {
+        bac: bacHien,
+        onDoi: () => { nc.doiCo(); nc.yeuCauVe(); },
+        // Kế hoạch 3.2 "Hạ bậc": tắt nhân đôi → 3 tia → bỏ BVH về khúc xạ giả, trước khi giảm pixelRatio.
+        haChatLuong: () => {
+          if (bacHien !== 'cao' || !vlDa || mucHa >= 3) return false;
+          mucHa++;
+          vlDa.datMucHa(mucHa);
+          nc.yeuCauVe();
+          return true;
+        },
+      });
     } catch (e) { console.info('[ban-3d] không tạo được bộ điều tiết', e); }
   }
   taoBdt();
@@ -230,7 +315,21 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
   let yaw = 0;
   let hienBT = 0;
   let uv: { bat: boolean; coMau: boolean; song: SongUV } = { bat: false, coMau: false, song: 'dai' };
+  /** Phát quang của lần bật UV đang sáng (hieu-ung phatQuangUv giữ lân quang theo bài từ lần bật). */
+  const pqVao: PhatQuangVao = { mau: MAU_UV_MAC_DINH, cuong: 1, lanQuang: 0 };
+  let daPhatQuang = false;
   let sangPC = 0;
+  /** Bậc Thấp, chế độ phân cực: emissive phân cực do hieu-ung (A7) ghi; cờ để nhả đúng lúc (không nhả nhầm UV). */
+  let pcThap = false;
+  /** Ghé mắt khúc xạ kế: chờ máy quay tới chén mắt rồi cho thị kính GL hiện dần. */
+  let choGhe: (() => void) | null = null;
+  let tkHien = 1, tkBd = -1;
+  /** Kính lúp: thời điểm (performance.now) máy quay qua mặt kính, -1 = đã báo. */
+  let tQuaKinh = -1;
+  const ngheQua = new Set<(ms: number) => void>();
+  /** Góc tấm phân cực trên (độ; 90 = bắt chéo, mặc định) và đa sắc đang áp: giữ để áp lại khi đổi mẫu. */
+  let gocTren = 90;
+  let daSacHien: DaSac3D | null = null;
   let hoat: Hoat | null = null;
   let rungTuChoi = false; // đã rung + vệt đỏ cho lần từ chối đang chạy
   const diemMay: DiemMay = { pos: new THREE.Vector3(), nhin: new THREE.Vector3(), fov: 34 };
@@ -267,6 +366,8 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
     mauHien = m;
     if (vat) {
       hu?.phatQuang(vat, null, 0);
+      daPhatQuang = false;
+      pcThap = false;
       xoay.remove(vat);
       vat.geometry.dispose();
       vlDa?.huy();
@@ -275,7 +376,11 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
     }
     const rand = hatCua(m);
     S.laTho = m.hinhThuc === 'tho';
-    const ts: ThongSoDa = { mau: m.mau, kieu: m.kieu, tho: S.laTho, ior: m.ri, tanSac: m.tanSac, catKhaiRo: m.catKhaiRo };
+    const ts: ThongSoDa = {
+      mau: m.mau, kieu: m.kieu, tho: S.laTho, ior: m.ri, tanSac: m.tanSac, catKhaiRo: m.catKhaiRo,
+      quangTinh: m.quangTinh ?? null, luongChiet: m.luongChiet ?? null, nhanDoi: m.nhanDoi ?? false,
+      daSac: m.daSac ?? null, ...(m.phanCuc ? { phanCuc: m.phanCuc } : {}),
+    };
     const kd = khoiDa(ts, rand);
     khoiHien = kd;
     S.dinhVat = kd.dinh;
@@ -284,11 +389,21 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
     kd.hinh.computeBoundingBox();
     const bk = kd.hinh.boundingBox ? kd.hinh.boundingBox.max.x : 1;
     giaDo.nhip.position.x = bk - 0.65; // mũi lấn vào 0,03: hai hàm ôm sát trên dưới gờ, không cắm vào mặt vương miện
+    {
+      // Một lần mỗi mẫu (không trong vòng vẽ): bán kính ngang lớn nhất qua mọi đỉnh.
+      const vt = kd.hinh.attributes.position;
+      let r2 = 0;
+      for (let i = 0; i < vt.count; i++) { const x = vt.getX(i), z = vt.getZ(i); if (x * x + z * z > r2) r2 = x * x + z * z; }
+      banKinhNgang = r2 > 0 ? Math.sqrt(r2) : bk;
+    }
     vlDa = taoVatLieuDaDongBo(ts, kd, nc);
+    if (mucHa > 0) vlDa.datMucHa(mucHa);
     vat = new THREE.Mesh(kd.hinh, vlDa.vatLieu);
     vat.castShadow = true;
     xoay.add(vat);
     vlDa.ganMesh?.(vat);
+    daSacHien = m.daSac ?? null;
+    apQuang();
     // Bậc Cao: khúc xạ BVH tải lười do vat-lieu-da.ts tự gọi (đổi vật liệu khi xong; lỗi thì giữ MeshPhysical).
     try { loe = taoDiemLoe(nc, vat, { trong: vlDa.truyenQuaGoc > 0 }); } catch { loe = null; }
     vatMau.length = 0;
@@ -296,11 +411,22 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
     dungNhan(m.hinhThuc);
     yaw = 0;
     S.choTuChoi = false;
+    if (S.gheMat) {
+      // Mẫu mới: rời mắt khỏi thị kính (UI mở lại khi đo); promise đang chờ xong luôn.
+      S.gheMat = false;
+      const x = choGhe;
+      choGhe = null;
+      x?.();
+      tkBd = -1;
+      tkgl?.datKhucXa(null);
+      kxk.datNap(false);
+    }
     daGhe.clear();
     S.tieuCu = 50;
     apCheDo(0);
     dungBaoThe(m, rand);
     apDen();
+    apPhanCucThap();
     nc.yeuCauVe();
     nc.yeuCauBong();
     // Biên dịch trước vật liệu của mẫu mới (chương trình thường đã có sẵn: nhanh). P7 có thể gọi chuanBi() ngay sau
@@ -315,27 +441,116 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
     const r = giaDo.nhan(h);
     S.coNhan = h === 'gan-lo' || h === 'gan-che';
     S.dinhNhan = r?.dinh ?? 0;
+    canhDoiCho = true;
+    apTuTheLuongSac();
   }
 
+  /** Kính lưỡng sắc áp sát mẫu (bo-cuc.ts tuTheLuongSac): theo chỗ đá ở chế độ lưỡng sắc và cỡ thật của mẫu. */
+  const tamLs = new THREE.Vector3();
+  const tuTheLs = { x: 0, y: 0, z: 0, s: 1, ry: 0 };
+  function apTuTheLuongSac() {
+    const tiLe = 0.62; // cùng may-quay.ts tinhDich ở chế độ lưỡng sắc
+    tamLs.set(0, 0.85 + (S.coNhan ? 0.75 : 0), 0);
+    // Chấu nhẫn ôm gờ nhô ra ngoài đá một chút; đá nghiêng 0,32 rad ở chế độ này: cộng lề 0,05 (đơn vị khối).
+    const r = (Math.max(banKinhNgang, S.coNhan ? 1.05 : 0) + 0.05) * tiLe;
+    tt.datTuTheDung('luong-sac', tuTheLuongSac(tamLs, tiLe, r, tuTheLs));
+    // Máy quay phụ ở lỗ vào (A6) nhìn vào tâm mẫu ở chế độ lưỡng sắc; theo `xoay` để vẽ lại khi đá xoay.
+    ls.datDich(tamLs, Math.max(banKinhNgang, S.coNhan ? 1.05 : 0) * tiLe, xoay);
+  }
+
+  /** Trường sáng/tối của kính lúp: giữ để áp lại khi dựng lại bao thể. */
+  let truongLup: TruongSang = 'toi';
   function dungBaoThe(m: MauVat, rand: () => number) {
     bt?.huy();
-    bt = taoBaoThe(nc, m.baoThe, m.catKhaiRo, khoiHien, rand, m.mau);
+    bt = taoBaoThe(nc, m.baoThe, m.catKhaiRo, khoiHien, rand, m.mau, {
+      ri: m.ri, luongChiet: m.luongChiet ?? null, nhanDoi: m.nhanDoi ?? false,
+    });
     bt.datTieuCu?.(S.tieuCu);
+    bt.datTruong?.(truongLup);
     baoThe.add(bt.nhom);
   }
 
   /** Tính đích máy quay và viên đá theo chế độ rồi chuyển (ms 0 = đặt ngay). */
-  function apCheDo(ms: number) {
+  function apCheDo(ms: number, tre = 0) {
     mq.tinhDich(S, diemMay);
-    mq.diToi(diemMay, ms);
+    mq.diToi(diemMay, ms, tre);
     chuyenDa(ms);
+    apPhanChieu();
+    apTieuDiem();
     nc.yeuCauVe();
     nc.yeuCauBong();
+  }
+
+  /**
+   * Vệt phản chiếu (và bóng nướng ở bậc không bóng) của đá trên tấm lót (A5 ban-go.ts): chỉ khi đá nằm trên đế giữa bàn
+   * (nghỉ, đèn UV, kính lưỡng sắc); nhấc lên dụng cụ khác thì tắt.
+   */
+  function apPhanChieu() {
+    const tren = !!vat && !!mauHien && !cl.dangTha() && (S.cheDo === 'nghi' || S.cheDo === 'uv' || S.cheDo === 'luong-sac');
+    banGo.datPhanChieu(tren ? { mau: mauHien!.mau, x: S.daDich.x, z: S.daDich.z, banKinh: banKinhNgang * S.tiLeDich } : null);
+  }
+
+  /** Độ sâu trường ảnh kính lúp (A5): bật khi soi kính lúp, tắt khi rời. hau-ky.ts chỉ dùng ở bậc Cao. */
+  function apTieuDiem() {
+    const bat = S.cheDo === 'kinh-lup' && !!vat;
+    if (bat) capNhatTieuDiem();
+    if (bat === tdBat) return;
+    tdBat = bat;
+    hk.datTieuDiem(bat ? tdLup : null);
+  }
+  const vNet = new THREE.Vector3();
+  /**
+   * Điểm nét theo núm lấy nét (không cấp phát): 50 = lớp giữa (y ≈ 0 trong khối), mỗi 14 nấc một lớp (LECH_LOP,
+   * lop-bao-the.ts), các lớp cách nhau ≈ 0,12 đơn vị khối (bao-the.ts chia lớp ở ±0,07); kẹp trong đá; dời biểu kiến
+   * y/RI như bao thể (quy ước trình bày, quyết định 8).
+   */
+  function capNhatTieuDiem() {
+    const y0 = Math.min(S.dinhVat, Math.max(-S.dayVat, ((50 - S.tieuCu) / 14) * 0.12));
+    vNet.set(0, y0 + dichBieuKien(y0, S.dinhVat, mauHien?.ri), 0);
+    xoay.updateWorldMatrix(true, false);
+    tdLup.net.copy(vNet);
+    xoay.localToWorld(tdLup.net);
+    nhomDa.getWorldPosition(tdLup.tamDa);
+    tdLup.banKinhDa = banKinhNgang * nhomDa.scale.x;
+  }
+
+  /** Đẩy đa sắc và góc tấm trên vào vật liệu đá (A3), kính lưỡng sắc, kính phân cực (A6). */
+  function apQuang() {
+    const v = vlDa as (VatLieuDaV14 & CoQuang) | null;
+    v?.capNhatDaSac?.(daSacHien);
+    v?.datGocTren?.(gocTren);
+    (ls as typeof ls & CoQuang).capNhatDaSac?.(daSacHien);
+    (pc as typeof pc & CoQuang).datGocTren?.(gocTren);
+    ls.lamMoi(); // ảnh thị kính lưỡng sắc vẽ lại (đá đổi màu theo hướng)
+  }
+
+  /**
+   * Tắt phát quang của đá: hieu-ung (A7) tắt dần e^(−t/τ) theo lân quang nếu lần bật có lân quang (bài ghi), không thì
+   * về emissive gốc trong 250 ms. Giảm chuyển động: tắt hẳn ngay.
+   */
+  function tatPhatQuang() {
+    if (!vat || !hu || !daPhatQuang) return;
+    daPhatQuang = false;
+    hu.phatQuangUv(vat, pqVao, false);
+  }
+
+  /** Phân cực ở bậc Thấp (không có lượt vẽ phân cực của A3): emissive = màu phân cực × độ sáng, qua hieu-ung (A7). */
+  function apPhanCucThap() {
+    if (!vat || !hu) return;
+    const bat = bacHien === 'thap' && S.cheDo === 'phan-cuc' && !!vlDa;
+    if (bat) {
+      hu.phanCuc(vat, vlDa!.mauPC.getHex(), sangPC);
+      pcThap = true;
+    } else if (pcThap) {
+      hu.phanCuc(vat, null, 0);
+      pcThap = false;
+    }
   }
 
   /** Đẩy chế độ hiện tại vào đèn, hậu kỳ, vật liệu đá (theo hợp đồng của P1, P2). */
   function apDen() {
     const toi = S.cheDo === 'uv' && uv.bat;
+    tt.datToi(toi);
     den.datCheDo(S.cheDo === 'nghi' ? null : S.cheDo, { bat: uv.bat, song: uv.song }, sangPC);
     hk.datUv(toi);
     vlDa?.datCheDo(toi ? 'uv' : S.cheDo === 'phan-cuc' ? 'phan-cuc' : 'thuong', { sang: sangPC, mauUv: uv.coMau ? `#${mauUvC.getHexString()}` : null });
@@ -361,7 +576,15 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
     if (huaChuanBi) return huaChuanBi;
     choBienDich = true;
     const het = new Promise<void>((r) => window.setTimeout(r, 2500));
-    huaChuanBi = Promise.race([chuanBiCanh(nc.renderer, canh, nc.may).catch(() => undefined), het]).then(() => {
+    // Cảnh (mọi vật liệu, kể cả dụng cụ ẩn) và lượt vẽ RT nhoè của bao thể (A4: chương trình khác lượt chính).
+    try { cl.chuanBi(nhomDa); } catch { /* biên dịch lúc vẽ */ }
+    const viec = Promise.all([
+      chuanBiCanh(nc.renderer, canh, nc.may).catch(() => undefined),
+      (bt?.chuanBi?.() ?? Promise.resolve()).catch(() => undefined),
+    ]);
+    huaChuanBi = Promise.race([viec, het]).then(() => {
+      // Shader vá của đá không chạy được trên GPU này: A3 bỏ vá, về MeshPhysical (không để đá đen/lỗi).
+      try { vlDa?.kiemBienDich?.(nc.renderer); } catch { /* giữ nguyên */ }
       choBienDich = false;
       chanVe = false;
       nc.yeuCauVe();
@@ -381,6 +604,26 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
       const k = giam.matches ? 1 : 1 - Math.exp(-dt * 7); // nhịp của đèn và vật liệu (den.ts suy dt từ k này)
       let dong = mq.capNhat!(dt, t);
       if (tt.capNhat!(dt, t)) dong = true;
+      // Kính lúp: máy quay vừa qua mặt kính → báo UI co khung tròn trong thời gian máy quay còn đi.
+      if (tQuaKinh >= 0 && t >= tQuaKinh) {
+        tQuaKinh = -1;
+        baoQuaKinh(mq.conLai());
+      }
+      // Ghé mắt: máy quay tới chén mắt thì xong promise, thị kính GL hiện dần GHE_MAT.msHien.
+      if (choGhe && !mq.dangChuyen()) {
+        const x = choGhe;
+        choGhe = null;
+        tkBd = giam.matches ? -1 : t;
+        tkHien = giam.matches ? 1 : 0;
+        tkgl?.datDoMo?.(tkHien);
+        x();
+      }
+      if (tkBd >= 0) {
+        tkHien = Math.min(1, (t - tkBd) / GHE_MAT.msHien);
+        tkgl?.datDoMo?.(tkHien);
+        if (tkHien >= 1) tkBd = -1;
+        else dong = true;
+      }
       let hoatXong = false;
       const eHoat = hoat ? t - hoat.bd - hoat.tre : -1;
       if (hoat && eHoat >= 0) {
@@ -433,13 +676,14 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
         if (bt.capNhat?.(dt, t)) dong = true;
       }
       baoThe.visible = S.cheDo === 'kinh-lup' && hienBT > 0.01;
+      if (tdBat) capNhatTieuDiem(); // hau-ky đọc lại vector mỗi khung (CoC, bậc Cao)
       // Đèn, vật liệu đá theo chế độ (P2, P1)
       const toi = S.cheDo === 'uv' && uv.bat;
       den.capNhatV14?.(S.cheDo, toi, sangPC, t, l, k);
       if (den.capNhat?.(dt, t)) dong = true;
-      if (uvDc.vlOng) uvDc.vlOng.emissiveIntensity = l.L(uvDc.vlOng.emissiveIntensity, toi ? 4 : 0.12, k);
+      // (Ống đèn UV: den-uv.ts tự ghi độ sáng theo nhịp nháy của nó, A7.)
       if (kxk.vlDenNatri) kxk.vlDenNatri.emissiveIntensity = S.cheDo === 'khuc-xa-ke' ? 3 : 0.6;
-      if (pc.vlSang) pc.vlSang.emissiveIntensity = S.cheDo === 'phan-cuc' ? 0.15 + sangPC * 0.3 : 0.35;
+      // (Cửa sáng kính phân cực: phan-cuc.ts tự đặt cường độ trong onBeforeRender, trường tối đều theo góc tấm trên.)
       vlDa?.capNhatV14({ cheDo: S.cheDo, toi, uvCoMau: uv.coMau, mauUv: mauUvC, sangPC, k, l });
       if (loe?.capNhat?.(dt, t)) dong = true;
       for (const d of dungCu) if (d.capNhat?.(dt, t)) dong = true;
@@ -449,7 +693,10 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
       bdt?.khung(dtThoMs ?? dt * 1000); // khoảng rAF thật (chưa kẹp 50 ms): đo được khung dài
       if (l.lechVat() > 1e-4 || cl.dangTha() || hoat) nc.yeuCauBong();
       hoatXongKhung = hoatXong;
-      return dong || l.lech() > 1e-4;
+      const conDong = dong || l.lech() > 1e-4;
+      // Chuyển cảnh vừa dừng sau khi đổi dụng cụ/nhẫn/đèn: cube của BVH chụp lại một lần (không chụp giữa chừng).
+      if (canhDoiCho && !conDong && !daChay) { canhDoiCho = false; vlDa?.canhDoi(); }
+      return conDong;
     },
     sauVe() {
       if (hoatXongKhung && hoat) {
@@ -474,6 +721,8 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
       bt?.huy();
       loe?.huy();
       vlDa?.huy();
+      tkgl?.huy();
+      ngheQua.clear();
       for (const d of dungCu) d.huy();
       donNhom(canh, dungChung);
       huyVatLieu(nc);
@@ -503,11 +752,17 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
     if (daHuy || moi === bacHien) return;
     bacHien = moi;
     doiBacVatLieu(nc, moi);
+    mucHa = 0;
+    vlDa?.datMucHa(0);
     vlDa?.doiBac?.(moi);
+    banGo.doiBac?.(moi); // bóng nướng theo shadow map của bậc mới, clearcoat, sheen
     bt?.doiBac?.(moi);
+    loe?.doiBac?.(moi);
+    tkgl?.doiBac?.(moi);
     for (const d of dungCu) d.doiBac?.(moi);
     mt.doiBac?.(moi);
     hu?.datTuyChon?.({ bac: moi });
+    apPhanCucThap();
     taoBdt();
     nc.yeuCauVe();
     nc.yeuCauBong();
@@ -517,6 +772,7 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
   nc.datVe(() => {
     if (choBienDich && chanVe) { nc.yeuCauVe(); return; } // lần đầu đang biên dịch trước: chưa vẽ (lớp 2D còn hiện bên dưới)
     hk.ve();
+    tkgl?.ve(); // thị kính khúc xạ kế (chỉ vẽ khi mở): đè lên canvas, không RT
   }, [lopGhep], {
     ban: () => cl.dangTha() || hoat !== null,
     nghi: () => false,
@@ -528,17 +784,57 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
     const cu = S.cheDo;
     if (moi !== cu) cl.huyTha();
     S.cheDo = moi;
+    if (moi !== 'khuc-xa-ke' && (S.gheMat || cu === 'khuc-xa-ke')) {
+      // Rời khúc xạ kế: rời mắt, đóng thị kính GL, mở nắp (khuc-xa-ke.ts tự mở nắp khi không còn 'dang-dung').
+      S.gheMat = false;
+      const x = choGhe;
+      choGhe = null;
+      x?.();
+      tkBd = -1;
+      tkgl?.datKhucXa(null);
+    }
+    if (cu === 'luong-sac' && moi !== 'luong-sac') tkgl?.datLuongSac(null);
+    if (moi !== cu) canhDoiCho = true;
+    tQuaKinh = -1;
     if (S.cheDo !== 'uv' && uv.bat) {
+      tatPhatQuang();
       uv = { bat: false, coMau: false, song: uv.song };
       uvDc.datUv(false, uv.song); // mô hình đèn (cần gạt, ống) về tắt, khớp nút HTML
-      if (vat) hu?.phatQuang(vat, null, 0);
     }
     const ms = moi === cu ? MS_LAP : daGhe.has(moi) ? MS_LAP : MS_CHUYEN;
     daGhe.add(moi);
     tt.datDangDung(ma, ms);
     tg.datBat(moi === 'nghi');
+    tg.datHaiNgon(moi === 'kinh-lup');
     apDen();
+    apPhanCucThap();
     return ms;
+  }
+
+  function baoQuaKinh(ms: number) {
+    for (const cb of ngheQua) {
+      try { cb(ms); } catch (e) { console.info('[ban-3d] lỗi ở người nghe qua-kinh', e); }
+    }
+  }
+
+  /**
+   * Chọn kính lúp: lần đầu trong mẫu (ms = MS_CHUYEN) kính bay lên chắn đường, máy quay trễ LUP_MO.treMay rồi chui qua
+   * (bo-cuc.ts LUP_MO). Lần lặp, giảm chuyển động, quãng quá ngắn: không bay, báo 'qua-kinh' ngay.
+   */
+  const tuMay = new THREE.Vector3();
+  function vaoKinhLup(ms: number) {
+    const coBay = ms >= MS_CHUYEN && !giam.matches;
+    apCheDo(ms, coBay ? LUP_MO.treMay : 0);
+    if (coBay) {
+      // Máy quay qua mặt kính khi easeOutCubic(p) = phanQuang: p = 1 − (1 − phanQuang)^(1/3).
+      const pQua = pQuaKinh();
+      const tQua = performance.now() + LUP_MO.treMay + pQua * ms;
+      if (tt.bayLup(tuMay, diemMay.pos, tQua)) {
+        tQuaKinh = tQua;
+        return;
+      }
+    }
+    baoQuaKinh(mq.conLai());
   }
 
   function huy() {
@@ -562,15 +858,18 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
     },
     cheDo(ma: MaDungCu | null) {
       huyHoat();
+      tuMay.copy(nc.may.position); // chỗ máy quay xuất phát (kính lúp bay tới chắn quãng này)
       const ms = doiCheDo(ma);
       S.choTuChoi = false;
-      apCheDo(ms);
+      if (ma === 'kinh-lup') vaoKinhLup(ms);
+      else apCheDo(ms);
     },
     datYaw(d: number) {
       yaw = d;
       const r = (d * Math.PI) / 180;
       loe?.datGoc(r);
       if (S.cheDo === 'phan-cuc') pc.datGoc(r);
+      else if (S.cheDo === 'luong-sac') ls.datGoc(r);
       nc.yeuCauVe();
       nc.yeuCauBong();
     },
@@ -584,19 +883,100 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
       hienBT = v;
       nc.yeuCauVe();
     },
-    datUv(bat: boolean, mauPQ: string | null, song: SongUV) {
+    datUv(bat: boolean, pq: MauUv | string | null, song: SongUV) {
       const truoc = uv.bat;
-      uv = { bat, coMau: !!mauPQ, song };
-      if (mauPQ) mauUvC.set(mauPQ);
+      // Chuỗi (chữ ký V15) = màu, cường độ 1, không lân quang. MauUv: cường độ theo chữ bài, lân quang theo bài.
+      const mauPQ = pq === null ? null : typeof pq === 'string' ? pq : pq.mau;
+      const cuong = pq === null ? 0 : typeof pq === 'string' ? 1 : Math.min(1, Math.max(0, pq.cuong));
+      const coMau = !!mauPQ && cuong > 0;
+      if (!bat && truoc) tatPhatQuang(); // lân quang của lần bật đang tắt (theo pqVao của lần bật)
+      uv = { bat, coMau, song };
+      if (bat && coMau) {
+        pqVao.mau = mauPQ!;
+        pqVao.cuong = cuong;
+        pqVao.lanQuang = pq !== null && typeof pq !== 'string' ? Math.max(0, pq.lanQuang) : 0;
+        // Vật liệu đá (nhánh UV còn lại của V14) ghi cùng giá trị cuối với hieu-ung: màu × cường độ × 1,8.
+        mauUvC.set(mauPQ!).multiplyScalar(cuong);
+      }
       uvDc.datUv(bat, song);
       apDen(); // den.ts đổi màu ánh UV theo sóng
-      if (vat && (bat || truoc)) hu?.phatQuang(vat, bat && mauPQ ? new THREE.Color(mauPQ).getHex() : null, bat ? 1 : 0);
+      // Bật: hieu-ung (A7) sáng dần tới màu × cường độ (95% lúc 450 ms); trơ = tối hẳn, không quầng.
+      if (vat && hu && bat) {
+        hu.phatQuangUv(vat, coMau ? pqVao : null, true);
+        daPhatQuang = true;
+      }
+      // Phát quang có chiều sâu (A3): mặt quay về đèn UV sáng hơn.
+      if (vlDa && bat && coMau) {
+        nhomDa.getWorldPosition(vUv);
+        vlDa.datPhatQuangSau(1, uvDc.huongToiDen(vUv, vUvDen));
+      }
+      if (bat !== truoc) canhDoiCho = true;
+      ls.lamMoi();
+      nc.yeuCauVe();
+    },
+    capNhatDaSac(ds: DaSac3D | null) {
+      daSacHien = ds;
+      apQuang();
+      nc.yeuCauVe();
+    },
+    datGocTren(gocDo: number) {
+      if (!Number.isFinite(gocDo) || gocDo === gocTren) return;
+      gocTren = gocDo;
+      apQuang();
       nc.yeuCauVe();
     },
     datPhanCuc(s: number) {
       sangPC = s;
       pc.datSang(s);
       apDen();
+      apPhanCucThap();
+      nc.yeuCauVe();
+    },
+    gheMat(bat: boolean): Promise<void> {
+      if (S.cheDo !== 'khuc-xa-ke' || S.choTuChoi || daHuy) return Promise.resolve();
+      const truocDo = choGhe;
+      choGhe = null;
+      truocDo?.();
+      if (bat === !!S.gheMat) return Promise.resolve();
+      S.gheMat = bat;
+      // Đậy nắp khi đọc (bài Kiểm định 2), nắp tựa lên đỉnh đá úp trên lăng kính (đơn vị cục bộ của khúc xạ kế).
+      const caoDa = (S.dinhVat + (S.coNhan ? 2.175 : S.dayVat)) * S.tiLeDich;
+      kxk.datNap(bat, caoDa);
+      tkBd = -1;
+      apCheDo(MS_CHUYEN);
+      if (!bat) {
+        tkHien = 0;
+        tkgl?.datDoMo?.(0);
+        return Promise.resolve();
+      }
+      tkHien = 0;
+      tkgl?.datDoMo?.(0);
+      return new Promise<void>((xong) => { choGhe = xong; nc.yeuCauVe(); });
+    },
+    thiKinhKhucXa(t: TrangThaiKhucXaGl | null, khung?: KhungThiKinh | null): boolean {
+      if (t) {
+        kxk.datChi(t.chi);
+        kxk.datKinhPhanCuc(t.gocPC);
+      }
+      if (!tkgl) return false;
+      const ve = tkgl.datKhucXa(S.cheDo === 'khuc-xa-ke' ? t : null, khung);
+      if (ve && !S.gheMat) tkgl.datDoMo(1); // mở không qua ghé mắt (UI cũ): hiện ngay
+      return ve;
+    },
+    thiKinhLuongSac(t: TrangThaiLuongSacGl | null, khung?: KhungThiKinh | null): boolean {
+      if (!tkgl) return false;
+      const ve = tkgl.datLuongSac(S.cheDo === 'luong-sac' ? t : null, ls.anh, khung);
+      if (ve) tkgl.datDoMo(1);
+      return ve;
+    },
+    datMucHa(muc: number) {
+      mucHa = Math.max(0, Math.min(3, Math.round(muc)));
+      vlDa?.datMucHa(mucHa);
+      nc.yeuCauVe();
+    },
+    datTruong(t: TruongSang) {
+      truongLup = t;
+      bt?.datTruong?.(t);
       nc.yeuCauVe();
     },
     datPhong(p: number) {
@@ -605,8 +985,8 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
       nc.yeuCauVe();
     },
     datMo() { /* 3D: độ nét nằm ở datTieuCu (bao thể theo độ sâu), không làm mờ canvas */ },
-    dungCoc(nhanSo: string[]) {
-      cl.dungCoc(nhanSo);
+    dungCoc(nhanSo: string[], chietSuat?: (number | null)[]) {
+      cl.dungCoc(nhanSo, chietSuat);
       S.soCoc = nhanSo.length;
       tt.boTriLai('chat-long');
       if (S.cheDo === 'chat-long') apCheDo(0);
@@ -647,10 +1027,17 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
         else nhomDa.getWorldPosition(v);
         const r = (cl.banKinhTrong ?? 0.36) * cl.nhom.scale.x;
         hu.goNuoc(v, r);
-        hu.bot(nhomDa.getWorldPosition(new THREE.Vector3()), ket === 'noi' ? 2 : 4);
+        // Bọt sinh trên đỉnh lưới đá (nguon), vỡ ở mặt thoáng của lọ (A7).
+        hu.bot(v, ket === 'noi' ? 2 : 4, { nguon: nhomDa, matThoang: v.y });
       };
-      return cl.tha(i, ket, nhomDa, cham, { dayVat: S.dayVat, daDich: S.daDich, daDung: daHuy || matCtx, ...(chenh != null ? { chenh } : {}) });
+      // Hạt giống theo mẫu và lọ: cùng ca → cùng độ nghiêng, độ trôi. Tỷ trọng chất lỏng: chat-long.ts đọc nhãn lọ i.
+      const hat = mauHien ? (hatCua(mauHien)() * 0x7fffffff + i * 7919) >>> 0 : undefined;
+      return cl.tha(i, ket, nhomDa, cham, {
+        dayVat: S.dayVat, daDich: S.daDich, daDung: daHuy || matCtx,
+        ...(chenh != null ? { chenh } : {}), ...(hat != null ? { hat } : {}),
+      });
     },
+    khucXaMinhHoa: (i: number) => cl.khucXaMinhHoa(i),
     nhacKhoiCoc() { S.choTuChoi = false; apCheDo(MS_LAP); },
     huy,
     datTieuCu(z: number) {
@@ -659,15 +1046,21 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
       if (S.cheDo === 'kinh-lup' && !hoat && !cl.dangTha()) mq.tinhDich(S, diemTam); // chỉ dời đích của đá
       nc.yeuCauVe();
     },
-    datDen(d: 'natri' | 'trang') { kxk.datDen(d); nc.yeuCauVe(); },
+    datDen(d: 'natri' | 'trang') { kxk.datDen(d); canhDoiCho = true; nc.yeuCauVe(); },
     hopBaoMau() { return tt.hopBaoMau(); },
     datVungTrong(le: { tren: number; duoi: number }) { mq.datVungTrong(le); },
-    on(su: 'chon' | 're' | 'hop-mau', cb: ((ma: MaDungCu | null) => void) | ((h: HopBao | null) => void)) {
+    on(su: 'chon' | 're' | 'hop-mau' | 'hai-ngon' | 'qua-kinh', cb: ((ma: MaDungCu | null) => void) | ((h: HopBao | null) => void) | ((c: HaiNgon) => void) | ((ms: number) => void)) {
+      if (su === 'qua-kinh') {
+        const f = cb as (ms: number) => void;
+        ngheQua.add(f);
+        return () => { ngheQua.delete(f); };
+      }
       if (su === 'hop-mau') {
         const f = cb as (h: HopBao | null) => void;
         ngheHop.add(f);
         return () => { ngheHop.delete(f); };
       }
+      if (su === 'hai-ngon') return tg.on('hai-ngon', cb as (c: HaiNgon) => void);
       return tg.on(su, cb as (ma: MaDungCu | null) => void);
     },
     moTa() {

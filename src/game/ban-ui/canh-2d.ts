@@ -6,6 +6,7 @@ import { tao } from '../do-vui';
 import { veIcon } from '../../icon-da';
 import type { KieuBaoThe, MaDungCu, MaTuChoi, SongUV } from '../ban';
 import type { MauVat } from '../../3d/ban';
+import type { MauUv } from '../../3d/hop-dong';
 import type { Canh } from './hop-dong';
 
 const giam = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -167,18 +168,27 @@ export function taoCanh2D(khung: HTMLElement): Canh {
   const coc = tao('div', { class: 'bt-2d-coc', 'aria-hidden': 'true' });
   coc.hidden = true;
   khung.append(tao('div', { class: 'bt-2d' }, vat), langKinh, coc);
-  let yaw = 0, uv: string | null = null, uvBat = false, song: SongUV = 'dai', pc = -1, ma: MaDungCu | null = null, mo = 0;
+  let yaw = 0, uv: MauUv | null = null, uvBat = false, song: SongUV = 'dai', pc = -1, ma: MaDungCu | null = null, mo = 0;
   let mauHien: MauVat | null = null;
   let huyTuChoi: (() => void) | null = null;
+  /** Lân quang sau khi tắt đèn: quầng tắt dần theo pq.lanQuang (chỉ khi người chơi vừa tắt, giảm chuyển động thì tắt ngay). */
+  let lanQuang: Animation | null = null;
+  /** Quầng phát quang: bán kính theo cường độ (quy ước trình bày, quyết định 8), màu theo bài. */
+  const quang = (p: MauUv) => {
+    const c = Math.max(0, Math.min(1, p.cuong));
+    return `brightness(${(0.35 + 0.3 * c).toFixed(2)}) drop-shadow(0 0 ${Math.round(4 + 14 * c)}px ${p.mau}) drop-shadow(0 0 ${Math.round(1 + 4 * c)}px ${p.mau})`;
+  };
   const ve = () => {
     xoay.style.transform = `rotate(${yaw}deg)`;
-    xoay.style.filter = uvBat ? (uv ? `brightness(.5) drop-shadow(0 0 14px ${uv}) drop-shadow(0 0 4px ${uv})` : 'brightness(.25)')
+    xoay.style.filter = uvBat ? (uv ? quang(uv) : 'brightness(.25)')
       : pc >= 0 ? `brightness(${0.15 + pc * 0.95})` : ma === 'kinh-lup' && mo > 0.15 ? `blur(${mo}px)` : '';
     khung.dataset.toi = uvBat || pc >= 0 ? 'co' : '';
     khung.dataset.song = uvBat ? song : '';
   };
   const datDungCu = (m: MaDungCu | null) => {
     huyTuChoi?.();
+    lanQuang?.cancel();
+    lanQuang = null;
     ma = m;
     pc = m === 'phan-cuc' ? 0 : -1;
     uvBat = false;
@@ -204,8 +214,27 @@ export function taoCanh2D(khung: HTMLElement): Canh {
     cheDo(m) { datDungCu(m); },
     datYaw(d) { yaw = d; ve(); },
     hienBaoThe(v) { lopBt.style.opacity = ma === 'kinh-lup' ? String(v) : '0'; },
-    datUv(b, m, s) { uvBat = b; uv = m; song = s; ve(); },
+    datUv(b, pq, s) {
+      const truoc = uvBat ? uv : null;
+      lanQuang?.cancel();
+      lanQuang = null;
+      uvBat = b; uv = pq; song = s;
+      ve();
+      // Tắt đèn mà bài ghi lân quang: quầng còn lại rồi tắt dần (hằng thời gian tau, tới ~5·tau).
+      const tau = truoc?.lanQuang ?? 0;
+      if (!b && truoc && tau > 0 && !giam()) {
+        lanQuang = xoay.animate([{ filter: quang(truoc) }, { filter: 'none' }], { duration: Math.min(8000, 5000 * tau), easing: 'cubic-bezier(0.1, 0.6, 0.3, 1)' });
+        lanQuang.onfinish = () => { lanQuang = null; };
+      }
+    },
     datPhanCuc(s) { pc = s; ve(); },
+    // Kính phân cực: trường nhìn sáng theo cos² góc tấm trên (độ sáng của đá đã tính sẵn ở datPhanCuc).
+    datGocTren(gocDo) {
+      const c = Math.cos((gocDo * Math.PI) / 180);
+      khung.style.setProperty('--pc-truong', (c * c).toFixed(3));
+    },
+    // Kính lúp: trường sáng (nền sáng, bao thể thành bóng tối) hay trường tối (bao thể loé sáng trên nền tối).
+    datTruong(t) { khung.dataset.truong = t; },
     dungCoc(nhan) { coc.replaceChildren(...nhan.map((n) => tao('span', {}, n))); },
     tuChoi(maDc, lyDo) {
       // Dụng cụ vẫn vào giữa (R5: chặn lúc áp, không chặn lúc chọn); mẫu thử áp rồi về chỗ.
@@ -274,8 +303,10 @@ export function taoCanh2D(khung: HTMLElement): Canh {
     },
     huy() {
       huyTuChoi?.();
+      lanQuang?.cancel();
       khung.replaceChildren();
-      for (const k of ['hinh', 'toi', 'song', 'dungCu', 'tuChoi']) delete khung.dataset[k];
+      for (const k of ['hinh', 'toi', 'song', 'dungCu', 'tuChoi', 'truong']) delete khung.dataset[k];
+      khung.style.removeProperty('--pc-truong');
       khung.style.removeProperty('--tren');
       khung.style.removeProperty('--duoi');
     },

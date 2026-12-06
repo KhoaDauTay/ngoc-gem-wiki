@@ -2,7 +2,8 @@
 // Thuần TS, chỉ nhận dữ liệu từ /phong-kiem-dinh/du-lieu.json (không đọc content trực tiếp),
 // nên dùng được ở trình duyệt và trong scripts/game/bao-cao-thong-so.mjs.
 import { chongLan, doanViet, soViet, type Doan, type GiaTriSo } from './doc-thong-so.ts';
-import type { DacTinh, LopCatKhai, LopDaSac, LopUV } from './bang-kiem-dinh.ts';
+import type { DacTinh, LopCatKhai, LopDaSac, LopUV, QuangTinhBai, LoaiQuangTinh } from './bang-kiem-dinh.ts';
+import type { MauDaSac } from './mau-da-sac.ts';
 
 /** Tăng khi đổi tên/xoá trường hoặc đổi nghĩa trường của du-lieu.json. Thêm trường thì không tăng. */
 export const PHIEN_BAN = 2; // V15: bỏ trường nguon của đá, dungCu.*.nguon đổi tên thành bai
@@ -65,7 +66,17 @@ export type DaGame = {
     baoThe: string[];
     /** Bao thể nguyên văn (chưa che tên), chỉ để chế độ thật/giả tính lúc build; bản của bàn bỏ trường này. */
     baoTheGoc?: string[];
+    /** Màu trục đa sắc tách từ dòng "Đa sắc" (mau-da-sac.ts, đợt 3D); tuBai false = bài không ghi màu. Tên màu đã che tên đá. */
+    daSacMau?: MauDaSac | null;
+    /** Lân quang bài ghi chắc chắn (đợt 3D): chu = màu theo chữ bài (đã che tên), tau = quy ước trình bày (giây). */
+    lanQuang?: { chu: string; tau: number } | null;
   };
+  /** Quang tính đọc từ hàng "Quang tính" của bài (quyết định 5); null = bài không ghi. Dùng qua quangTinhCua(). */
+  quangTinh?: QuangTinhBai | null;
+  /** Bài ghi nhân đôi ảnh ở chính đá này VÀ có số lưỡng chiết > 0 (quyết định 4). */
+  nhanDoi?: boolean;
+  /** Đá đẳng hướng mà bài ghi lưỡng chiết / tắt sáng dị thường (ADR); yeu = bài ghi "yếu". */
+  phanCucDiThuong?: { yeu: boolean } | null;
   /** Biến thể tổng hợp / đã xử lý cùng loài (V14). Không có = bài không có dữ liệu. */
   nguonGoc?: NguonGocDa;
   choiDuoc: {
@@ -82,10 +93,16 @@ export type DaGame = {
   /** Tán sắc B–G đọc từ bảng "Tán sắc" của bài (V15, P1 điền ở xuat-du-lieu.ts); không có số = null. */
   tanSac?: number | null;
 };
-export type ChatLong = { ten: string; tyTrong: number };
+export type ChatLong = {
+  ten: string;
+  tyTrong: number;
+  /** Chiết suất chất lỏng, chỉ khi bảng của bài tỷ trọng có cột "Chiết suất" (quyết định 9); null = chưa có nguồn, vẽ "minh hoạ". */
+  chietSuat?: number | null;
+};
 export type DungCu = {
   /** bai: link bài Kiểm định của dụng cụ (V15 đổi tên từ nguon: game không in nguồn, chỉ link bài). */
-  khucXaKe: { gioiHan: number; bai: string };
+  /** chatLongTiepXuc: các mức chất lỏng tiếp xúc đọc từ bài Kiểm định 2 ("chiết suất 1,79 hoặc 1,81"), tăng dần. */
+  khucXaKe: { gioiHan: number; bai: string; chatLongTiepXuc?: number[] };
   chatLong: { danhSach: ChatLong[]; dungSai: number; bai: string };
   phanCuc: { khongDung: string[]; bai: string };
 };
@@ -97,6 +114,30 @@ export type DuLieuGame = {
   canhBao: string[];
   [khac: string]: unknown;
 };
+
+// ---------- Quang tính (đợt hiệu ứng 3D, quyết định 5) ----------
+export type QuangTinh = {
+  loai: LoaiQuangTinh;
+  /** null = bài không ghi dấu (hoặc ghi cả hai); không đoán dấu từ hệ tinh thể. */
+  dau: QuangTinhBai['dau'];
+  /** true = đọc từ hàng "Quang tính" của bài; false = suy từ hệ tinh thể. */
+  tuBai: boolean;
+};
+const TRUC_THEO_HE: Record<string, LoaiQuangTinh> = {
+  'Lập phương': 'dang-huong', 'Vô định hình': 'dang-huong',
+  'Bốn phương': 'don-truc', 'Sáu phương': 'don-truc', 'Ba phương': 'don-truc',
+  'Trực thoi': 'luong-truc', 'Một nghiêng': 'luong-truc', 'Ba nghiêng': 'luong-truc',
+};
+/**
+ * Một hàm quang tính dùng chung cho khúc xạ kế, kính phân cực, kính lưỡng sắc (2D và 3D).
+ * Ưu tiên hàng "Quang tính" của bài; thiếu thì suy đơn / lưỡng trục / đẳng hướng từ hệ tinh thể, không đoán dấu.
+ * null = không có cả hai (đá hữu cơ, đá nhiều khoáng vật).
+ */
+export function quangTinhCua(da: Pick<DaGame, 'quangTinh' | 'thongSo'>): QuangTinh | null {
+  if (da.quangTinh) return { loai: da.quangTinh.loai, dau: da.quangTinh.dau, tuBai: true };
+  const loai = da.thongSo.heTinhThe ? TRUC_THEO_HE[da.thongSo.heTinhThe] : undefined;
+  return loai ? { loai, dau: null, tuBai: false } : null;
+}
 
 // ---------- Bảy bước (loạt bài kiem-dinh-*) ----------
 export type Buoc = { so: number; ten: string; bai: string };

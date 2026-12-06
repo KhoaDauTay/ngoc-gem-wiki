@@ -1,5 +1,7 @@
 # Đặc tả V16 — Phòng kiểm định
 
+> **Đã bỏ (2026-12-04, chủ dự án):** phần A và B không làm. Phần C (kính quang phổ, cân thuỷ tĩnh) chuyển sang danh mục dụng cụ của Xưởng dụng cụ, xem `decision.md`.
+
 Ba phần trong một phiên bản:
 - **A. Căn cứ và sổ đối chiếu**: kết luận phải kèm dòng sổ làm căn cứ, người chơi tự đánh dấu bảng đối chiếu.
 - **B. Ôn ngắt quãng**: đá đã làm sai quay lại theo hộp Leitner, màn kết có dải số.

@@ -1,5 +1,5 @@
-ten: Bảy bước kiểm định
-moTa: 'Dụng cụ và thao tác theo đúng thứ tự phòng kiểm định làm, từ kính lúp tới kết luận. Chặng 3 của lộ trình Học kiểm định.'
+ten: Các bước kiểm định
+moTa: 'Dụng cụ và thao tác theo đúng thứ tự phòng kiểm định làm, từ kính lúp tới kết luận, rồi tới máy của phòng lab. Chặng 3 của lộ trình Học kiểm định.'
 bai:
 - discriminant: chuDe
   value: kiem-dinh-1-kinh-lup-va-quan-sat
@@ -15,3 +15,5 @@ bai:
   value: kiem-dinh-6-bao-the
 - discriminant: chuDe
   value: kiem-dinh-7-tong-hop-va-xu-ly
+- discriminant: chuDe
+  value: phong-lab-hien-dai

@@ -25,6 +25,8 @@ export interface TuyChonKeo {
   vong?: boolean;
   /** Trượt tiếp sau khi buông, chậm dần. Mặc định `false` (dụng cụ đo không có quán tính). */
   quanTinh?: boolean;
+  /** Hằng thời gian giảm chấn của quán tính (giây). Mặc định TAU_GIAM. */
+  tauGiam?: number;
   /** Các vạch để bám. */
   bam?: number[];
   /** Nhãn cho trình đọc màn hình (chỉ gán khi phần tử chưa có nhãn). */
@@ -73,6 +75,7 @@ export function ganKeo(el: HTMLElement, tc: TuyChonKeo): DieuKhienKeo {
   const khoang = max - min || 1;
   const buoc = tc.buoc && tc.buoc > 0 ? tc.buoc : khoang / 100;
   const vong = !!tc.vong;
+  const tau = tc.tauGiam && tc.tauGiam > 0 ? tc.tauGiam : TAU_GIAM;
   const bam = (tc.bam ?? []).filter((x) => Number.isFinite(x)).slice().sort((a, b) => a - b);
   const rBam = tc.banKinhBam ?? khoang * 0.015;
   const laInput = el instanceof HTMLInputElement && el.type === 'range';
@@ -219,8 +222,8 @@ export function ganKeo(el: HTMLElement, tc: TuyChonKeo): DieuKhienKeo {
     }
     const dt = tTruoc ? Math.min(0.05, (t - tTruoc) / 1000) : 1 / 60;
     tTruoc = t;
-    const giamHs = Math.exp(-dt / TAU_GIAM);
-    const quang = vanToc * TAU_GIAM * (1 - giamHs); // tích phân chính xác của v0·e^(−t/τ)
+    const giamHs = Math.exp(-dt / tau);
+    const quang = vanToc * tau * (1 - giamHs); // tích phân chính xác của v0·e^(−t/τ)
     vanToc *= giamHs;
     let x = v + quang;
     let cham = false;
@@ -413,10 +416,10 @@ export function ganKeo(el: HTMLElement, tc: TuyChonKeo): DieuKhienKeo {
       vanToc = vt;
       // Có vạch: điểm dừng dự kiến (v + vận tốc·τ) gần vạch nào thì chỉnh vận tốc để dừng đúng vạch đó.
       if (bam.length) {
-        const dich = v + vt * TAU_GIAM;
+        const dich = v + vt * tau;
         const g = vachGan(dich);
         if (g !== null && Math.abs(lech(dich, g)) <= rBam * 2) {
-          vanToc = lech(v, g) / TAU_GIAM;
+          vanToc = lech(v, g) / tau;
           dichBam = g;
         }
       }
