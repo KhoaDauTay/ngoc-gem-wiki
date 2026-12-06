@@ -4,13 +4,15 @@
 // lưỡng trục hai nhánh tối cong quay theo bàn, thạch anh "mắt bò"; màu vòng là minh hoạ).
 // Độ sáng do doSangPhanCucDu (cong-thuc.ts), cùng hàm với bàn thẩm định. Không có điểm, không đáp án.
 // Không giải hộ (docs/3d/hinh-trong-dung-cu/phan-cuc.md, đề xuất 1): chữ "Bạn đang thấy" chỉ nêu điều kiện (góc bàn,
-// tấm trên), giống hệt nhau cho mọi đá; đồ thị chỉ vẽ những góc người dùng đã xoay qua; Lịch sử ghi sau đủ một vòng 360°.
+// tấm trên), giống hệt nhau cho mọi đá; đồ thị chỉ vẽ những góc người dùng đã xoay qua; Lịch sử ghi sau đủ một vòng 360°
+// (khaiDoPhanCuc trong doc-quang.ts, v3 PD-10).
 import type { DaGame } from '../../game/kiem-dinh.ts';
 import type { DungCuXuong, PhienDungCu } from '../hop-dong.ts';
 import { THEO_MA } from '../hop-dong.ts';
-import { baoThay } from '../khung.ts';
+import { baoThay, chuGiai } from '../khung.ts';
+import { khaiDoPhanCuc, type TrangThaiPhanCuc } from '../doc-quang.ts';
 import { congTac, h, napCss, phong, taoCanvas, thanhTruot, tron } from '../quang-2d.ts';
-import { coWebGL, datMo, hatSlug, taoBoCuc, taoGhi } from '../x1.ts';
+import { coWebGL, datMo, hatSlug, taoBoCuc } from '../x1.ts';
 import { doSangPhanCucDu, khoaGocTren } from '../../3d/hieu-ung/cong-thuc.ts';
 import { quangTinh3D } from '../../3d/xuong/thuan.ts';
 import type { Pc3D } from '../../3d/xuong/pc.ts';
@@ -105,6 +107,7 @@ const moTaHinh = (hn: Hinh): string =>
       : hn.loai === 'luong-truc' ? 'hai nhánh tối cong, quay theo bàn đá' : 'bài chưa ghi quang tính';
 
 const dungCu: DungCuXuong = {
+  khaiDo: khaiDoPhanCuc,
   async gan(vung, nc): Promise<PhienDungCu> {
     napCss();
     let da = nc.da;
@@ -115,7 +118,6 @@ const dungCu: DungCuXuong = {
     let daThaoTac = false;
     let pDa = thamPC(da), pSo = so ? thamPC(so) : null;
     let hDa = hinhGiaoThoa(da), hSo = so ? hinhGiaoThoa(so) : null;
-    const ghi = taoGhi(nc.ghiDo);
     const khongDung = () => nc.duLieu.dungCu.phanCuc.khongDung;
     const tt = THEO_MA.get('phan-cuc')!;
     const coSo = (d: DaGame) => tt.canDuLieu(d) && !khongDung().includes(d.slug);
@@ -297,9 +299,13 @@ const dungCu: DungCuXuong = {
       xongThaoTac();
     });
     const thieu = h('p', { class: 'x1-thieu', hidden: true });
+    const tuKho = h('p', { class: 'xq-chu' }, 'Từ khó: ', chuGiai('đẳng hướng', 'dang-huong'), ', ',
+      chuGiai('hình giao thoa', 'hinh-giao-thoa'), ', ', chuGiai('đơn trục, lưỡng trục', 'don-truc-luong-truc'), ', ',
+      chuGiai('căng nội tại', 'cang-noi-tai'), '.');
     const numNoi = h('div', { class: 'xq-num' },
+      h('p', { class: 'xq-chu', text: 'Bắt đầu ở đây: kéo "Xoay bàn đá" đủ một vòng, xem đá sáng tối thế nào.' }),
       truotGoc.el, h('div', { class: 'x1-xoay' }, nut45('Lùi 45°', -45), nut45('Thêm 45°', 45)),
-      truotTren.el, h('div', { class: 'xq-hang' }, nutThao.el, nutCau.el));
+      truotTren.el, h('div', { class: 'xq-hang' }, nutThao.el, nutCau.el), tuKho);
     vung.num.append(h('div', { class: 'xq-num' }, thieu, numNoi));
 
     // ---------- C: sơ đồ đèn, hai tấm lọc, đá, mắt ----------
@@ -365,12 +371,17 @@ const dungCu: DungCuXuong = {
     function xongThaoTac() {
       if (!daThaoTac) return;
       goiY.hidden = true;
-      if (cau && tren != null && coSo(da) && hDa.loai) { ghi.ghi(`Quả cầu: ${moTaHinh(hDa)}`); return; }
-      if (daQua.size >= 36 && coSo(da)) {
+      const ttDo: TrangThaiPhanCuc = {
+        coDuLieu: coSo(da), tren, daXoayQua: Math.min(360, daQua.size * 10), daXemCau: cau && !!hDa.loai,
+      };
+      let tom: string | null = null;
+      if (cau && tren != null && coSo(da) && hDa.loai) tom = `Quả cầu: ${moTaHinh(hDa)}`;
+      else if (daQua.size >= 36 && coSo(da)) {
         let mx = 0;
         for (const o of daQua) mx = Math.max(mx, sangDa(pDa, o * 10 + 5, 90) ?? 0);
-        ghi.ghi(mx > 0.2 ? 'Bắt chéo, xoay bàn: đá sáng tối theo góc' : 'Bắt chéo, xoay bàn: đá tối suốt');
+        tom = mx > 0.2 ? 'Bắt chéo, xoay bàn: đá sáng tối theo góc' : 'Bắt chéo, xoay bàn: đá tối suốt';
       }
+      nc.baoTrangThai(ttDo, tom);
     }
 
     function capNhat(doi3D = true) {
@@ -440,7 +451,6 @@ const dungCu: DungCuXuong = {
       doiDa,
       huy() {
         daHuy = true;
-        ghi.huy();
         cvNhin.huy();
         cvDoThi.huy();
         pc3?.huy();

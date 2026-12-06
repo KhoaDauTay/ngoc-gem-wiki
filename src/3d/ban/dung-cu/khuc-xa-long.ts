@@ -104,9 +104,10 @@ uniform float uKxlEta;
 uniform float uKxlBanKinh;
 uniform float uKxlSauMat;
 uniform vec3 uKxlHapThu;
-// NaN/Inf ở một điểm ảnh bị bloom (bậc Cao) lan ra cả khung thành màn hình đen: lọc trước khi trộn.
+// NaN/Inf ở một điểm ảnh bị bloom (bậc Cao) lan ra cả khung thành màn hình đen: lọc trước khi trộn. So bit mũ (toàn 1 =
+// NaN/Inf) như GLSL_LOC_NAN (hau-ky-thuan.ts): isnan/isinf có thể bị HLSL của ANGLE (Windows) bỏ khi tối ưu.
 vec4 kxSach( vec4 c ) {
-  bvec4 hong = bvec4( isnan( c.x ) || isinf( c.x ), isnan( c.y ) || isinf( c.y ), isnan( c.z ) || isinf( c.z ), isnan( c.w ) || isinf( c.w ) );
+  bvec4 hong = equal( floatBitsToUint( c ) & uvec4( 0x7f800000u ), uvec4( 0x7f800000u ) );
   return any( hong ) ? vec4( 0.0 ) : clamp( c, vec4( 0.0 ), vec4( 64.0, 64.0, 64.0, 1.0 ) );
 }
 `;

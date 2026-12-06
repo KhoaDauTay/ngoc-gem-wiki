@@ -61,10 +61,15 @@ const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
       <dl class="pkd-bang" data-tong-ds></dl>
     </details>
 
-    <details class="ls-so-mau" open>
-      <summary><h2 id="sm-da">Sổ mẫu</h2> <span class="ls-tien-do" data-tien-do>Đã thẩm định 0/{daChoi.length} loại đá.</span></summary>
+    <section class="ls-so-mau" aria-labelledby="sm-da">
+      <h2 id="sm-da">Sổ mẫu <span class="ls-tien-do" data-tien-do>Đã thẩm định 0/{daChoi.length} loại đá.</span></h2>
+      <p class="ls-trong" data-so-mau-trong>
+        Đá bạn thẩm định ở Ca kiểm định sẽ ghi vào đây. <a class="pkd-nut pkd-chinh" href="/phong-kiem-dinh/ca-kiem-dinh/" data-nut-tap>Chơi ca tập</a>
+      </p>
+      <details data-so-mau-luoi>
+      <summary>Cả {daChoi.length} loại đá</summary>
       <p class="ls-ghi">Đá đã thẩm định ở Ca kiểm định. Bấm một đá để xem các dòng của đá đó.</p>
-      <ul class="sm-luoi" data-luoi aria-labelledby="sm-da">
+      <ul class="sm-luoi" data-luoi aria-label="Các loại đá trong Sổ mẫu">
         {daChoi.map((d) => (
           <li class="sm-o sm-chua" data-slug={d.id}>
             <img src={`/icon-da/${d.id}.svg`} alt="" width="40" height="40" loading="lazy" decoding="async" />
@@ -73,7 +78,8 @@ const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
           </li>
         ))}
       </ul>
-    </details>
+      </details>
+    </section>
 
     <p class="pkd-xoa">
       <button type="button" class="pkd-nut" data-xoa hidden>Xoá lịch sử</button>
@@ -145,11 +151,13 @@ const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
   }
 
   .ls-tong, .ls-so-mau { margin: 0 0 2rem; }
-  .ls-tong summary, .ls-so-mau summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; min-height: 44px; cursor: pointer; }
-  .ls-tong summary { align-items: center; color: var(--lien-ket); font-weight: 500; }
-  .ls-so-mau summary h2 { display: inline; margin: 0; }
+  .ls-tong summary, .ls-so-mau summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; min-height: 44px; cursor: pointer; color: var(--lien-ket); font-weight: 500; }
+  /* Lưới đá: giữ tam giác mở/gập (list-item) để thấy đây là chỗ bấm mở. */
+  .ls-so-mau summary { display: list-item; line-height: 44px; }
+  .ls-so-mau h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; margin: 0 0 0.5rem; }
   .ls-so-mau summary::marker, .ls-tong summary::marker { color: var(--phu); }
-  .ls-tien-do { font-size: 0.95rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .ls-so-mau .ls-trong { margin: 0 0 0.5rem; }
+  .ls-tien-do { font: 500 0.95rem/1.3 var(--sans); font-variant-numeric: tabular-nums; }
   .ls-ghi { margin: 0.25rem 0 0.75rem; font-size: 0.875rem; color: var(--phu); }
 
   .sm-luoi { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
@@ -180,7 +188,7 @@ const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
 
 <script>
   import {
-    daThamDinh, demThamDinh, docLichSu, docSo, docSoMau, docTienDo, xoaLichSu, TEN_TRO,
+    daThamDinh, demThamDinh, docCo, docLichSu, docSo, docSoMau, docTienDo, xoaLichSu, TEN_TRO,
     type BanGhi, type CheDo, type LoaiTro,
   } from '../game/luu';
   import { urlCaMoi } from '../game/lien-ket-url';
@@ -219,6 +227,11 @@ const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
   const ngayFmt = new Intl.DateTimeFormat('vi-VN', { day: 'numeric', month: 'numeric', year: 'numeric' });
   const gioFmt = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
   let soHien = MOI_LAN;
+  const soMauTrong = document.querySelector<HTMLElement>('[data-so-mau-trong]')!;
+  const soMauLuoi = document.querySelector<HTMLDetailsElement>('[data-so-mau-luoi]')!;
+  let daMoLuoi = false;
+  // Như trang Phòng kiểm định: xong ca tập rồi thì nút vào ca thường.
+  if (docCo('pkd-da-tap').length) soMauTrong.querySelector('[data-nut-tap]')!.textContent = 'Vào ca kiểm định';
 
   const tao = <K extends keyof HTMLElementTagNameMap>(tag: K, lop?: string, chu?: string) => {
     const el = document.createElement(tag);
@@ -384,6 +397,9 @@ const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
     const daQua = daThamDinh(ls, soMau);
     const { n, tong } = demThamDinh(luoi.map((li) => li.dataset.slug!), daQua);
     document.querySelector('[data-tien-do]')!.textContent = `Đã thẩm định ${n}/${tong} loại đá.`;
+    // 0 ca: một câu + nút, lưới gập. Có ca rồi: bỏ câu, mở lưới lần đầu (sau đó theo người dùng gập/mở).
+    soMauTrong.hidden = n > 0;
+    if (n > 0 && !daMoLuoi) { soMauLuoi.open = true; daMoLuoi = true; }
     for (const li of luoi) {
       const slug = li.dataset.slug!;
       const cua = ls.filter((m) => m.slug === slug);

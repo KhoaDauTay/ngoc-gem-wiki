@@ -1,13 +1,15 @@
 // Xưởng: đèn UV sóng dài / sóng ngắn (ke-hoach.md X1, dung-cu.md 3.8). Hộp tối: tắt đèn phòng, bật sóng dài hay
 // sóng ngắn trên cùng viên đá, tắt UV để xem lân quang (chỉ khi bài ghi). Đá "So với…" đặt cạnh, cùng chịu một đèn.
 // Phát quang lấy từ phatQuangUv của ban.ts (cùng quy tắc bàn thẩm định: chỉ sáng khi bài ghi sóng đó phát quang).
-// Bài ghi "tuỳ mẫu" (lop null) thì không vẽ sáng, chỉ hiện câu bài. Cường độ theo chữ bài là quy ước trình bày;
+// Bài viết ghi "tuỳ mẫu" (lop null) thì không vẽ sáng. Cường độ theo chữ bài là quy ước trình bày;
 // phòng sáng làm phát quang mờ đi cũng là minh hoạ. Không chấm: bảng "Đã soi" do người dùng tự điền khi bật từng sóng.
+// Mở ở trạng thái đo được (v3 PD-1): hộp tối, đèn UV chưa bật. Bật đèn phòng nằm trong "Thử làm sai".
 // 2D trước (SVG); sân khấu 3D (src/3d/ban/dung-cu/den-uv.ts + hieu-ung phát quang) tải lười và thay khi sẵn.
 import type { DungCuXuong, NguCanhXuong, PhienDungCu, VungXuong } from '../hop-dong.ts';
 import { lopTheoSong, type DaGame, type SongUV } from '../../game/kiem-dinh.ts';
 import { phatQuangUv, tenMauPhatQuang, type CaBan, type PhatQuangUv } from '../../game/ban.ts';
-import { baoThay } from '../khung.ts';
+import { baoThay, chuGiai, datBaiGhi } from '../khung.ts';
+import { khaiDoUv, type TrangThaiUv } from '../doc-quang.ts';
 import { chonMot, congTac, napCss, tao, thoat, vienDa } from '../can-do-2d.ts';
 import { boChe, giamCD, hoaDau, moSanKhau, nhanMinhHoa, taoDaPhu, taoKhung, type DaPhu } from '../ba-chieu-x1.ts';
 import type { SanKhau } from '../../3d/xuong/san-khau.ts';
@@ -62,17 +64,17 @@ const CSS = `
 .uv-bang thead th{border-top:0;color:var(--phu);font-weight:400}
 .uv-bang td i{display:inline-block;width:.8em;height:.8em;border-radius:50%;margin-right:.35em;vertical-align:-.05em}
 .uv-bang td.uv-trong{color:var(--phu)}
-.uv-cau{margin:0;font-size:.85rem;color:var(--phu);line-height:1.55}
 `;
 
 const dungCu: DungCuXuong = {
+  khaiDo: khaiDoUv,
   async gan(vung: VungXuong, nc: NguCanhXuong): Promise<PhienDungCu> {
     napCss();
     if (!document.getElementById('uv-css')) document.head.append(tao('style', { id: 'uv-css', text: CSS }));
     let da = nc.da;
     let so = nc.so ?? null;
     let cheDo: CheDo = 'tat';
-    let phongSang = true;
+    let phongSang = !khaiDoUv.trangThaiDau.phongToi;
     let cauCu = '';
     let daHuy = false;
     /** slug → sóng đã soi (người dùng đã bật sóng đó khi đá đang đặt). */
@@ -90,16 +92,20 @@ const dungCu: DungCuXuong = {
     const chonDen = chonMot<CheDo>('uv-den', 'Đèn UV', [
       { gt: 'tat', chu: 'Tắt' }, { gt: 'dai', chu: 'Sóng dài' }, { gt: 'ngan', chu: 'Sóng ngắn' },
     ], cheDo, (v) => datCheDo(v));
-    const nutPhong = congTac('Đèn phòng', (b) => { phongSang = b; apDen(); capNhat(); });
-    nutPhong.dat(true);
+    const nutPhong = congTac('Bật đèn phòng', (b) => { phongSang = b; apDen(); capNhat(); });
+    nutPhong.dat(phongSang);
     const bang = tao('table', { class: 'uv-bang' });
-    const cauBai = tao('div');
+    const sai = tao('fieldset', { class: 'xd-nhom' }, tao('legend', { text: 'Thử làm sai' }),
+      tao('div', { class: 'x1-num' }, tao('div', { class: 'xd-hang' }, nutPhong.el),
+        tao('p', { class: 'x1-chu', text: 'Phòng sáng thì ánh phát quang yếu bị lấn.' })));
     const num = tao('div', { class: 'x1-num' },
+      tao('p', { class: 'x1-chu', text: 'Bắt đầu ở đây: bật Sóng dài, rồi Sóng ngắn, xem đá có sáng lên không.' }),
       chonDen.el,
-      tao('div', { class: 'xd-hang' }, nutPhong.el),
       tao('section', { 'aria-label': 'Đã soi' }, tao('h3', { text: 'Đã soi' }), bang),
-      cauBai,
       tao('p', { class: 'x1-canh-bao', text: 'UV sóng ngắn hại mắt và da. Không nhìn thẳng vào đèn.' }),
+      sai,
+      tao('p', { class: 'x1-chu' }, 'Từ khó: ', chuGiai('phát quang', 'phat-quang'), ', ', chuGiai('lân quang', 'lan-quang'), ', ',
+        chuGiai('sóng dài', 'uv-song-dai'), ', ', chuGiai('sóng ngắn', 'uv-song-ngan'), ', ', chuGiai('trơ', 'tro-uv'), '.'),
     );
     vung.num.append(num);
 
@@ -132,17 +138,20 @@ const dungCu: DungCuXuong = {
           if (!s.has(v)) { s.add(v); moi = true; }
           daSoi.set(d.slug, s);
         }
-        if (moi) ghiLichSu();
       }
       apDen();
       capNhat();
     }
 
-    function ghiLichSu() {
+    /** Báo khung trạng thái và câu Lịch sử; khung chỉ ghi khi khaiDoUv.daDo đúng (v3 PD-10). */
+    function baoDo() {
       const s = daSoi.get(da.slug);
-      if (!s?.size) return;
-      const phan = (['dai', 'ngan'] as SongUV[]).filter((x) => s.has(x)).map((x) => `${hoaDau(TEN_SONG[x])}: ${tomSong(docSong(da, x))}`);
-      nc.ghiDo(phan.join('; '));
+      const coDuLieu = docSong(da, 'dai').loai !== 'chua-ghi' || docSong(da, 'ngan').loai !== 'chua-ghi';
+      const tt: TrangThaiUv = { coDuLieu, phongToi: !phongSang, song: cheDo };
+      const phan = s?.size
+        ? (['dai', 'ngan'] as SongUV[]).filter((x) => s.has(x)).map((x) => `${hoaDau(TEN_SONG[x])}: ${tomSong(docSong(da, x))}`)
+        : [];
+      nc.baoTrangThai(tt, phan.length ? `${phan.join('; ')}${phongSang ? ' (phòng sáng)' : ''}` : null);
     }
 
     function capNhat() {
@@ -165,6 +174,7 @@ const dungCu: DungCuXuong = {
       veCau();
       if (!san) ve2D();
       veVs();
+      baoDo();
     }
 
     function veBang() {
@@ -178,16 +188,17 @@ const dungCu: DungCuXuong = {
         <tbody>${cacDa().map((d) => `<tr><th scope="row">${thoat(d.ten)}</th>${o(d, 'dai')}${o(d, 'ngan')}</tr>`).join('')}</tbody>`;
     }
 
-    /** Câu bài cho sóng đã soi (để người dùng đọc chữ gốc, không kết luận hộ). */
+    /** Câu bài cho sóng đã soi, gập trong "Bài viết ghi gì" (v3 PD-2): người dùng nhìn đá trước, muốn thì mở đọc. */
     function veCau() {
       const ds: string[] = [];
       for (const d of cacDa()) {
         const s = daSoi.get(d.slug);
         if (!s) continue;
         const cau = new Set((['dai', 'ngan'] as SongUV[]).filter((x) => s.has(x)).map((x) => docSong(d, x).chu).filter(Boolean));
-        for (const c of cau) ds.push(`${d.ten}, bài ghi: “${c}”`);
+        for (const c of cau) ds.push(so ? `${d.ten}: “${c}”` : `“${c}”`);
       }
-      cauBai.replaceChildren(...ds.map((c) => tao('p', { class: 'uv-cau', text: c })));
+      if (ds.length) datBaiGhi(num, ds);
+      else num.querySelector(':scope > .xg-bai-ghi')?.remove();
     }
 
     function mucSang(k: KetSong) {

@@ -70,7 +70,17 @@ export type NguCanhXuong = {
   /** Đá thứ hai của "So với…"; null/undefined = chỉ một vùng nhìn. */
   so?: DaGame | null;
   duLieu: DuLieuXuong;
-  /** Ghi kết quả đo cuối vào Lịch sử chung (trang tự gộp cùng dụng cụ + cùng đá trong 30 phút). Chỉ gọi khi người dùng đã đo. */
+  /**
+   * Báo trạng thái hiện tại (v3 PD-10). Khung gọi khaiDo.daDo(t): chưa đúng thì không ghi gì; đúng lần đầu thì ghi
+   * `tom` vào Lịch sử, sau đó mỗi lần `tom` đổi khi daDo vẫn đúng thì cập nhật (cùng dụng cụ + đá trong 30 phút gộp
+   * một dòng). Khung tự gom các lần gọi liền nhau (600 ms), dụng cụ gọi mỗi khi trạng thái hay câu đổi là được.
+   * `tom` = kết quả đo ngắn ("n 1,762–1,770"); null = chưa có câu để ghi.
+   */
+  baoTrangThai(t: unknown, tom: string | null): void;
+  /**
+   * Cũ (trước v3): ghi thẳng vào Lịch sử, không qua daDo. Dụng cụ đã khai khaiDo thì dùng baoTrangThai;
+   * khung bỏ qua ghiDo của dụng cụ có khaiDo để hai đường không ghi chồng.
+   */
   ghiDo(tom: string): void;
   /** Xin trang đổi đá (cập nhật URL ?da=, vùng D); trang sẽ gọi lại doiDa() hoặc gan() lại. */
   doiDa(slug: string): void;
@@ -83,10 +93,59 @@ export type PhienDungCu = {
   doiDa?(d: DaGame, so?: DaGame | null): void;
 };
 
+/**
+ * Khai đo của một dụng cụ (v3 PD-1, PD-10). Hàm thuần, không đụng DOM: test node gọi được.
+ * - `trangThaiDau`: trạng thái lúc vừa mở. Phải là trạng thái đo được (đèn đúng góc, đã nhỏ dầu, đá đã đặt),
+ *   nhưng người dùng chưa thao tác nên daDo(trangThaiDau) = false. Trạng thái thiếu bước để cho công tắc "Thử làm sai".
+ * - `thaoTacDo`: một thao tác đo tiêu biểu (kéo sợi chỉ tới ranh giới, xoay kính một vòng…), trả trạng thái mới,
+ *   không sửa trạng thái cũ. Test dùng để kiểm daDo(thaoTacDo(trangThaiDau)) = true.
+ * - `daDo`: trạng thái này đã là một lần đo chưa.
+ * Trạng thái là dữ liệu thường (structuredClone được), dụng cụ tự định nghĩa kiểu.
+ */
+export type KhaiDo<T = unknown> = {
+  trangThaiDau: T;
+  thaoTacDo(t: T): T;
+  daDo(t: T): boolean;
+};
+
 /** Mỗi file src/xuong/dung-cu/<ma>.ts `export default` một DungCuXuong. */
 export type DungCuXuong = {
   gan(vung: VungXuong, nc: NguCanhXuong): Promise<PhienDungCu>;
+  /** v3 PD-10: bắt buộc với 16 dụng cụ (hop-dong.test.ts kiểm). Kiểu tham số để rộng vì mỗi dụng cụ một kiểu trạng thái. */
+  khaiDo?: KhaiDo<any>;
 };
+
+/** Gom lần báo liền nhau trước khi ghi (ms), như taoGhi cũ của x1.ts. */
+export const CHO_GHI_MS = 600;
+
+/**
+ * Bộ theo dõi đo của khung (v3 PD-10), thuần để test: nhận các lần baoTrangThai, gọi `ghi(tom)` khi daDo đúng.
+ * Chưa từng đúng thì không ghi; đúng rồi thì ghi mỗi khi câu đổi. `datLai()` khi đổi đá (Lịch sử theo từng đá).
+ * `cho` = thời gian gom; 0 = ghi ngay (test).
+ */
+export function taoTheoDoiDo<T>(khai: KhaiDo<T>, ghi: (tom: string) => void, cho = CHO_GHI_MS) {
+  let daGhi: string | null = null;
+  let hen: ReturnType<typeof setTimeout> | undefined;
+  let daDoLanNao = false;
+  const xa = () => { if (hen !== undefined) clearTimeout(hen); hen = undefined; };
+  const chot = (tom: string) => { daGhi = tom; ghi(tom); };
+  return {
+    bao(t: T, tom: string | null) {
+      let dung = false;
+      try { dung = khai.daDo(t) === true; } catch { dung = false; }
+      xa();
+      if (!dung || !tom) return;
+      daDoLanNao = true;
+      if (tom === daGhi) return;
+      if (cho <= 0) chot(tom);
+      else hen = setTimeout(() => { hen = undefined; chot(tom); }, cho);
+    },
+    /** true = đã có ít nhất một lần daDo đúng từ lần datLai gần nhất. */
+    get daDo() { return daDoLanNao; },
+    datLai() { xa(); daGhi = null; daDoLanNao = false; },
+    huy: xa,
+  };
+}
 
 // ---------- Điều kiện dữ liệu ----------
 const coBaoThe = (d: DaGame) => (d.kiemDinh?.baoThe.length ?? 0) > 0;

@@ -25,6 +25,7 @@ if (chiTiet) {
 }
 const urlAnhOg = anhOg ? new URL(anhOg, site).href : undefined;
 const tieuDeOg = title.replace(/ — Ngọc$/, '');
+// Mục đang xem so với duongChuan (có / cuối): trang dạng file như lich-su.astro có pathname "/lich-su", không khớp "/lich-su/".
 const menu = [
   // Trang nhóm khoáng vật thuộc "Đá quý" (không còn nút riêng).
   { href: '/da/', ten: 'Đá quý', khop: ['/da/', '/so-sanh/', '/nhom/'] },
@@ -83,7 +84,7 @@ const loaiTrang = (
     <header class="site-header">
       <a class="logo" href="/"><img src="/logo.svg" alt="" width="56" height="46" />Ngọc</a>
       <nav aria-label="Chính">
-        {menu.map((m) => <a href={m.href} aria-current={m.khop.some((k) => duong.startsWith(k)) ? 'page' : undefined}>{m.ten}</a>)}
+        {menu.map((m) => <a href={m.href} aria-current={m.khop.some((k) => duongChuan.startsWith(k)) ? 'page' : undefined}>{m.ten}</a>)}
       </nav>
       {!duong.startsWith('/tim-kiem') && (
         <search class="tim-dau">

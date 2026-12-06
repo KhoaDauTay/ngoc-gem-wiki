@@ -331,6 +331,8 @@ function kiemGame3D(f, du, than, lechDong, chuFm = '') {
 }
 
 // ---------- Collection Markdoc ----------
+const DS_DE_NHAM = [];
+const NHOM_CHA = {};
 for (const [thuMuc, ten] of [['da', 'da'], ['chu-de', 'chuDe'], ['nhom', 'nhom'], ['mo', 'mo']]) {
   for (const f of dsFile(thuMuc, '.mdoc')) {
     const { fm, du, than, lechDong } = docMdoc(f);
@@ -349,9 +351,13 @@ for (const [thuMuc, ten] of [['da', 'da'], ['chu-de', 'chuDe'], ['nhom', 'nhom']
         });
         kiemThuVien(f, chuFm, du.anhThe, 'anhThe');
         kiemGame3D(f, du, than, lechDong, chuFm);
+        DS_DE_NHAM.push({ slug: tenSlug(f), nhom: du.nhom, deNham: mang(du.deNham), f, chuFm });
 
       }
-      if (ten === 'nhom') kiemSlug(f, chuFm, du.nhomCha, 'nhom', 'nhomCha');
+      if (ten === 'nhom') {
+        kiemSlug(f, chuFm, du.nhomCha, 'nhom', 'nhomCha');
+        NHOM_CHA[tenSlug(f)] = du.nhomCha ?? null;
+      }
       if (ten === 'chuDe') kiemSlug(f, chuFm, du.daLienQuan, 'da', 'daLienQuan');
       if (ten === 'da' || ten === 'chuDe') {
         kiemThuVien(f, chuFm, du.anhBia, 'anhBia');
@@ -360,6 +366,23 @@ for (const [thuMuc, ten] of [['da', 'da'], ['chu-de', 'chuDe'], ['nhom', 'nhom']
     }
     kiemThanBai(f, than, lechDong);
     kiemVanPhong(f, ten, du, than, lechDong);
+  }
+}
+
+// ---------- deNham một chiều (chỉ cảnh báo, v3 việc 21) ----------
+// A ghi `deNham.da: B` mà B không ghi lại A (bằng slug, hay bằng nhóm chứa A). Bộ đọc ở src/game/doc-xuong.ts;
+// không nạp được thì bỏ qua như kiemGame3D.
+{
+  const dx = await import('../src/game/doc-xuong.ts').catch((e) => {
+    console.warn(`Bỏ qua kiểm deNham một chiều: ${e?.message ?? e}`);
+    return null;
+  });
+  if (dx) {
+    const theoSlug = new Map(DS_DE_NHAM.map((d) => [d.slug, d]));
+    for (const { a, b } of dx.capDeNhamMotChieu(DS_DE_NHAM, NHOM_CHA)) {
+      const da = theoSlug.get(a);
+      baoCanhBao(da.f, dongGiaTri(da.chuFm, b), `deNham ghi "${b}", bài ${b} chưa ghi lại đá này (theo đá hay theo nhóm).`, 'deNham một chiều');
+    }
   }
 }
 

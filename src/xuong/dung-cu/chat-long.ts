@@ -3,7 +3,7 @@
 // Nổi / lơ lửng / chìm theo noiChim của ban.ts (cùng dung sai với bàn thẩm định). Khoảng bài ghi vắt qua mức lọ thì
 // vẽ theo một số chọn trong chuỗi bài (tyTrongDaiDien) và ghi "tuỳ mẫu". Tốc độ chìm, màu chất lỏng là minh hoạ.
 // 2D trước (sơ đồ lọ SVG); sân khấu 3D (src/3d/ban/dung-cu/chat-long.ts, mỗi đá một bản) tải lười và thay khi sẵn.
-import type { DungCuXuong, NguCanhXuong, PhienDungCu, VungXuong } from '../hop-dong.ts';
+import type { DungCuXuong, KhaiDo, NguCanhXuong, PhienDungCu, VungXuong } from '../hop-dong.ts';
 import type { ChatLong, DaGame } from '../../game/kiem-dinh.ts';
 import { noiChim, TEN_NOI, type KetQuaNoi } from '../../game/ban.ts';
 import { baoThay } from '../khung.ts';
@@ -35,7 +35,16 @@ const CSS = `
 .cl-lo{display:grid;gap:0}
 `;
 
+/** Trạng thái đo (v3 PD-10): đã đo = đá đã thả xong và có kết quả nổi / chìm. */
+export type TrangThaiChatLong = { daTha: boolean; coKetQua: boolean };
+export const khaiDoChatLong: KhaiDo<TrangThaiChatLong> = {
+  trangThaiDau: { daTha: false, coKetQua: false },
+  thaoTacDo: (t) => ({ ...t, daTha: true, coKetQua: true }),
+  daDo: (t) => t.daTha && t.coKetQua,
+};
+
 const dungCu: DungCuXuong = {
+  khaiDo: khaiDoChatLong,
   async gan(vung: VungXuong, nc: NguCanhXuong): Promise<PhienDungCu> {
     napCss();
     if (!document.getElementById('cl-css')) document.head.append(tao('style', { id: 'cl-css', text: CSS }));
@@ -272,7 +281,8 @@ const dungCu: DungCuXuong = {
         return k ? `${i ? thuong(d.ten) : d.ten} ${TEN_NOI[k.ket]}${k.tuyMau ? ' (tuỳ mẫu)' : ''}` : null;
       }).filter(Boolean).join(', ');
       dsGhi.append(tao('li', { text: `${cl.ten} ${so2(cl.tyTrong)}: ${tom}` }));
-      if (ks[0]) nc.ghiDo(`${cl.ten} ${so2(cl.tyTrong)}: ${TEN_NOI[ks[0].ket]}${ks[0].tuyMau ? ' (tuỳ mẫu)' : ''}`);
+      nc.baoTrangThai({ daTha: true, coKetQua: !!ks[0] } satisfies TrangThaiChatLong,
+        ks[0] ? `${cl.ten} ${so2(cl.tyTrong)}: ${TEN_NOI[ks[0].ket]}${ks[0].tuyMau ? ' (tuỳ mẫu)' : ''}` : null);
     }
 
     async function datLai() {

@@ -186,6 +186,133 @@ export function luc(ms: number, bay = Date.now()): string {
   return rtf.format(Math.round(giay / 86400), 'day');
 }
 
+// ---------- "Bài viết ghi gì" (v3 PD-2) ----------
+type NoiDungBai = string | Node | (string | Node)[];
+
+/**
+ * Điều bài viết ghi cho đá đang đặt, gập sẵn ở cuối bảng núm: người dùng nhìn dụng cụ trước, muốn đối chiếu thì mở.
+ * Thay cho dòng "Bài ghi: …" in sẵn dưới núm (v1–v2). Không bao giờ mở sẵn. Chuỗi được gán bằng textContent.
+ */
+export function baiGhi(noiDung: NoiDungBai, tieuDe = 'Bài viết ghi gì'): HTMLDetailsElement {
+  const d = document.createElement('details');
+  d.className = 'xg-bai-ghi';
+  const s = document.createElement('summary');
+  s.textContent = tieuDe;
+  const noi = document.createElement('div');
+  noi.className = 'xg-bai-ghi-noi';
+  d.append(s, noi);
+  capNhatBaiGhi(d, noiDung);
+  return d;
+}
+
+/** Đổi nội dung khi đổi đá; giữ trạng thái mở/đóng người dùng đã chọn. */
+export function capNhatBaiGhi(d: HTMLDetailsElement, noiDung: NoiDungBai) {
+  const noi = d.querySelector<HTMLElement>(':scope > .xg-bai-ghi-noi')!;
+  const ds = Array.isArray(noiDung) ? noiDung : [noiDung];
+  noi.replaceChildren(...ds.map((x) => {
+    if (typeof x !== 'string') return x;
+    const p = document.createElement('p');
+    p.textContent = x;
+    return p;
+  }));
+}
+
+/** Đặt (hoặc thay) khối "Bài viết ghi gì" ở cuối bảng núm. Trả về khối để cập nhật sau. */
+export function datBaiGhi(num: HTMLElement, noiDung: NoiDungBai, tieuDe?: string): HTMLDetailsElement {
+  const cu = num.querySelector<HTMLDetailsElement>(':scope > .xg-bai-ghi');
+  if (cu) {
+    capNhatBaiGhi(cu, noiDung);
+    if (tieuDe) cu.querySelector('summary')!.textContent = tieuDe;
+    num.append(cu);
+    return cu;
+  }
+  const d = baiGhi(noiDung, tieuDe);
+  num.append(d);
+  return d;
+}
+
+// ---------- Chú giải thuật ngữ (v3 PD-4) ----------
+/** Định nghĩa lấy từ src/content/thuat-ngu qua dữ liệu thuat-ngu của game (cat-du-lieu.ts catThuatNgu). */
+const URL_THUAT_NGU = '/phong-kiem-dinh/du-lieu-thuat-ngu.json';
+/** Một dòng: câu đầu của định nghĩa (như sổ ghi ở bàn thẩm định). */
+export const motDong = (s: string) => (s.match(/^.+?[.!?](?=\s|$)/u)?.[0] ?? s).trim();
+type MucThuatNgu = { slug: string; ten: string; tenEn?: string; dinhNghia: string };
+let napTN: Promise<Map<string, MucThuatNgu>> | null = null;
+/** Tải định nghĩa một lần, lúc người dùng mở chú giải đầu tiên (không nhúng vào trang). Lỗi mạng thì lần sau thử lại. */
+function napThuatNgu(): Promise<Map<string, MucThuatNgu>> {
+  if (!napTN) {
+    napTN = fetch(URL_THUAT_NGU)
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<{ thuatNgu: MucThuatNgu[] }>; })
+      .then((d) => new Map(d.thuatNgu.map((t) => [t.slug, t])));
+    napTN.catch(() => { napTN = null; });
+  }
+  return napTN;
+}
+
+let hopTN: HTMLElement | null = null;
+let tuDangMo: HTMLElement | null = null;
+const coPopover = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
+
+function layHopTN(): HTMLElement {
+  if (hopTN?.isConnected) return hopTN;
+  hopTN = document.createElement('div');
+  hopTN.className = 'xg-tu-hop';
+  hopTN.id = 'xg-tu-hop';
+  hopTN.setAttribute('popover', 'auto');
+  document.body.append(hopTN);
+  hopTN.addEventListener('toggle', (e) => {
+    if ((e as ToggleEvent).newState === 'closed') { tuDangMo?.setAttribute('aria-expanded', 'false'); tuDangMo = null; }
+  });
+  return hopTN;
+}
+
+async function moChuGiai(a: HTMLAnchorElement) {
+  const hop = layHopTN();
+  if (tuDangMo === a && hop.matches(':popover-open')) { hop.hidePopover(); return; }
+  const slug = a.dataset.tn!;
+  let t: MucThuatNgu | undefined;
+  try { t = (await napThuatNgu()).get(slug); } catch { t = undefined; }
+  if (!t) { location.href = a.href; return; }
+  const ten = document.createElement('strong');
+  ten.textContent = t.ten;
+  const xem = document.createElement('a');
+  xem.href = a.href;
+  xem.textContent = 'Xem trong Thuật ngữ';
+  hop.replaceChildren(ten, `${t.tenEn ? ` (${t.tenEn})` : ''}: ${motDong(t.dinhNghia)} `, xem);
+  if (hop.matches(':popover-open')) hop.hidePopover();
+  hop.showPopover();
+  const r = a.getBoundingClientRect();
+  const w = hop.offsetWidth, hh = hop.offsetHeight;
+  const rong = document.documentElement.clientWidth;
+  hop.style.left = `${Math.max(8, Math.min(rong - w - 8, r.left))}px`;
+  hop.style.top = `${r.bottom + 6 + hh < innerHeight ? r.bottom + 6 : Math.max(8, r.top - 6 - hh)}px`;
+  a.setAttribute('aria-expanded', 'true');
+  tuDangMo = a;
+}
+
+/**
+ * Bọc một từ chuyên môn trong núm: link tới /thuat-ngu/#<slug>; bấm thì mở hộp một dòng định nghĩa lấy từ
+ * src/content/thuat-ngu (không viết định nghĩa mới). Slug phải có thật trong thư mục đó. Trình duyệt không có
+ * popover thì là link thường. Không đặt trong <label> hay <summary> (bấm sẽ đổi núm thay vì mở chú giải).
+ */
+export function chuGiai(chu: string, slug: string): HTMLAnchorElement {
+  const a = document.createElement('a');
+  a.className = 'xg-tu';
+  a.href = `/thuat-ngu/#${slug}`;
+  a.dataset.tn = slug;
+  a.textContent = chu;
+  if (coPopover) {
+    a.setAttribute('aria-expanded', 'false');
+    a.setAttribute('aria-controls', 'xg-tu-hop');
+    a.addEventListener('click', (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      void moChuGiai(a);
+    });
+  }
+  return a;
+}
+
 // ---------- "Bạn đang thấy" ----------
 /** Tên sự kiện dụng cụ phát trên vung.nhin để trang cập nhật dòng "Bạn đang thấy" (aria-live). */
 export const SU_KIEN_THAY = 'xuong:thay';

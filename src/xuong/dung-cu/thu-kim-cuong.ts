@@ -1,9 +1,9 @@
 // Xưởng: bút thử nhiệt và bút thử điện (ke-hoach.md X4, dung-cu.md 3.11).
 // Chỉ các đá bài may-thu-kim-cuong có ghi kết quả; kết quả là chữ của bài (bảng "Tóm tắt"), không có số dẫn nhiệt.
 // Không chấm điểm: người dùng chạm bút, đọc đèn báo, tự so.
-import type { DungCuXuong, VungXuong, NguCanhXuong } from '../hop-dong.ts';
+import type { DungCuXuong, KhaiDo, VungXuong, NguCanhXuong } from '../hop-dong.ts';
 import type { DaGame } from '../../game/kiem-dinh.ts';
-import { baoThay } from '../khung.ts';
+import { baoThay, datBaiGhi } from '../khung.ts';
 
 // ---------- Dữ liệu theo bài may-thu-kim-cuong ----------
 type KqNhiet = 'kim-cuong' | 'khong';
@@ -16,7 +16,7 @@ type MauThu = {
   mau: string;
   nhiet: KqNhiet;
   dien: KqDien;
-  /** Chữ thêm cho đèn điện, theo bài. */
+  /** Chữ thêm cho đèn điện, theo bài; hiện trong khối "Bài viết ghi gì" (gập sẵn). */
   dienGhi?: string;
   /** Bước tiếp theo bài ghi. */
   tiep: string;
@@ -32,7 +32,7 @@ const KHAY: MauThu[] = [
   { id: 'kc-iib', ten: 'Kim cương tự nhiên lam, loại IIb', mau: '#7f9cc0', nhiet: 'kim-cuong', dien: 'dan',
     dienGhi: 'Bo làm kim cương loại IIb dẫn điện, cả tự nhiên lẫn tổng hợp.', tiep: 'Kim cương lam dẫn điện cần gửi lab.', loe: true },
   { id: 'kc-th', ten: 'Kim cương tổng hợp không màu', mau: '#f1f4f2', nhiet: 'kim-cuong', dien: 'tuy',
-    dienGhi: 'Bài ghi “tuỳ viên”: viên loại IIa không dẫn; bút có bắt được lượng bo rất nhỏ hay không thì bài chưa có nguồn.',
+    dienGhi: 'Tuỳ viên: viên loại IIa không dẫn; bút có bắt được lượng bo rất nhỏ hay không thì bài chưa có nguồn.',
     tiep: 'Máy sàng lọc báo “refer”, gửi lab.' },
   { id: 'mo-dan', ten: 'Moissanite tổng hợp (viên dẫn điện)', mau: '#e9f0ec', nhiet: 'kim-cuong', dien: 'dan',
     dienGhi: 'Moissanite là chất bán dẫn: 13 trong 23 viên bài nhắc dẫn điện.', tiep: 'Soi cạnh giác nhân đôi hoặc đo tỷ trọng.' },
@@ -43,6 +43,14 @@ const KHAY: MauThu[] = [
 ];
 
 type CheDo = 'nhiet' | 'dien';
+
+/** Trạng thái đo (v3 PD-10): đã đo = đã chạm bút vào một viên trên khay. */
+export type TrangThaiThuKc = { coMau: boolean; daCham: boolean };
+export const khaiDoThuKc: KhaiDo<TrangThaiThuKc> = {
+  trangThaiDau: { coMau: true, daCham: false },
+  thaoTacDo: (t) => ({ ...t, daCham: true }),
+  daDo: (t) => t.coMau && t.daCham,
+};
 const thuong = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
 const DEN_NHIET = 6; // số ô đèn vẽ trên bảng báo (hình, không phải số đo)
 
@@ -98,6 +106,7 @@ const CSS = `
 
 // ---------- Dụng cụ ----------
 const dungCu: DungCuXuong = {
+  khaiDo: khaiDoThuKc,
   async gan(vung: VungXuong, nc: NguCanhXuong) {
     napCss('xdc-thu-kim-cuong', CSS);
     const ac = new AbortController();
@@ -321,8 +330,9 @@ const dungCu: DungCuXuong = {
       loe.setAttribute('opacity', daCham && mau?.loe && cheDo === 'dien' && toi ? '0.55' : '0');
       const t = moTa();
       soTay.replaceChildren();
-      if (daCham && mau?.dien && cheDo === 'dien' && mau.dienGhi) soTay.append(h('small', {}, mau.dienGhi));
       if (daCham && mau?.loe && cheDo === 'dien') soTay.append(h('small', {}, toi ? 'Có viên loại IIb loé tia sáng lam khi thử điện trong phòng tối.' : 'Thử tắt đèn phòng.'));
+      if (mau?.dienGhi) datBaiGhi(vung.num, `${mau.ten}, bút điện: ${mau.dienGhi}`);
+      else vung.num.querySelector(':scope > .xg-bai-ghi')?.remove();
       veViSao();
       if (t !== thayCu) { thayCu = t; baoThay(vung.nhin, t); }
     }
@@ -335,7 +345,8 @@ const dungCu: DungCuXuong = {
       r[cheDo] = ketNgan();
       daThu.set(m.id, r);
       veBang();
-      nc.ghiDo(`${cheDo === 'nhiet' ? 'Bút nhiệt' : 'Bút điện'}, ${thuong(m.ten)}: ${ketNgan()}`);
+      nc.baoTrangThai({ coMau: true, daCham: true } satisfies TrangThaiThuKc,
+        `${cheDo === 'nhiet' ? 'Bút nhiệt' : 'Bút điện'}, ${thuong(m.ten)}: ${ketNgan()}`);
       if (itChuyenDong() || cheDo !== 'nhiet') { capNhat(); return; }
       // Hoạt cảnh chỉ khi người dùng bấm: bút xuống rồi đèn lên từng ô.
       capNhat();

@@ -335,7 +335,7 @@ const nhung = {
       for (const c of kq.cau) ul.append(tao('li', undefined, c));
       nodes.push(ul);
     }
-    if (kq.kemLab?.length) nodes.push(tao('p', 'pl-ket-lab', `Bài ghi kèm: ${kq.kemLab.join(' ')}`));
+    if (kq.kemLab?.length) nodes.push(tao('p', 'pl-ket-lab', `Bài viết ghi kèm: ${kq.kemLab.join(' ')}`));
     const lk = tao('p', 'pl-ket-link');
     lk.append(link(m.href, 'Đọc đoạn bài'));
     const mo = urlMo(h, m);

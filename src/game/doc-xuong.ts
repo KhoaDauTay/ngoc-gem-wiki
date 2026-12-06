@@ -209,23 +209,40 @@ export function quangPhoTuBai(than: string | undefined): QuangPhoBai | null {
 const MAU_CHELSEA = ['đỏ cam', 'đỏ', 'hồng', 'cam', 'lục', 'vàng', 'lam', 'tím', 'xanh'];
 const RE_MAU = new RegExp(String.raw`(?<!\p{L})(${MAU_CHELSEA.join('|')})(?!\p{L})`, 'gu');
 
+// "Không phản ứng", "Viên nhiều sắt không đổi màu", "không hiện đỏ": phần trước là điều kiện.
+const CHELSEA_KHONG = /^(.*?)\s*(?<!\p{L})không (?:có )?(?:phản ứng|đổi màu|hiện (?:màu )?(?:đỏ|hồng))(?!\p{L})/iu;
+const HIEN = /(?<!\p{L})hiện(?!\p{L})/iu;
+// Câu đầu của ô mở đầu bằng màu ("Đỏ rực", "Hồng đến đỏ"): đọc như "Hiện đỏ rực". Câu sau thì không
+// ("Đỏ rực từng được coi là dấu hiệu…" ở ngọc lục bảo là lời bàn, không phải phản ứng).
+const DAU_MAU = new RegExp(String.raw`^(?:${MAU_CHELSEA.join('|')})(?!\p{L})`, 'u');
+
 export function chelseaTuBai(than: string | undefined): ChelseaBai | null {
   const hang: HangChelsea[] = [];
   for (const o of docMuc(than, /^kính lọc chelsea/iu)) {
-    for (const cau of tachCau(boNgoac(o.chu))) {
-      // Ghép lại mẩu không có "hiện" vào mẩu trước ("Hiện đỏ, mạnh yếu theo lượng crom").
+    for (const [iCau, cau] of tachCau(boNgoac(o.chu)).entries()) {
+      // Ghép lại mẩu không có "hiện" vào mẩu trước ("Hiện đỏ, mạnh yếu theo lượng crom"); mẩu "không phản ứng" đứng riêng.
       const manh: string[] = [];
       for (const p of cau.split(/,\s+/u)) {
-        if (manh.length && !/(?<!\p{L})hiện(?!\p{L})/iu.test(p)) manh[manh.length - 1] += `, ${p}`;
+        if (manh.length && !HIEN.test(p) && !CHELSEA_KHONG.test(p)) manh[manh.length - 1] += `, ${p}`;
         else manh.push(p);
       }
       for (const p of manh) {
         const t = thuong(p);
-        if (/^(?:không có phản ứng|không phản ứng)/u.test(t)) {
-          hang.push({ dieuKien: null, phanUng: 'khong', mau: [], chu: p });
+        const k = p.match(CHELSEA_KHONG);
+        if (k && !HIEN.test(k[1])) {
+          const dk = boRao(k[1]) || null;
+          hang.push({
+            dieuKien: dk,
+            phanUng: 'khong',
+            mau: [],
+            ...(RAO.test(t) ? { rao: true as const } : {}),
+            ...(dk && /nhuộm/iu.test(dk) ? { nhuom: true as const } : {}),
+            chu: p,
+          });
           continue;
         }
-        const m = p.match(/^(.*?)\s*(?<!\p{L})hiện\s+(?:màu\s+)?(.+)$/iu);
+        const m = p.match(/^(.*?)\s*(?<!\p{L})hiện\s+(?:màu\s+)?(.+)$/iu)
+          ?? (iCau === 0 && p === manh[0] && DAU_MAU.test(thuong(boRao(p))) ? ['', '', p] : null);
         if (!m) continue;
         const sauHien = thuong(m[2]).split(',')[0];
         const mau = [...sauHien.matchAll(RE_MAU)].map((x) => x[1]);
@@ -310,3 +327,33 @@ export function docBaiThuKimCuong(than: string | undefined): HangThuKimCuong[] {
 /** Hàng bảng thử kim cương thuộc đá có tên `ten` (tên hàng bắt đầu bằng tên đá). */
 export const thuKimCuongCua = (ten: string, hang: HangThuKimCuong[]) =>
   hang.filter((h) => thuong(h.ten).startsWith(`${thuong(ten)} `) || thuong(h.ten) === thuong(ten));
+
+// ---------- Cặp deNham một chiều (npm run kiem cảnh báo, bao-cao-thong-so --thieu liệt kê) ----------
+export type DaDeNham = { slug: string; nhom?: string | null; deNham?: { da?: string | null; nhom?: string | null }[] | null };
+export type CapMotChieu = { a: string; b: string };
+
+/**
+ * A ghi `deNham.da: B` mà B không ghi lại A. B ghi cả nhóm chứa A (`deNham.nhom` là nhóm của A hay nhóm cha
+ * của nó, theo `nhomCha`) thì coi là có ghi. B không có trang đá thì bỏ (kiem-noi-dung đã báo lỗi slug).
+ */
+export function capDeNhamMotChieu(ds: DaDeNham[], nhomCha: Record<string, string | null | undefined> = {}): CapMotChieu[] {
+  const theoSlug = new Map(ds.map((d) => [d.slug, d]));
+  const toTien = (n: string | null | undefined) => {
+    const kq = new Set<string>();
+    for (let x = n; x && !kq.has(x); x = nhomCha[x]) kq.add(x);
+    return kq;
+  };
+  const kq: CapMotChieu[] = [];
+  for (const a of ds) {
+    const nhomA = toTien(a.nhom);
+    const daGhi = new Set<string>();
+    for (const x of a.deNham ?? []) {
+      const b = x?.da ? theoSlug.get(x.da) : undefined;
+      if (!b || b.slug === a.slug || daGhi.has(b.slug)) continue;
+      daGhi.add(b.slug);
+      const ghiLai = (b.deNham ?? []).some((y) => y?.da === a.slug || (!!y?.nhom && nhomA.has(y.nhom)));
+      if (!ghiLai) kq.push({ a: a.slug, b: b.slug });
+    }
+  }
+  return kq;
+}

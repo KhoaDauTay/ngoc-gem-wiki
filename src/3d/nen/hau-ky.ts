@@ -1,9 +1,11 @@
 // Hậu kỳ. Đợt hiệu ứng 3D (kế hoạch mục 2, quyết định 1): CHỈ bậc Cao có composer.
-// - Cao: RenderPass → [CoC, chỉ khi soi lúp] → UnrealBloomPass → OutputPass (Neutral tone mapping, sRGB; đặt ở
-//   renderer.ts) → pass "hoàn thiện" (vignette + dither 1/255 + khung thị kính, không grain), vẽ ra màn hình. MSAA 4 mẫu
-//   ở render target HalfFloat của composer. Pass hoàn thiện chạy SAU OutputPass nên vignette và dither tính trên giá trị
-//   đã ra sRGB (dither đúng bậc 8 bit).
-//   Bloom: ngưỡng 1,0, strength 0,35 (UV 0,8), radius 0,4: chỉ chỗ sáng hơn 1 mới loé.
+// - Cao: RenderPass → [CoC, chỉ khi soi lúp] → bloom (PassBloom) → OutputPass (Neutral tone mapping, sRGB; đặt ở
+//   renderer.ts; cộng ảnh bloom trước tone mapping) → pass "hoàn thiện" (vignette + dither 1/255 + khung thị kính,
+//   không grain), vẽ ra màn hình. MSAA 4 mẫu ở render target HalfFloat của composer. Pass hoàn thiện chạy SAU OutputPass
+//   nên vignette và dither tính trên giá trị đã ra sRGB (dither đúng bậc 8 bit).
+//   Bloom (3D-Đ6, thay UnrealBloomPass 11 RT): dual-Kawase 5 lượt, 3 RT (½, ¼, ⅛), dùng chung shader nhoè với CoC.
+//   Lượt lọc trước chặn NaN (3D-Đ1), trung bình Karis, ngưỡng 1,0 đầu gối mềm: chỉ chỗ sáng hơn 1 mới loé. Trộn
+//   manh 0,35 (UV 0,8). Số và shader ở hau-ky-thuan.ts.
 // - Vừa, Thấp: không composer, renderer.render() thẳng ra canvas (canvas tạo với antialias: true ở renderer.ts),
 //   tone mapping và sRGB trong shader vật liệu. Vignette bằng lớp phủ CSS (radial-gradient, cùng đường cong
 //   smoothstep với shader) đặt ngay trên canvas; dither do vật liệu bàn (dithering: true, ban-go.ts). Không bloom:
@@ -20,7 +22,7 @@
 // - Khung thị kính (datKhungKinh): gộp vào pass hoàn thiện (không thêm pass): méo thùng, quang sai màu, mặt nạ tròn viền
 //   mềm khớp nền CSS .bt-kinh. Bật/tắt bằng uniform, không biên dịch lại. Khi shader đang vẽ khung, canvas có
 //   data-khung-kinh để CSS bỏ nền .bt-kinh (khỏi tối hai lần).
-// - chuanBi(): biên dịch sẵn chương trình của MỌI pass composer (CoC 4, bloom 8, OutputPass, hoàn thiện), song song
+// - chuanBi(): biên dịch sẵn chương trình của MỌI pass composer (CoC 4, bloom 3, OutputPass, hoàn thiện), song song
 //   (KHR_parallel_shader_compile), tự gọi khi dựng composer: khung đầu ở bậc Cao và lần đầu mở kính lúp không phải
 //   biên dịch đồng bộ. Mỗi chương trình biên dịch đúng đích vẽ lúc chạy (RT hay màn hình: khoá chương trình của three
 //   gồm tone mapping và không gian màu đầu ra, khác nhau giữa hai đích).
@@ -29,13 +31,15 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 import type { Bac, NguCanh } from '../hop-dong';
-import { COC, FS_HOAN_THIEN, VIGNETTE, vaLocNan } from './hau-ky-thuan';
-import { datBienDichHaiDich } from '../hieu-nang';
+import {
+  BLOOM, BLOOM_LUOT, BLOOM_MUC, COC, FS_BLOOM_LOC, FS_BLOOM_TRON, FS_HOAN_THIEN, FS_KAWASE_LEN, FS_KAWASE_XUONG, VIGNETTE,
+  vaLocNan, vaTronBloom,
+} from './hau-ky-thuan.ts';
+import { danhDauLuot, datBienDichHaiDich } from '../hieu-nang.ts';
 
 /** Khung tròn của thị kính kính lúp, điểm ảnh CSS tính từ góc trên-trái canvas; r = closest-side của hộp .bt-kinh. */
 export type KhungKinh = { x: number; y: number; r: number };
@@ -70,12 +74,9 @@ export type HauKy = {
   /** Biên dịch sẵn chương trình của mọi pass composer (bậc Cao; bậc khác trả ngay). Không ném lỗi. */
   chuanBi(): Promise<void>;
   huy(): void;
-  /** Bloom của composer; null khi chưa có composer (Vừa, Thấp). */
-  readonly bloom: UnrealBloomPass | null;
 };
 
-export const BLOOM = { nguong: 1, manh: 0.35, manhUv: 0.8, banKinh: 0.4 } as const;
-export { VIGNETTE };
+export { BLOOM, VIGNETTE };
 const MSAA_CAO = 4;
 
 /** Bậc có composer (quyết định 1: chỉ Cao). */
@@ -132,9 +133,17 @@ function locNan(fs: string, ten = 'CoC'): string {
   return moi;
 }
 
-const vlQuad = (name: string, uniforms: Record<string, THREE.IUniform>, fragmentShader: string) => new THREE.ShaderMaterial({
-  name, uniforms, vertexShader: VS_QUAD, fragmentShader, depthTest: false, depthWrite: false,
-});
+/** Vật liệu quad toàn khung; cong = hoà trộn cộng (ONE, ONE), không đổi chương trình. */
+const vlQuad = (name: string, uniforms: Record<string, THREE.IUniform>, fragmentShader: string, cong = false) => {
+  const m = new THREE.ShaderMaterial({ name, uniforms, vertexShader: VS_QUAD, fragmentShader, depthTest: false, depthWrite: false });
+  if (cong) {
+    m.blending = THREE.CustomBlending;
+    m.blendEquation = THREE.AddEquation;
+    m.blendSrc = THREE.OneFactor;
+    m.blendDst = THREE.OneFactor;
+  }
+  return m;
+};
 
 /** Lượt xuống đầu (đủ → ½): dual-Kawase 5 mẫu, màu nhân trọng số CoC (premultiplied, a = tổng trọng số). */
 const vlXuongDau = () => vlQuad('CocXuongDau', {
@@ -158,36 +167,13 @@ const vlXuongDau = () => vlQuad('CocXuongDau', {
     gl_FragColor = s / 8.0;
   }`));
 
-/** Lượt xuống (½ → ¼): dual-Kawase 5 mẫu trên màu đã nhân trọng số. */
-const vlXuong = () => vlQuad('CocXuong', { tDiffuse: { value: null }, uNua: { value: new THREE.Vector2() } }, /* glsl */ `
-  uniform sampler2D tDiffuse;
-  uniform vec2 uNua;
-  varying vec2 vUv;
-  void main() {
-    vec4 s = texture2D(tDiffuse, vUv) * 4.0;
-    s += texture2D(tDiffuse, vUv - uNua);
-    s += texture2D(tDiffuse, vUv + uNua);
-    s += texture2D(tDiffuse, vUv + vec2(uNua.x, -uNua.y));
-    s += texture2D(tDiffuse, vUv - vec2(uNua.x, -uNua.y));
-    gl_FragColor = s / 8.0;
-  }`);
+/** Lượt xuống dual-Kawase 5 mẫu (CoC: ½ → ¼ trên màu đã nhân trọng số; bloom: ½ → ¼ → ⅛). */
+const vlXuong = (ten = 'CocXuong') =>
+  vlQuad(ten, { tDiffuse: { value: null }, uNua: { value: new THREE.Vector2() } }, FS_KAWASE_XUONG);
 
-/** Lượt lên (¼ → ½): dual-Kawase 8 mẫu. */
-const vlLen = () => vlQuad('CocLen', { tDiffuse: { value: null }, uNua: { value: new THREE.Vector2() } }, /* glsl */ `
-  uniform sampler2D tDiffuse;
-  uniform vec2 uNua;
-  varying vec2 vUv;
-  void main() {
-    vec4 s = texture2D(tDiffuse, vUv + vec2(-uNua.x * 2.0, 0.0));
-    s += texture2D(tDiffuse, vUv + vec2(-uNua.x, uNua.y)) * 2.0;
-    s += texture2D(tDiffuse, vUv + vec2(0.0, uNua.y * 2.0));
-    s += texture2D(tDiffuse, vUv + vec2(uNua.x, uNua.y)) * 2.0;
-    s += texture2D(tDiffuse, vUv + vec2(uNua.x * 2.0, 0.0));
-    s += texture2D(tDiffuse, vUv + vec2(uNua.x, -uNua.y)) * 2.0;
-    s += texture2D(tDiffuse, vUv + vec2(0.0, -uNua.y * 2.0));
-    s += texture2D(tDiffuse, vUv + vec2(-uNua.x, -uNua.y)) * 2.0;
-    gl_FragColor = s / 12.0;
-  }`);
+/** Lượt lên dual-Kawase 8 mẫu (CoC: ¼ → ½; bloom: cộng vào mức đích). */
+const vlLen = (ten = 'CocLen', cong = false) =>
+  vlQuad(ten, { tDiffuse: { value: null }, uNua: { value: new THREE.Vector2() } }, FS_KAWASE_LEN, cong);
 
 /** Lượt ghép (đủ độ phân giải): trộn ảnh nét, mức ½, mức ¼ theo CoC từng điểm (khớp tronMucCoC). */
 const vlGhep = () => vlQuad('CocGhep', {
@@ -213,6 +199,85 @@ const vlGhep = () => vlQuad('CocGhep', {
   }`));
 
 const _v = new THREE.Vector3();
+
+/**
+ * Bloom nhẹ (3D-Đ6): 5 lượt theo BLOOM_LUOT trên 3 RT HalfFloat không độ sâu (½, ¼, ⅛ theo BLOOM_MUC), cấp phát GPU lười
+ * ở lượt vẽ đầu. Đọc readBuffer, không đổi chuỗi (needsSwap false): ảnh bloom (`anh`, mức ½) được OutputPass cộng vào
+ * trước tone mapping (vaTronBloom). Không vá được OutputPass thì bật `tronRieng`: thêm một lượt cộng vào readBuffer.
+ * Không cấp phát trong render().
+ */
+export class PassBloom extends Pass {
+  readonly quad = new FullScreenQuad();
+  /** Theo thứ tự BLOOM_LUOT: lọc trước, xuống, xuống, lên (cộng), lên (cộng). */
+  readonly vl = [
+    vlQuad('BloomLoc', { tDiffuse: { value: null }, uTexel: { value: new THREE.Vector2() } }, FS_BLOOM_LOC),
+    vlXuong('BloomXuong'), vlXuong('BloomXuong'), vlLen('BloomLen', true), vlLen('BloomLen', true),
+  ] as const;
+  readonly rt: THREE.WebGLRenderTarget[] = BLOOM_MUC.map((d) => {
+    const r = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+    r.texture.name = `Bloom.${d}`;
+    return r;
+  });
+  /** Hệ số trộn, cùng một đối tượng cho OutputPass đã vá và lượt trộn dự phòng. */
+  readonly uManh: THREE.IUniform<number> = { value: BLOOM.manh };
+  /** Lượt trộn dự phòng (chỉ khi không vá được OutputPass). */
+  tronRieng: THREE.ShaderMaterial | null = null;
+  private w = 1;
+  private h = 1;
+
+  constructor() {
+    super();
+    this.needsSwap = false;
+  }
+
+  /** Ảnh bloom cuối (mức ½); cùng đối tượng texture suốt đời pass. */
+  get anh(): THREE.Texture { return this.rt[0].texture; }
+
+  /** Bật lượt trộn dự phòng: cộng manh · bloom vào readBuffer. */
+  batTronRieng() {
+    this.tronRieng ??= vlQuad('BloomTron', { tBloom: { value: this.anh }, uBloomManh: this.uManh }, FS_BLOOM_TRON, true);
+  }
+
+  setSize(w: number, h: number) {
+    this.w = Math.max(1, w);
+    this.h = Math.max(1, h);
+    BLOOM_MUC.forEach((d, i) => this.rt[i].setSize(Math.max(1, Math.round(this.w / d)), Math.max(1, Math.round(this.h / d))));
+  }
+
+  render(renderer: THREE.WebGLRenderer, _w: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
+    danhDauLuot(renderer, 'bloom');
+    const xoa = renderer.autoClear;
+    renderer.autoClear = false; // lượt cộng giữ nội dung đích; lượt ghi đè phủ kín quad nên không cần xoá
+    for (let i = 0; i < BLOOM_LUOT.length; i++) {
+      const l = BLOOM_LUOT[i];
+      const vl = this.vl[i];
+      const dich = this.rt[l.den];
+      const tu = l.tu === 'anh' ? null : this.rt[l.tu];
+      const sw = tu ? tu.width : this.w, sh = tu ? tu.height : this.h;
+      vl.uniforms.tDiffuse.value = tu ? tu.texture : readBuffer.texture;
+      if (l.kieu === 'loc') vl.uniforms.uTexel.value.set(1 / sw, 1 / sh);
+      else if (l.kieu === 'xuong') vl.uniforms.uNua.value.set(0.5 / sw, 0.5 / sh);
+      else vl.uniforms.uNua.value.set(0.5 / dich.width, 0.5 / dich.height);
+      this.quad.material = vl;
+      renderer.setRenderTarget(dich);
+      this.quad.render(renderer);
+    }
+    if (this.tronRieng) {
+      this.quad.material = this.tronRieng;
+      renderer.setRenderTarget(readBuffer);
+      this.quad.render(renderer);
+    }
+    renderer.autoClear = xoa;
+    danhDauLuot(renderer, 'hoàn thiện');
+  }
+
+  dispose() {
+    for (const r of this.rt) r.dispose();
+    for (const m of new Set(this.vl)) m.dispose();
+    this.tronRieng?.dispose();
+    this.quad.dispose();
+  }
+}
 
 /**
  * Pass độ sâu trường ảnh: đọc màu và DepthTexture của readBuffer (render target composer), viết ra writeBuffer.
@@ -265,6 +330,7 @@ class PassCoC extends Pass {
   }
 
   render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
+    danhDauLuot(renderer, 'CoC');
     const doSau = readBuffer.depthTexture;
     const [xd, xu, le, gh] = this.vl;
     const [a, b, c] = this.rt;
@@ -505,7 +571,7 @@ export function taoHauKy(nc: NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void 
   let khung: KhungKinh | null = null;
   let tieuDiem: TieuDiem | null = null;
 
-  let bloom: UnrealBloomPass | null = null;
+  let bloom: PassBloom | null = null;
   let passCanh: RenderPass | null = null;
   let passCoC: PassCoC | null = null;
   let passRa: OutputPass | null = null;
@@ -532,10 +598,6 @@ export function taoHauKy(nc: NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void 
     if (!phu) return;
     phu.hidden = !!composer;
     phu.style.background = nenVignetteCss(doToi);
-  };
-
-  const datCoBloom = () => {
-    bloom?.setSize(Math.max(1, Math.round(w * dpr)), Math.max(1, Math.round(h * dpr)));
   };
 
   /** Uniform khung thị kính (điểm ảnh thiết bị, gốc dưới-trái) và cờ data-khung-kinh cho CSS. */
@@ -570,7 +632,8 @@ export function taoHauKy(nc: NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void 
       // Thứ tự đích như lúc chạy: CoC, bloom, OutputPass vẽ vào RT của composer; pass hoàn thiện (cuối) ra màn hình.
       const vaoRt: THREE.Material[] = [...passCoC.vl];
       if (bloom) {
-        vaoRt.push(bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial);
+        vaoRt.push(...new Set<THREE.Material>(bloom.vl));
+        if (bloom.tronRieng) vaoRt.push(bloom.tronRieng);
       }
       if (passRa && datDinhNghiaRa(passRa, renderer)) vaoRt.push((passRa as unknown as { material: THREE.Material }).material);
       const raMan: THREE.Material[] = hoanThien ? [hoanThien.material] : [];
@@ -591,15 +654,26 @@ export function taoHauKy(nc: NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void 
     }
     if (composer) return;
     if (!bloom) {
-      bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), uv ? BLOOM.manhUv : BLOOM.manh, BLOOM.banKinh, BLOOM.nguong);
-      // 3D-Đ1: high-pass đọc ảnh cảnh qua locNan trước bước ngưỡng (vá trước lần biên dịch đầu ở chuanBi).
-      const hp = bloom.materialHighPassFilter;
-      hp.fragmentShader = locNan(hp.fragmentShader, 'high-pass của bloom');
-      hp.needsUpdate = true;
+      bloom = new PassBloom();
+      bloom.uManh.value = uv ? BLOOM.manhUv : BLOOM.manh;
     }
     passCanh ??= new RenderPass(canh, may);
     passCoC ??= new PassCoC(may);
-    passRa ??= new OutputPass();
+    if (!passRa) {
+      // OutputPass cộng ảnh bloom trước tone mapping (vá trước lần biên dịch đầu ở chuanBi).
+      passRa = new OutputPass();
+      const vl = (passRa as unknown as { material: THREE.RawShaderMaterial }).material;
+      const { fs, ok } = vaTronBloom(vl.fragmentShader);
+      if (ok) {
+        vl.fragmentShader = fs;
+        passRa.uniforms.tBloom = { value: bloom.anh };
+        passRa.uniforms.uBloomManh = bloom.uManh;
+        vl.needsUpdate = true;
+      } else {
+        console.warn('[hau-ky] không vá được OutputPass, bloom dùng lượt trộn riêng');
+        bloom.batTronRieng();
+      }
+    }
     if (!hoanThien) {
       hoanThien = new ShaderPass(HOAN_THIEN);
       hoanThien.uniforms.doToi.value = doToi;
@@ -621,7 +695,6 @@ export function taoHauKy(nc: NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void 
     composer.addPass(hoanThien);
     composer.setPixelRatio(dpr);
     composer.setSize(w, h);
-    datCoBloom();
     apCoC();
     apKhung();
     void chuanBi();
@@ -646,7 +719,6 @@ export function taoHauKy(nc: NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void 
   nc.khiDoiBac?.(doiBac);
 
   return {
-    get bloom() { return bloom; },
     ve() {
       if (composer) composer.render();
       else renderer.render(canh, may);
@@ -656,16 +728,12 @@ export function taoHauKy(nc: NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void 
       if (hoanThien) hoanThien.uniforms.tiLe.value = nh > 0 ? nw / nh : 1;
       composer?.setPixelRatio(pr);
       composer?.setSize(nw, nh);
-      datCoBloom();
       apKhung();
     },
     datUv(bat) {
       if (bat === uv) return;
       uv = bat;
-      if (bloom) {
-        bloom.strength = bat ? BLOOM.manhUv : BLOOM.manh;
-        bloom.threshold = BLOOM.nguong;
-      }
+      if (bloom) bloom.uManh.value = bat ? BLOOM.manhUv : BLOOM.manh;
       if (composer) nc.yeuCauVe();
     },
     datVignette(x) {

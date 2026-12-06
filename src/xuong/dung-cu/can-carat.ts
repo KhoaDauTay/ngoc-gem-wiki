@@ -3,7 +3,7 @@
 // Khối lượng đá dựng từ công thức ước của bài cho giác tròn, sâu 60% đường kính (giả định của bảng trong bài):
 // đường kính × đường kính × sâu × tỷ trọng × 0,0018. Cùng cỡ, khác loài thì khác carat theo tỷ trọng.
 import type { DaGame } from '../../game/kiem-dinh.ts';
-import type { DungCuXuong, NguCanhXuong, VungXuong } from '../hop-dong.ts';
+import type { DungCuXuong, KhaiDo, NguCanhXuong, VungXuong } from '../hop-dong.ts';
 import { baoThay } from '../khung.ts';
 import {
   chonMot, chuaCoDuLieu, congTac, napCss, nut, soTay, soViet, tao, taoSoDoc, thoat, tyTrongDaiDien,
@@ -38,7 +38,16 @@ function hienDonVi(ct: number, dv: DonVi): string {
 }
 const TEN_DV: Record<DonVi, string> = { ct: 'ct', g: 'g', diem: 'điểm' };
 
+/** Trạng thái đo (v3 PD-10): đã đo = đá trên cân, số đứng, đã bấm Ghi. */
+export type TrangThaiCanCarat = { trenCan: boolean; daGhi: boolean };
+export const khaiDoCanCarat: KhaiDo<TrangThaiCanCarat> = {
+  trangThaiDau: { trenCan: false, daGhi: false },
+  thaoTacDo: (t) => ({ ...t, trenCan: true, daGhi: true }),
+  daDo: (t) => t.trenCan && t.daGhi,
+};
+
 const dungCu: DungCuXuong = {
+  khaiDo: khaiDoCanCarat,
   async gan(vung: VungXuong, nc: NguCanhXuong) {
     napCss();
     let d = nc.da;
@@ -169,7 +178,7 @@ const dungCu: DungCuXuong = {
       const chuaVe0 = Math.abs(tare[0] - KHAY) > 1e-6;
       so_.them(`Cân ${d.ten}: ${chu}${chuaVe0 ? ' (chưa về 0)' : ''}`);
       if (so && dung[1]) so_.them(`Cân ${so.ten}: ${soViet(tron3(hien[1]), 3)} ct`);
-      nc.ghiDo(`${soViet(dMm, 2)} mm: ${chu}`);
+      nc.baoTrangThai({ trenCan, daGhi: true } satisfies TrangThaiCanCarat, `${soViet(dMm, 2)} mm: ${chu}`);
     }
 
     function capNhatNut() {

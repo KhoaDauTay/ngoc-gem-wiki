@@ -1,7 +1,9 @@
 // Đổi trường DaGame.quangPho / DaGame.chelsea (src/game/doc-xuong.ts đọc từ chữ bài, xuat-du-lieu.ts xuất) thành
 // thứ hai dụng cụ Xưởng kính quang phổ và kính lọc Chelsea vẽ được. Thuần TS (chạy được trong Node).
-// Không có bảng số ở đây: mọi số nm và tên màu lấy từ dữ liệu. Nét bài rào ("có thể", "đôi khi"…) chỉ vẽ khi người dùng bật.
+// Không có bảng số ở đây: mọi số nm và tên màu lấy từ dữ liệu. Vạch bài ghi kèm "có thể", "đôi khi"… chỉ vẽ khi người dùng bật.
+// Cuối file: khai đo (KhaiDo, v3 PD-1, PD-10) của sáu dụng cụ quang, để test node gọi mà không kéo DOM theo.
 import type { DaGame } from '../game/kiem-dinh.ts';
+import type { KhaiDo } from './hop-dong.ts';
 import type { ChelseaBai, HangChelsea, HangQuangPho, NetPho, QuangPhoBai } from '../game/doc-xuong.ts';
 
 const soViet = (x: number) => String(Math.round(x * 100) / 100).replace('.', ',');
@@ -59,7 +61,7 @@ export const phoCuaDa = (d: DaGame | null | undefined): PhoBai[] => {
   return laQuangPho(v) ? v.hang.map(doiHang) : [];
 };
 
-/** Nét được vẽ: nét chắc chắn, thêm nét bài rào khi người dùng bật. */
+/** Nét được vẽ: nét chắc chắn, thêm vạch bài ghi "có thể" khi người dùng bật. */
 export const netVe = (p: PhoBai, coRao: boolean) => p.vach.filter((v) => coRao || !v.rao);
 
 const TEN: Record<KieuVach, string> = { vach: 'vạch', dai: 'dải', vung: 'tắt dưới' };
@@ -138,3 +140,87 @@ export function mauTheoNhan(nhan: string, macDinh: string): string {
   for (const [re, m] of bang) if (re.test(t)) return m;
   return macDinh;
 }
+
+// ---------- Khai đo sáu dụng cụ quang (v3 PD-1, PD-10) ----------
+// Trạng thái đầu là trạng thái đo được (đèn đúng góc, đã nhỏ dầu, đá đã đặt) mà người dùng chưa thao tác.
+// Trạng thái thiếu bước (bỏ dầu, phòng sáng, đèn huỳnh quang, nền phản quang) nằm trong "Thử làm sai".
+
+/** Góc đèn và góc kính quang phổ theo bài Kiểm định 5. */
+export const GOC_DEN_QP = 45;
+/** Khe sáng 0 (hẹp nhất) – 100 (rộng nhất). Lúc mở ở mức vừa. */
+export const KHE_DAU_QP = 50;
+/** Độ sáng phổ theo góc đèn: sáng nhất ở 45°, lệch thì tối dần. Quy ước trình bày, không phải số đo. */
+export const doSangGoc = (goc: number) => 0.06 + 0.94 * Math.exp(-(((goc - GOC_DEN_QP) / 9) ** 2));
+/** Khe hẹp thì ít ánh sáng lọt vào (quy ước trình bày). */
+export const doSangKhe = (khe: number) => Math.min(1, 0.2 + khe / 50);
+/** Độ nhoè (px) theo khe: khe rộng quá thì vạch nhoè (quy ước trình bày). */
+export const doNhoeKhe = (khe: number) => 0.6 + Math.max(0, khe - 62) * 0.12;
+/** Chữ của núm khe. */
+export const tenKhe = (khe: number) => (khe < 30 ? 'hẹp' : khe > 62 ? 'rộng' : 'vừa');
+/** Phổ đủ sáng và rõ để đọc vạch. */
+export const phoRo = (goc: number, khe: number) => doSangGoc(goc) * doSangKhe(khe) >= 0.6 && doNhoeKhe(khe) <= 2.6;
+
+export type TrangThaiQuangPho = { coDuLieu: boolean; goc: number; khe: number; daChinh: boolean };
+export const khaiDoQuangPho: KhaiDo<TrangThaiQuangPho> = {
+  trangThaiDau: { coDuLieu: true, goc: GOC_DEN_QP, khe: KHE_DAU_QP, daChinh: false },
+  thaoTacDo: (t) => ({ ...t, daChinh: true }),
+  daDo: (t) => t.coDuLieu && t.daChinh && phoRo(t.goc, t.khe),
+};
+
+export type TrangThaiChelsea = { coDuLieu: boolean; loc: boolean; denHuynhQuang: boolean; daBam: boolean };
+export const khaiDoChelsea: KhaiDo<TrangThaiChelsea> = {
+  // Mở đã cầm kính lọc trước mắt, đèn sợi đốt: thấy ngay màu qua kính.
+  trangThaiDau: { coDuLieu: true, loc: true, denHuynhQuang: false, daBam: false },
+  thaoTacDo: (t) => ({ ...t, daBam: true }),
+  daDo: (t) => t.coDuLieu && t.loc && t.daBam,
+};
+
+export type TrangThaiUv = { coDuLieu: boolean; phongToi: boolean; song: 'tat' | 'dai' | 'ngan' };
+export const khaiDoUv: KhaiDo<TrangThaiUv> = {
+  // Mở trong hộp tối, đèn UV chưa bật: một lần bấm sóng là thấy.
+  trangThaiDau: { coDuLieu: true, phongToi: true, song: 'tat' },
+  thaoTacDo: (t) => ({ ...t, song: 'dai' }),
+  daDo: (t) => t.coDuLieu && t.song !== 'tat',
+};
+
+export type TrangThaiLuongSac = { coDuLieu: boolean; daXoay: boolean; daDoiHuong: boolean };
+export const khaiDoLuongSac: KhaiDo<TrangThaiLuongSac> = {
+  trangThaiDau: { coDuLieu: true, daXoay: false, daDoiHuong: false },
+  thaoTacDo: (t) => ({ ...t, daXoay: true }),
+  daDo: (t) => t.coDuLieu && (t.daXoay || t.daDoiHuong),
+};
+
+export type TrangThaiPhanCuc = {
+  coDuLieu: boolean;
+  /** Góc tấm trên (độ); null = đã tháo. Lúc mở: bắt chéo 90°. */
+  tren: number | null;
+  /** Số độ bàn đá đã xoay qua khi bắt chéo (0–360). */
+  daXoayQua: number;
+  /** Đã đặt quả cầu giao thoa khi có tấm trên. */
+  daXemCau: boolean;
+};
+export const khaiDoPhanCuc: KhaiDo<TrangThaiPhanCuc> = {
+  trangThaiDau: { coDuLieu: true, tren: 90, daXoayQua: 0, daXemCau: false },
+  thaoTacDo: (t) => ({ ...t, daXoayQua: 360 }),
+  daDo: (t) => t.coDuLieu && (t.daXoayQua >= 360 || (t.daXemCau && t.tren != null)),
+};
+
+/** Trạng thái đo của khúc xạ kế, dùng cho daDo (v3 PD-10). */
+export type TrangThaiKxk = {
+  /** Đã nhỏ dầu tiếp xúc. */
+  dau: boolean;
+  /** Người dùng đã kéo sợi chỉ (thanh trượt hay kéo trong thị kính). */
+  daKeoChi: boolean;
+  /** Sợi chỉ đang trùng một ranh giới của đá. */
+  trungRanhGioi: boolean;
+  /** Kết quả âm (đá vượt thang) và người dùng đã thao tác. */
+  amDaXem: boolean;
+};
+export const TRANG_THAI_DAU_KXK: TrangThaiKxk = { dau: true, daKeoChi: false, trungRanhGioi: false, amDaXem: false };
+/** Đã đo: có dầu và kéo sợi chỉ tới ranh giới, hoặc đã xem kết quả âm. */
+export const daDoKxk = (t: TrangThaiKxk) => t.dau && ((t.daKeoChi && t.trungRanhGioi) || t.amDaXem);
+export const khaiDoKxk: KhaiDo<TrangThaiKxk> = {
+  trangThaiDau: TRANG_THAI_DAU_KXK,
+  thaoTacDo: (t) => ({ ...t, daKeoChi: true, trungRanhGioi: true }),
+  daDo: daDoKxk,
+};

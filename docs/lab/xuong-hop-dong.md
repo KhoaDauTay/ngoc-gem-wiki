@@ -62,12 +62,23 @@ Kích thước mẫu: bài đá không ghi kích thước; thước kẹp, cân 
 ## Dụng cụ
 
 ```ts
-import type { DungCuXuong } from '../hop-dong.ts';
+import type { DungCuXuong, KhaiDo } from '../hop-dong.ts';
+// v3 PD-10: hàm thuần, trạng thái là dữ liệu thường; test node (hop-dong.test.ts) kiểm cả 16 dụng cụ.
+export const khaiDoX: KhaiDo<{ daKeo: boolean }> = {
+  trangThaiDau: { daKeo: false },          // mở ra đã đo được (PD-1) nhưng chưa thao tác: daDo = false
+  thaoTacDo: (t) => ({ ...t, daKeo: true }), // một thao tác đo mẫu, không sửa t
+  daDo: (t) => t.daKeo,
+};
 const dungCu: DungCuXuong = {
+  khaiDo: khaiDoX,
   async gan(vung, nc) {
     // vung.nhin: vùng A (nền #2b3a46); vung.num: vùng B (núm); vung.viSao: vùng C (sơ đồ "vì sao")
     // nc.da, nc.so (đá "So với…", có thể null), nc.duLieu
-    // nc.ghiDo('n 1,762–1,770'): chỉ gọi sau khi người dùng đã đo; trang tự gộp vào Lịch sử
+    // nc.baoTrangThai(trangThai, 'n 1,762–1,770'): gọi mỗi khi trạng thái hay câu đổi; khung gom 600 ms,
+    //   chỉ ghi Lịch sử khi khaiDo.daDo đúng, ghi lại khi câu đổi, gộp 30 phút. Đổi đá thì khung tự đặt lại.
+    // nc.ghiDo(tom): đường cũ, khung bỏ qua với dụng cụ có khaiDo
+    // Điều bài viết ghi: datBaiGhi(vung.num, noiDung) (khung.ts), gập sẵn, không in cạnh núm.
+    // Từ chuyên môn: chuGiai('lưỡng chiết', 'luong-chiet') (slug có trong src/content/thuat-ngu; không đặt trong label/summary)
     // nc.doiDa(slug): xin trang đổi đá
     // 3D: const { ... } = await import('../../3d/xuong/...') bên trong gan(), có nhánh 2D chạy trước
     return { huy() { /* gỡ sự kiện, dispose renderer */ }, doiDa(d, so) { /* tuỳ chọn, giữ núm */ } };

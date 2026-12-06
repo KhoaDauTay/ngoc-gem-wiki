@@ -64,7 +64,7 @@ export const CHU_KIEU: Record<Exclude<KieuO, 'thay'>, string> = {
   lab: 'Cần phòng lab',
   'chua-phat-hien': 'Chưa phát hiện được',
   'khong-ghi': 'Bài không ghi dấu hiệu thấy bằng dụng cụ này',
-  'khong-dung': 'Bài ghi không dùng dụng cụ này cho đá này',
+  'khong-dung': 'Bài viết không dùng dụng cụ này cho đá này',
 };
 
 // ---------- Đọc câu ----------

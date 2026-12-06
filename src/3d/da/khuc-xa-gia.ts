@@ -356,7 +356,8 @@ if ( uKxg > 0.0 ) {
   if ( dot( kxgN, kxgD ) > 0.0 ) kxgN = - kxgN;
   kxgHapHien = daSacHap( kxgD, uKxgHapThu );
   vec3 kxgL = kxgDi( vKxgP, kxgD, kxgN );
-  if ( any( isnan( kxgL ) ) || any( isinf( kxgL ) ) ) kxgL = vec3( 0.0 ); // NaN qua bloom từng làm màn đen
+  // NaN qua bloom từng làm màn đen. So bit mũ (toàn 1 = NaN/Inf): isnan/isinf có thể bị HLSL của ANGLE bỏ.
+  if ( any( equal( floatBitsToUint( kxgL ) & uvec3( 0x7f800000u ), uvec3( 0x7f800000u ) ) ) ) kxgL = vec3( 0.0 );
   float kxgEta = max( uKxgIor, 1.0 );
   float kxgF0 = pow( ( kxgEta - 1.0 ) / ( kxgEta + 1.0 ), 2.0 );
   float kxgFo = kxgF0 + ( 1.0 - kxgF0 ) * pow( 1.0 - saturate( - dot( kxgN, kxgD ) ), 5.0 );

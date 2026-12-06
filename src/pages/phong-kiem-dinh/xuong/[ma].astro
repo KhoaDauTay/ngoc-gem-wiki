@@ -119,7 +119,7 @@ const nhung = {
   import { docUrl, ghiUrl, ganOChonDa, ghiLichSuXuong, SU_KIEN_THAY, type DaChon } from '../../../xuong/khung';
   import { napDuLieu, napDungCu } from '../../../xuong/nap';
   import type { DaGame } from '../../../game/kiem-dinh';
-  import type { MaXuong, PhienDungCu, VungXuong } from '../../../xuong/hop-dong';
+  import { taoTheoDoiDo, type DungCuXuong, type MaXuong, type PhienDungCu, type VungXuong } from '../../../xuong/hop-dong';
 
   type DaTrang = DaChon & { deNham: string[] };
   const nd = JSON.parse(document.getElementById('xg-du-lieu')!.textContent!) as {
@@ -135,6 +135,38 @@ const nhung = {
   // C mở sẵn trên desktop, gập trên di động.
   const gapVs = $<HTMLDetailsElement>('[data-visao-gap]')!;
   if (matchMedia('(min-width: 64rem)').matches) gapVs.open = true;
+
+  // ---------- PD-7: di động, vùng nhìn dính đầu màn khi đang chỉnh núm ----------
+  // ≤ 40rem: trong vùng núm có phần tử đang focus hay đang kéo thì cột trái (vùng nhìn + "Bạn đang thấy") dính đầu màn,
+  // để kéo "Xoay kính" vẫn thấy thị kính. Cuộn tới "Vì sao" thì thôi dính. Cỡ vùng nhìn không đổi (CSS đặt sẵn trần
+  // min(45svh, 100vw) cho mọi lúc trên di động), nên canvas không đổi cỡ khi bật/tắt dính.
+  const cotTrai = $<HTMLElement>('.xg-cot-trai')!;
+  const hep = matchMedia('(max-width: 40rem)');
+  let dangKeo = false;
+  let henDinh = 0;
+  function capNhatDinh() {
+    henDinh = 0;
+    let dinh = hep.matches && (dangKeo || vung.num.contains(document.activeElement));
+    if (dinh) dinh = gapVs.getBoundingClientRect().top > cotTrai.offsetHeight;
+    if (dinh === cotTrai.hasAttribute('data-dinh')) return;
+    cotTrai.toggleAttribute('data-dinh', dinh);
+  }
+  const henCapNhat = () => { if (!henDinh) henDinh = requestAnimationFrame(capNhatDinh); };
+  /** Phần tử vừa chạm nằm dưới vùng dính thì cuộn cho nó ra dưới vùng dính (chỉ lúc bắt đầu, không cuộn khi đang kéo). */
+  function dePhanTu(el: Element | null) {
+    if (!hep.matches || !(el instanceof HTMLElement) || !vung.num.contains(el)) return;
+    capNhatDinh();
+    if (!cotTrai.hasAttribute('data-dinh')) return;
+    const h = cotTrai.offsetHeight;
+    const r = el.getBoundingClientRect();
+    if (r.top < h + 8) scrollBy({ top: r.top - h - 8, behavior: 'instant' });
+  }
+  vung.num.addEventListener('focusin', (e) => dePhanTu(e.target as Element));
+  vung.num.addEventListener('focusout', henCapNhat);
+  vung.num.addEventListener('pointerdown', (e) => { dangKeo = true; dePhanTu(e.target as Element); });
+  for (const ten of ['pointerup', 'pointercancel'] as const) addEventListener(ten, () => { if (dangKeo) { dangKeo = false; henCapNhat(); } });
+  addEventListener('scroll', henCapNhat, { passive: true });
+  hep.addEventListener('change', henCapNhat);
 
   // ---------- Trạng thái đá ----------
   const url = docUrl();
@@ -185,6 +217,18 @@ const nhung = {
   // ---------- Dụng cụ ----------
   let phien: PhienDungCu | null = null;
   let dangGan = 0;
+  // v3 PD-10: Lịch sử ghi khi khaiDo.daDo lần đầu đúng (taoTheoDoiDo), không theo từng dụng cụ tự quyết.
+  let theoDoi: ReturnType<typeof taoTheoDoiDo<unknown>> | null = null;
+  let theoDoiCua: DungCuXuong | null = null;
+  let daTheoDoi: string | null = null;
+  const ghiVao = (tom: string) => { if (da) ghiLichSuXuong(nd.ma, da, so, tom); };
+  function layTheoDoi(dc: DungCuXuong) {
+    if (!dc.khaiDo) return null;
+    if (theoDoiCua !== dc) { theoDoi?.huy(); theoDoi = taoTheoDoiDo(dc.khaiDo, ghiVao); theoDoiCua = dc; daTheoDoi = da; }
+    // Lịch sử theo từng đá: đổi đá thì lần đo mới phải daDo đúng lại mới ghi.
+    if (daTheoDoi !== da) { theoDoi!.datLai(); daTheoDoi = da; }
+    return theoDoi;
+  }
 
   thay.textContent = '';
   nhin.addEventListener(SU_KIEN_THAY, (e) => {
@@ -203,6 +247,9 @@ const nhung = {
     nhin.replaceChildren(p);
   }
 
+  /** true = lần gan() tới phải dựng lại từ đầu (context WebGL vừa trở lại), không dùng doiDa tại chỗ. */
+  let dungLai = false;
+
   async function gan() {
     const lan = ++dangGan;
     if (!da) return;
@@ -214,7 +261,9 @@ const nhung = {
       const s = so ? (duLieu.theoSlug.get(so) as DaGame | undefined) ?? null : null;
       if (!dc) { choChu('Đang làm', 'Dụng cụ này chưa xong. Trong lúc chờ, đọc bài hoặc thử dụng cụ khác.'); return; }
       if (!d) { choChu('Chưa có dữ liệu', 'Không tìm thấy đá này trong dữ liệu.'); return; }
-      if (phien?.doiDa) { phien.doiDa(d, s); return; }
+      const td = layTheoDoi(dc);
+      if (phien?.doiDa && !dungLai) { phien.doiDa(d, s); return; }
+      dungLai = false;
       phien?.huy();
       phien = null;
       nhin.replaceChildren();
@@ -225,7 +274,9 @@ const nhung = {
         da: d,
         so: s,
         duLieu,
-        ghiDo: (tom) => { if (da) ghiLichSuXuong(nd.ma, da, so, tom); },
+        baoTrangThai: (t, tom) => { td?.bao(t, tom); },
+        // Dụng cụ đã khai khaiDo thì chỉ ghi qua baoTrangThai, ghiDo cũ bỏ qua để không ghi hai lần.
+        ghiDo: (tom) => { if (!td) ghiVao(tom); },
         doiDa: (slug) => { if (theoSlug.has(slug)) datDa(slug, so === slug ? null : so); },
       });
     } catch (err) {
@@ -235,6 +286,8 @@ const nhung = {
   }
 
   function datDa(moiDa: string | null, moiSo: string | null) {
+    // Đổi đá: bỏ lần ghi đang chờ của đá cũ, để nó không rơi vào dòng Lịch sử của đá mới.
+    if (moiDa !== da) { theoDoi?.datLai(); daTheoDoi = moiDa; }
     da = moiDa;
     so = moiSo && moiSo !== moiDa ? moiSo : null;
     ghiUrl(da, so);
@@ -259,8 +312,18 @@ const nhung = {
   veNhan();
   gan();
 
+  // 3D-Đ7: sân khấu 3D (src/3d/xuong/san-khau.ts) phát sự kiện này khi trình duyệt trả lại context WebGL. Trang nhận
+  // (preventDefault) rồi dựng lại dụng cụ trên renderer mới; mất lần thứ ba trong 60 s thì sân khấu không phát nữa.
+  // Tên sự kiện trùng SU_KIEN_PHUC_HOI; không import san-khau.ts để khỏi kéo three.js vào trang.
+  document.querySelector('.xg-san')?.addEventListener('san-khau-phuc-hoi', (e) => {
+    e.preventDefault();
+    dungLai = true;
+    queueMicrotask(() => { void gan(); });
+  });
+
   addEventListener('pagehide', (e) => {
     if ((e as PageTransitionEvent).persisted) return;
+    theoDoi?.huy();
     phien?.huy();
     phien = null;
   });

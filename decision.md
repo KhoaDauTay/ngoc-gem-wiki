@@ -4,6 +4,40 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-07 — v3: số và nguồn đá quen (C8, C9)
+- **Quyết định:**
+  - Không mở được Anderson & Payne hay GIA Gem Reference Guide: số nm và phát quang lấy từ (a) phiếu PDF bộ Gübelin của GIA (mục Fluorescence, Absorption Spectrum), (b) trang thông số IGS (gemsociety.org), (c) G&G. Số viên Gübelin ghi trong chữ hàng ("năm viên mẫu của GIA…") để người đọc biết là kết quả trên vài viên.
+  - IGS cho số mà phiếu Gübelin không thấy vạch (aquamarine, tanzanite, thạch anh tím, iolite): ghi cả hai, số nm trước, rồi "N viên mẫu của GIA không thấy vạch nào".
+  - Thiếu nguồn, chưa ghi: Chelsea của jadeit (nguồn mâu thuẫn, cần Anderson, *Gem Testing*), Chelsea của aquamarine, số nm của kunzite (nguồn chỉ ghi "không đặc trưng"). nβ tanzanite (Gemology Project 1,693–1,702) chưa thêm vì vượt `chietSuat` 1,691–1,700; để v4 NC-16.
+  - G&G 49(4), Zhang, Lu, Chen: trang đầu 246 khớp DOI 10.5741/GEMS.49.4.246; tác giả và vạch 437 nm (Fe³⁺) đã đối chiếu trên trang GIA. Trang cuối 251 chưa đối chiếu được (PDF trả 404).
+  - Agent kiểm đối chiếu 9 số với nguồn, đều khớp: topaz nα/nβ/nγ (Gemology Project), kim cương 415,5/504 nm, aquamarine 427/456/537 nm, tanzanite 595/528/455 nm, jadeit 437/450/433 nm và phát quang trắng mờ sóng dài, Chelsea hồng ngọc/alexandrite/ngọc lục bảo (IGS), rhodochrosite đơn trục âm, pectolit lưỡng trục dương (HoM).
+  - `--thieu` đọc thẳng `src/content`, không đọc `du-lieu.json` (chạy được khi chưa build; `du-lieu.json` không có slug của `deNham.da`). Cặp `deNham` coi là hai chiều khi B ghi lại A bằng slug hoặc bằng `deNham.nhom` chứa A (tính cả `nhomCha`). Cảnh báo một chiều gắn vào dòng `da: B` trong file của A; `--thieu` liệt kê ở đá B.
+  - `--thieu` bỏ mục quang học ở đá không có hệ tinh thể; quang tính, đa sắc bỏ qua đá đẳng hướng; nβ, 2V chỉ xét đá lưỡng trục. Chelsea kiểm ở mọi đá (v4 tự lọc theo màu nếu cần). Hàng quang phổ "không có vạch đặc trưng" coi là đã có dữ liệu.
+- **Đảo ngược:** dễ, sửa bài trong Keystatic; luật `--thieu` ở `scripts/game/bao-cao-thong-so.mjs`.
+
+### 2026-12-07 — v3: 3D đá thô, bloom, dựng lại sau mất WebGL (C5, C6, C7)
+- **Quyết định:**
+  - 3D-Đ3, cạnh mục "Mô hình 3D đá thô" (quy ước trình bày, không phải số đo). Vân mặt theo dạng: `soc-ngang` thạch anh, thùng corundum, lập phương, tấm sinh ba, khối nghiêng; `soc-doc` lăng trụ sáu cạnh beryl, tourmaline, bốn phương, trực thoi topaz, lưỡi spodumene/kyanite, mười hai mặt garnet; `tam-giac` bát diện kim cương/spinel và tấm sáu cạnh ruby (chỉ mặt đáy); `mo-cat` cuội; `vo-sot` cục vỡ và dạng lạ.
+  - Đầu vỡ (`aVo`) gồm mặt vỡ và dải chuyển tiếp, khoảng 7–19% diện tích; nhám ít nhất 0,6, truyền qua giảm 60%, tối hơn 20%. Bậc Thấp chỉ vẽ một tầng sọc hoặc trigon, `mo-cat`, `vo-sot` về mặt trơn; đổi bậc chỉ đổi uniform. GLSL vá đá thô đặt trong `hinh-tho.ts` để test node đọc được; vá bám hai dòng `totalDiffuse`, `outgoingLight` của three r181 (thiếu thì tự tắt).
+  - 3D-Đ6: bloom bậc Cao đổi sang dual-Kawase 3 RT (½, ¼, ⅛), 5 lượt; ngưỡng 1,0, đầu gối mềm 0,15, áp ngưỡng từng mẫu trước trung bình Karis. Karis mức 0,25 (Karis đầy đủ nén chấm loé 2–4 quá mạnh), vẫn nén đom đóm 64 xuống dưới một phần ba. Ba mức cộng dồn trọng số 1 (tổng ≈ 3, gần 5 mức của UnrealBloomPass cũ ở radius 0,4) nên giữ `manh` 0,35, `manhUv` 0,8. Bloom cộng vào ảnh ngay trong OutputPass (vá shader), không thêm pass. HUD đo GPU bằng chuỗi truy vấn nối nhau theo lượt; lượt "hoàn thiện" gồm OutputPass và pass hoàn thiện.
+  - 3D-Đ7: không làm `dungLai()` trong `ban/index.ts`. Dựng lại = huỷ cảnh đã mất, dựng cảnh mới bằng `taoCanhBan`, phát lại trạng thái từ UI, chờ `chuanBi()` rồi mới bỏ 2D. Cảnh đã mất giữ ẩn tới lúc trình duyệt trả context. Lần mất thứ ba trong 60 s thì ở hẳn 2D, radio về 2D nhưng không ghi khoá `ban3d-hinh`. Xưởng: sân khấu phát `san-khau-phuc-hoi`, `[ma].astro` dựng lại dụng cụ từ đầu (kể cả dụng cụ có `doiDa`).
+  - PD-8: "Luật chơi" và "Tuỳ chọn" mở thành bảng nổi thả xuống, không đẩy bàn; một bảng mỗi lúc, Esc hoặc chạm ra ngoài thì đóng. PD-9: `[data-the-dc]` ẩn bằng CSS khi bóng hướng dẫn hiện; vùng trong của cảnh không đổi để mẫu không nhảy.
+- **Đảo ngược:** `VAN_MAT_THEO_DANG` (`dang-tho.ts`), `BLOOM` (`hau-ky-thuan.ts`), `MS_DEM_MAT` (`ban-tham-dinh.ts`, `san-khau.ts`).
+
+### 2026-12-07 — v3: Xưởng cho người mới (C1–C4)
+- **Quyết định:**
+  - PD-10: trạng thái là dữ liệu riêng của từng dụng cụ, khai bằng `KhaiDo { trangThaiDau, thaoTacDo, daDo }`. Khung ghi Lịch sử khi `daDo` đúng lần đầu cho mỗi đá, sau đó ghi lại khi câu đổi; gom 600 ms; gộp 30 phút như `ghiDoXuong`. `hop-dong.test.ts` vá import trong phạm vi test (thêm `.ts` cho import tương đối không đuôi, thay `import.meta.glob` bằng bảng rỗng) để khỏi sửa `luu.ts`, `nap.ts`.
+  - Quy ước "đã đo": cân thuỷ tĩnh = đã bấm Tính; cân carat = đã bấm Ghi; thước kẹp = đủ ba chiều; chất lỏng nặng = đã thả xong; độ cứng = đã vạch ít nhất một lần; máy thử kim cương = đã chạm bút; sổ màu, giác cắt = đã chỉnh núm; kính lúp = đã thao tác; hiển vi = đã chỉnh tay và có một lớp nét. Lưỡng sắc tự ghi các màu đã hiện sau khi xoay kính hay đổi hướng. Phân cực ghi sau khi xoay đủ 360° hoặc đặt quả cầu. Chelsea: đổi đá mà kính lọc vẫn trước mắt tính là đã đo.
+  - PD-1, trạng thái lúc mở và "Thử làm sai": quang phổ đèn 45°, khe vừa, nền nhung (sai: nền phản quang); khúc xạ kế đã nhỏ dầu (sai: bỏ dầu); Chelsea kính lọc trước mắt, đèn sợi đốt (sai: đèn huỳnh quang); UV hộp tối, đèn UV tắt (sai: bật đèn phòng); cân thuỷ tĩnh đá đã trên đĩa, số đứng, nhóm "Ghi số" trước "Đá", câu gợi ý "Đá đang nằm trên đĩa. Bấm "Ghi A" trước, rồi thả vào giỏ."
+  - PD-3, khúc xạ kế: "Bạn đang thấy" tả ranh giới theo vạch 0,01 ("giữa 1,54 và 1,55", "ngay vạch 1,76"). Sợi chỉ người dùng kéo; Lịch sử chỉ ghi số 3 chữ số khi sợi chỉ nằm trên ranh giới, lệch cho phép 0,002 với đá giác, 0,01 khi đo điểm (quy ước trình bày). Không báo "sợi chỉ nằm trên ranh giới". Nút chọn hàng bài chỉ ghi "Hàng 1/2"; số chiết suất chuyển vào "Bài viết ghi gì".
+  - Quang phổ: núm "độ rõ" cũ đổi thành "Khe sáng" theo bề rộng khe (hẹp thì tối, rộng thì nhoè); `doSangKhe`, `doNhoeKhe`, `phoRo` trong `doc-quang.ts` là quy ước trình bày.
+  - PD-2: "Bài viết ghi gì" là `<details>` đóng ở cuối bảng núm. Nút đặt nhanh theo số của bài cũng vào khối gập (chiết suất ở giác cắt, màu ở sổ màu); hiển vi chuyển cả danh sách "Hình đang vẽ" (đọc ra tên bao thể). Bút thử kim cương: câu bút điện theo bài nằm trong khối gập theo viên đang chọn, đọc được cả trước khi chạm bút.
+  - PD-4: chú giải tải định nghĩa lười từ `du-lieu-thuat-ngu.json` lúc bấm lần đầu, hiện câu đầu định nghĩa như sổ ghi của bàn. Từ chuyên môn nằm trong nhãn nút chọn không bọc được, nên thêm dòng "Từ khó: …" có `chuGiai` ở cuối bảng núm.
+  - PD-7: trên di động, trần cao `min(45svh, 100vw)` áp cho vùng nhìn mọi lúc (bật dính không đổi cỡ canvas). Lúc bắt đầu chạm, núm nằm dưới vùng dính thì cuộn một lần cho núm ra dưới.
+  - PD-5: 6 đá quen của "Thử theo đá" là kim cương, hồng ngọc, sapphire, ngọc lục bảo, thạch anh tím, ngọc bích jadeit. PD-6: bỏ hẳn nhãn "Bước n" trên thẻ dụng cụ, không đổi thành "Kiểm định n" (số bài đọc như thứ tự làm; trang dụng cụ đã có link "Đọc bài …").
+  - PD-11: chưa thẩm định đá nào thì Sổ mẫu hiện một câu + nút "Chơi ca tập", lưới gập trong `<details>`, lần đầu có đá đã thẩm định thì tự mở. Menu: `/lich-su/` sáng "Phòng kiểm định", so theo pathname chuẩn hoá có `/` cuối.
+- **Đảo ngược:** dễ: `khaiDo*` trong từng `src/xuong/dung-cu/*.ts`, `CHO_GHI_MS` (`hop-dong.ts`), CSS PD-7 trong `xuong.css`.
+
 ### 2026-12-06 — v2: số và nguồn (B9: NC-1…NC-8)
 - **Quyết định:**
   - Alexandrite, chrysoberyl-mat-meo: mục "Stone-Sundberg, G&G 49(4) 2013" (trang web GIA tóm tắt, không số trang) thay bằng bài gốc Schmetzer, Bernhardt, Hainschwang, *The Journal of Gemmology* 33(5–6), 2013, trang 131–142 (đã đọc toàn văn, có đủ ý bài dùng). `src/content/nhom/chrysoberyl.mdoc` còn mục cũ, để đợt sau.

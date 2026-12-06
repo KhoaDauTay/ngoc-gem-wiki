@@ -9,6 +9,8 @@
 // Đợt 3 (biên dịch sẵn toàn bộ): đổi bậc giữa phiên (tự hạ, hay datBac) làm đổi shader (bóng tắt ở Thấp, đá bỏ
 // transmission, không còn composer). Vòng vẽ dừng vẽ cho tới khi chuanBiCanh biên dịch xong (tối đa MS_CHO_BAC):
 // ảnh đứng yên một lúc thay cho một khung dài biên dịch đồng bộ.
+// v3 (3D-Đ7): nghe cả webglcontextrestored, báo khiPhucHoi; bên dùng dựng lại cảnh trên renderer mới. huy() bỏ hẳn
+// context (forceContextLoss) để dựng lại nhiều lần không giữ context cũ chờ thu gom.
 import * as THREE from 'three';
 import type { Bac, NguCanh, PhanCanh } from '../hop-dong';
 import { bacDuoi, duocTuHa, ghiBac, giamChuyenDong } from './kha-nang';
@@ -20,6 +22,11 @@ export type TuyChonNguCanh = {
   nen: string | null;
   bong: boolean;
   khiMatContext?(): void;
+  /**
+   * 3D-Đ7: trình duyệt trả lại context sau khi mất (sự kiện webglcontextrestored). Ngữ cảnh này KHÔNG vẽ tiếp
+   * (texture sinh bằng GPU như môi trường PMREM, bóng nướng đã mất): bên dùng huy() nó rồi dựng cảnh mới.
+   */
+  khiPhucHoi?(): void;
   /** Máy quay (tuỳ chọn). Mặc định như bàn V14: fov 34, gần 0,05, xa 60. */
   may?: { fov: number; gan: number; xa: number };
   /** Tự đo khung và hạ bậc (ghi khoá ban3d-bac). Mặc định true; Kho nên đặt false (khoá là của bàn). */
@@ -283,6 +290,11 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
     o.khiMatContext?.();
   };
   canvas.addEventListener('webglcontextlost', khiMatContext);
+  const khiPhucHoi = () => {
+    if (daHuy || !matCtx) return;
+    o.khiPhucHoi?.();
+  };
+  canvas.addEventListener('webglcontextrestored', khiPhucHoi);
 
   let henDebug = 0;
   let hud: Hud | null = null;
@@ -342,11 +354,14 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
       io.disconnect();
       document.removeEventListener('visibilitychange', khiDoiTab);
       canvas.removeEventListener('webglcontextlost', khiMatContext);
+      canvas.removeEventListener('webglcontextrestored', khiPhucHoi);
       for (const p of phan) p.huy();
       doiCoCb.length = 0;
       doiBacCb.length = 0;
       fpsCb.length = 0;
       renderer.dispose();
+      // Trả context ngay (trình duyệt giới hạn số context sống); đang mất thì loseContext báo lỗi nên bỏ qua.
+      try { if (!gl.isContextLost()) renderer.forceContextLoss(); } catch { /* không có WEBGL_lose_context */ }
       canvas.remove();
     },
   };

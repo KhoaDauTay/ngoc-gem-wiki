@@ -619,12 +619,61 @@ export function taoBoDieuTiet(renderer: THREE.WebGLRenderer, tc: TuyChonDieuTiet
 // HUD hiệu năng (?debug=hieu-nang). Bảng chữ nhỏ ở góc dưới trái khung 3D, cập nhật 2 lần/giây bằng setInterval (không
 // gắn vào vòng vẽ: đứng yên thì số lần vẽ không tăng). Số liệu cũng đặt ở globalThis.__hieuNang3d để script đo đọc.
 // - Khung: trung vị, p95 (ms) của khoảng giữa hai khung vẽ liền nhau trong 2 giây gần nhất (vòng 240 mẫu cố định).
-// - GPU: EXT_disjoint_timer_query_webgl2 bao quanh lượt vẽ của khung (trung bình 30 kết quả gần nhất); máy không có
-//   phần mở rộng thì ghi "không đo được".
+// - GPU: EXT_disjoint_timer_query_webgl2, chuỗi truy vấn nối nhau theo lượt (cảnh, transmission, CoC, bloom, hoàn
+//   thiện; xem danhDauLuot), trung bình 30 khung đo gần nhất; dòng dưới ghi từng lượt. Máy không có phần mở rộng thì
+//   ghi "không đo được".
 // - calls, tam giác của khung vừa vẽ (renderer.info.autoReset = false, đặt lại đầu mỗi khung ở renderer.ts).
 // - RT/khung: số render target khác nhau được đặt trong khung (kể cả bóng, transmission, composer).
 // - programs: renderer.info.programs.length (bật/tắt UV, đổi góc phân cực không được làm số này tăng).
 // - khung dài: số mục long-animation-frame (hoặc longtask) > 50 ms từ lúc mở.
+
+// ---- GPU theo lượt (3D-Đ6) ----
+// HUD đo GPU bằng một chuỗi truy vấn TIME_ELAPSED nối nhau (truy vấn không lồng được): đầu khung mở lượt 'cảnh'; mỗi lần
+// danhDauLuot đóng lượt đang đo và mở lượt mới. RT khúc xạ transmission (three tự vẽ trong renderer.render) nhận ra qua
+// setRenderTarget đã bọc. Tổng các lượt = GPU của khung. Không có HUD thì danhDauLuot chỉ là một lần tra WeakMap.
+
+/** Tên lượt GPU, theo thứ tự hiện trên HUD. 'hoàn thiện' gồm OutputPass và pass hoàn thiện. */
+export const LUOT_GPU = ['cảnh', 'transmission', 'CoC', 'bloom', 'hoàn thiện'] as const;
+export type LuotGpu = (typeof LUOT_GPU)[number];
+
+const DANH_DAU = new WeakMap<THREE.WebGLRenderer, (ten: LuotGpu) => void>();
+
+/** Báo HUD (nếu đang mở) rằng từ đây GPU làm lượt `ten`. */
+export function danhDauLuot(renderer: THREE.WebGLRenderer, ten: LuotGpu): void {
+  DANH_DAU.get(renderer)?.(ten);
+}
+
+/** RT khúc xạ transmission của three r181 (WebGLRenderer tạo với generateMipmaps, LinearMipmapLinear, 4 mẫu). */
+export function laRtTransmission(rt: unknown): boolean {
+  const r = rt as { samples?: number; texture?: { generateMipmaps?: boolean; minFilter?: number } } | null;
+  return !!r && r.samples === 4 && r.texture?.generateMipmaps === true && r.texture.minFilter === THREE.LinearMipmapLinearFilter;
+}
+
+/**
+ * Trung bình GPU theo lượt trên `n` khung gần nhất. them(khung): các đoạn đo của một khung (một lượt có thể có nhiều
+ * đoạn, cộng lại). trungBinh(): ms mỗi khung của từng lượt (khung không có lượt đó tính 0) và tổng; null khi chưa có khung.
+ */
+export function taoSoLuot(n = 30) {
+  const vong: Map<string, number>[] = [];
+  let i = 0;
+  return {
+    them(khung: readonly { ten: string; ms: number }[]) {
+      const m = new Map<string, number>();
+      for (const d of khung) if (Number.isFinite(d.ms) && d.ms >= 0) m.set(d.ten, (m.get(d.ten) ?? 0) + d.ms);
+      if (vong.length < n) vong.push(m);
+      else vong[i] = m;
+      i = (i + 1) % n;
+    },
+    trungBinh(): { tong: number; luot: Record<string, number> } | null {
+      if (!vong.length) return null;
+      const luot: Record<string, number> = {};
+      let tong = 0;
+      for (const m of vong) for (const [ten, ms] of m) { luot[ten] = (luot[ten] ?? 0) + ms; tong += ms; }
+      for (const ten of Object.keys(luot)) luot[ten] /= vong.length;
+      return { tong: tong / vong.length, luot };
+    },
+  };
+}
 
 export type SoLieuHieuNang = {
   bac: Bac;
@@ -635,6 +684,8 @@ export type SoLieuHieuNang = {
   trungVi: number;
   p95: number;
   gpuMs: number | null;
+  /** GPU ms mỗi khung theo lượt (LUOT_GPU); rỗng khi không đo được. */
+  gpuLuot: Partial<Record<LuotGpu, number>>;
   calls: number;
   tamGiac: number;
   rtKhung: number;
@@ -669,11 +720,33 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
   type ExtTimer = { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number };
   let ext: ExtTimer | null = null;
   try { ext = gl.getExtension('EXT_disjoint_timer_query_webgl2') as ExtTimer | null; } catch { ext = null; }
-  const choKq: WebGLQuery[] = [];
+  type Doan = { q: WebGLQuery; ten: LuotGpu };
+  /** Khung đã đo xong, chờ kết quả (theo thứ tự). */
+  const choKq: Doan[][] = [];
   const roi: WebGLQuery[] = [];
-  let dangDo: WebGLQuery | null = null;
-  const gpu = new Float64Array(30);
-  let soGpu = 0, iGpu = 0;
+  /** Các đoạn của khung đang đo (null: khung này không đo); đoạn cuối là đoạn đang mở. */
+  let khungDo: Doan[] | null = null;
+  /** Lượt trước khi three chuyển sang RT transmission (để trở lại khi xong). */
+  let truocTransmission: LuotGpu = 'cảnh';
+  const soLuot = taoSoLuot(30);
+
+  /** Đóng đoạn đang mở, mở đoạn mới tên `ten` (null: chỉ đóng). */
+  const sangLuot = (ten: LuotGpu | null) => {
+    if (!ext || !khungDo) return;
+    const cuoi = khungDo[khungDo.length - 1];
+    if (cuoi && cuoi.ten === ten) return;
+    if (cuoi) {
+      try { gl.endQuery(ext.TIME_ELAPSED_EXT); } catch { /* mất context */ }
+    }
+    if (ten === null) return;
+    const q = roi.pop() ?? gl.createQuery();
+    if (!q) return;
+    try {
+      gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
+      khungDo.push({ q, ten });
+    } catch { roi.push(q); }
+  };
+  DANH_DAU.set(renderer, (ten) => sangLuot(ten));
 
   const mau = new Float64Array(SO_MAU);
   const lucMau = new Float64Array(SO_MAU);
@@ -686,6 +759,12 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
   const goc = renderer.setRenderTarget;
   const boc = function (this: unknown, rt: THREE.WebGLRenderTarget | null, ...a: unknown[]) {
     if (rt) rtKhung.add(rt);
+    if (khungDo) {
+      const dang = khungDo[khungDo.length - 1]?.ten;
+      if (laRtTransmission(rt)) {
+        if (dang && dang !== 'transmission') { truocTransmission = dang; sangLuot('transmission'); }
+      } else if (dang === 'transmission') sangLuot(truocTransmission);
+    }
     return (goc as (...x: unknown[]) => void).call(renderer, rt, ...a);
   };
   renderer.setRenderTarget = boc as typeof renderer.setRenderTarget;
@@ -710,23 +789,24 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
   const thuKq = () => {
     if (!ext) return;
     while (choKq.length) {
-      const q = choKq[0];
+      const ds = choKq[0];
       let co = false;
-      try { co = !!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE); } catch { co = false; }
+      // Truy vấn xong theo thứ tự: đoạn cuối có kết quả thì cả khung có.
+      try { co = !ds.length || !!gl.getQueryParameter(ds[ds.length - 1].q, gl.QUERY_RESULT_AVAILABLE); } catch { co = false; }
       if (!co) break;
       choKq.shift();
       const roiRac = !!gl.getParameter(ext.GPU_DISJOINT_EXT);
-      if (!roiRac) {
-        gpu[iGpu] = (gl.getQueryParameter(q, gl.QUERY_RESULT) as number) / 1e6;
-        iGpu = (iGpu + 1) % gpu.length;
-        soGpu = Math.min(gpu.length, soGpu + 1);
+      if (!roiRac && ds.length) {
+        try {
+          soLuot.them(ds.map((d) => ({ ten: d.ten, ms: (gl.getQueryParameter(d.q, gl.QUERY_RESULT) as number) / 1e6 })));
+        } catch { /* mất context */ }
       }
-      roi.push(q);
+      for (const d of ds) roi.push(d.q);
     }
   };
 
   const so: SoLieuHieuNang = {
-    bac: layBac(), dpr: renderer.getPixelRatio(), frame: 0, soKhungVe: 0, trungVi: 0, p95: 0, gpuMs: null,
+    bac: layBac(), dpr: renderer.getPixelRatio(), frame: 0, soKhungVe: 0, trungVi: 0, p95: 0, gpuMs: null, gpuLuot: {},
     calls: 0, tamGiac: 0, rtKhung: 0, programs: 0, textures: 0, geometries: 0, khungDai: 0, khungDaiMaxMs: 0,
     programsMoc: null, msChuanBi: null, programsMoi: [], programsMoiLech: [],
   };
@@ -754,9 +834,10 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
     so.soKhungVe = soKhungVe;
     so.trungVi = n ? s[n >> 1] : 0;
     so.p95 = n ? s[Math.min(n - 1, Math.floor(n * 0.95))] : 0;
-    let tong = 0;
-    for (let k = 0; k < soGpu; k++) tong += gpu[k];
-    so.gpuMs = ext && soGpu ? tong / soGpu : null;
+    const tb = ext ? soLuot.trungBinh() : null;
+    so.gpuMs = tb ? tb.tong : null;
+    so.gpuLuot = {};
+    if (tb) for (const ten of LUOT_GPU) if (tb.luot[ten] !== undefined) so.gpuLuot[ten] = tb.luot[ten];
     so.programs = i.programs?.length ?? 0;
     const moc = MOC.get(renderer) ?? null;
     if (moc !== mocDaDoc) {
@@ -790,6 +871,8 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
       `bậc ${so.bac}  dpr ${so.dpr}`,
       `khung ${n ? `${ms(so.trungVi)}, p95 ${ms(so.p95)} ms` : 'đứng yên'}`,
       `GPU ${gpuChu}`,
+      // Theo lượt (3D-Đ6): ms mỗi khung, trung bình 30 khung đo gần nhất.
+      ...(so.gpuMs === null ? [] : [`  ${LUOT_GPU.filter((t) => so.gpuLuot[t] !== undefined).map((t) => `${t} ${(so.gpuLuot[t] as number).toFixed(2)}`).join(', ')}`]),
       `calls ${so.calls}  tam giác ${(so.tamGiac / 1000).toFixed(1)}k`,
       `RT/khung ${so.rtKhung}  programs ${so.programs}${so.programsMoc === null ? '' : `  mới sau chuẩn bị ${so.programsMoi.length}`}`,
       ...(so.msChuanBi === null ? [] : [`chuẩn bị ${so.msChuanBi} ms`]),
@@ -806,19 +889,18 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
   return {
     truocVe() {
       rtKhung.clear();
-      if (!ext || dangDo || choKq.length >= 8) return;
+      if (!ext || khungDo) return;
       thuKq();
-      const q = roi.pop() ?? gl.createQuery();
-      if (!q) return;
-      try {
-        gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
-        dangDo = q;
-      } catch { roi.push(q); }
+      if (choKq.length >= 4) return; // GPU chậm trả kết quả: bỏ đo khung này, không chồng truy vấn
+      khungDo = [];
+      truocTransmission = 'cảnh';
+      sangLuot('cảnh');
     },
     sauVe(dtMs) {
-      if (ext && dangDo) {
-        try { gl.endQuery(ext.TIME_ELAPSED_EXT); choKq.push(dangDo); } catch { roi.push(dangDo); }
-        dangDo = null;
+      if (ext && khungDo) {
+        sangLuot(null);
+        choKq.push(khungDo);
+        khungDo = null;
       }
       soKhungVe++;
       so.rtKhung = rtKhung.size;
@@ -835,7 +917,13 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
       window.clearInterval(hen);
       po?.disconnect();
       if ((renderer.setRenderTarget as unknown) === boc) renderer.setRenderTarget = goc;
-      try { for (const q of [...choKq, ...roi]) gl.deleteQuery(q); } catch { /* mất context */ }
+      DANH_DAU.delete(renderer);
+      if (khungDo?.length) { try { gl.endQuery(ext!.TIME_ELAPSED_EXT); } catch { /* mất context */ } }
+      try {
+        for (const d of [...choKq.flat(), ...(khungDo ?? [])]) gl.deleteQuery(d.q);
+        for (const q of roi) gl.deleteQuery(q);
+      } catch { /* mất context */ }
+      khungDo = null;
       bang.remove();
       const g = globalThis as BienHieuNang;
       if (g.__hieuNang3d === so) delete g.__hieuNang3d;

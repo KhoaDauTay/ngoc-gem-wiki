@@ -1,5 +1,7 @@
 ---
 // Mục Xưởng dụng cụ (docs/lab/ux-xuong.md mục 3, ke-hoach.md mục 1.2). Nhóm theo câu hỏi, không theo số bước.
+// v3 PD-5: lưới dụng cụ lên trước; "Thử theo đá" = ô tìm + 6 đá quen + <details> cả danh sách.
+// v3 PD-6: bỏ nhãn "Bước n" trên thẻ (số bài Kiểm định, đọc như thứ tự làm); trang dụng cụ đã link bài.
 // Độ phủ dữ liệu tính lúc build từ cùng dữ liệu game (taoDuLieuGame), nhúng gọn để ô "Thử theo đá" làm mờ thẻ.
 import Base from '../../../layouts/Base.astro';
 import { taoDuLieuGame } from '../../../game/xuat-du-lieu';
@@ -17,6 +19,11 @@ const the = DANH_MUC.map((t) => ({
   coLink: coTrenMuc(t, da),
   co: da.filter((d) => t.canDuLieu(d)).map((d) => viTri.get(d.slug)!),
 }));
+const theMa = new Map(the.map((t) => [t.ma, t]));
+// Lời vào cho người mới: hai dụng cụ đầu (kế hoạch v3 PD-5).
+const batDau = (['kinh-lup', 'khuc-xa-ke'] as const).map((ma) => theMa.get(ma)).filter((t) => t !== undefined);
+// Sáu đá quen xếp đầu ô "Thử theo đá" khi ô tìm trống.
+const DA_QUEN = ['kim-cuong', 'hong-ngoc', 'sapphire', 'ngoc-luc-bao', 'thach-anh-tim', 'ngoc-bich-jadeite'].filter((s) => viTri.has(s));
 const theoNhom = NHOM.map((n) => ({ nhom: n, ten: TEN_NHOM[n], ds: the.filter((t) => t.nhom === n) })).filter((g) => g.ds.length);
 
 // Dữ liệu cho script: danh sách đá gọn + chỉ số đá có dữ liệu theo từng dụng cụ.
@@ -24,6 +31,7 @@ const nhung = {
   da: da.map((d) => ({ slug: d.slug, ten: d.ten, mau: d.mau })),
   co: Object.fromEntries(the.map((t) => [t.ma, t.co])),
   ten: Object.fromEntries(the.map((t) => [t.ma, t.ten])),
+  quen: DA_QUEN,
 };
 ---
 <Base title="Xưởng dụng cụ — Phòng kiểm định — Ngọc" description="Từng dụng cụ của phòng kiểm định đá quý, tự tay thử với đá mẫu: kính lúp, khúc xạ kế, kính phân cực, chất lỏng nặng, đèn UV và nhiều dụng cụ khác.">
@@ -35,17 +43,14 @@ const nhung = {
         Từng dụng cụ trong phòng lab, thử với đá mẫu. Đọc kèm loạt bài{' '}
         <a href="/chu-de/kiem-dinh-da-quy/">Kiểm định đá quý</a>.
       </p>
+      {batDau.length === 2 && (
+        <p class="xg-moi-vao">
+          Mới vào: bắt đầu với {batDau[0].coLink ? <a href={`/phong-kiem-dinh/xuong/${batDau[0].ma}/`}>{batDau[0].ten}</a> : batDau[0].ten},
+          rồi {batDau[1].coLink ? <a href={`/phong-kiem-dinh/xuong/${batDau[1].ma}/`}>{batDau[1].ten}</a> : batDau[1].ten}.
+        </p>
+      )}
+      <p class="xg-moi-vao"><a href={URL_LICH_SU}>Lịch sử</a> các lần đo của bạn.</p>
     </header>
-
-    <section class="xg-theo-da" aria-labelledby="xg-theo-da-tieu-de">
-      <h2 id="xg-theo-da-tieu-de">Thử theo đá</h2>
-      <p>Chọn một đá: dụng cụ nào bài chưa có số đo cho đá đó sẽ mờ đi.</p>
-      <p class="xg-dang-loc" data-dang-loc hidden>
-        <span data-dang-loc-chu aria-live="polite"></span>
-        <button type="button" class="xg-nut xg-nut-nho" data-bo-loc>Bỏ chọn</button>
-      </p>
-      <div data-o-chon></div>
-    </section>
 
     {theoNhom.map((g) => (
       <section class="xg-nhom" aria-labelledby={`xg-nhom-${g.nhom}`}>
@@ -63,13 +68,35 @@ const nhung = {
                 <p>{t.choBiet}</p>
                 {!t.coLink && <p class="xg-nhan-nho">Sắp có</p>}
                 <p class="xg-nhan-nho xg-thieu">Bài chưa có số đo cho đá này</p>
-                {t.buoc && <span class="xg-buoc">Bước {t.buoc}</span>}
               </article>
             </li>
           ))}
         </ul>
       </section>
     ))}
+
+    <section class="xg-theo-da" aria-labelledby="xg-theo-da-tieu-de">
+      <h2 id="xg-theo-da-tieu-de">Thử theo đá</h2>
+      <p>Chọn một đá: dụng cụ nào bài chưa có số đo cho đá đó sẽ mờ đi.</p>
+      <p class="xg-dang-loc" data-dang-loc hidden>
+        <span data-dang-loc-chu aria-live="polite"></span>
+        <button type="button" class="xg-nut xg-nut-nho" data-bo-loc>Bỏ chọn</button>
+      </p>
+      <div data-o-chon></div>
+      <details class="xg-ca-da">
+        <summary>Cả {da.length} đá</summary>
+        <ul class="xg-chip-ds" data-ca-da>
+          {da.map((d) => (
+            <li>
+              <button type="button" class="xg-chip" data-slug={d.slug} aria-pressed="false" style={`--gem: ${d.mau}`}>
+                <img src={`/icon-da/${d.slug}-nho.svg`} alt="" width="24" height="24" loading="lazy" decoding="async" />
+                <span>{d.ten}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </section>
 
     <section class="xg-gan-day" aria-labelledby="xg-gan-day-tieu-de" data-gan-day hidden>
       <h2 id="xg-gan-day-tieu-de">Gần đây</h2>
@@ -84,14 +111,24 @@ const nhung = {
   <script type="application/json" id="xg-du-lieu" set:html={JSON.stringify(nhung)} />
 </Base>
 
+<style>
+  .xg-moi-vao { margin: 0.4rem 0 0; }
+  .xg-ca-da { margin-top: 0.5rem; }
+  .xg-ca-da summary { display: list-item; min-height: 44px; line-height: 44px; cursor: pointer; color: var(--lien-ket); font-weight: 500; }
+  .xg-ca-da summary::marker { color: var(--phu); }
+  /* Danh sách đầy đủ: chip xuống dòng, không khung cuộn riêng (kể cả di động). */
+  .xg-ca-da .xg-chip-ds { flex-wrap: wrap; max-height: none; overflow: visible; }
+</style>
+
 <script>
   import { docUrl, ghiUrl, ganOChonDa, ganDayXuong, luc, type DaChon } from '../../../xuong/khung';
 
-  const nd = JSON.parse(document.getElementById('xg-du-lieu')!.textContent!) as { da: DaChon[]; co: Record<string, number[]>; ten: Record<string, string> };
+  const nd = JSON.parse(document.getElementById('xg-du-lieu')!.textContent!) as { da: DaChon[]; co: Record<string, number[]>; ten: Record<string, string>; quen: string[] };
   const theoSlug = new Map(nd.da.map((d, i) => [d.slug, i]));
   const coSet = new Map(Object.entries(nd.co).map(([ma, ds]) => [ma, new Set(ds)]));
   const dongLoc = document.querySelector<HTMLElement>('[data-dang-loc]')!;
   const chuLoc = document.querySelector<HTMLElement>('[data-dang-loc-chu]')!;
+  const caDa = [...document.querySelectorAll<HTMLButtonElement>('[data-ca-da] button[data-slug]')];
 
   function loc(slug: string | null) {
     const i = slug != null ? theoSlug.get(slug) : undefined;
@@ -105,18 +142,36 @@ const nhung = {
       if (coDl) a.removeAttribute('tabindex'); else a.tabIndex = -1;
       if (coDl) a.removeAttribute('aria-disabled'); else a.setAttribute('aria-disabled', 'true');
     }
+    for (const b of caDa) b.setAttribute('aria-pressed', String(!!d && b.dataset.slug === d.slug));
     dongLoc.hidden = !d;
     chuLoc.textContent = d ? `Đang thử theo ${d.ten}.` : '';
     ghiUrl(d?.slug ?? null, null);
+  }
+
+  // Chọn đá ở dưới lưới: đưa lưới về tầm nhìn để thấy thẻ nào mờ (chỉ khi người dùng bấm).
+  function chonVaXem(slug: string) {
+    loc(slug);
+    const dau = document.querySelector<HTMLElement>('.xg-nhom');
+    if (dau && dau.getBoundingClientRect().top < 0) {
+      dau.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
   }
 
   const dau = docUrl().da;
   const o = ganOChonDa(document.querySelector<HTMLElement>('[data-o-chon]')!, nd.da, {
     nhan: 'Tìm đá để thử theo',
     dangChon: dau && theoSlug.has(dau) ? dau : null,
-    khiChon: (s) => loc(s),
+    khiChon: (s) => chonVaXem(s),
+    toiDa: 6,
   });
+  o.goiY(nd.quen);
   if (dau && theoSlug.has(dau)) loc(dau);
+  document.querySelector('[data-ca-da]')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-slug]');
+    if (!b) return;
+    o.chon(b.dataset.slug!);
+    chonVaXem(b.dataset.slug!);
+  });
   document.querySelector('[data-bo-loc]')!.addEventListener('click', () => {
     o.chon(null);
     loc(null);

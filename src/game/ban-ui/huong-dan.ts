@@ -76,15 +76,19 @@ export const taoHuongDan: TaoHuongDan = (ui: BanUI) => {
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => datCho()) : null;
   ro?.observe(ui.sanKhau);
 
+  // v3 PD-9: bóng chữ đang hiện thì nhãn góc "Chọn một dụng cụ trên giá." ([data-the-dc]) ẩn (CSS theo data-hd-hien),
+  // không để hai lời chồng nhau ở mép trên sân khấu.
   function hien(noiDung: (Node | string)[]) {
     clearTimeout(henAn);
     bong.replaceChildren(...noiDung);
     bong.hidden = false;
+    ui.sanKhau.dataset.hdHien = '';
     datCho();
   }
   function an() {
     clearTimeout(henAn);
     bong.hidden = true;
+    delete ui.sanKhau.dataset.hdHien;
     boChi();
   }
 
@@ -99,6 +103,7 @@ export const taoHuongDan: TaoHuongDan = (ui: BanUI) => {
     if (dangO < 0) return;
     if (loiKhachDangHien()) {
       bong.hidden = true;
+      delete ui.sanKhau.dataset.hdHien;
       henCho = window.setTimeout(veBuoc, 400);
       return;
     }

@@ -3,7 +3,7 @@
 // Ước khối lượng theo công thức của bài (IGS): số đo × tỷ trọng × hệ số theo hình; gờ đai dày/mỏng cộng trừ theo bài.
 // Kích thước viên đá sinh ngẫu nhiên trong cỡ thường gặp: không phải số ngọc học.
 import type { DaGame } from '../../game/kiem-dinh.ts';
-import type { DungCuXuong, NguCanhXuong, VungXuong } from '../hop-dong.ts';
+import type { DungCuXuong, KhaiDo, NguCanhXuong, VungXuong } from '../hop-dong.ts';
 import { baoThay } from '../khung.ts';
 import { chonMot, congTac, napCss, nut, r2, so2, soTay, soViet, tao, thoat, tyTrongDaiDien } from '../can-do-2d.ts';
 
@@ -58,7 +58,16 @@ const PX = 12; // px mỗi mm
 const MO_MAX = 25;
 const X0 = 22; // mặt trong má cố định
 
+/** Trạng thái đo (v3 PD-10): đã đo = đã ghi đủ ba chiều. */
+export type TrangThaiThuocKep = { daGhi: Record<Chieu, boolean> };
+export const khaiDoThuocKep: KhaiDo<TrangThaiThuocKep> = {
+  trangThaiDau: { daGhi: { c1: false, c2: false, sau: false } },
+  thaoTacDo: () => ({ daGhi: { c1: true, c2: true, sau: true } }),
+  daDo: (t) => t.daGhi.c1 && t.daGhi.c2 && t.daGhi.sau,
+};
+
 const dungCu: DungCuXuong = {
+  khaiDo: khaiDoThuocKep,
   async gan(vung: VungXuong, nc: NguCanhXuong) {
     napCss();
     let d = nc.da;
@@ -69,7 +78,6 @@ const dungCu: DungCuXuong = {
     let mo = 15;
     let goDai: GoDai = 'vua';
     let daGhi: Partial<KichThuoc> = {};
-    let daGhiDo = false;
 
     const tenChieu = (c: Chieu) => {
       if (c === 'sau') return hinh === 'ngoc-trai' ? 'Đường kính 3' : hinh === 'tho' ? 'Dày' : 'Sâu';
@@ -109,7 +117,7 @@ const dungCu: DungCuXuong = {
     const bKep = nut('Kẹp sát', () => datMo(0));
     const bMo = nut('Mở rộng', () => datMo(MO_MAX));
     const bGhi = nut('Ghi số này', () => ghi(), 'xd-chinh');
-    const bLam = nut('Đo lại từ đầu', () => { daGhi = {}; daGhiDo = false; so_.xoa(); veUoc(); });
+    const bLam = nut('Đo lại từ đầu', () => { daGhi = {}; so_.xoa(); veUoc(); });
 
     const hopChieu = tao('div', { class: 'xd-nhom' });
     let chonChieu = taoChonChieu();
@@ -180,15 +188,12 @@ const dungCu: DungCuXuong = {
     function veUoc() {
       const ghiChu = chuoiGhi();
       const hs = HE_SO[hinh];
+      nc.baoTrangThai({ daGhi: { c1: daGhi.c1 != null, c2: daGhi.c2 != null, sau: daGhi.sau != null } } satisfies TrangThaiThuocKep, ghiChu);
       chonGo.el.hidden = !(hinh === 'tron' || hinh === 'chu-nhat');
       if (!ghiChu) {
         const con = (['c1', 'c2', 'sau'] as Chieu[]).filter((c) => daGhi[c] == null).map(tenChieu);
         uoc.textContent = `Còn thiếu: ${con.join(', ').toLocaleLowerCase('vi')}.`;
         return;
-      }
-      if (!daGhiDo) {
-        nc.ghiDo(ghiChu);
-        daGhiDo = true;
       }
       if (!hs) {
         uoc.textContent = `${ghiChu}. ${hinh === 'tho' ? 'Công thức ước chỉ dùng cho đá đã mài.' : 'Bài không có hệ số cho ngọc trai.'}`;
@@ -312,7 +317,6 @@ const dungCu: DungCuXuong = {
       hinh = HINH_THEO_KIEU[d.kieu] ?? 'tron';
       kt = sinhKichThuoc(hinh);
       daGhi = {};
-      daGhiDo = false;
       so_.xoa();
       if (cu !== hinh || !hopChieu.childElementCount) {
         chonChieu = taoChonChieu();

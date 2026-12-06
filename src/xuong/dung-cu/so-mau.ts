@@ -2,9 +2,9 @@
 // Kim cương: viên đá đặt úp trên khay trắng, kéo dọc hàng đá mẫu D–Z (bài phan-cap-kim-cuong).
 // Đá màu: chọn sắc, kéo tông và độ bão hoà, ký hiệu kiểu "B 5/2" (bài danh-gia-chat-luong-da-mau).
 // Mọi màu trên màn là minh hoạ. Không chấm, không bộ màu thương mại, không cấp chứng thư.
-import type { DungCuXuong, VungXuong, NguCanhXuong } from '../hop-dong.ts';
+import type { DungCuXuong, KhaiDo, VungXuong, NguCanhXuong } from '../hop-dong.ts';
 import type { DaGame } from '../../game/kiem-dinh.ts';
-import { baoThay } from '../khung.ts';
+import { baoThay, datBaiGhi } from '../khung.ts';
 
 // ---------- Thang theo bài ----------
 const CHU_KC = 'DEFGHIJKLMNOPQRSTUVWXYZ'.split('');
@@ -107,7 +107,16 @@ const CSS = `
 
 type CheDo = 'kc' | 'mau';
 
+/** Trạng thái đo (v3 PD-10): đã đo = người dùng đã chỉnh núm hay kéo viên đá trên hàng mẫu. */
+export type TrangThaiSoMau = { daChinh: boolean };
+export const khaiDoSoMau: KhaiDo<TrangThaiSoMau> = {
+  trangThaiDau: { daChinh: false },
+  thaoTacDo: () => ({ daChinh: true }),
+  daDo: (t) => t.daChinh,
+};
+
 const dungCu: DungCuXuong = {
+  khaiDo: khaiDoSoMau,
   async gan(vung: VungXuong, nc: NguCanhXuong) {
     napCss('xdc-so-mau', CSS);
     const ac = new AbortController();
@@ -284,7 +293,6 @@ const dungCu: DungCuXuong = {
     nutBoGhim.addEventListener('click', () => { ghim.length = 0; capNhat(false); }, sig);
     const khoiMau = h('div', { class: 'smau-num' },
       h('fieldset', {}, h('legend', {}, 'Sắc'), h('div', { class: 'smau-hang' }, ...nutSac)),
-      h('div', {}, ghiMauBai, hangMauBai),
       tTong.goc, tBh.goc,
       h('div', { class: 'smau-hang' }, nutGhim, nutBoGhim),
       h('p', { class: 'smau-ghi' }, 'Màu minh hoạ. Đây là thang mô tả màu, không phải cấp trên chứng thư.'),
@@ -297,7 +305,7 @@ const dungCu: DungCuXuong = {
 
     function veMauBai() {
       const ds = [...new Set(da.mauSac.filter((m) => SAC_THEO_MAU[m]))];
-      ghiMauBai.textContent = ds.length ? `Màu bài ghi cho ${da.ten}:` : `Bài ghi màu ${da.ten} ngoài thang sắc ở đây.`;
+      ghiMauBai.textContent = ds.length ? `Màu của ${da.ten}:` : `Màu ${da.ten} nằm ngoài thang sắc ở đây.`;
       hangMauBai.replaceChildren(...ds.map((m) => {
         const b = h('button', { type: 'button', class: 'xg-nut xg-nut-nho' }, TEN_MAU[m]);
         b.addEventListener('click', () => {
@@ -307,6 +315,7 @@ const dungCu: DungCuXuong = {
         }, sig);
         return b;
       }));
+      datBaiGhi(vung.num, [ghiMauBai, hangMauBai]).hidden = cheDo !== 'mau';
     }
 
     // Kéo viên đá trên hàng mẫu.
@@ -396,13 +405,18 @@ const dungCu: DungCuXuong = {
 
     // ----- Cập nhật -----
     let thayCu = '';
-    function ghi() { nc.ghiDo(cheDo === 'kc' ? `kim cương màu ${CHU_KC[mauVien]} (minh hoạ), đặt ${up ? 'úp' : 'ngửa'}, ${viTriChu()}` : kyHieu(sac, tong, bh)); }
+    function ghi() {
+      nc.baoTrangThai({ daChinh: true } satisfies TrangThaiSoMau,
+        cheDo === 'kc' ? `kim cương màu ${CHU_KC[mauVien]} (minh hoạ), đặt ${up ? 'úp' : 'ngửa'}, ${viTriChu()}` : kyHieu(sac, tong, bh));
+    }
 
     function capNhat(daDo: boolean, giuTieuDiem = false) {
       nutKc.setAttribute('aria-pressed', String(cheDo === 'kc'));
       nutMau.setAttribute('aria-pressed', String(cheDo === 'mau'));
       khoiKc.hidden = cheDo !== 'kc';
       khoiMau.hidden = cheDo !== 'mau';
+      const bai = vung.num.querySelector<HTMLElement>(':scope > .xg-bai-ghi');
+      if (bai) bai.hidden = cheDo !== 'mau';
       tMauVien.nhan.replaceChildren('Màu viên đá (minh hoạ)', tMauVien.out);
       tMauVien.out.textContent = CHU_KC[mauVien];
       tMauVien.inp.setAttribute('aria-valuetext', CHU_KC[mauVien]);

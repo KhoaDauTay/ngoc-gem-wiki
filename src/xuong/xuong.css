@@ -7,7 +7,7 @@
 .xg-ve a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
 .xg-dau h1 { font-size: clamp(2rem, 6vw, 3rem); margin: 0.25rem 0 0.5rem; }
 .xg-mo-dau { margin: 0; line-height: 1.65; max-width: 60ch; }
-.xg-mo-dau a, .xg-dan a { font-weight: 500; box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--lien-ket) 18%, transparent); }
+.xg-mo-dau a, .xg-moi-vao a, .xg-dan a { font-weight: 500; box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--lien-ket) 18%, transparent); }
 .xg h2 { font-size: 1.25rem; margin: 0 0 0.75rem; }
 .xg :focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
 
@@ -37,7 +37,6 @@
 .xg-the:has(h3 a:focus-visible) { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
 .xg-the:has(h3 a):hover { background: color-mix(in oklab, var(--lien-ket) 6%, var(--nhan)); border-color: color-mix(in oklab, var(--lien-ket) 45%, var(--ke)); }
 .xg-the p { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--phu); }
-.xg-buoc { position: absolute; top: 0.6rem; right: 0.75rem; font-size: 0.78rem; color: var(--phu); font-variant-numeric: tabular-nums; }
 .xg-nhan-nho { font-size: 0.8rem; color: var(--phu); }
 .xg-the[data-sap] { background: var(--nen); }
 .xg-the[data-sap] img { opacity: 0.55; }
@@ -50,16 +49,24 @@
   .xg-the-ds { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
   .xg-the { grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: auto; column-gap: 0.85rem; row-gap: 0.15rem; align-items: center; padding: 0.7rem 0.85rem; }
   .xg-the img { width: 48px; height: 48px; grid-row: 1 / span 3; }
-  .xg-the h3 { margin: 0; padding-right: 3.5rem; }
-  .xg-the > :not(img):not(.xg-buoc) { grid-column: 2; }
+  .xg-the h3 { margin: 0; }
+  .xg-the > :not(img) { grid-column: 2; }
 }
 
-/* Ô "Thử theo đá" và dòng "Gần đây" */
+/* Lời vào cho người mới (PD-5): một dòng tĩnh dưới đoạn mở đầu. */
+.xg-moi-vao { margin: 0.5rem 0 0; line-height: 1.6; max-width: 60ch; }
+
+/* Ô "Thử theo đá" (PD-5: đứng sau lưới dụng cụ; ô tìm + 6 đá quen, cả danh sách trong <details>) và dòng "Gần đây" */
 .xg-theo-da { margin: 0 0 2rem; padding: 1rem 1.1rem 1.1rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 10px; }
 .xg-theo-da h2 { margin-bottom: 0.25rem; }
 .xg-theo-da > p { margin: 0 0 0.6rem; font-size: 0.92rem; color: var(--phu); line-height: 1.55; }
 .xg-dang-loc { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0 0 0.5rem; }
 .xg-dang-loc[hidden] { display: none; }
+.xg-ca-da { margin-top: 0.5rem; }
+.xg-ca-da > summary { display: flex; align-items: center; min-height: 44px; width: max-content; cursor: pointer; font-weight: 500; color: var(--lien-ket); }
+.xg-ca-da[open] > summary { margin-bottom: 0.4rem; }
+/* Danh sách đầy đủ: chip xuống dòng, không khung cuộn riêng, kể cả di động. */
+.xg-ca-da .xg-chip-ds { flex-wrap: wrap; max-height: none; overflow: visible; }
 .xg-gan-day { margin: 0 0 2rem; font-size: 0.95rem; }
 .xg-gan-day ul { list-style: none; margin: 0; padding: 0; }
 .xg-gan-day li { display: flex; flex-wrap: wrap; gap: 0 0.75rem; align-items: baseline; }
@@ -119,6 +126,12 @@
 .xg-thay:empty { display: none; }
 /* Di động: núm nằm dưới dòng này, giữ sẵn chỗ hai dòng để kéo thanh không đẩy núm khỏi ngón tay. */
 @media (max-width: 63.99rem) { .xg-thay { min-height: calc(1.6em * 2); } }
+/* PD-7: ≤ 40rem vùng nhìn có trần cao cố định (dính hay không cũng cùng cỡ, canvas không đổi cỡ). Khi trong vùng núm
+   có phần tử đang focus hay đang kéo, trang đặt data-dinh: cột trái dính đầu màn, núm cuộn bên dưới. */
+@media (max-width: 40rem) {
+  .xg-nhin { max-height: min(45svh, 100vw); }
+  .xg-cot-trai[data-dinh] { position: sticky; top: 0; z-index: 3; background: var(--nen); box-shadow: 0 6px 8px -6px rgb(19 33 42 / 0.35); }
+}
 
 /* B. Núm; C. Vì sao */
 .xg-num, .xg-visao, .xg-nen-thu, .xg-chon-vung {
@@ -132,6 +145,26 @@
 .xg-visao[open] summary, .xg-nen-thu[open] summary { margin-bottom: 0.4rem; }
 .xg-visao-noi { min-height: 2rem; }
 .xg-visao-noi:empty::before { content: 'Sơ đồ hiện khi dụng cụ sẵn sàng.'; color: var(--phu); font-size: 0.9rem; }
+
+/* "Bài viết ghi gì" (khung.ts baiGhi): gập sẵn ở cuối bảng núm. */
+.xg-bai-ghi { margin-top: 0.75rem; border-top: 1px solid color-mix(in oklab, var(--ke) 70%, transparent); }
+.xg-bai-ghi > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-size: 0.95rem; font-weight: 500; color: var(--phu); }
+.xg-bai-ghi > summary:hover { color: var(--muc); }
+.xg-bai-ghi-noi { font-size: 0.92rem; line-height: 1.6; }
+.xg-bai-ghi-noi > :first-child { margin-top: 0; }
+.xg-bai-ghi-noi > :last-child { margin-bottom: 0; }
+.xg-bai-ghi-noi p, .xg-bai-ghi-noi ul { margin: 0 0 0.4rem; }
+
+/* Chú giải thuật ngữ trong núm (khung.ts chuGiai): gạch chấm như từ trong thân bài, hộp một dòng định nghĩa. */
+.xg-tu { color: inherit; font-weight: inherit; text-decoration: underline dotted color-mix(in oklab, var(--lien-ket) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+.xg-tu:hover { color: var(--lien-ket); }
+.xg-tu-hop {
+  position: fixed; inset: auto; margin: 0; border: 0; box-sizing: border-box;
+  width: min(20rem, calc(100vw - 1rem)); padding: 0.6rem 0.8rem; font: 400 0.9rem/1.55 var(--sans);
+  background: var(--muc); color: #fff; border-radius: 6px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+}
+.xg-tu-hop a { color: #fff; font-weight: 500; text-decoration: underline; text-underline-offset: 0.2em; }
+.xg-tu-hop a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 /* D. Chọn đá */
 .xg-chon-vung { margin-bottom: 1rem; display: grid; gap: 0.6rem; }

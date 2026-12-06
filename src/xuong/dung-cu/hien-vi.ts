@@ -4,12 +4,11 @@
 // mọi thứ three.js import động trong gan(). Hình bao thể suy từ chữ bài (kieuBaoThe của ban.ts), chỉ minh hoạ.
 // Kiểu đèn và việc ngâm đá theo bảng chiếu sáng của bài Kiểm định 1 và mục "Soi bao thể thế nào" của Kiểm định 6.
 // Không in số đo nào ngoài độ phóng 10×–90× bài ghi; chất lỏng ngâm không ghi chiết suất (bài chưa có nguồn).
-import type { DungCuXuong, PhienDungCu } from '../hop-dong.ts';
+import type { DungCuXuong, KhaiDo, PhienDungCu } from '../hop-dong.ts';
 import type { BienThe, DaGame } from '../../game/kiem-dinh.ts';
 import { kieuBaoThe, type KieuBaoThe } from '../../game/ban.ts';
 import { lopNet } from '../../3d/da/lop-bao-the.ts';
-import { baoThay } from '../khung.ts';
-import { napDuLieu } from '../nap.ts';
+import { baoThay, datBaiGhi } from '../khung.ts';
 import { chonMot, congTac, h, napCss, thanhTruot } from '../quang-2d.ts';
 
 type Den = 'toi' | 'sang' | 'xien';
@@ -90,7 +89,17 @@ function napCssRieng() {
   document.head.append(h('style', { id: 'xh-css', text: CSS }));
 }
 
+/** Trạng thái đo (v3 PD-10): đã đo = người dùng đã chỉnh núm và đang có một lớp bao thể nét trên đá có hình. */
+export type TrangThaiHienVi = { daChinhTay: boolean; coLopNet: boolean; coHinh: boolean };
+export const khaiDoHienVi: KhaiDo<TrangThaiHienVi> = {
+  // Mở ở nét lệch (NET_DAU): vặn núm lấy nét là thao tác đo.
+  trangThaiDau: { daChinhTay: false, coLopNet: false, coHinh: true },
+  thaoTacDo: (t) => ({ ...t, daChinhTay: true, coLopNet: true }),
+  daDo: (t) => t.daChinhTay && t.coLopNet && t.coHinh,
+};
+
 const dungCu: DungCuXuong = {
+  khaiDo: khaiDoHienVi,
   async gan(vung, nc): Promise<PhienDungCu> {
     napCss();
     napCssRieng();
@@ -107,8 +116,6 @@ const dungCu: DungCuXuong = {
     let daChinhTay = false;
     let daHuy = false;
     let cauThay = '';
-    let daGhi = '';
-    let henGhi = 0;
     let goc: Map<string, DaGame> | null = null; // bản đầy đủ (chữ chưa che tên), tải khi cần
 
     // ---------- A ----------
@@ -158,15 +165,13 @@ const dungCu: DungCuXuong = {
     // ---------- C ----------
     const yDen = h('p', { class: 'xq-chu' });
     const yNhung = h('p', { class: 'xq-chu' });
-    const tieuDeBai = h('h3', {});
+    const tieuDeBai = h('p', { class: 'xq-chu' });
     const dsChu = h('ul', { class: 'xh-ds' });
     const dsKieu = h('ul', { class: 'xh-kieu', 'aria-label': 'Hình đang vẽ' });
     const linkDa = h('a', {});
     vung.viSao.append(h('div', { class: 'xq-visao xh-visao' },
       yDen, yNhung,
       h('p', { class: 'xq-chu', text: 'Bao thể nằm ở nhiều độ sâu. Mỗi vị trí núm lấy nét chỉ làm rõ một lớp; vặn qua lại để thấy lớp nông, giữa, sâu.' }),
-      tieuDeBai, dsChu,
-      h('p', { class: 'xq-minh-hoa', text: 'Hình đang vẽ (minh hoạ dựng từ chữ bài, không phải ảnh thật):' }), dsKieu,
       h('p', { class: 'xq-chu' }, 'Ảnh bao thể thật: ', linkDa, '.'),
       h('h3', { text: 'Đọc thêm' }),
       h('ul', { class: 'xh-ds' }, ...BAI_BAO_THE.map((b) => h('li', {}, h('a', { href: b.href, text: b.ten })))),
@@ -261,11 +266,13 @@ const dungCu: DungCuXuong = {
     function veChu() {
       const d = daHien();
       const m = mau.find((x) => x.id === mauChon) ?? mau[0];
-      tieuDeBai.textContent = m && m.loai !== 'tu-nhien' ? `Bài ghi dấu hiệu: ${m.ten}` : `Bài ghi bao thể của ${d.ten}`;
+      tieuDeBai.textContent = m && m.loai !== 'tu-nhien' ? `Dấu hiệu của ${m.ten}:` : `Bao thể của ${d.ten}:`;
       const chu = m?.chu ?? [];
       dsChu.replaceChildren(...(chu.length ? chu : ['Bài chưa ghi bao thể cho đá này.']).map((s) => h('li', { text: s })));
       const k = m?.kieu ?? [];
       dsKieu.replaceChildren(...(k.length ? k.map((x) => h('li', { text: TEN_KIEU[x] })) : [h('li', { text: 'chưa vẽ được từ chữ bài' })]));
+      datBaiGhi(vung.num, [tieuDeBai, dsChu,
+        h('p', { class: 'xq-minh-hoa', text: 'Hình đang vẽ (minh hoạ dựng từ chữ bài, không phải ảnh thật):' }), dsKieu]);
       linkDa.href = `/da/${d.slug}/`;
       linkDa.textContent = `bài ${d.ten}`;
       nhanA.textContent = m && m.loai !== 'tu-nhien' ? m.ten : d.ten;
@@ -307,7 +314,8 @@ const dungCu: DungCuXuong = {
       // Chữ bản gọn đã che tên đá: tải bản đầy đủ một lần để hiện nguyên văn.
       const canGoc = !goc && mau.some((m) => m.chu.some((s) => AN_TEN.test(s)));
       if (canGoc) {
-        napDuLieu('day-du').then((dl) => {
+        // nap.ts dùng import.meta.glob (Vite): nạp động để file này import được trong test node (khaiDo).
+        import('../nap.ts').then((m) => m.napDuLieu('day-du')).then((dl) => {
           if (daHuy) return;
           goc = dl.theoSlug;
           const dd = daHien();
@@ -339,14 +347,12 @@ const dungCu: DungCuXuong = {
           ? `${hoa(TEN_DEN[den])}${nhung ? ', đá ngâm' : ''}: bao thể còn nhoè, vặn núm lấy nét.`
           : `${hoa(TEN_DEN[den])}${nhung ? ', đá ngâm' : ''}: ${TEN_LOP[i]} nét. Bao thể ${den === 'sang' ? 'hiện tối trên nền sáng' : 'hiện sáng trên nền tối'}.`;
       if (cau !== cauThay) { cauThay = cau; baoThay(vung.nhin, cau); }
-      // Ghi Lịch sử khi người dùng đã chỉnh và có một lớp nét (gộp: chỉ ghi khi dòng đổi, sau khi tay dừng).
-      clearTimeout(henGhi);
-      if (!daChinhTay || i == null || !coHinh) return;
-      henGhi = window.setTimeout(() => {
-        const ten = m.kieu.slice(0, 3).map((k) => TEN_KIEU[k]).join('; ');
-        const tom = `${m.loai !== 'tu-nhien' ? m.ten : d.ten}, ${Math.round(phong)}×, ${TEN_DEN[den]}${nhung ? ', ngâm' : ''}: ${ten}`;
-        if (tom !== daGhi) { daGhi = tom; nc.ghiDo(tom); }
-      }, 1200);
+      // Lịch sử: khung ghi khi daDo đúng, gom các lần báo liền nhau và chỉ ghi khi câu đổi.
+      const t: TrangThaiHienVi = { daChinhTay, coLopNet: i != null, coHinh };
+      const tom = khaiDoHienVi.daDo(t) && m
+        ? `${m.loai !== 'tu-nhien' ? m.ten : d.ten}, ${Math.round(phong)}×, ${TEN_DEN[den]}${nhung ? ', ngâm' : ''}: ${m.kieu.slice(0, 3).map((k) => TEN_KIEU[k]).join('; ')}`
+        : null;
+      nc.baoTrangThai(t, tom);
     }
 
     apDen();
@@ -367,7 +373,6 @@ const dungCu: DungCuXuong = {
       },
       huy() {
         daHuy = true;
-        clearTimeout(henGhi);
         luotDa++;
         goBt = null; bt = null; // san.huy() huỷ mọi phần đã them()
         san?.huy();

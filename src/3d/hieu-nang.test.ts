@@ -4,7 +4,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { bienDichTruoc, chuanBiCanh, dangKyBienThe, dangKyChuanBi, datBienDichHaiDich, khacKhoa, khoaGanNhat } from './hieu-nang.ts';
+import {
+  LUOT_GPU, bienDichTruoc, chuanBiCanh, danhDauLuot, dangKyBienThe, dangKyChuanBi, datBienDichHaiDich, khacKhoa, khoaGanNhat,
+  laRtTransmission, taoSoLuot,
+} from './hieu-nang.ts';
 
 type Lan = { canh: THREE.Scene; dich: 'man' | 'rt'; dichCanh: THREE.Scene | null; vl: { vl: THREE.Material; t: number | null; hien: boolean }[] };
 
@@ -289,4 +292,42 @@ test('khacKhoa, khoaGanNhat: tìm phần khoá lệch so với bản cùng tên 
   assert.ok(g);
   assert.equal(g!.khac.length, 1);
   assert.equal(khoaGanNhat('s1', 'khong-co', da), null);
+});
+
+// ---- 3D-Đ6: GPU theo lượt ----
+test('taoSoLuot: gộp đoạn cùng lượt trong khung, trung bình theo khung (khung thiếu lượt tính 0), vòng giữ n khung', () => {
+  const s = taoSoLuot(3);
+  assert.equal(s.trungBinh(), null);
+  s.them([{ ten: 'cảnh', ms: 2 }, { ten: 'transmission', ms: 1 }, { ten: 'cảnh', ms: 1 }, { ten: 'bloom', ms: 0.6 }]);
+  s.them([{ ten: 'cảnh', ms: 3 }, { ten: 'bloom', ms: 0.4 }]);
+  let tb = s.trungBinh()!;
+  assert.ok(Math.abs(tb.luot['cảnh'] - 3) < 1e-9);
+  assert.ok(Math.abs(tb.luot.transmission - 0.5) < 1e-9);
+  assert.ok(Math.abs(tb.luot.bloom - 0.5) < 1e-9);
+  assert.ok(Math.abs(tb.tong - 4) < 1e-9);
+  // Số hỏng bị bỏ.
+  s.them([{ ten: 'cảnh', ms: NaN }, { ten: 'bloom', ms: -1 }]);
+  // Khung thứ 4 đẩy khung đầu ra.
+  s.them([{ ten: 'cảnh', ms: 6 }]);
+  tb = s.trungBinh()!;
+  assert.ok(Math.abs(tb.luot['cảnh'] - 3) < 1e-9);
+  assert.equal(tb.luot.transmission, undefined);
+});
+
+test('laRtTransmission: nhận RT khúc xạ của three r181, không nhận RT composer, bloom, null', () => {
+  const tx = new THREE.WebGLRenderTarget(1, 1, {
+    generateMipmaps: true, type: THREE.HalfFloatType, minFilter: THREE.LinearMipmapLinearFilter, samples: 4,
+  });
+  const comp = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  const bloom = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+  assert.equal(laRtTransmission(tx), true);
+  assert.equal(laRtTransmission(comp), false);
+  assert.equal(laRtTransmission(bloom), false);
+  assert.equal(laRtTransmission(null), false);
+  for (const r of [tx, comp, bloom]) r.dispose();
+});
+
+test('danhDauLuot không có HUD: không ném lỗi; LUOT_GPU có đủ năm lượt', () => {
+  assert.doesNotThrow(() => danhDauLuot({} as THREE.WebGLRenderer, 'bloom'));
+  assert.deepEqual([...LUOT_GPU], ['cảnh', 'transmission', 'CoC', 'bloom', 'hoàn thiện']);
 });

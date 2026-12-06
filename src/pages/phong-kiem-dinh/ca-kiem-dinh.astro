@@ -26,32 +26,35 @@ const tuSo = (await getCollection('thuatNgu'))
       <p class="pkd-mo-dau">Khách đưa đá và nói tên. Đo bằng dụng cụ trên bàn rồi chọn đúng tên.</p>
     </header>
 
-    <details class="pkd-luat">
-      <summary>Luật chơi</summary>
-      <ul>
-        <li>Đo bao nhiêu lần cũng được. Kết quả tự ghi vào sổ. Nút “Loại” là ghi nháp.</li>
-        <li>Chọn một nghi vấn rồi bấm “Đóng dấu”. Đúng lần đầu +100, lần hai +40, sai hai lần thì trả mẫu. Ca khó cộng thêm 50.</li>
-        <li>Xem hình thức mẫu trước: đá thô hay đá gắn nhẫn không dùng được mọi dụng cụ.</li>
-        <li>Với một số loại đá, đúng tên rồi còn bước nguồn gốc: tự nhiên, tổng hợp hay đã xử lý (+30). Khi chưa đủ căn cứ, con dấu “Chưa đủ căn cứ, gửi phòng lab” cũng là kết luận đúng (xem <a href="/chu-de/kiem-dinh-7-tong-hop-va-xu-ly/">Kiểm định 7</a>).</li>
-        <li>Cách đo theo loạt bài <a href="/chu-de/kiem-dinh-da-quy/">Kiểm định đá quý</a>.</li>
-      </ul>
-    </details>
+    <!-- PD-8: luật chơi, tuỳ chọn, điểm gộp một hàng dưới tiêu đề; hai <details> mở thành bảng thả xuống, không đẩy bàn. -->
+    <div class="pkd-hang-dau" data-hang-dau>
+      <details class="pkd-luat">
+        <summary>Luật chơi</summary>
+        <ul>
+          <li>Đo bao nhiêu lần cũng được. Kết quả tự ghi vào sổ. Nút “Loại” là ghi nháp.</li>
+          <li>Chọn một nghi vấn rồi bấm “Đóng dấu”. Đúng lần đầu +100, lần hai +40, sai hai lần thì trả mẫu. Ca khó cộng thêm 50.</li>
+          <li>Xem hình thức mẫu trước: đá thô hay đá gắn nhẫn không dùng được mọi dụng cụ.</li>
+          <li>Với một số loại đá, đúng tên rồi còn bước nguồn gốc: tự nhiên, tổng hợp hay đã xử lý (+30). Khi chưa đủ căn cứ, con dấu “Chưa đủ căn cứ, gửi phòng lab” cũng là kết luận đúng (xem <a href="/chu-de/kiem-dinh-7-tong-hop-va-xu-ly/">Kiểm định 7</a>).</li>
+          <li>Cách đo theo loạt bài <a href="/chu-de/kiem-dinh-da-quy/">Kiểm định đá quý</a>.</li>
+        </ul>
+      </details>
 
-    <p class="pkd-bang-diem" data-bang-diem></p>
-    <details class="bt-tuy-chon">
-      <summary>Tuỳ chọn</summary>
-      <div class="pkd-tuy-chon">
-        <label><input type="checkbox" data-kho /> Ca khó (+50): nghi vấn dễ nhầm hơn</label>
-        <label class="bt-phim-so"><input type="checkbox" data-phim-so checked /> Phím tắt số</label>
-        <label><input type="checkbox" data-am-thanh /> Âm thanh</label>
-        <fieldset>
-          <legend>Hình:</legend>
-          <label><input type="radio" name="bt-hinh" value="3d" data-hinh checked /> 3D</label>
-          <label><input type="radio" name="bt-hinh" value="2d" data-hinh /> 2D nhẹ</label>
-        </fieldset>
-        <label>Luyện <select data-luyen><option value="">Mọi loại đá</option></select></label>
-      </div>
-    </details>
+      <details class="bt-tuy-chon">
+        <summary>Tuỳ chọn</summary>
+        <div class="pkd-tuy-chon">
+          <label><input type="checkbox" data-kho /> Ca khó (+50): nghi vấn dễ nhầm hơn</label>
+          <label class="bt-phim-so"><input type="checkbox" data-phim-so checked /> Phím tắt số</label>
+          <label><input type="checkbox" data-am-thanh /> Âm thanh</label>
+          <fieldset>
+            <legend>Hình:</legend>
+            <label><input type="radio" name="bt-hinh" value="3d" data-hinh checked /> 3D</label>
+            <label><input type="radio" name="bt-hinh" value="2d" data-hinh /> 2D nhẹ</label>
+          </fieldset>
+          <label>Luyện <select data-luyen><option value="">Mọi loại đá</option></select></label>
+        </div>
+      </details>
+      <p class="pkd-bang-diem" data-bang-diem></p>
+    </div>
 
     <p data-dang-tai class="pkd-dang-tai" role="status">Đang tải dữ liệu…</p>
     <noscript><p>Trò chơi cần bật JavaScript. Bạn vẫn đọc được loạt bài <a href="/chu-de/kiem-dinh-da-quy/">Kiểm định đá quý</a>.</p></noscript>

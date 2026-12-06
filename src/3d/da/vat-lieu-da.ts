@@ -7,7 +7,8 @@
 //   - mọi vá shader của đá gom ở đây, một customProgramCacheKey, uniform khai báo sẵn (quyết định 7): bật/tắt chế
 //     độ không biên dịch lại. Phát quang có chiều sâu: uPQHuong (0 = emissive phẳng như cũ), uPQDen;
 //   - cabochon: thân mờ, clearcoat, ánh sáng "quấn" (wrap) giả tán xạ dưới bề mặt; mắt mèo, sao qua hieu-ung.ts;
-//   - khối thô: nhám, bề mặt sần (normal map nhiễu sinh bằng code);
+//   - khối thô (3D-Đ3): vân mặt theo dạng (sọc, hố tam giác, mòn, vỡ vỏ sò) vá trong không gian cục bộ, đầu vỡ (aVo)
+//     nhám 0,6 và ít truyền qua; shader ở hinh-tho.ts (vaShaderTho), khoá thêm `tho:<vanMat>`, đổi bậc chỉ đổi uniform;
 //   - giữa hai kính phân cực (Cao, Vừa): tắt khúc xạ, thân đá tối nhưng GIỮ phản chiếu Fresnel của mặt (#4,
 //     envMapIntensity × PC_MT 0,6): ở góc tắt vẫn thấy mép giác; độ sáng/tối là lượt vẽ cộng
 //     sáng phan-cuc-da.ts (θ đọc từ ma trận, góc tấm trên, đường sáng qua giác). Thấp: emissive do hieu-ung/index.ts
@@ -36,6 +37,7 @@ import { IOR_VE_KHI_THIEU, maTruong, mauHapThu, taoKhucXaGia } from './khuc-xa-g
 import { taoLuotPhanCuc, type LuotPhanCuc } from './phan-cuc-da';
 import type { KhucXaBvh } from './khuc-xa-bvh';
 import { bienDichTruoc, dangKyBienThe } from '../hieu-nang';
+import { uniformTho, vaShaderTho, vanMatCua } from './hinh-tho';
 
 const TRANG = new THREE.Color('#fff');
 /** Cự ly hấp thụ ở tỉ lệ 1 (đơn vị cục bộ của đá). 0,8 ở tỉ lệ 0,62 của V14 → giữ màu V14 ở góc toàn bàn. */
@@ -118,37 +120,6 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Hàm tải BVH của từng vật liệu (taoVatLieuDa chờ nó). */
 const TAI_BVH = new WeakMap<object, () => Promise<void>>();
 
-/** Normal map nhiễu cao tần cho mặt vỡ của khối thô (64 px, hạt giống cố định, không tải file). */
-function taoNhieuNormal(): THREE.DataTexture {
-  const n = 64;
-  const d = new Uint8Array(n * n * 4);
-  let s = 12345;
-  const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-  const h = new Float32Array(n * n);
-  for (let i = 0; i < h.length; i++) h[i] = r();
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      const i = y * n + x;
-      const dx = h[y * n + ((x + 1) % n)] - h[y * n + ((x + n - 1) % n)];
-      const dy = h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x];
-      const nx = -dx * 0.9, ny = -dy * 0.9, nz = 1;
-      const l = Math.hypot(nx, ny, nz);
-      d[i * 4] = ((nx / l) * 0.5 + 0.5) * 255;
-      d[i * 4 + 1] = ((ny / l) * 0.5 + 0.5) * 255;
-      d[i * 4 + 2] = ((nz / l) * 0.5 + 0.5) * 255;
-      d[i * 4 + 3] = 255;
-    }
-  }
-  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(3, 3);
-  t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
-  t.needsUpdate = true;
-  return t;
-}
-
 /** Đá có được dùng shader khúc xạ BVH không (đá giác trong suốt, không mài tròn, không quá tối, không thô). */
 export function hopKhucXa(ts: ThongSoDa, khoi: KhoiDa): boolean {
   if (ts.tho || khoi.mai) return false;
@@ -189,7 +160,9 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
   const tanSac = thau && !laTho ? dispersionTuBG(ts.tanSac, iorThat) : 0;
   const mauBeMat = mauGoc.clone().lerp(TRANG, 0.12);
   const mauPC = mauGoc.clone().lerp(TRANG, 0.5);
-  const nhieu = laTho ? taoNhieuNormal() : null;
+  // Vân mặt đá thô (3D-Đ3): uniform dựng một lần, bậc Thấp chỉ còn sọc, hố tam giác.
+  const vanMat = laTho ? vanMatCua(ts.dangTho) : null;
+  const uTho = laTho ? uniformTho(ts.dangTho, khoi.hinh, bac === 'thap') : null;
   const nhamGoc = laTho ? (matTinhThe ? 0.14 : laCuoi ? 0.45 : 0.7) : mai ? (laAnhTrang ? 0.5 : 0.4) : 0.0;
 
   const vatLieu = new THREE.MeshPhysicalMaterial({
@@ -213,8 +186,6 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     envMapIntensity: thau ? 2.4 : 1.4, // envGoc
     flatShading: !mai && !laCuoi,
     emissive: '#000000',
-    normalMap: nhieu,
-    normalScale: matTinhThe ? new THREE.Vector2(0.18, 0.18) : new THREE.Vector2(0.6, 0.6),
   });
 
   // ---- Bản vá shader: wrap lighting cho cabochon, dải mắt mèo / sao, khúc xạ giả, phát quang có chiều sâu ----
@@ -253,8 +224,14 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
         );
       }
       hu?.va(s);
+      // Đá thô vá cuối: neo vào dòng outgoingLight sau khi uPQ, khúc xạ giả đã chèn.
+      if (uTho && vanMat) {
+        Object.assign(s.uniforms, uTho);
+        vaShaderTho(s, vanMat);
+      }
     };
-    vatLieu.customProgramCacheKey = () => `da2:${vaWrap ? 'w' : ''}:${hu?.khoa ?? ''}:${kxg && !kxgBo ? 'g' : ''}`;
+    vatLieu.customProgramCacheKey = () =>
+      `da2:${vaWrap ? 'w' : ''}:${hu?.khoa ?? ''}:${kxg && !kxgBo ? 'g' : ''}${vanMat ? `:tho:${vanMat}` : ''}`;
   }
 
   const envGoc = vatLieu.envMapIntensity;
@@ -487,6 +464,7 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     bac = b;
     kxgMuc = kxgBo ? 0 : kxgBac(b);
     kxg?.datBac(b === 'thap');
+    if (uTho) uTho.uThoBac.value = b === 'thap' ? 0 : 1;
     if (kxg && cheDo === 'thuong') kxg.u.uKxg.value = kxgMuc;
     luotPC?.doiBac(b);
     const moi = truyenQuaBac(b);
@@ -632,7 +610,6 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
       bvh = null;
       hu?.huy();
       kxg?.huy();
-      nhieu?.dispose();
       vatLieu.dispose();
     },
   };

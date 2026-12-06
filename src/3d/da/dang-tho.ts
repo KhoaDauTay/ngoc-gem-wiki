@@ -61,3 +61,49 @@ const THEO_HE: Record<string, DangTho> = {
 export function dangThoCua(d: { slug?: string; nhom?: string | null; heTinhThe?: string | null }): DangTho {
   return (d.slug && THEO_SLUG[d.slug]) || (d.nhom && THEO_NHOM[d.nhom]) || (d.heTinhThe && THEO_HE[d.heTinhThe]) || 'khoi';
 }
+
+/**
+ * Vân mặt đá thô (3D-Đ3, quy ước trình bày, decision.md cạnh "Mô hình 3D đá thô"): shader vá trong không gian cục bộ
+ * của đá (vat-lieu-da.ts), không cần uv. soc-ngang: sọc vuông góc trục c trên mặt lăng trụ (thạch anh, corundum);
+ * soc-doc: sọc dọc trục c (tourmaline, topaz, beryl, spodumene); tam-giac: hố tam giác nông (trigon kim cương, mặt
+ * đáy ruby); mo-cat: mặt cuội mòn mờ đều; vo-sot: vết vỡ vỏ sò của cục vỡ. Bậc Thấp chỉ vẽ sọc và hố tam giác.
+ */
+export const VAN_MAT = ['soc-ngang', 'soc-doc', 'tam-giac', 'mo-cat', 'vo-sot'] as const;
+export type VanMat = (typeof VAN_MAT)[number];
+
+export const VAN_MAT_THEO_DANG: Record<DangTho, VanMat> = {
+  'luc-giac': 'soc-doc',
+  'thach-anh': 'soc-ngang',
+  thung: 'soc-ngang',
+  'tam-luc-giac': 'tam-giac',
+  'bat-dien': 'tam-giac',
+  'muoi-hai-mat': 'soc-doc',
+  'lap-phuong': 'soc-ngang',
+  tourmaline: 'soc-doc',
+  'bon-phuong': 'soc-doc',
+  'truc-thoi': 'soc-doc',
+  'tam-sinh-ba': 'soc-ngang',
+  luoi: 'soc-doc',
+  'khoi-nghieng': 'soc-ngang',
+  cuoi: 'mo-cat',
+  khoi: 'vo-sot',
+};
+
+/** Vân mặt của một dạng thô; dạng lạ thì vỡ vỏ sò như cục vỡ. */
+export function vanMatCua(dang: string | null | undefined): VanMat {
+  return (dang && VAN_MAT_THEO_DANG[dang as DangTho]) || 'vo-sot';
+}
+
+/** Bậc Thấp chỉ trả phí cho sọc và hố tam giác (một tầng); mo-cat, vo-sot về mặt trơn. */
+export const vanMatBacThap = (v: VanMat) => v === 'soc-ngang' || v === 'soc-doc' || v === 'tam-giac';
+
+/** Dạng có đầu vỡ (chỗ tinh thể bám đá mẹ): hinh-tho.ts đánh dấu aVo = 1 cho mặt ở đầu này. */
+export const DANG_CO_DAU_VO: readonly DangTho[] = ['luc-giac', 'thach-anh', 'tourmaline', 'truc-thoi', 'luoi'];
+
+/** Dạng dựng dọc trục y rồi đặt nằm (hinh-tho.ts nam()): trục c thành trục x trong không gian cục bộ. */
+const DANG_NAM: readonly DangTho[] = ['luc-giac', 'thach-anh', 'thung', 'tourmaline', 'bon-phuong', 'truc-thoi', 'luoi'];
+
+/** Trục c trong không gian cục bộ của khối thô (để vẽ sọc): 'x' khi khối nằm ngang, còn lại 'y'. */
+export function trucCCua(dang: string | null | undefined): 'x' | 'y' {
+  return dang && DANG_NAM.includes(dang as DangTho) ? 'x' : 'y';
+}

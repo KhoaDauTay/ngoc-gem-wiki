@@ -212,7 +212,16 @@ type CoQuang = Partial<{ capNhatDaSac(ds: DaSac3D | null): void; datGocTren(gocD
 
 const vTam = new THREE.Vector3();
 
-export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => void } = {}): CanhBan {
+/**
+ * khiMatContext: mất context WebGL (cảnh thôi vẽ, cú thả đang chạy bị huỷ). khiPhucHoi (v3, 3D-Đ7): trình duyệt trả lại
+ * context. Cảnh này không vẽ lại được (texture sinh bằng GPU đã mất): bên gọi huy() rồi dựng cảnh mới bằng taoCanhBan
+ * và phát lại trạng thái (ban-tham-dinh.ts phucHoi3d → dung3D → phatLai: mẫu, hạt giống, dụng cụ, góc xoay, độ nét,
+ * UV, góc tấm trên), chờ chuanBi() rồi mới bỏ hình 2D. Mọi trạng thái nằm ở UI nên dựng mới đúng bằng dựng lại
+ * (thay cho dungLai() trong kế hoạch). Giới hạn 3 lần mất trong 60 s nằm ở ban-tham-dinh.ts matCtx3d.
+ */
+export type TuyChonCanhBan = { khiMatContext?: () => void; khiPhucHoi?: () => void };
+
+export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): CanhBan {
   let daHuy = false;
   let matCtx = false;
   const nc = taoNguCanh(khung, {
@@ -222,6 +231,9 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
       huyHoat();
       cl.huyTha();
       tuyChon.khiMatContext?.();
+    },
+    khiPhucHoi: () => {
+      if (!daHuy) tuyChon.khiPhucHoi?.();
     },
   });
   const { canh, canvas, giam } = nc;

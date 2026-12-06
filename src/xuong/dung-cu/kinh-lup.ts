@@ -7,12 +7,11 @@
 // theo nét); phần loé theo góc là của mặt phản xạ (tơ, vết lành, nứt) trong da/bao-the.ts.
 import type { DaGame } from '../../game/kiem-dinh.ts';
 import { kieuBaoThe, type KieuBaoThe } from '../../game/ban.ts';
-import type { DungCuXuong, PhienDungCu } from '../hop-dong.ts';
+import type { DungCuXuong, KhaiDo, PhienDungCu } from '../hop-dong.ts';
 import { THEO_MA } from '../hop-dong.ts';
-import { baoThay } from '../khung.ts';
-import { napDuLieu } from '../nap.ts';
+import { baoThay, datBaiGhi } from '../khung.ts';
 import { chonMot, h, napCss, thanhTruot } from '../quang-2d.ts';
-import { coWebGL, datMo, gonChu, nhanDa, taoBoCuc, taoGhi } from '../x1.ts';
+import { coWebGL, datMo, gonChu, nhanDa, taoBoCuc } from '../x1.ts';
 import { doNetLop, LECH_LOP } from '../../3d/da/lop-bao-the.ts';
 import type { Lup3D } from '../../3d/xuong/lup.ts';
 
@@ -55,7 +54,16 @@ function thongTin(d: DaGame, goc?: DaGame): ThongTinBT {
   };
 }
 
+/** Trạng thái đo (v3 PD-10): đã đo = người dùng đã lấy nét, xoay đá hay đổi đèn, trên đá có bao thể hay cát khai. */
+export type TrangThaiKinhLup = { daThaoTac: boolean; coDuLieu: boolean };
+export const khaiDoKinhLup: KhaiDo<TrangThaiKinhLup> = {
+  trangThaiDau: { daThaoTac: false, coDuLieu: true },
+  thaoTacDo: (t) => ({ ...t, daThaoTac: true }),
+  daDo: (t) => t.daThaoTac && t.coDuLieu,
+};
+
 const dungCu: DungCuXuong = {
+  khaiDo: khaiDoKinhLup,
   async gan(vung, nc): Promise<PhienDungCu> {
     napCss();
     napCssLup();
@@ -67,7 +75,6 @@ const dungCu: DungCuXuong = {
     let daThaoTac = false;
     let banDayDu: Map<string, DaGame> | null = null;
     const tt = THEO_MA.get('kinh-lup')!;
-    const ghi = taoGhi(nc.ghiDo);
 
     // ---------- A ----------
     const bc = taoBoCuc(vung.nhin, true);
@@ -163,8 +170,7 @@ const dungCu: DungCuXuong = {
     svg.setAttribute('viewBox', '0 0 300 200');
     svg.setAttribute('role', 'img');
     const chuC = h('p', { class: 'xq-chu' });
-    const baiC = h('div');
-    vung.viSao.append(h('div', { class: 'xq-visao' }, svg, chuC, baiC));
+    vung.viSao.append(h('div', { class: 'xq-visao' }, svg, chuC));
     function veC() {
       const yLop = [78, 102, 126];
       const yNet = 60 + (net / 100) * 90;
@@ -188,18 +194,22 @@ const dungCu: DungCuXuong = {
         + ' Tinh thể, bọt khí thấy ở mọi góc khi nét; tơ, vết lành, vết nứt chỉ loé khi mặt của chúng hắt đèn về mắt, nên phải xoay đá.';
     }
     function veBai() {
-      baiC.replaceChildren();
+      // "Bài viết ghi gì" gập sẵn cuối bảng núm (v3 PD-2).
+      const noi: HTMLElement[] = [];
       for (const d of so ? [da, so] : [da]) {
         const t = thongTin(d, banDayDu?.get(d.slug));
         if (!t.chu.length && !t.catKhai) continue;
         const ul = h('ul');
         for (const c of t.chu) ul.append(h('li', { text: c }));
         if (t.catKhai) ul.append(h('li', { text: `Cát khai: ${t.catKhai}` }));
-        baiC.append(h('details', { class: 'x1-bai', open: !so }, h('summary', { text: `Bài ghi cho ${d.ten.toLocaleLowerCase('vi')}` }), ul));
+        if (so) noi.push(h('p', { text: d.ten }));
+        noi.push(ul);
       }
+      if (noi.length) datBaiGhi(vung.num, noi);
+      else vung.num.querySelector(':scope > .xg-bai-ghi')?.remove();
       // Không có 3D: vùng A hiện chữ bài.
       if (!co3D) {
-        chuA.replaceChildren(h('strong', { text: 'Bài ghi bao thể' }));
+        chuA.replaceChildren(h('strong', { text: 'Bao thể theo bài viết' }));
         for (const d of so ? [da, so] : [da]) {
           const t = thongTin(d, banDayDu?.get(d.slug));
           const ul = h('ul');
@@ -211,10 +221,11 @@ const dungCu: DungCuXuong = {
 
     // ---------- Trạng thái ----------
     function xong() {
-      if (!daThaoTac || !tt.canDuLieu(da)) return;
+      const t: TrangThaiKinhLup = { daThaoTac, coDuLieu: tt.canDuLieu(da) };
+      if (!khaiDoKinhLup.daDo(t)) return;
       goiY.hidden = true;
       const l = lopNet(net);
-      ghi.ghi(`${truong === 'toi' ? 'Trường tối' : 'Trường sáng'}, nét ở ${l < 0 ? 'giữa hai lớp' : TEN_LOP[l]}`);
+      nc.baoTrangThai(t, `${truong === 'toi' ? 'Trường tối' : 'Trường sáng'}, nét ở ${l < 0 ? 'giữa hai lớp' : TEN_LOP[l]}`);
     }
     function capNhat() {
       const coDa = tt.canDuLieu(da);
@@ -227,7 +238,7 @@ const dungCu: DungCuXuong = {
       let cau: string;
       if (!coDa) cau = thieu.textContent ?? '';
       else if (!co3D) cau = 'Không dựng được cảnh 3D trên máy này: vùng nhìn hiện chữ bài.';
-      else if (!t.kieu.length && !t.catKhaiRo) cau = 'Bài ghi bao thể bằng chữ nhưng không có hình để vẽ; chữ bài ở mục Vì sao.';
+      else if (!t.kieu.length && !t.catKhaiRo) cau = 'Bài viết tả bao thể bằng chữ nhưng không có hình để vẽ; chữ bài ở mục "Bài viết ghi gì".';
       else {
         cau = truong === 'toi' ? 'Trường tối: bao thể sáng trên nền tối.' : 'Trường sáng: bao thể thành bóng tối trên nền sáng.';
         cau += l < 0 ? ' Nét đang ở giữa hai lớp, các lớp đều nhoè.' : ` ${TEN_LOP[l].replace(/^./u, (c) => c.toLocaleUpperCase('vi'))} rõ nét, lớp khác nhoè.`;
@@ -263,7 +274,8 @@ const dungCu: DungCuXuong = {
     }
     if (!co3D) { bc.khong3D(); bc.san.hidden = true; }
     if (!daHuy) dungLai();
-    void napDuLieu('day-du').then((dl) => {
+    // nap.ts dùng import.meta.glob (Vite): nạp động để file này import được trong test node (khaiDo).
+    void import('../nap.ts').then((m) => m.napDuLieu('day-du')).then((dl) => {
       if (daHuy) return;
       banDayDu = dl.theoSlug;
       veBai();
@@ -275,7 +287,6 @@ const dungCu: DungCuXuong = {
       doiDa,
       huy() {
         daHuy = true;
-        ghi.huy();
         ro.disconnect();
         for (const x of oDs) x.l3?.huy();
         bc.huy();

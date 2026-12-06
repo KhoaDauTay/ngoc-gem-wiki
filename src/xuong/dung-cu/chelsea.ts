@@ -2,11 +2,13 @@
 // Bật/tắt kính lọc; màu qua kính chỉ vẽ khi bài ghi phản ứng cho đá đó (DaGame.chelsea, đọc bằng doc-quang.ts).
 // Không có dữ liệu thì vùng qua kính mờ và ghi "Bài chưa ghi". Màu vẽ là minh hoạ, tên màu là chữ bài.
 // Đèn huỳnh quang phát rất ít ánh đỏ nên phản ứng đỏ yếu đi (bài Kiểm định 5).
+// Mở ở trạng thái đo được (v3 PD-1): đèn sợi đốt, kính lọc đã đặt trước mắt. Đèn huỳnh quang nằm trong "Thử làm sai".
 import type { DungCuXuong, PhienDungCu } from '../hop-dong.ts';
 import type { DaGame } from '../../game/kiem-dinh.ts';
-import { baoThay } from '../khung.ts';
-import { mauTheoNhan, phanUngCuaDa, type PhanUng } from '../doc-quang.ts';
+import { baoThay, datBaiGhi } from '../khung.ts';
+import { khaiDoChelsea, mauTheoNhan, phanUngCuaDa, type PhanUng, type TrangThaiChelsea } from '../doc-quang.ts';
 import { chonMot, congTac, h, napCss, tron } from '../quang-2d.ts';
+import { napCss as napCssXd } from '../can-do-2d.ts';
 
 type Den = 'soi-dot' | 'huynh-quang';
 const NS = 'http://www.w3.org/2000/svg';
@@ -33,16 +35,18 @@ function vienDa(x: number, y: number, r: number, mau: string) {
 type Mau = { ten: string; than: string; pu: PhanUng | null };
 
 const dungCu: DungCuXuong = {
+  khaiDo: khaiDoChelsea,
   async gan(vung, nc): Promise<PhienDungCu> {
     napCss();
+    napCssXd();
     let da = nc.da;
     let so = nc.so ?? null;
     let cacPu = phanUngCuaDa(da);
     let chon = 0;
-    let loc = false;
+    let loc = khaiDoChelsea.trangThaiDau.loc;
     let den: Den = 'soi-dot';
     let cauCu = '';
-    let daGhi = '';
+    let daBam = false;
 
     // ---------- A ----------
     const khung = h('div', {
@@ -57,13 +61,15 @@ const dungCu: DungCuXuong = {
 
     // ---------- B ----------
     const nutLoc = congTac('Nhìn qua kính lọc', loc, (v) => { loc = v; capNhat(true); });
-    const chonDen = chonMot<Den>('Đèn chiếu', [
-      { gt: 'soi-dot', chu: 'Đèn sợi đốt' },
-      { gt: 'huynh-quang', chu: 'Đèn huỳnh quang' },
-    ], den, (v) => { den = v; capNhat(loc); });
+    const nutDen = congTac('Dùng đèn huỳnh quang', false, (v) => { den = v ? 'huynh-quang' : 'soi-dot'; capNhat(true); });
     const vungPu = h('div', { class: 'xq-truot' });
     const vungChu = h('div', { class: 'xq-truot' });
-    vung.num.append(h('div', { class: 'xq-num' }, h('div', { class: 'xq-hang' }, nutLoc.el), chonDen.el, vungPu, vungChu));
+    const goiY = h('p', { class: 'xq-chu', text: 'Bắt đầu ở đây: bấm "Nhìn qua kính lọc" để bỏ kính ra, so với màu thật của đá.' });
+    const sai = h('fieldset', { class: 'xd-nhom' }, h('legend', { text: 'Thử làm sai' }),
+      h('div', { class: 'xq-num' }, h('div', { class: 'xq-hang' }, nutDen.el),
+        h('p', { class: 'xq-chu', text: 'Đèn huỳnh quang phát rất ít ánh đỏ.' })));
+    const num = h('div', { class: 'xq-num' }, goiY, h('div', { class: 'xq-hang' }, nutLoc.el), vungPu, vungChu, sai);
+    vung.num.append(num);
 
     // ---------- C ----------
     const visao = h('div', { class: 'xq-visao' });
@@ -82,9 +88,9 @@ const dungCu: DungCuXuong = {
     function veChonPu() {
       vungPu.replaceChildren();
       if (cacPu.length > 1) {
-        const c = chonMot<string>(`Bài ghi cho ${da.ten}`, cacPu.map((p, i) => ({
+        const c = chonMot<string>(`Mẫu theo bài (${da.ten})`, cacPu.map((p, i) => ({
           gt: String(i), chu: p.nhan ? hoa(p.nhan) : 'Chung',
-        })), String(chon), (v) => { chon = Number(v); daGhi = ''; veChuBai(); capNhat(false); });
+        })), String(chon), (v) => { chon = Number(v); veChuBai(); capNhat(true); });
         vungPu.append(c.el);
       }
     }
@@ -92,11 +98,12 @@ const dungCu: DungCuXuong = {
       vungChu.replaceChildren();
       const p = puDangXem();
       if (!p) {
+        num.querySelector(':scope > .xg-bai-ghi')?.remove();
         vungChu.append(h('p', { class: 'xq-chu', text: `Bài chưa ghi phản ứng qua kính lọc cho ${da.ten.toLocaleLowerCase('vi')}.` }));
         return;
       }
-      vungChu.append(h('p', { class: 'xq-bai' }, h('b', { text: 'Bài ghi: ' }), p.chu));
       vungChu.append(h('p', { class: 'xq-chu', text: 'Kính chỉ báo sớm đá có crom hay coban, không nói đá là gì và không tách được đá tự nhiên với đá tổng hợp.' }));
+      datBaiGhi(num, p.chu);
     }
 
     /** Màu đá qua kính; null = bài không ghi màu. Đèn huỳnh quang làm phản ứng đỏ yếu đi. */
@@ -114,10 +121,10 @@ const dungCu: DungCuXuong = {
     function cau(m: Mau): string {
       if (!loc) return `Không có kính: thấy màu thật của ${m.ten.toLocaleLowerCase('vi')}.`;
       if (!m.pu) return 'Bài chưa ghi phản ứng qua kính lọc cho đá này.';
-      if (m.pu.khong) return 'Qua kính: không đổi màu, chỉ tối đi. Bài ghi không có phản ứng.';
-      if (!m.pu.mau) return `Bài không ghi màu qua kính: ${m.pu.chu}.`;
+      if (m.pu.khong) return 'Qua kính: không đổi màu, chỉ tối đi.';
+      if (!m.pu.mau) return 'Bài không ghi màu qua kính.';
       const yeu = den === 'huynh-quang' && !(m.pu.tenMau ?? '').startsWith('lục') ? ' Đèn huỳnh quang ít ánh đỏ nên màu yếu đi.' : '';
-      const rao = m.pu.rao ? ` Bài ghi: ${m.pu.chu}.` : '';
+      const rao = m.pu.rao ? ' Bài viết ghi kèm "có thể": có viên thế, có viên không.' : '';
       return `Qua kính: ${m.pu.tenMau}${m.pu.yeu ? ', yếu' : ''}${m.pu.nhuom ? ' (đá nhuộm)' : ''}.${rao}${yeu}`;
     }
 
@@ -150,7 +157,7 @@ const dungCu: DungCuXuong = {
           noi += `<circle cx="${cx}" cy="${cy}" r="${R2 + Math.max(3, R * 0.06)}" fill="none" stroke="#9fb0b7" stroke-width="1"/>`;
         }
         if (loc && qk) {
-          const ten = m.pu!.khong ? 'không phản ứng' : `qua kính: ${m.pu!.tenMau}${m.pu!.yeu ? ', yếu' : ''}${m.pu!.rao ? ' (bài rào)' : ''}`;
+          const ten = m.pu!.khong ? 'không phản ứng' : `qua kính: ${m.pu!.tenMau}${m.pu!.yeu ? ', yếu' : ''}${m.pu!.rao ? ' (có thể)' : ''}`;
           noi += `<text x="${cx}" y="${cy + R * 1.22 + 26}" fill="#e4ebee" font-size="14" text-anchor="middle">${thoat(ten)}</text>`;
         }
       });
@@ -183,10 +190,13 @@ const dungCu: DungCuXuong = {
       const m = mauCua(da.ten, da.mau, puDangXem());
       const c = cau(m);
       if (c !== cauCu) { cauCu = c; baoThay(vung.nhin, c); }
-      if (nguoiBam && loc && m.pu) {
-        const tom = `${m.pu.nhan ? `${m.pu.nhan}: ` : ''}${m.pu.khong ? 'không phản ứng' : m.pu.tenMau ?? 'bài không ghi màu'}${den === 'huynh-quang' ? ' (đèn huỳnh quang)' : ''}`;
-        if (tom !== daGhi) { daGhi = tom; nc.ghiDo(`qua kính lọc ${tom}`); }
-      }
+      if (nguoiBam) daBam = true;
+      // Khung chỉ ghi Lịch sử khi khaiDoChelsea.daDo đúng (v3 PD-10).
+      const tt: TrangThaiChelsea = { coDuLieu: !!m.pu, loc, denHuynhQuang: den === 'huynh-quang', daBam };
+      const tom = m.pu
+        ? `qua kính lọc ${m.pu.nhan ? `${m.pu.nhan}: ` : ''}${m.pu.khong ? 'không phản ứng' : m.pu.tenMau ?? 'bài không ghi màu'}${den === 'huynh-quang' ? ' (đèn huỳnh quang)' : ''}`
+        : null;
+      nc.baoTrangThai(tt, tom);
     }
 
     const phim = (e: KeyboardEvent) => {
@@ -205,7 +215,6 @@ const dungCu: DungCuXuong = {
       so = s;
       cacPu = phanUngCuaDa(da);
       chon = 0;
-      daGhi = '';
       veChonPu();
       veChuBai();
       capNhat(false);

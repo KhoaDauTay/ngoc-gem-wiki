@@ -2,8 +2,9 @@
 // SG = A ÷ (A − W). Theo đặc tả V16 C2, bỏ phần chấm: không đúng/sai, chỉ có khoảng của bài để tự so.
 // Sinh số: SG ngẫu nhiên trong khoảng thongSo.tyTrong của bài, A 3,00–12,00 ct, W làm tròn 2 chữ số,
 // tính lại từ hai số đã làm tròn mà ra ngoài khoảng thì sinh lại.
+// v3 PD-1: mở với đá đã nằm trên đĩa, số đứng, bấm "Ghi A" được ngay. v3 PD-10: đã đo = đã bấm "Tính".
 import type { DaGame } from '../../game/kiem-dinh.ts';
-import type { DungCuXuong, NguCanhXuong, VungXuong } from '../hop-dong.ts';
+import type { DungCuXuong, KhaiDo, NguCanhXuong, VungXuong } from '../hop-dong.ts';
 import { baoThay } from '../khung.ts';
 import {
   chuaCoDuLieu, congTac, docSo, napCss, nut, r2, so2, soTay, soViet, tao, taoSoDoc, thoat, tyTrongDaiDien, vienDa,
@@ -30,14 +31,23 @@ function sinhCan(d: DaGame): SoCan | null {
   return cuoi;
 }
 
+/** Trạng thái đo (v3 PD-10). */
+export type TrangThaiCtt = { viTri: ViTri; daGhiA: boolean; daGhiW: boolean; daTinh: boolean };
+export const khaiDoCtt: KhaiDo<TrangThaiCtt> = {
+  trangThaiDau: { viTri: 'dia', daGhiA: false, daGhiW: false, daTinh: false },
+  thaoTacDo: (t) => ({ ...t, viTri: 'gio', daGhiA: true, daGhiW: true, daTinh: true }),
+  daDo: (t) => t.daGhiA && t.daGhiW && t.daTinh,
+};
+
 const dungCu: DungCuXuong = {
+  khaiDo: khaiDoCtt,
   async gan(vung: VungXuong, nc: NguCanhXuong) {
     napCss();
     let d = nc.da;
     let so = nc.so ?? null;
     let can = sinhCan(d);
     let botLech = 0;
-    let viTri: ViTri = 'ngoai';
+    let viTri: ViTri = khaiDoCtt.trangThaiDau.viTri;
     let dung = true;
     let ghiA: number | null = null;
     let ghiW: number | null = null;
@@ -81,8 +91,9 @@ const dungCu: DungCuXuong = {
 
     const so_ = soTay();
     const num = tao('div', { class: 'xd-num' },
-      tao('fieldset', { class: 'xd-nhom' }, tao('legend', { text: 'Đá' }), tao('div', { class: 'xd-hang' }, bDia, bGio, bRa)),
+      tao('p', { class: 'xd-chu-nho', text: 'Đá đang nằm trên đĩa. Bấm "Ghi A" trước, rồi thả vào giỏ.' }),
       tao('fieldset', { class: 'xd-nhom' }, tao('legend', { text: 'Ghi số' }), tao('div', { class: 'xd-hang' }, bGhiA, bGhiW)),
+      tao('fieldset', { class: 'xd-nhom' }, tao('legend', { text: 'Đá' }), tao('div', { class: 'xd-hang' }, bDia, bGio, bRa)),
       tao('fieldset', { class: 'xd-nhom' }, tao('legend', { text: 'Thử làm sai' }),
         tao('div', { class: 'xd-hang' }, ctBot.el, bGat, ctCham.el, ctRung.el)),
       khoiTinh,
@@ -138,6 +149,7 @@ const dungCu: DungCuXuong = {
       daTinh = false;
       ketQua.textContent = '';
       veLai();
+      baoDo();
     }
 
     function ghiBan() {
@@ -156,12 +168,18 @@ const dungCu: DungCuXuong = {
       const hieu = r2(ghiA - ghiW);
       const sg = ghiA / (ghiA - ghiW);
       ketQua.textContent = `${so2(ghiA)} ÷ ${so2(hieu)} = ${soViet(Math.round(sg * 1000) / 1000)} ≈ ${so2(sg)}`;
-      if (!daTinh) {
-        so_.them(`Tỷ trọng: ${so2(sg)}`);
-        nc.ghiDo(`A ${so2(ghiA)} · W ${so2(ghiW)} · SG ${so2(sg)}${ghiWBot ? ' (còn bọt)' : ''}`);
-      }
+      if (!daTinh) so_.them(`Tỷ trọng: ${so2(sg)}`);
       daTinh = true;
+      baoDo();
       veViSao();
+    }
+
+    function baoDo() {
+      const t: TrangThaiCtt = { viTri, daGhiA: ghiA != null, daGhiW: ghiW != null, daTinh };
+      const tom = daTinh && ghiA != null && ghiW != null && ghiA - ghiW > 0
+        ? `A ${so2(ghiA)} · W ${so2(ghiW)} · SG ${so2(ghiA / (ghiA - ghiW))}${ghiWBot ? ' (còn bọt)' : ''}`
+        : null;
+      nc.baoTrangThai(t, tom);
     }
 
     function capNhatNut() {
@@ -259,7 +277,7 @@ const dungCu: DungCuXuong = {
         const hi = Math.ceil((Math.max(...cacGt) + 0.15) * 10) / 10;
         const x = (v: number) => 20 + ((v - lo) / (hi - lo)) * 280;
         const h = tso ? 92 : 70;
-        thang = `<svg viewBox="0 0 320 ${h}" role="img" aria-label="${thoat(`Thang tỷ trọng. Bài ghi ${d.ten}: ${t.goc}.${sgTinh ? ` Số vừa tính: ${so2(sgTinh)}.` : ''}${tso ? ` ${so!.ten}: ${tso.goc}.` : ''}`)}">`;
+        thang = `<svg viewBox="0 0 320 ${h}" role="img" aria-label="${thoat(`Thang tỷ trọng. Bài viết ghi ${d.ten}: ${t.goc}.${sgTinh ? ` Số vừa tính: ${so2(sgTinh)}.` : ''}${tso ? ` ${so!.ten}: ${tso.goc}.` : ''}`)}">`;
         thang += `<line x1="20" y1="40" x2="300" y2="40" stroke="#52646b"/>`;
         const buoc = hi - lo > 2 ? 0.5 : hi - lo > 0.8 ? 0.2 : 0.1;
         for (let v = Math.ceil(lo / buoc) * buoc; v <= hi + 1e-9; v += buoc)
@@ -314,7 +332,7 @@ const dungCu: DungCuXuong = {
         return;
       }
       can = sinhCan(d);
-      viTri = 'ngoai';
+      viTri = khaiDoCtt.trangThaiDau.viTri;
       ghiA = ghiW = null;
       ghiWBot = daTinh = false;
       ketQua.textContent = '';
@@ -323,7 +341,8 @@ const dungCu: DungCuXuong = {
       vung.num.replaceChildren(num);
       vung.viSao.replaceChildren(viSao);
       veLai();
-      soDoc.dat(0, { ms: 0 });
+      soDoc.dat(dich(), { ms: 0 });
+      baoDo();
     }
 
     gan(d, so);

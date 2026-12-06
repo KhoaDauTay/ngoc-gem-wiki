@@ -8,6 +8,8 @@
 // - Chế độ tập trung: lớp HTML trên sân khấu có thứ tự z cố định (Z_SAN), không che hộp bao mẫu (kiemLopHtml dưới
 //   ?debug=tap-trung); bảng điều khiển đè mép dưới sân khấu và báo chiều cao cho cảnh (datVungTrong).
 // - Khởi động 2D trước, 3D sau (doiCanh); thao tác kéo dùng ganKeo (ban-ui/thao-tac.ts).
+// - v3 3D-Đ7: mất context thì về 2D và giữ cảnh 3D đã mất; trình duyệt trả context thì dựng lại 3D (matCtx3d,
+//   phucHoi3d). Mất lần thứ ba trong 60 s thì ở hẳn 2D.
 // - Ca sinh từ hạt giống (ban.ts chonCaTruc); lịch sử kiểm định, Sổ mẫu, ca đang chơi lưu ở luu.ts.
 // Đợt hiệu ứng 3D (docs/phien-ban/hieu-ung-3d-ke-hoach.md): khúc xạ kế xoay đá + kính phân cực + thị kính GL; kính phân
 // cực xoay tấm trên (nấc bắt chéo / song song, phép thử 90°); kính lưỡng sắc đổi hướng nhìn (đá ba màu); kính lúp trường
@@ -547,8 +549,20 @@ export async function khoiDongBan(goc: HTMLElement) {
   let boChon: (() => void) | null = null;
   let cuChoDon: { cu: Canh; lop: HTMLElement } | null = null;
 
-  /** Đổi cảnh (2D ↔ 3D, mất context): dọn cảnh cũ, phát lại trạng thái đang chơi lên cảnh mới. */
-  function doiCanh(moi: Canh, lop: HTMLElement, kieu: '2d' | '3d', choSan?: Promise<unknown>) {
+  /**
+   * 3D-Đ7: cảnh 3D vừa mất context được giữ lại (ẩn, không huỷ) để canvas của nó còn nhận webglcontextrestored.
+   * Trình duyệt trả context thì huỷ nó và dựng cảnh mới (dung3D: phát lại trạng thái, chờ chuanBi rồi mới bỏ 2D).
+   */
+  let giu3d: { cu: Canh; lop: HTMLElement } | null = null;
+  const boGiu3d = () => {
+    if (!giu3d) return;
+    try { giu3d.cu.huy(); } catch { /* đã hỏng */ }
+    giu3d.lop.remove();
+    giu3d = null;
+  };
+
+  /** Đổi cảnh (2D ↔ 3D, mất context): dọn cảnh cũ, phát lại trạng thái đang chơi lên cảnh mới. `giuCu`: xem giu3d. */
+  function doiCanh(moi: Canh, lop: HTMLElement, kieu: '2d' | '3d', choSan?: Promise<unknown>, giuCu = false) {
     const cu = canh;
     const lopCu = lopCanh;
     boChon?.();
@@ -562,6 +576,13 @@ export async function khoiDongBan(goc: HTMLElement) {
       sanKhau.dataset.kieu = kieu;
       if (kieu === '3d') sanKhau.dataset.bac = (moi as { bac?(): string }).bac?.() ?? '';
       else delete sanKhau.dataset.bac;
+      if (giuCu && lopCu !== lop) {
+        boGiu3d();
+        lopCu.style.display = 'none';
+        lopCu.setAttribute('aria-hidden', 'true');
+        giu3d = { cu, lop: lopCu };
+        return;
+      }
       try { cu.huy(); } catch { /* cảnh cũ đã hỏng */ }
       if (lopCu !== lop) lopCu.remove();
     };
@@ -622,16 +643,38 @@ export async function khoiDongBan(goc: HTMLElement) {
     if (dangTha) bao('Cảnh 3D gián đoạn, đã chuyển sang 2D. Thả lại vào chất lỏng.');
   }
 
-  const veLai2D = () => {
+  const veLai2D = (giuCu = false) => {
     if (sanKhau.dataset.kieu === '2d' && !cuChoDon) return;
     const lop = taoLop();
-    doiCanh(taoCanh2D(lop), lop, '2d');
+    doiCanh(taoCanh2D(lop), lop, '2d', undefined, giuCu);
     if (!s?.dangTha) bao('Cảnh 3D gián đoạn, đã chuyển sang 2D.');
+  };
+
+  // 3D-Đ7: mỗi lần mất context ghi thời điểm; lần thứ ba trong 60 s thì ở hẳn 2D (không chờ trả context).
+  const MS_DEM_MAT = 60_000;
+  const lanMat: number[] = [];
+  const matCtx3d = (cu: Canh) => {
+    if (canh !== cu) return;
+    const bay = performance.now();
+    while (lanMat.length && bay - lanMat[0] > MS_DEM_MAT) lanMat.shift();
+    lanMat.push(bay);
+    const oHan = lanMat.length >= 3;
+    veLai2D(!oHan);
+    if (oHan) {
+      chonHinhUi('2d'); // không ghi khoá ban3d-hinh: lần sau vào trang vẫn thử 3D
+      bao('Cảnh 3D mất nhiều lần, dùng hình 2D.');
+    }
+  };
+  const phucHoi3d = (cu: Canh) => {
+    if (giu3d?.cu !== cu) return;
+    boGiu3d();
+    if (hinhMuon === '3d') void dung3D();
   };
 
   let dangDung3d = false;
   async function dung3D() {
     if (dangDung3d || sanKhau.dataset.kieu === '3d') return;
+    boGiu3d();
     if (!coWebGL2()) {
       bao('Máy không vẽ được 3D, dùng hình 2D.');
       chonHinhUi('2d');
@@ -645,7 +688,12 @@ export async function khoiDongBan(goc: HTMLElement) {
       if (hinhMuon !== '3d') return;
       const lop = taoLop();
       try {
-        const moi = m.taoCanhBan(lop, { khiMatContext: veLai2D });
+        let ban: Canh | null = null;
+        const moi = m.taoCanhBan(lop, {
+          khiMatContext: () => { if (ban) matCtx3d(ban); },
+          khiPhucHoi: () => { if (ban) phucHoi3d(ban); },
+        });
+        ban = moi;
         // Phát lại trạng thái (datMauVat) rồi chờ biên dịch trước (P12) mới bỏ hình 2D và chữ "Đang dựng".
         const het = new Promise<void>((r) => window.setTimeout(r, 3000));
         const san = Promise.resolve().then(() => Promise.race([moi.chuanBi?.() ?? Promise.resolve(), het]));
@@ -690,6 +738,24 @@ export async function khoiDongBan(goc: HTMLElement) {
       }
     });
   }
+
+  // ---------- Hàng đầu trang (PD-8): hai <details> thả xuống, chỉ mở một, Esc đóng và trả focus về summary ----------
+  const moTren = [...goc.querySelectorAll<HTMLDetailsElement>('[data-hang-dau] > details')];
+  for (const d of moTren) {
+    d.addEventListener('toggle', () => {
+      if (d.open) for (const k of moTren) if (k !== d) k.open = false;
+    });
+    d.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !d.open) return;
+      d.open = false;
+      d.querySelector('summary')?.focus();
+      e.stopPropagation();
+    });
+  }
+  // Bảng nổi che một phần bàn: chạm ra ngoài hàng thì đóng.
+  document.addEventListener('pointerdown', (e) => {
+    for (const d of moTren) if (d.open && !d.contains(e.target as Node)) d.open = false;
+  });
 
   // ---------- Tuỳ chọn ----------
   const tienDo = () => docTienDo('kiemDinh');

@@ -2,9 +2,10 @@
 // nhìn qua đá. Thị kính là HTML (chạy không cần 3D); sân khấu 3D (đá + ống kính, src/3d/ban/dung-cu/luong-sac.ts) tải
 // lười và phủ lên hình 2D khi sẵn.
 // Màu hai ô: oLuongSac của cong-thuc.ts (cùng hàm bàn thẩm định), màu trục lấy từ kiemDinh.daSacMau (chữ bài).
-// Bài ghi có đa sắc mà chưa ghi màu: hai ô kẻ sọc, ghi "Bài chưa ghi màu", không vẽ đoán. Đá đẳng hướng hoặc bài ghi
+// Bài viết ghi có đa sắc mà chưa ghi màu: hai ô kẻ sọc, ghi "Bài chưa ghi màu", không vẽ đoán. Đá đẳng hướng hoặc bài ghi
 // "không có": hai ô cùng màu thân. Hướng nhìn theo trục tinh thể (đá mài không cho biết trục nằm đâu: phải xoay nhiều
-// hướng, như bài dặn). Không chấm, không kết luận: người dùng tự ghi màu đã thấy.
+// hướng, như bài dặn). Không chấm, không kết luận: người dùng tự ghi màu đã thấy. Lịch sử: khaiDoLuongSac (doc-quang.ts),
+// ghi các màu đã hiện ở hai ô sau khi người dùng xoay kính hay đổi hướng (v3 PD-10).
 // Theo docs/3d/hinh-trong-dung-cu/luong-sac.md: màu trục kéo theo ΔE đích của mức bài ghi (mauDaSacTheoMuc), nên đa sắc
 // yếu / vừa / mạnh khác nhau thấy được; đơn trục (bài ghi) có ba hướng vuông góc / 45° / dọc trục c (heSoHuong); hai ô
 // to, sát nhau, không vạch giữa, cùng hoa văn giác; trục đá lệch một góc theo đá nên lúc mở không rơi vào điểm bằng màu.
@@ -13,7 +14,8 @@ import type { DaGame } from '../../game/kiem-dinh.ts';
 import { quangTinhCua } from '../../game/kiem-dinh.ts';
 import { deltaE76Hex, heSoHuong, hexSangTuyenTinh, mauDaSacTheoMuc, oLuongSac, tuyenTinhSangHex } from '../../3d/hieu-ung/cong-thuc.ts';
 import { gocTrucLuongSac, quangTinh3D } from '../../3d/xuong/thuan.ts';
-import { baoThay } from '../khung.ts';
+import { baoThay, chuGiai, datBaiGhi } from '../khung.ts';
+import { khaiDoLuongSac, type TrangThaiLuongSac } from '../doc-quang.ts';
 import { chonMot, napCss, nut, tao, thoat } from '../can-do-2d.ts';
 import { boChe, hoaDau, moSanKhau, taoKhung } from '../ba-chieu-x1.ts';
 import type { SanKhau } from '../../3d/xuong/san-khau.ts';
@@ -47,15 +49,15 @@ function docDa(d: DaGame): DocLS | null {
   const khong = d.dangHuong === 'dang-huong' || qt?.loai === 'dang-huong' || (!!lop && !lop.includes('co'));
   const phi = gocTrucLuongSac(d.slug);
   const ba = (cap: [number, number][]): Huong[] => [
-    { ma: 'x', chu: 'Dọc trục X', cap: cap[0]!, yaw: 0, he: 1 },
-    { ma: 'y', chu: 'Dọc trục Y', cap: cap[1]!, yaw: Math.PI / 2, he: 1 },
-    { ma: 'z', chu: 'Dọc trục Z', cap: cap[2]!, yaw: Math.PI / 4, he: 1 },
+    { ma: 'x', chu: 'Hướng X', cap: cap[0]!, yaw: 0, he: 1 },
+    { ma: 'y', chu: 'Hướng Y', cap: cap[1]!, yaw: Math.PI / 2, he: 1 },
+    { ma: 'z', chu: 'Hướng Z', cap: cap[2]!, yaw: Math.PI / 4, he: 1 },
   ];
   if (khong) {
     return {
       loai: 'cung', truc: [{ hex: d.mau, chu: 'màu thân đá' }], tuongPhan: 1, cau, phi,
       huong: [0, 1, 2].map((i) => ({ ma: `h${i + 1}`, chu: `Hướng ${i + 1}`, cap: [0, 0] as [number, number], yaw: (i * Math.PI) / 3, he: 0 })),
-      ghiChu: d.dangHuong === 'dang-huong' ? 'Đá đẳng hướng.' : 'Bài ghi không đa sắc.',
+      ghiChu: d.dangHuong === 'dang-huong' ? 'Đá đẳng hướng.' : 'Theo bài, đá không đa sắc.',
     };
   }
   const m = kd?.daSacMau;
@@ -69,14 +71,14 @@ function docDa(d: DaGame): DocLS | null {
   if (truc.length >= 3) {
     huong = ba([[1, 2], [0, 2], [0, 1]]);
   } else if (qt3?.loai === 'don-truc' && !qt3.suy) {
-    // Bài ghi đơn trục: ba hướng theo góc với trục c (heSoHuong, hạt 0: vuông góc, 45°, dọc trục).
-    const ten = ['Vuông góc trục c', 'Lệch trục c 45°', 'Dọc trục c'];
+    // Bài viết ghi đơn trục: ba hướng theo góc với trục quang (heSoHuong, hạt 0: vuông góc, 45°, theo trục).
+    const ten = ['Vuông góc trục quang', 'Lệch trục quang 45°', 'Theo trục quang'];
     huong = [0, 1, 2].map((i) => ({ ma: `c${i}`, chu: ten[i]!, cap: [0, 1] as [number, number], yaw: Math.PI / 2 - (i * Math.PI) / 4, he: heSoHuong(qt3, i, 0) }));
   } else if (qt?.loai === 'luong-truc' && !coMau) {
     huong = ba([[1, 2], [0, 2], [0, 1]]);
   } else {
     huong = [{ ma: 'ngang', chu: 'Hướng thấy hai màu', cap: [0, 1], yaw: Math.PI / 2, he: 1 }];
-    ghiChu = 'Bài ghi hai màu, chưa ghi theo trục.';
+    ghiChu = 'Bài viết ghi hai màu, chưa ghi theo trục.';
   }
   return { loai: coMau ? 'mau' : 'chua-ghi', truc, tuongPhan: 1, huong, cau, ghiChu, phi };
 }
@@ -87,7 +89,7 @@ const DE_CUNG = 2.5;
 /** Màu hai ô ở góc kính θ (rad) và hướng h. k = trọng số ô 1 theo trục đầu của cặp; chenh = ΔE76 giữa hai ô. */
 function mauO(ls: DocLS, h: Huong, theta: number) {
   const A = ls.truc[h.cap[0]] ?? ls.truc[0]!;
-  // Hướng dọc trục c (he = 0): chỉ có tia thường, hai ô cùng màu A.
+  // Hướng theo trục quang (he = 0): chỉ có tia thường, hai ô cùng màu A.
   const B = h.he > 0 ? (ls.truc[h.cap[1]] ?? A) : A;
   const O = [0, 0, 0], E = [0, 0, 0], o1 = [0, 0, 0], o2 = [0, 0, 0];
   hexSangTuyenTinh(A.hex, O);
@@ -120,7 +122,18 @@ const CSS = `
 .ls-so i{font-style:normal;display:inline-block;width:.8em;height:.8em;border-radius:2px;vertical-align:-.05em;margin-right:.3em;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
 `;
 
+/** Hình nhỏ ba mũi tên vuông góc X, Y, Z cạnh nhãn "Hướng nhìn qua đá" (v3 PD-4). */
+const SVG_BA_HUONG = `<svg viewBox="0 0 44 36" width="44" height="36" aria-hidden="true" style="vertical-align:middle;margin-left:.4rem">
+  <defs><marker id="ls-mt" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L6,3L0,6z" fill="currentColor"/></marker></defs>
+  <g stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ls-mt)">
+    <line x1="14" y1="24" x2="36" y2="24"/><line x1="14" y1="24" x2="14" y2="4"/><line x1="14" y1="24" x2="4" y2="33"/>
+  </g>
+  <g fill="currentColor" font-size="8" font-family="system-ui,sans-serif">
+    <text x="37" y="21">X</text><text x="17" y="8">Y</text><text x="0" y="30">Z</text>
+  </g></svg>`;
+
 const dungCu: DungCuXuong = {
+  khaiDo: khaiDoLuongSac,
   async gan(vung: VungXuong, nc: NguCanhXuong): Promise<PhienDungCu> {
     napCss();
     if (!document.getElementById('ls-css')) document.head.append(tao('style', { id: 'ls-css', text: CSS }));
@@ -134,6 +147,10 @@ const dungCu: DungCuXuong = {
     let cauCu = '';
     let daHuy = false;
     const daThay = new Map<string, string>(); // tên màu → hex, người dùng tự ghi
+    // Lịch sử (v3 PD-10): màu đã hiện ở hai ô kể từ khi người dùng xoay kính hay đổi hướng; xoá khi đổi đá.
+    let daXoay = false;
+    let daDoiHuong = false;
+    const daHien = new Map<string, string>();
 
     // ---------- A: vùng nhìn ----------
     const kh = taoKhung(vung.nhin, 'Kính lưỡng sắc soi đá. Thị kính ở góc dưới bên phải.');
@@ -149,23 +166,28 @@ const dungCu: DungCuXuong = {
     // ---------- B: núm ----------
     const truot = tao('input', { type: 'range', class: 'xd-truot', min: 0, max: 180, step: 5, value: 0, id: 'ls-goc' }) as HTMLInputElement;
     const outGoc = tao('output', { for: 'ls-goc', text: '0°' });
-    truot.addEventListener('input', () => { gocDo = Number(truot.value); capNhat(); });
+    truot.addEventListener('input', () => { gocDo = Number(truot.value); daXoay = true; capNhat(); });
     const nhomGoc = tao('div', { class: 'x1-mo-duoc' },
       tao('label', { class: 'xd-truot-nhan', for: 'ls-goc' }, tao('span', { text: 'Xoay kính' }), outGoc), truot);
     const oHuong = tao('div');
     let chonHuong: { el: HTMLFieldSetElement; dat(gt: string): void } | null = null;
     const chonKieu = chonMot<KieuKinh>('ls-kieu', 'Loại kính', [
-      { gt: 'canxit', chu: 'Canxit (hai ô)' }, { gt: 'phan-cuc', chu: 'Tấm phân cực (một ô)' },
+      { gt: 'canxit', chu: 'Kính canxit: hai ô cạnh nhau' }, { gt: 'phan-cuc', chu: 'Tấm phân cực: một ô' },
     ], kieu, (v) => { kieu = v; capNhat(); });
     const nutGhi = nut('Ghi màu đang thấy', () => ghi(), 'xd-chinh');
     const dsThay = tao('ul', { class: 'x1-ghi', 'aria-label': 'Màu đã ghi' });
     const chuThay = tao('p', { class: 'x1-chu' });
     const nutXoa = nut('Xoá danh sách', () => { daThay.clear(); veThay(); });
+    const tuKho = tao('p', { class: 'x1-chu' }, 'Từ khó: ', chuGiai('đa sắc', 'da-sac'), ', ',
+      chuGiai('trục quang', 'truc-quang'), ', ', chuGiai('đơn trục, lưỡng trục', 'don-truc-luong-truc'), ', ',
+      chuGiai('đẳng hướng', 'dang-huong'), '.');
     const num = tao('div', { class: 'x1-num' },
+      tao('p', { class: 'x1-chu', text: 'Bắt đầu ở đây: kéo "Xoay kính", xem hai ô có khác màu nhau không.' }),
       nhomGoc, oHuong, chonKieu.el,
       tao('div', { class: 'xd-hang x1-mo-duoc' }, nutGhi),
       tao('section', { 'aria-label': 'Màu đã thấy' }, tao('h3', { text: 'Màu đã thấy' }), chuThay, dsThay,
         tao('div', { class: 'xd-hang' }, nutXoa)),
+      tuKho,
     );
     vung.num.append(num);
 
@@ -181,10 +203,12 @@ const dungCu: DungCuXuong = {
       if (!ls.huong.some((h) => h.ma === huongMa)) huongMa = ls.huong[0]!.ma;
       chonHuong = chonMot('ls-huong', 'Hướng nhìn qua đá', ls.huong.map((h) => ({ gt: h.ma, chu: h.chu })), huongMa, (v) => {
         huongMa = v;
+        daDoiHuong = true;
         san?.datYawDa(huong()?.yaw ?? 0);
         capNhat();
       });
       chonHuong.el.classList.add('x1-mo-duoc');
+      if (ls.huong.some((h) => h.ma === 'x')) chonHuong.el.querySelector('legend')!.insertAdjacentHTML('beforeend', SVG_BA_HUONG);
       oHuong.append(chonHuong.el);
     }
     const huong = () => ls?.huong.find((h) => h.ma === huongMa) ?? ls?.huong[0];
@@ -201,6 +225,8 @@ const dungCu: DungCuXuong = {
         nutGhi.disabled = true;
         noi(`Chưa có dữ liệu đa sắc cho ${da.ten.toLocaleLowerCase('vi')}.`);
         veVs(null, null);
+        num.querySelector(':scope > .xg-bai-ghi')?.remove();
+        baoDo(null);
         return;
       }
       const theta = gocDo * DO;
@@ -226,10 +252,33 @@ const dungCu: DungCuXuong = {
       } else dongSo.textContent = '';
       noi(cau(ls, h, m));
       veVs(ls, h);
+      if (ls.cau) datBaiGhi(num, ls.cau);
+      else num.querySelector(':scope > .xg-bai-ghi')?.remove();
+      baoDo(m);
+    }
+
+    /** Màu hai ô đang cho thấy rõ (cùng luật với nút Ghi). */
+    function mauRo(l: DocLS, m: ReturnType<typeof mauO>): [string, string][] {
+      if (l.loai === 'cung') return [[l.truc[0]!.chu, l.truc[0]!.hex]];
+      if (kieu === 'phan-cuc') {
+        const x = m.k >= 0.5 ? m.A : m.B;
+        return m.k > 0.75 || m.k < 0.25 || m.A.hex === m.B.hex ? [[x.chu, x.hex]] : [];
+      }
+      return m.A.hex === m.B.hex || m.chenh >= DE_CUNG ? [[m.A.chu, m.A.hex], [m.B.chu, m.B.hex]] : [];
+    }
+
+    /** Báo khung trạng thái và câu Lịch sử; khung chỉ ghi khi khaiDoLuongSac.daDo đúng. */
+    function baoDo(m: ReturnType<typeof mauO> | null) {
+      const tt: TrangThaiLuongSac = { coDuLieu: !!ls && ls.loai !== 'chua-ghi', daXoay, daDoiHuong };
+      if (!ls || !m || ls.loai === 'chua-ghi') { nc.baoTrangThai(tt, null); return; }
+      if (daXoay || daDoiHuong) for (const [ten, hex] of mauRo(ls, m)) daHien.set(ten, hex);
+      const tom = ls.loai === 'cung' ? 'Hai ô cùng màu khi xoay kính'
+        : daHien.size ? `Đã thấy ${daHien.size} màu: ${[...daHien.keys()].join(', ')}` : null;
+      nc.baoTrangThai(tt, tom);
     }
 
     function cau(l: DocLS, h: Huong, m: ReturnType<typeof mauO>): string {
-      if (l.loai === 'chua-ghi') return 'Bài ghi có đa sắc nhưng chưa ghi màu.';
+      if (l.loai === 'chua-ghi') return 'Bài viết ghi có đa sắc nhưng chưa ghi màu.';
       if (l.loai === 'cung') return kieu === 'phan-cuc' ? 'Màu ô không đổi khi xoay kính.' : 'Hai ô cùng màu.';
       if (m.A.hex === m.B.hex) return `Hướng này: hai ô cùng màu ${m.A.chu}.`;
       if (kieu === 'phan-cuc') {
@@ -252,20 +301,8 @@ const dungCu: DungCuXuong = {
       const h = huong();
       if (!h) return;
       const m = mauO(ls, h, gocDo * DO);
-      if (ls.loai === 'cung') daThay.set(ls.truc[0]!.chu, ls.truc[0]!.hex);
-      else if (kieu === 'phan-cuc') {
-        const x = m.k >= 0.5 ? m.A : m.B;
-        if (m.k > 0.75 || m.k < 0.25 || m.A.hex === m.B.hex) daThay.set(x.chu, x.hex);
-      } else if (m.A.hex === m.B.hex || m.chenh >= DE_CUNG) {
-        daThay.set(m.A.chu, m.A.hex);
-        daThay.set(m.B.chu, m.B.hex);
-      }
+      for (const [ten, hex] of mauRo(ls, m)) daThay.set(ten, hex);
       veThay();
-      if (daThay.size) {
-        nc.ghiDo(ls.loai === 'cung'
-          ? 'Hai ô cùng màu'
-          : `Đã thấy ${daThay.size} màu: ${[...daThay.keys()].join(', ')}`);
-      }
     }
 
     function veThay() {
@@ -304,7 +341,7 @@ const dungCu: DungCuXuong = {
       chuVs.textContent = l.loai === 'cung'
         ? `${l.ghiChu} Ánh sáng đi qua đá theo hướng nào cũng một màu, nên hai ô luôn như nhau.`
         : h.he === 0
-          ? 'Nhìn dọc trục c chỉ có một tia rung, nên hai ô cùng màu dù xoay kính thế nào.'
+          ? 'Nhìn theo trục quang chỉ có một tia rung, nên hai ô cùng màu dù xoay kính thế nào.'
           : `Kính tách ánh sáng qua đá thành hai tia rung vuông góc. Mỗi ô nghiêng về màu của trục gần tia của nó. Hai tia lệch trục đá 45° thì hai ô như nhau. ${l.ghiChu}`.trim();
     }
 
@@ -361,6 +398,9 @@ const dungCu: DungCuXuong = {
         lsSo = so ? docDa(so) : null;
         if (doiChinh) {
           daThay.clear();
+          daHien.clear();
+          daXoay = false;
+          daDoiHuong = false;
           veThay();
           dungHuong();
           void datDa3D();

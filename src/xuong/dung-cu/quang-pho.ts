@@ -1,23 +1,24 @@
 // Xưởng: kính quang phổ cầm tay (ke-hoach.md X3, docs/game/v16-dac-ta.md C1, dung-cu.md 3.9).
 // Dải 400–700 nm (tới 720 khi bài ghi vạch quá 700). Chỉ vẽ vạch mà bài ghi cho đá đó (DaGame.quangPho, đọc bằng doc-quang.ts);
-// mệnh đề bài rào không vẽ; đá chưa có dữ liệu thì thị kính tối và ghi "Bài chưa ghi quang phổ".
+// vạch bài ghi kèm "có thể" chỉ vẽ khi người dùng bật; đá chưa có dữ liệu thì thị kính tối và ghi "Bài chưa ghi quang phổ".
+// Mở ở trạng thái đo được (v3 PD-1): đèn 45°, khe vừa, nền nhung. Nền phản quang nằm trong "Thử làm sai".
 // Cách chiếu theo bài Kiểm định 5: đèn 45° vào phần đáy, kính 45° phía đối diện, nền nhung đen.
-// Độ sáng theo góc đèn, độ nhoè theo núm khe là quy ước trình bày, không phải số đo.
+// Độ sáng theo góc đèn và khe, độ nhoè theo khe là quy ước trình bày (doc-quang.ts), không phải số đo.
 import type { DungCuXuong, PhienDungCu } from '../hop-dong.ts';
 import type { DaGame } from '../../game/kiem-dinh.ts';
-import { baoThay } from '../khung.ts';
-import { moTaPho, netVe, phoCuaDa, tomPho, type PhoBai } from '../doc-quang.ts';
-import { chonMot, congTac, gop, h, mauSong, napCss, phong, taoCanvas, thanhTruot } from '../quang-2d.ts';
+import { baoThay, chuGiai, datBaiGhi } from '../khung.ts';
+import {
+  doNhoeKhe, doSangGoc, doSangKhe, GOC_DEN_QP, KHE_DAU_QP, khaiDoQuangPho, moTaPho, netVe, phoCuaDa, phoRo, tenKhe, tomPho,
+  type PhoBai, type TrangThaiQuangPho,
+} from '../doc-quang.ts';
+import { chonMot, congTac, h, mauSong, napCss, phong, taoCanvas, thanhTruot } from '../quang-2d.ts';
+import { napCss as napCssXd } from '../can-do-2d.ts';
 
 type LoaiKinh = 'lang-kinh' | 'cach-tu';
 type Nen = 'nhung' | 'phan-quang';
-const GOC_BAI = 45; // góc chiếu và góc kính, theo bài Kiểm định 5
-const NET_TOT = 55; // vị trí núm khe cho vạch rõ (quy ước)
-
-/** Độ sáng phổ theo góc đèn: sáng nhất ở 45°, lệch thì tối dần (minh hoạ). */
-const doSang = (goc: number) => 0.06 + 0.94 * Math.exp(-(((goc - GOC_BAI) / 9) ** 2));
-/** Độ nhoè (px) theo núm khe. */
-const doNhoe = (khe: number) => 0.6 + Math.abs(khe - NET_TOT) * 0.16;
+const GOC_BAI = GOC_DEN_QP; // góc chiếu và góc kính, theo bài Kiểm định 5
+const doSang = (goc: number, khe: number) => doSangGoc(goc) * doSangKhe(khe);
+const doNhoe = doNhoeKhe;
 
 function truc(loai: LoaiKinh, max: number) {
   // Lăng kính: vùng lam trải rộng, vùng đỏ dồn lại (bài Kiểm định 5); cách tử: trải đều.
@@ -31,54 +32,57 @@ function truc(loai: LoaiKinh, max: number) {
 type TrangThai = { pho: PhoBai | null; mo: boolean };
 
 const dungCu: DungCuXuong = {
+  khaiDo: khaiDoQuangPho,
   async gan(vung, nc): Promise<PhienDungCu> {
     napCss();
+    napCssXd();
     let da = nc.da;
     let so = nc.so ?? null;
     let cacPho = phoCuaDa(da);
     let chon = 0;
-    let goc = 22;
-    let khe = 15;
+    let goc = khaiDoQuangPho.trangThaiDau.goc;
+    let khe = KHE_DAU_QP;
     let kinh: LoaiKinh = 'lang-kinh';
     let nen: Nen = 'nhung';
     let coRao = false;
-    let daChinh = false; // người dùng đã chạm núm chưa (chỉ ghi Lịch sử sau khi đã đo)
-    let daGhi = '';
+    let daChinh = false; // người dùng đã chạm núm chưa (khaiDo: chỉ ghi Lịch sử sau khi đã đo)
     let cauCu = '';
 
     // ---------- A ----------
     const khung = h('div', {
       class: 'xq-khung', tabindex: 0, role: 'group',
-      'aria-label': 'Thị kính quang phổ. Mũi tên trái phải xoay núm khe, lên xuống chỉnh góc đèn.',
+      'aria-label': 'Thị kính quang phổ. Mũi tên trái phải mở rộng hay khép khe sáng, lên xuống chỉnh góc đèn.',
     });
     vung.nhin.append(khung);
     const cvA = taoCanvas(khung, veA);
 
     // ---------- B ----------
-    const ghi = gop(900, ghiNeuRo);
     const truGoc = thanhTruot({
       nhan: 'Góc đèn', min: 10, max: 80, buoc: 1, gt: goc, hien: (v) => `${v}°`, doc: (v) => `${v} độ`,
-      doi: (v) => { goc = v; daChinh = true; capNhat(); }, xong: () => ghi.goi(),
+      doi: (v) => { goc = v; daChinh = true; capNhat(); },
     });
     const truKhe = thanhTruot({
-      nhan: 'Núm khe', min: 0, max: 100, buoc: 1, gt: khe,
-      hien: (v) => (Math.abs(v - NET_TOT) <= 4 ? 'rõ' : 'nhoè'), doc: (v) => `${v} trên 100, ${Math.abs(v - NET_TOT) <= 4 ? 'rõ' : 'nhoè'}`,
-      doi: (v) => { khe = v; daChinh = true; capNhat(); }, xong: () => ghi.goi(),
+      nhan: 'Khe sáng', min: 0, max: 100, buoc: 1, gt: khe,
+      hien: (v) => tenKhe(v), doc: (v) => `khe ${tenKhe(v)}, ${v} trên 100`,
+      doi: (v) => { khe = v; daChinh = true; capNhat(); },
     });
     const chonKinh = chonMot<LoaiKinh>('Loại kính', [
       { gt: 'lang-kinh', chu: 'Lăng kính, có thang' },
       { gt: 'cach-tu', chu: 'Cách tử, không thang' },
-    ], kinh, (v) => { kinh = v; daChinh = true; capNhat(); ghi.goi(); });
-    const chonNen = chonMot<Nen>('Nền dưới đá', [
-      { gt: 'nhung', chu: 'Nhung đen' },
-      { gt: 'phan-quang', chu: 'Nền phản quang' },
-    ], nen, (v) => { nen = v; daChinh = true; capNhat(); });
+    ], kinh, (v) => { kinh = v; daChinh = true; capNhat(); });
+    const nutNen = congTac('Đặt đá trên nền phản quang', false, (v) => { nen = v ? 'phan-quang' : 'nhung'; daChinh = true; capNhat(); });
     const vungPho = h('div', { class: 'xq-truot' });
     const vungChu = h('div', { class: 'xq-truot' });
-    const nutRao = congTac('Hiện cả nét bài rào', coRao, (v) => { coRao = v; daChinh = true; capNhat(); ghi.goi(); });
+    const nutRao = congTac('Hiện cả vạch bài ghi "có thể"', coRao, (v) => { coRao = v; daChinh = true; capNhat(); });
     const hangRao = h('div', { class: 'xq-truot' }, nutRao.el,
-      h('p', { class: 'xq-chu', text: 'Nét bài ghi kèm "có thể", "đôi khi", "thường": có viên thấy, có viên không.' }));
-    vung.num.append(h('div', { class: 'xq-num' }, truGoc.el, truKhe.el, chonKinh.el, chonNen.el, vungPho, vungChu, hangRao));
+      h('p', { class: 'xq-chu', text: 'Vạch bài ghi kèm "có thể", "đôi khi", "thường": có viên thấy, có viên không.' }));
+    const goiY = h('p', { class: 'xq-chu', text: 'Bắt đầu ở đây: tìm vạch tối trên dải màu, rồi mở rộng hay khép khe sáng để so.' });
+    const sai = h('fieldset', { class: 'xd-nhom' }, h('legend', { text: 'Thử làm sai' }),
+      h('div', { class: 'xq-num' }, h('div', { class: 'xq-hang' }, nutNen.el),
+        h('p', { class: 'xq-chu', text: 'Nền sáng hắt ánh trắng vào kính, phổ nhoà đi.' })));
+    const tuKho = h('p', { class: 'xq-chu' }, 'Từ khó: ', chuGiai('quang phổ hấp thụ', 'quang-pho-hap-thu'), '.');
+    const numQP = h('div', { class: 'xq-num' }, goiY, truKhe.el, truGoc.el, chonKinh.el, vungPho, vungChu, hangRao, sai, tuKho);
+    vung.num.append(numQP);
 
     // ---------- C ----------
     const visao = h('div', { class: 'xq-visao' });
@@ -96,21 +100,19 @@ const dungCu: DungCuXuong = {
     function veChonPho() {
       vungPho.replaceChildren();
       if (cacPho.length > 1) {
-        const c = chonMot<string>(`Bài ghi cho ${da.ten}`, cacPho.map((p, i) => ({
+        const c = chonMot<string>(`Mẫu theo bài (${da.ten})`, cacPho.map((p, i) => ({
           gt: String(i), chu: p.nhan ? p.nhan.charAt(0).toLocaleUpperCase('vi') + p.nhan.slice(1) : 'Chung',
-        })), String(chon), (v) => { chon = Number(v); daGhi = ''; capNhat(); ghi.goi(); });
+        })), String(chon), (v) => { chon = Number(v); capNhat(); });
         vungPho.append(c.el);
       }
     }
     function veChuBai() {
       vungChu.replaceChildren();
       const p = phoDangXem();
-      if (!p) {
-        vungChu.append(h('p', { class: 'xq-chu', text: `Bài chưa ghi quang phổ cho ${da.ten.toLocaleLowerCase('vi')}.` }));
-        return;
-      }
-      if (p.chu) vungChu.append(h('p', { class: 'xq-bai' }, h('b', { text: 'Bài ghi: ' }), p.chu));
-      if (p.khongChanDoan) vungChu.append(h('p', { class: 'xq-chu', text: 'Bài ghi phổ này không đủ để nhận ra đá.' }));
+      const ghiChu = p ? [p.chu, p.khongChanDoan ? 'Theo bài, phổ này không đủ để nhận ra đá.' : ''].filter(Boolean) : [];
+      if (ghiChu.length) datBaiGhi(numQP, ghiChu);
+      else numQP.querySelector(':scope > .xg-bai-ghi')?.remove();
+      if (!p) vungChu.append(h('p', { class: 'xq-chu', text: `Bài chưa ghi quang phổ cho ${da.ten.toLocaleLowerCase('vi')}.` }));
     }
     function veNutRao() {
       const p = phoDangXem();
@@ -119,23 +121,23 @@ const dungCu: DungCuXuong = {
 
     function trangThai(): TrangThai & { cau: string } {
       const p = phoDangXem();
-      const sang = doSang(goc);
+      const sang = doSang(goc, khe);
       const nhoe = doNhoe(khe);
       if (!p) return { pho: null, mo: true, cau: 'Bài chưa ghi quang phổ cho đá này.' };
-      if (sang < 0.4) return { pho: p, mo: false, cau: 'Phổ tối: đèn chưa đúng góc.' };
+      if (sang < 0.4) return { pho: p, mo: false, cau: 'Phổ tối, khó thấy màu.' };
       const truocNen = nen === 'phan-quang' ? 'Nền phản quang làm phổ nhoà, dễ thấy vạch giả. ' : '';
       const ve = netVe(p, coRao);
       if (!ve.length) {
         const vi = p.kieu === 'khong' ? 'Dải liền, không có vạch tối: bài ghi không có phổ đặc trưng.'
-          : p.kieu === 'rao' ? 'Chỉ có nét bài rào, đang ẩn. Bật "Hiện cả nét bài rào" để xem.'
+          : p.kieu === 'rao' ? 'Bài chỉ ghi vạch kèm "có thể", đang ẩn.'
           : 'Bài chỉ tả bằng chữ, chưa ghi số nm: không vẽ vạch.';
         return { pho: p, mo: false, cau: truocNen + vi };
       }
-      if (nhoe > 2.6) return { pho: p, mo: false, cau: `${truocNen}Phổ sáng nhưng vạch nhoè: xoay núm khe.` };
+      if (nhoe > 2.6) return { pho: p, mo: false, cau: `${truocNen}Phổ sáng nhưng vạch nhoè.` };
       if (kinh === 'cach-tu') {
         return { pho: p, mo: false, cau: `${truocNen}Thấy vạch tối, nhưng kính này không có thang nên không đọc được số nm.` };
       }
-      return { pho: p, mo: false, cau: truocNen + moTaPho(p, coRao) + (coRao && p.vach.some((v) => v.rao) ? ' Có cả nét bài rào.' : '') };
+      return { pho: p, mo: false, cau: truocNen + moTaPho(p, coRao) + (coRao && p.vach.some((v) => v.rao) ? ' Có cả vạch bài ghi "có thể".' : '') };
     }
 
     function capNhat() {
@@ -143,19 +145,21 @@ const dungCu: DungCuXuong = {
       veC();
       const t = trangThai();
       if (t.cau !== cauCu) { cauCu = t.cau; baoThay(vung.nhin, t.cau); }
+      baoDo();
     }
 
-    function ghiNeuRo() {
-      if (!daChinh) return;
+    /** Báo khung trạng thái và câu Lịch sử; khung chỉ ghi khi khaiDoQuangPho.daDo đúng (v3 PD-10). */
+    function baoDo() {
       const p = phoDangXem();
-      if (!p || doSang(goc) < 0.6 || doNhoe(khe) > 2.6) return;
-      const tom = kinh === 'cach-tu' && netVe(p, coRao).length
-        ? 'thấy vạch, kính cách tử không đọc được số'
-        : tomPho(p, coRao);
-      const chu = `${p.nhan ? `${p.nhan}: ` : ''}${tom}${nen === 'phan-quang' ? ' (nền phản quang)' : ''}`;
-      if (chu === daGhi) return;
-      daGhi = chu;
-      nc.ghiDo(chu);
+      const tt: TrangThaiQuangPho = { coDuLieu: !!p, goc, khe, daChinh };
+      let chu: string | null = null;
+      if (p && phoRo(goc, khe)) {
+        const tom = kinh === 'cach-tu' && netVe(p, coRao).length
+          ? 'thấy vạch, kính cách tử không đọc được số'
+          : tomPho(p, coRao);
+        chu = `${p.nhan ? `${p.nhan}: ` : ''}${tom}${nen === 'phan-quang' ? ' (nền phản quang)' : ''}`;
+      }
+      nc.baoTrangThai(tt, chu);
     }
 
     function veA(ctx: CanvasRenderingContext2D, w: number, hh: number) {
@@ -189,7 +193,7 @@ const dungCu: DungCuXuong = {
       ctx: CanvasRenderingContext2D, x0: number, y0: number, w: number, cao: number,
       p: PhoBai | null, tr: ReturnType<typeof truc>, max: number, chinh: boolean,
     ) {
-      const sang = p ? doSang(goc) : 0.08;
+      const sang = p ? doSang(goc, khe) : 0.08;
       const nhoe = doNhoe(khe);
       const phanQuang = nen === 'phan-quang';
       const W = Math.max(1, Math.round(w));
@@ -214,7 +218,7 @@ const dungCu: DungCuXuong = {
           }
         }
       }
-      // Làm nhoè theo núm khe.
+      // Làm nhoè theo khe sáng.
       const sig = nhoe;
       const r = Math.ceil(sig * 2.5);
       const nhan: number[] = [];
@@ -269,7 +273,7 @@ const dungCu: DungCuXuong = {
         ctx.fillText('Kính cách tử: không có thang', x0, y0 + cao + 20);
       }
       const bang = !p || netVe(p, coRao).length || p.kieu === 'khong' ? ''
-        : p.kieu === 'rao' ? 'Chỉ có nét bài rào (đang ẩn)' : 'Bài chỉ tả bằng chữ, chưa ghi số nm';
+        : p.kieu === 'rao' ? 'Chỉ có vạch bài ghi "có thể" (đang ẩn)' : 'Bài chỉ tả bằng chữ, chưa ghi số nm';
       if (bang && sang >= 0.4) {
         ctx.fillStyle = 'rgba(16,23,28,.7)';
         ctx.fillRect(x0, y0 + cao / 2 - 14, W, 28);
@@ -329,13 +333,12 @@ const dungCu: DungCuXuong = {
         truGoc.dat(goc);
       } else if (e.key === 'Enter') {
         daChinh = true;
-        ghiNeuRo();
+        baoDo();
         return;
       } else return;
       e.preventDefault();
       daChinh = true;
       capNhat();
-      ghi.goi();
     };
     khung.addEventListener('keydown', phim);
 
@@ -344,7 +347,6 @@ const dungCu: DungCuXuong = {
       so = s;
       cacPho = phoCuaDa(da);
       chon = 0;
-      daGhi = '';
       veChonPho();
       veChuBai();
       veNutRao();
@@ -356,7 +358,6 @@ const dungCu: DungCuXuong = {
 
     return {
       huy() {
-        ghi.huy();
         khung.removeEventListener('keydown', phim);
         cvA.huy();
         khung.remove();

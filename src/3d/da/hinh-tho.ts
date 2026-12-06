@@ -10,8 +10,10 @@
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 
-import { type DangTho } from './dang-tho.ts';
-export { DANG_THO, TEN_DANG_THO, dangThoCua, type DangTho } from './dang-tho.ts';
+import { type DangTho, type VanMat, trucCCua } from './dang-tho.ts';
+export {
+  DANG_THO, TEN_DANG_THO, dangThoCua, type DangTho, VAN_MAT, vanMatCua, type VanMat, DANG_CO_DAU_VO, trucCCua,
+} from './dang-tho.ts';
 
 // ---------- Dựng hình ----------
 type R = () => number;
@@ -39,8 +41,26 @@ function dauVo(n: number, rx: number, rz: number, y: number, huong: number, r: R
   return d;
 }
 
-function bao(d: THREE.Vector3[]) {
-  return new ConvexGeometry(d);
+const khoaDinh = (x: number, y: number, z: number) => `${Math.fround(x)},${Math.fround(y)},${Math.fround(z)}`;
+
+/**
+ * Bao lồi; vo = các đỉnh đầu vỡ (đã nằm trong d). Thuộc tính aVo (3D-Đ3): 1 cho tam giác có đỉnh thuộc đầu vỡ (mặt vỡ
+ * và dải chuyển tiếp sang mặt tinh thể), 0 cho mặt tinh thể. ConvexGeometry không đánh chỉ số: 3 đỉnh một tam giác.
+ */
+function bao(d: THREE.Vector3[], vo: THREE.Vector3[] = []) {
+  const h = new ConvexGeometry(d);
+  const p = h.getAttribute('position');
+  const a = new Float32Array(p.count);
+  if (vo.length) {
+    const tap = new Set(vo.map((v) => khoaDinh(v.x, v.y, v.z)));
+    for (let t = 0; t + 2 < p.count; t += 3) {
+      let laVo = false;
+      for (let j = 0; j < 3 && !laVo; j++) laVo = tap.has(khoaDinh(p.getX(t + j), p.getY(t + j), p.getZ(t + j)));
+      if (laVo) a[t] = a[t + 1] = a[t + 2] = 1;
+    }
+  }
+  h.setAttribute('aVo', new THREE.BufferAttribute(a, 1));
+  return h;
 }
 
 /** Đặt nằm: trục c (y) sang trục x. */
@@ -52,7 +72,10 @@ function nam(h: THREE.BufferGeometry) {
 function lucGiac(r: R) {
   const R0 = 0.5, L = 1.7;
   const g0 = Math.PI / 6; // một mặt lăng trụ úp xuống bàn
-  return nam(bao([...vongLech(6, R0, R0, L / 2, r, g0), ...vongLech(6, R0, R0, -L / 2, r, g0), ...dauVo(7, R0, R0, -L / 2, -1, r)]));
+  // Thứ tự gọi r() giữ như cũ: cùng hạt giống thì cùng hình với bản trước.
+  const tren = vongLech(6, R0, R0, L / 2, r, g0), duoi = vongLech(6, R0, R0, -L / 2, r, g0);
+  const vo = dauVo(7, R0, R0, -L / 2, -1, r);
+  return nam(bao([...tren, ...duoi, ...vo], vo));
 }
 
 function thachAnh(r: R) {
@@ -61,7 +84,9 @@ function thachAnh(r: R) {
   const g0 = Math.PI / 6;
   const tren = vongLech(6, R0, R0, L / 2, r, g0, 0.12);
   const dinh = V(lech(r, 0.05), L / 2 + mui, lech(r, 0.05));
-  return nam(bao([...tren, dinh, ...vongLech(6, R0, R0, -L / 2, r, g0, 0.12), ...dauVo(8, R0, R0, -L / 2, -1, r)]));
+  const duoi = vongLech(6, R0, R0, -L / 2, r, g0, 0.12);
+  const vo = dauVo(8, R0, R0, -L / 2, -1, r);
+  return nam(bao([...tren, dinh, ...duoi, ...vo], vo));
 }
 
 function thung(r: R) {
@@ -124,7 +149,8 @@ function tourmaline(r: R) {
     tren.push(V(x, L / 2 + x * 0.35, z)); // đầu vát
     duoi.push(V(x, -L / 2, z));
   }
-  return nam(bao([...tren, ...duoi, ...dauVo(8, 0.5, 0.5, -L / 2, -1, r)]));
+  const vo = dauVo(8, 0.5, 0.5, -L / 2, -1, r);
+  return nam(bao([...tren, ...duoi, ...vo], vo));
 }
 
 function bonPhuong(r: R) {
@@ -141,7 +167,9 @@ function trucThoi(r: R) {
     V(-ax, y, 0), V(-ax * 0.7, y, -az * 0.75), V(0, y, -az), V(ax * 0.7, y, -az * 0.75),
   ].map((p) => V(p.x * (1 + lech(r, 0.05)), p.y + lech(r, 0.02), p.z * (1 + lech(r, 0.05))));
   const nem = [V(ax * 0.45, L / 2 + 0.32, 0), V(-ax * 0.45, L / 2 + 0.32, 0)];
-  return nam(bao([...vong(L / 2), ...nem, ...vong(-L / 2), ...dauVo(8, ax, az, -L / 2, -1, r)]));
+  const tren = vong(L / 2), duoi = vong(-L / 2);
+  const vo = dauVo(8, ax, az, -L / 2, -1, r);
+  return nam(bao([...tren, ...nem, ...duoi, ...vo], vo));
 }
 
 function tamSinhBa(r: R) {
@@ -162,7 +190,9 @@ function luoi(r: R) {
     d.push(V(-w, y, -t * 0.6), V(-w * 0.8, y, -t), V(w * 0.8, y, -t), V(w, y, -t * 0.6));
   }
   d.push(V(lech(r, 0.2), L / 2 + 0.12, 0));
-  return nam(bao([...d.map((p) => V(p.x * (1 + lech(r, 0.04)), p.y, p.z)), ...dauVo(7, w, t, -L / 2, -1, r)]));
+  const than = d.map((p) => V(p.x * (1 + lech(r, 0.04)), p.y, p.z));
+  const vo = dauVo(7, w, t, -L / 2, -1, r);
+  return nam(bao([...than, ...vo], vo));
 }
 
 function khoiNghieng(r: R) {
@@ -221,5 +251,203 @@ export function khoiThoTheoDang(dang: DangTho, rand: R): THREE.BufferGeometry {
   h.scale(k, k, k);
   h.computeVertexNormals();
   h.computeBoundingBox();
+  // Mọi hình có aVo (shader đọc); cuội và hình không qua bao() là 0 hết.
+  if (!h.getAttribute('aVo')) h.setAttribute('aVo', new THREE.BufferAttribute(new Float32Array(h.getAttribute('position').count), 1));
   return h;
+}
+
+// ---------- Mặt đá thô trong shader (3D-Đ3) ----------
+// Quy ước trình bày (decision.md cạnh "Mô hình 3D đá thô"), không phải số đo. ConvexGeometry không có uv nên normal map
+// vô tác dụng; ở đây làm nghiêng pháp tuyến theo toạ độ cục bộ của khối (vThoP), mỗi dạng một vanMat (dang-tho.ts).
+// Mọi uniform khai báo sẵn, đổi bậc chỉ đổi uThoBac: khoá chương trình chỉ thêm `tho:<vanMat>`.
+// Chặn NaN/Inf như 3d.md: chuẩn hoá chỉ khi độ dài > 1e-6, không pow, không chia cho số có thể bằng 0, kẹp độ nghiêng,
+// cuối cùng so bit số mũ (NaN, Inf) rồi bỏ phần vá pháp tuyến.
+
+/** Phần khai báo của fragment shader (chèn sau normal_pars_fragment, tức sau common nên có saturate). */
+export const GLSL_THO_KHAI = /* glsl */ `
+uniform float uThoBac;
+uniform vec3 uThoC;
+uniform float uThoDay;
+uniform vec3 uThoTam;
+uniform vec3 uThoTam2;
+varying float vVo;
+varying vec3 vThoP;
+varying vec3 vThoN;
+varying mat3 vThoMa;
+float thoBam( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+float thoNhieu1( float x ) {
+  float i = floor( x );
+  float f = fract( x );
+  f = f * f * ( 3.0 - 2.0 * f );
+  return mix( thoBam( vec2( i, 0.0 ) ), thoBam( vec2( i + 1.0, 0.0 ) ), f );
+}
+vec3 thoChuan( vec3 v, vec3 du ) {
+  float l = length( v );
+  return l > 1e-6 ? v / l : du;
+}
+bool thoHong( vec3 v ) {
+  uvec3 b = floatBitsToUint( v ) & uvec3( 0x7f800000u );
+  return any( equal( b, uvec3( 0x7f800000u ) ) );
+}
+float thoTat( float w ) { return 1.0 - smoothstep( 0.6, 1.6, w ); }
+// Hố tam giác (trigon): lưới tam giác đều, ô có xác suất 0,15; đáy phẳng, thành dốc. Trả độ sâu (≤ 0).
+float thoTrigon( vec2 q ) {
+  vec2 s = vec2( q.x - q.y * 0.57735, q.y * 1.1547 );
+  vec2 o = floor( s );
+  vec2 f = fract( s );
+  float tren = step( 1.0, f.x + f.y );
+  vec3 b = tren > 0.5 ? vec3( 1.0 - f.x, 1.0 - f.y, f.x + f.y - 1.0 ) : vec3( f.x, f.y, 1.0 - f.x - f.y );
+  float m = min( b.x, min( b.y, b.z ) );
+  float co = step( thoBam( o + vec2( 0.37, 0.71 ) * tren ), 0.15 );
+  return - co * smoothstep( 0.1, 0.2, m );
+}
+// Vòng vỡ vỏ sò quanh một tâm: trả độ nghiêng (chưa chiếu lên mặt).
+vec3 thoVoSo( vec3 p, vec3 tam, vec3 n, vec3 fw, float k, float bien ) {
+  vec3 d = p - tam;
+  float r = length( d );
+  vec3 huong = r > 1e-4 ? d / r : n;
+  float suy = exp( - min( r * 1.2, 20.0 ) );
+  return huong * ( cos( k * r + 2.0 * thoNhieu1( r * 6.0 ) ) * bien * suy * thoTat( dot( fw, abs( huong ) ) * k ) );
+}
+`;
+
+type VanMatTho = VanMat;
+
+const THAN_RIENG: Record<VanMatTho, string> = {
+  // Sọc vuông góc trục c trên mặt lăng trụ: nghiêng theo cos(k·s), biên độ đổi theo nhiễu 1D dọc trục.
+  'soc-ngang': `
+  float thoNc = abs( dot( thoN, uThoC ) );
+  if ( thoNc < 0.2 ) {
+    float thoS = dot( vThoP, uThoC );
+    float thoW = dot( thoFw, abs( uThoC ) );
+    float thoMep = 1.0 - smoothstep( 0.12, 0.2, thoNc );
+    thoG += uThoC * ( ( 0.35 + 0.65 * thoNhieu1( thoS * 9.0 + 3.1 ) ) * cos( 70.0 * thoS ) * 0.24 * thoTat( thoW * 70.0 ) * thoMep );
+    if ( uThoBac > 0.5 ) thoG += uThoC * ( thoNhieu1( thoS * 23.0 + 7.7 ) * cos( 190.0 * thoS + 1.3 ) * 0.09 * thoTat( thoW * 190.0 ) * thoMep );
+  }`,
+  // Sọc dọc trục c: nghiêng theo hướng vòng quanh trục (B = c × n) trên mặt lăng trụ.
+  'soc-doc': `
+  float thoNc = abs( dot( thoN, uThoC ) );
+  if ( thoNc < 0.2 ) {
+    vec3 thoB = thoChuan( cross( uThoC, thoN ), vec3( 0.0 ) );
+    float thoT = dot( vThoP, thoB );
+    float thoS = dot( vThoP, uThoC );
+    float thoW = dot( thoFw, abs( thoB ) );
+    float thoMep = 1.0 - smoothstep( 0.12, 0.2, thoNc );
+    float thoPha = 0.8 * thoNhieu1( thoS * 2.5 + 0.4 );
+    thoG += thoB * ( ( 0.4 + 0.6 * thoNhieu1( thoT * 7.0 + 1.7 ) ) * cos( 60.0 * thoT + thoPha ) * 0.24 * thoTat( thoW * 60.0 ) * thoMep );
+    if ( uThoBac > 0.5 ) thoG += thoB * ( thoNhieu1( thoT * 19.0 + 5.3 ) * cos( 170.0 * thoT + 2.1 ) * 0.08 * thoTat( thoW * 170.0 ) * thoMep );
+  }`,
+  // Hố tam giác nông trên mặt (uThoDay = 1: chỉ mặt đáy, vuông góc trục c). Độ dốc bằng sai phân trên lưới.
+  'tam-giac': `
+  if ( uThoDay < 0.5 || abs( dot( thoN, uThoC ) ) > 0.7 ) {
+    vec3 thoT1 = thoChuan( cross( thoN, abs( thoN.y ) < 0.9 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 ) ), vec3( 1.0, 0.0, 0.0 ) );
+    vec3 thoT2 = cross( thoN, thoT1 );
+    vec2 thoQ = vec2( dot( vThoP, thoT1 ), dot( vThoP, thoT2 ) ) / 0.14;
+    float thoH0 = thoTrigon( thoQ );
+    float thoHx = thoTrigon( thoQ + vec2( 0.025, 0.0 ) );
+    float thoHy = thoTrigon( thoQ + vec2( 0.0, 0.025 ) );
+    float thoTt = 1.0 - smoothstep( 0.08, 0.3, dot( thoFw, abs( thoT1 ) ) / 0.14 );
+    thoG += ( thoT1 * ( thoHx - thoH0 ) + thoT2 * ( thoHy - thoH0 ) ) * ( 2.0 * thoTt );
+  }`,
+  // Mặt cuội mòn: gợn rất nhẹ (tổng sin ba tầng, đạo hàm giải tích), nhám 0,45 → 0,55. Bậc Thấp: mặt trơn.
+  'mo-cat': `
+  if ( uThoBac > 0.5 ) {
+    vec3 thoD1 = vec3( 7.1, 3.3, -5.2 );
+    vec3 thoD2 = vec3( -4.4, 9.7, 6.1 );
+    vec3 thoD3 = vec3( 13.9, -11.2, 8.3 );
+    float thoA1 = dot( vThoP, thoD1 ) + 1.3;
+    float thoA2 = dot( vThoP, thoD2 ) + 4.1;
+    float thoA3 = dot( vThoP, thoD3 ) + 0.7;
+    float thoTt = thoTat( dot( thoFw, abs( thoD3 ) ) );
+    thoG += thoD1 * ( cos( thoA1 ) * 0.012 ) + thoD2 * ( cos( thoA2 ) * 0.008 ) + thoD3 * ( cos( thoA3 ) * 0.004 * thoTt );
+    thoNham += 0.05 + 0.05 * ( sin( thoA1 ) * 0.5 + sin( thoA2 ) * 0.3 + sin( thoA3 ) * 0.2 );
+  }`,
+  // Cục vỡ: vòng vỡ vỏ sò quanh hai tâm lấy từ hình (cùng hạt giống thì cùng chỗ). Bậc Thấp: mặt trơn.
+  'vo-sot': `
+  if ( uThoBac > 0.5 ) {
+    thoG += thoVoSo( vThoP, uThoTam, thoN, thoFw, 38.0, 0.3 );
+    thoG += thoVoSo( vThoP, uThoTam2, thoN, thoFw, 55.0, 0.15 );
+  }`,
+};
+
+/** Phần thân theo vanMat (chèn sau normal_fragment_maps; `normal`, `roughnessFactor` đã có). */
+export function glslThoThan(van: VanMatTho): string {
+  return /* glsl */ `
+{
+  vec3 thoN = thoChuan( vThoN, vec3( 0.0, 1.0, 0.0 ) );
+  // Đạo hàm màn hình lấy ngoài mọi nhánh (nhánh theo mặt không đồng nhất trong khối 2×2 ở mép mặt).
+  vec3 thoFw = fwidth( vThoP );
+  vec3 thoG = vec3( 0.0 );
+  float thoNham = 0.0;
+${THAN_RIENG[van] ?? THAN_RIENG['vo-sot']}
+  // Đầu vỡ (aVo): vỡ vỏ sò nhẹ (Cao, Vừa), nhám ít nhất 0,6.
+  if ( vVo > 0.0 && uThoBac > 0.5 ) thoG += vVo * thoVoSo( vThoP, uThoTam, thoN, thoFw, 42.0, 0.25 );
+  thoG -= dot( thoG, thoN ) * thoN;
+  float thoL = length( thoG );
+  if ( thoL > 0.5 ) thoG *= 0.5 / thoL;
+  vec3 thoD = vThoMa * ( - thoG );
+  float thoLd = length( thoD );
+  thoD = thoLd > 1e-6 ? thoD * ( min( thoL, 0.5 ) / thoLd ) : vec3( 0.0 );
+  if ( ! thoHong( thoD ) && ! thoHong( vec3( thoNham ) ) ) {
+    normal = thoChuan( normal + thoD, normal );
+    roughnessFactor = clamp( roughnessFactor + thoNham, 0.0, 1.0 );
+  }
+  roughnessFactor = mix( roughnessFactor, max( roughnessFactor, 0.6 ), saturate( vVo ) );
+}
+`;
+}
+
+type ShaderVa = { vertexShader: string; fragmentShader: string };
+
+const NEO = {
+  dinh: '#include <begin_vertex>',
+  khai: '#include <normal_pars_fragment>',
+  phap: '#include <normal_fragment_maps>',
+  khuech: 'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;',
+  ra: 'vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;',
+} as const;
+
+/**
+ * Vá shader MeshPhysical cho đá thô (gọi cuối onBeforeCompile, sau các vá khác). Thiếu chỗ neo (three đổi chunk) thì
+ * không vá gì, trả false. Đầu vỡ: kéo phần khuếch tán về trước lúc cộng ánh sáng xuyên đá (cả transmission lẫn khúc
+ * xạ giả) 60%, tối hơn 20%.
+ */
+export function vaShaderTho(s: ShaderVa, van: VanMatTho): boolean {
+  const { vertexShader: vs, fragmentShader: fs } = s;
+  if (![NEO.khai, NEO.phap, NEO.khuech, NEO.ra].every((n) => fs.includes(n)) || !vs.includes(NEO.dinh)) return false;
+  s.vertexShader = 'attribute float aVo;\nvarying float vVo;\nvarying vec3 vThoP;\nvarying vec3 vThoN;\nvarying mat3 vThoMa;\n'
+    + vs.replace(NEO.dinh, `${NEO.dinh}\n  vVo = aVo;\n  vThoP = position;\n  vThoN = objectNormal;\n  vThoMa = normalMatrix;`);
+  s.fragmentShader = fs
+    .replace(NEO.khai, `${NEO.khai}\n${GLSL_THO_KHAI}`)
+    .replace(NEO.phap, `${NEO.phap}\n${glslThoThan(van)}`)
+    .replace(NEO.khuech, `${NEO.khuech}\n  vec3 thoDiffTruoc = totalDiffuse;`)
+    .replace(NEO.ra, `totalDiffuse = mix( totalDiffuse, thoDiffTruoc * 0.8, 0.6 * saturate( vVo ) );\n  ${NEO.ra}`);
+  return true;
+}
+
+/**
+ * Uniform của vá đá thô theo hình: trục c cục bộ, chỉ mặt đáy (hố tam giác của tấm ruby), hai tâm vỡ vỏ sò (trọng
+ * tâm đầu vỡ nếu có, không thì hai đỉnh của hình; đẩy ra ngoài một chút). Không có aVo thì thêm aVo = 0.
+ */
+export function uniformTho(dang: string | null | undefined, hinh: THREE.BufferGeometry, thap: boolean) {
+  const p = hinh.getAttribute('position');
+  if (!hinh.getAttribute('aVo')) hinh.setAttribute('aVo', new THREE.BufferAttribute(new Float32Array(p.count), 1));
+  const a = hinh.getAttribute('aVo');
+  const tam = new THREE.Vector3();
+  let n = 0;
+  for (let i = 0; i < p.count; i++) {
+    if (a.getX(i) > 0.5) { tam.x += p.getX(i); tam.y += p.getY(i); tam.z += p.getZ(i); n++; }
+  }
+  if (n) tam.multiplyScalar(1.15 / n);
+  else if (p.count) tam.set(p.getX(0), p.getY(0), p.getZ(0)).multiplyScalar(1.1);
+  const j = Math.floor(p.count / 2);
+  const tam2 = p.count ? new THREE.Vector3(p.getX(j), p.getY(j), p.getZ(j)).multiplyScalar(1.1) : new THREE.Vector3(0, 1, 0);
+  if (![tam.x, tam.y, tam.z, tam2.x, tam2.y, tam2.z].every(Number.isFinite)) { tam.set(1, 0, 0); tam2.set(0, 1, 0); }
+  return {
+    uThoBac: { value: thap ? 0 : 1 },
+    uThoC: { value: trucCCua(dang) === 'x' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0) },
+    uThoDay: { value: dang === 'tam-luc-giac' ? 1 : 0 },
+    uThoTam: { value: tam },
+    uThoTam2: { value: tam2 },
+  };
 }

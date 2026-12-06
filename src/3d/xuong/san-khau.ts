@@ -51,6 +51,11 @@ export type TuyChonSanKhau = {
   /** fov dọc (độ), mặc định 32. */
   fov?: number;
   khiMatContext?(): void;
+  /**
+   * v3 (3D-Đ7): context trở lại sau khi mất. Sân khấu này không vẽ tiếp: bên gọi huy() rồi mở sân khấu mới.
+   * Không truyền thì sân khấu phát SU_KIEN_PHUC_HOI trên khung. Mất lần thứ ba trong 60 s thì không gọi.
+   */
+  khiPhucHoi?(): void;
 };
 
 export type TuyChonDatDa = TuyChonDa & {
@@ -136,6 +141,21 @@ export type SanKhau = {
 };
 
 const NEN_TOI = '#13212a';
+
+/**
+ * 3D-Đ7: thời điểm mất context của mọi sân khấu trên trang (dụng cụ dựng lại thì sân khấu mới, nên đếm ở mức module).
+ * Lần mất thứ ba trong 60 s: sân khấu ở yên, không báo phục hồi nữa.
+ */
+const MS_DEM_MAT = 60_000;
+const lanMat: number[] = [];
+/**
+ * Sự kiện (bubbles, cancelable) phát trên khung sân khấu khi trình duyệt trả context mà bên gọi không truyền
+ * khiPhucHoi. Bên nghe (khung Xưởng) dựng lại dụng cụ rồi gọi preventDefault(); không ai nhận thì khung ghi
+ * "Tải lại trang để xem lại".
+ */
+export const SU_KIEN_PHUC_HOI = 'san-khau-phuc-hoi';
+const CHU_TAM_DUNG = 'Hình 3D tạm dừng.';
+const CHU_DA_DUNG = 'Hình 3D đã dừng. Tải lại trang để xem lại.';
 const BUOC_PHIM = Math.PI / 18; // 10°
 const QUY_DAO_GOC: QuyDao = { nhin: [0, 0.45, 0], ngang: 0.45, cao: 0.42, cach: 5.2 };
 const KIEU_FOCUS_ID = 'xs-san-khau-kieu';
@@ -190,6 +210,21 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
   khung.style.cssText = 'position:relative;width:100%;height:100%;min-height:0;overflow:hidden;';
   cha.append(khung);
 
+  // 3D-Đ7: dòng báo khi mất context (canvas đứng hình, không để người dùng tưởng đá treo).
+  let quaHan = false;
+  let nhanMat: HTMLParagraphElement | null = null;
+  const baoMat = (chu: string) => {
+    if (!nhanMat) {
+      nhanMat = document.createElement('p');
+      nhanMat.setAttribute('role', 'status');
+      nhanMat.style.cssText = 'position:absolute;left:50%;bottom:.75rem;transform:translateX(-50%);margin:0;'
+        + 'padding:.35rem .7rem;border-radius:4px;background:rgba(19,33,42,.85);color:#e6edf0;font-size:.85rem;'
+        + 'line-height:1.5;text-align:center;max-width:calc(100% - 1.5rem);pointer-events:none;';
+      khung.append(nhanMat);
+    }
+    nhanMat.textContent = chu;
+  };
+
   const nenMau = o.nen ?? NEN_TOI;
   const nc: NguCanhDayDu = taoNguCanh(khung, {
     bac: o.bac ?? (() => { try { return chonBac(); } catch { return 'vua' as Bac; } })(),
@@ -197,7 +232,20 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
     bong: true,
     tuDieuChinh: false,
     may: { fov: o.fov ?? 32, gan: 0.05, xa: 60 },
-    khiMatContext: o.khiMatContext,
+    khiMatContext: () => {
+      const bay = performance.now();
+      while (lanMat.length && bay - lanMat[0] > MS_DEM_MAT) lanMat.shift();
+      lanMat.push(bay);
+      quaHan = lanMat.length >= 3;
+      baoMat(quaHan ? CHU_DA_DUNG : CHU_TAM_DUNG);
+      o.khiMatContext?.();
+    },
+    khiPhucHoi: () => {
+      if (daHuy || quaHan) return;
+      if (o.khiPhucHoi) { o.khiPhucHoi(); return; }
+      const coNguoiNhan = !khung.dispatchEvent(new CustomEvent(SU_KIEN_PHUC_HOI, { bubbles: true, cancelable: true }));
+      if (!coNguoiNhan && !daHuy) baoMat(CHU_DA_DUNG);
+    },
   });
   const { renderer, canh, may, canvas, giam } = nc;
   const vl = vatLieu(nc);

@@ -152,3 +152,32 @@
   .pkd-ket { animation: pkd-hien 160ms ease-out; }
   @keyframes pkd-hien { from { opacity: 0; } to { opacity: 1; } }
 }
+
+/* ---------- Ca kiểm định: hàng đầu trang (v3 PD-8, PD-9) ----------
+   Luật chơi, Tuỳ chọn, điểm trong một hàng cùng bề rộng với tiêu đề (72rem, ban-tham-dinh.css). Mở <details> thì
+   phần trong thả xuống thành bảng nổi, không đẩy bàn xuống; ban-tham-dinh.ts chỉ cho mở một bảng, Esc đóng. */
+.bt .pkd-dau { margin-bottom: 0.5rem; }
+.bt .pkd-hang-dau {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem;
+  max-width: 72rem; margin: 0 auto 0.75rem;
+}
+.bt .pkd-hang-dau > details { margin: 0; max-width: none; font-size: 0.95rem; }
+.bt .pkd-hang-dau > details > summary { color: var(--lien-ket); font-weight: 500; }
+.bt .pkd-hang-dau > details[open] > summary { color: var(--muc); }
+.bt .pkd-hang-dau > details > :not(summary) {
+  position: absolute; z-index: 30; left: 0; top: 100%; box-sizing: border-box;
+  width: min(40rem, 100%); max-height: min(70vh, 32rem); overflow: auto; margin: 0;
+  padding: 0.75rem 1rem 0.9rem 2.2rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(19, 33, 42, 0.16);
+}
+.bt .pkd-hang-dau > .bt-tuy-chon > .pkd-tuy-chon { padding-left: 1rem; }
+.bt .pkd-hang-dau > .pkd-bang-diem { margin: 0 0 0 auto; max-width: none; min-height: 44px; align-items: center; }
+@media (max-width: 40rem) {
+  .bt .pkd-dau { margin-bottom: 0.25rem; }
+  .bt .pkd-ve { margin-top: 0.25rem; }
+  .bt .pkd-dau h1 { margin: 0 0 0.25rem; }
+  .bt .pkd-hang-dau { gap: 0 1rem; margin-bottom: 0.5rem; }
+  .bt .pkd-hang-dau > .pkd-bang-diem { margin-left: 0; flex-basis: 100%; min-height: 0; gap: 0.1rem 0.9rem; font-size: 0.95rem; }
+}
+/* PD-9: bóng chữ ca tập / gợi ý dụng cụ đang hiện thì nhãn góc "Chọn một dụng cụ trên giá." ẩn (huong-dan.ts). */
+.bt-san[data-hd-hien] [data-the-dc] { display: none; }

@@ -1,9 +1,9 @@
 // Xưởng: thử độ cứng bằng bộ khoáng vật Mohs trên đá thô (ke-hoach.md X4; dung-cu.md mục 1, "thử độ cứng").
 // Thang, khoáng chuẩn, vật thử thông dụng và cách thử theo bài thang-do-cung-mohs; độ cứng của đá lấy từ
 // DaGame.thongSo.doCung. Không chấm: người dùng vạch, nhìn vết, tự khoanh độ cứng.
-import type { DungCuXuong, VungXuong, NguCanhXuong } from '../hop-dong.ts';
+import type { DungCuXuong, KhaiDo, VungXuong, NguCanhXuong } from '../hop-dong.ts';
 import type { DaGame } from '../../game/kiem-dinh.ts';
-import { baoThay } from '../khung.ts';
+import { baoThay, datBaiGhi } from '../khung.ts';
 
 // ---------- Bảng "Mười khoáng vật chuẩn" của bài ----------
 const KHOANG = [
@@ -67,7 +67,16 @@ const CSS = `
 .dcg-visao p { margin: 0.5rem 0 0; font-size: 0.9rem; line-height: 1.55; }
 `;
 
+/** Trạng thái đo (v3 PD-10): đã đo = đã vạch ít nhất một lần lên đá có số độ cứng. */
+export type TrangThaiDoCung = { soVet: number; coSo: boolean };
+export const khaiDoDoCung: KhaiDo<TrangThaiDoCung> = {
+  trangThaiDau: { soVet: 0, coSo: true },
+  thaoTacDo: (t) => ({ ...t, soVet: t.soVet + 1 }),
+  daDo: (t) => t.coSo && t.soVet > 0,
+};
+
 const dungCu: DungCuXuong = {
+  khaiDo: khaiDoDoCung,
   async gan(vung: VungXuong, nc: NguCanhXuong) {
     napCss('xdc-do-cung', CSS);
     const ac = new AbortController();
@@ -297,7 +306,8 @@ const dungCu: DungCuXuong = {
       const t = moTa();
       soTay.replaceChildren();
       const ghiChu = dc?.ghiChu ?? [];
-      if (dc && ghiChu.length) soTay.append(h('small', {}, `Bài ghi: ${ghiChu.join('; ')}.`));
+      if (dc && ghiChu.length) datBaiGhi(vung.num, `${ghiChu.join('; ')}.`);
+      else vung.num.querySelector(':scope > .xg-bai-ghi')?.remove();
       if (cuoi && vet.length === 1 && cuoi.kq === 'da' && cuoi.k.bac > 1) soTay.append(h('small', {}, 'Bài khuyên bắt đầu bằng vật thử mềm rồi tăng dần.'));
       veViSao();
       if (t !== thayCu) { thayCu = t; baoThay(vung.nhin, t); }
@@ -319,7 +329,8 @@ const dungCu: DungCuXuong = {
         cuoi = v;
         capNhat();
         const chu = kq === 'da' ? 'có vết trên đá' : kq === 'khoang' ? 'đá vạch được khoáng' : 'cùng khoảng, khó trầy';
-        nc.ghiDo(`${khoang.ten} (${khoang.bac}): ${chu}${phongHoa ? ', mặt phong hoá' : ''}`);
+        nc.baoTrangThai({ soVet: vet.length, coSo: !!doCung() } satisfies TrangThaiDoCung,
+          `${khoang.ten} (${khoang.bac}): ${chu}${phongHoa ? ', mặt phong hoá' : ''}`);
       };
       if (itChuyenDong()) { xong(); return; }
       // Hoạt cảnh chỉ khi người dùng bấm hoặc kéo: mũi khoáng chạy qua mặt thử.

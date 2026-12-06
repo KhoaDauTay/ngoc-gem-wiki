@@ -17,6 +17,76 @@ import {
 
 const doiSo = process.argv.slice(2);
 const chiTiet = doiSo.includes('--chi-tiet');
+
+// ---------- --thieu: danh sách dữ liệu còn thiếu theo từng đá (v3 việc 20, mốc cho đợt quét nội dung v4) ----------
+// Đọc thẳng src/content/da/*.mdoc qua cùng bộ đọc với xuat-du-lieu.ts, nên chạy được khi chưa build, chưa bật dev.
+//   node scripts/game/bao-cao-thong-so.mjs --thieu [--da=peridot,topaz]
+if (doiSo.includes('--thieu')) {
+  await inThieu(doiSo.find((x) => x.startsWith('--da='))?.slice(5).split(',').filter(Boolean));
+  process.exit(0);
+}
+
+async function inThieu(chiDa) {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const { parse } = await import('yaml');
+  const { docBangKiemDinh, docQuangTinh } = await import('../../src/game/bang-kiem-dinh.ts');
+  const { tachMauDaSac } = await import('../../src/game/mau-da-sac.ts');
+  const { quangPhoTuBai, chelseaTuBai, goc2VTuBai, capDeNhamMotChieu } = await import('../../src/game/doc-xuong.ts');
+  const ND = fileURLToPath(new URL('../../src/content/', import.meta.url));
+  const docMdoc = (p) => {
+    const chu = readFileSync(p, 'utf8').replace(/^﻿/, '');
+    const m = chu.match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
+    return m ? { du: parse(m[1]) ?? {}, than: chu.slice(m[0].length) } : { du: {}, than: chu };
+  };
+  const tep = (thuMuc) => readdirSync(join(ND, thuMuc)).filter((f) => f.endsWith('.mdoc'));
+  const ds = tep('da').map((f) => ({ slug: f.slice(0, -5), ...docMdoc(join(ND, 'da', f)) }));
+  const nhomCha = Object.fromEntries(tep('nhom').map((f) => [f.slice(0, -5), docMdoc(join(ND, 'nhom', f)).du.nhomCha ?? null]));
+  const HE_TRUC = {
+    'Lập phương': 'dang-huong', 'Vô định hình': 'dang-huong', 'Bốn phương': 'don-truc', 'Sáu phương': 'don-truc',
+    'Ba phương': 'don-truc', 'Trực thoi': 'luong-truc', 'Một nghiêng': 'luong-truc', 'Ba nghiêng': 'luong-truc',
+  };
+  // Cặp một chiều ghi ở đá B (đá cần thêm A vào deNham).
+  const motChieu = {};
+  for (const { a, b } of capDeNhamMotChieu(ds.map((d) => ({ slug: d.slug, nhom: d.du.nhom, deNham: d.du.deNham })), nhomCha)) {
+    (motChieu[b] ??= []).push(a);
+  }
+  const MUC = ['quang tính', 'dấu quang tính', 'nβ', '2V', 'quang phổ', 'số nm', 'đa sắc', 'màu đa sắc', 'Chelsea', 'UV', 'deNham một chiều'];
+  const dem = Object.fromEntries(MUC.map((m) => [m, 0]));
+  let coNm = 0;
+  const dong = [];
+  for (const d of ds) {
+    const he = d.du.thongSo?.heTinhThe || null;
+    const qtBai = docQuangTinh(d.than);
+    const loai = qtBai?.loai ?? HE_TRUC[he] ?? null; // không hệ tinh thể (heTinhTheGhiChu) thì không xét mục quang học
+    const bang = docBangKiemDinh(d.than);
+    const qp = quangPhoTuBai(d.than);
+    if (qp?.hang.some((h) => h.kieu === 'co-so')) coNm++;
+    const thieu = [];
+    const them = (m, chu = m) => { dem[m]++; thieu.push(chu); };
+    if (loai && loai !== 'dang-huong') {
+      if (!qtBai) them('quang tính');
+      else if (!qtBai.dau) them('dấu quang tính');
+      if (!bang.daSac) them('đa sắc', 'đa sắc (không có hàng)');
+      else if (bang.daSac.lop?.includes('co') && !tachMauDaSac(bang.daSac.chu, { donTruc: loai === 'don-truc' }).tuBai) them('màu đa sắc');
+    }
+    if (loai === 'luong-truc') {
+      if (!String(d.du.thongSo?.chietSuatBeta ?? '').trim()) them('nβ');
+      if (!goc2VTuBai(d.than)) them('2V');
+    }
+    if (!qp) them('quang phổ', 'quang phổ (không có hàng)');
+    else if (!qp.hang.some((h) => h.kieu === 'co-so' || h.kieu === 'khong')) them('số nm', 'quang phổ chưa có số nm');
+    if (!chelseaTuBai(d.than)) them('Chelsea');
+    if (!bang.phatQuang) them('UV');
+    if (motChieu[d.slug]) them('deNham một chiều', `deNham chưa ghi lại: ${motChieu[d.slug].join(', ')}`);
+    if (!chiDa || chiDa.includes(d.slug)) dong.push(`${d.slug.padEnd(24)} ${thieu.join('; ') || 'đủ'}`);
+  }
+  console.log(`Dữ liệu còn thiếu, đọc từ src/content/da (${ds.length} đá). Mục quang học chỉ xét đá có hệ tinh thể; đa sắc, quang tính bỏ qua đá đẳng hướng; nβ, 2V chỉ đá lưỡng trục.`);
+  console.log(`Đếm: ${MUC.map((m) => `${m} ${dem[m]}`).join(', ')}.`);
+  console.log(`Số đá có số nm quang phổ chắc chắn: ${coNm}.\n`);
+  for (const x of dong) console.log(x);
+}
 const nguon = doiSo.find((x) => !x.startsWith('--')) ?? 'http://localhost:4321/phong-kiem-dinh/du-lieu.json';
 const dl = /^https?:/.test(nguon)
   ? await (await fetch(nguon)).json()

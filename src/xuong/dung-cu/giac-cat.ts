@@ -2,9 +2,9 @@
 // Người dùng kéo góc đáy, đổi chiết suất (mặc định = số bài ghi cho đá đang chọn) và thấy cửa sổ khi đáy nông,
 // tắt sáng khi đáy dốc (bài danh-gia-chat-luong-da-mau, kieu-cat-da-quy). Không chấm, không có "góc đúng".
 // Tỷ lệ vương miện và mặt bàn giữ cố định, chỉ là hình minh hoạ: không in số nào ngoài số người dùng đặt và chiết suất của bài.
-import type { DungCuXuong, PhienDungCu } from '../hop-dong.ts';
+import type { DungCuXuong, KhaiDo, PhienDungCu } from '../hop-dong.ts';
 import type { DaGame } from '../../game/kiem-dinh.ts';
-import { baoThay } from '../khung.ts';
+import { baoThay, datBaiGhi } from '../khung.ts';
 import { gop, h, napCss, phong, soViet, taoCanvas, thanhTruot, tron } from '../quang-2d.ts';
 
 // ---------- Hình học (đơn vị: bán kính gờ đai = 1) ----------
@@ -160,7 +160,16 @@ const laSang = (hex: string) => {
 const MAU_CHAN = '#8a969c';
 const VANG = '#f6f019';
 
+/** Trạng thái đo (v3 PD-10): đã đo = người dùng đã đổi góc đáy, chiết suất hay chọn số của bài. */
+export type TrangThaiGiacCat = { daChinh: boolean };
+export const khaiDoGiacCat: KhaiDo<TrangThaiGiacCat> = {
+  trangThaiDau: { daChinh: false },
+  thaoTacDo: () => ({ daChinh: true }),
+  daDo: (t) => t.daChinh,
+};
+
 const dungCu: DungCuXuong = {
+  khaiDo: khaiDoGiacCat,
   async gan(vung, nc): Promise<PhienDungCu> {
     napCss();
     let da = nc.da;
@@ -185,7 +194,7 @@ const dungCu: DungCuXuong = {
     const cvA = taoCanvas(khung, veA);
 
     // ---------- B. Núm ----------
-    const ghi = gop(1200, () => nc.ghiDo(`đáy ${gocDay}°, n ${nChu}: ${trangThai(kq).ngan}`));
+    const ghi = gop(1200, () => nc.baoTrangThai({ daChinh: true } satisfies TrangThaiGiacCat, `đáy ${gocDay}°, n ${nChu}: ${trangThai(kq).ngan}`));
     const truDay = thanhTruot({
       nhan: 'Góc đáy', min: DAY_MIN, max: DAY_MAX, buoc: 1, gt: gocDay,
       hien: (v) => `${v}°`, doc: (v) => `${v} độ`,
@@ -205,18 +214,20 @@ const dungCu: DungCuXuong = {
     });
     vung.num.append(h('div', { class: 'xq-num' },
       truDay.el,
-      h('div', { class: 'xq-truot' }, truN.el, chuMoc, hangMoc),
+      h('div', { class: 'xq-truot' }, truN.el, chuMoc),
       truTia.el,
       h('p', { class: 'xq-chu', text: 'Mặt cắt 2D, vương miện và mặt bàn giữ cố định. Hình minh hoạ, không phải số đo.' }),
     ));
 
     function veMoc() {
       hangMoc.replaceChildren();
+      chuMoc.hidden = moc.length > 0;
       if (!moc.length) {
         chuMoc.textContent = `Bài chưa ghi chiết suất cho ${da.ten.toLocaleLowerCase('vi')}. Kéo thanh để thử.`;
+        vung.num.querySelector(':scope > .xg-bai-ghi')?.remove();
         return;
       }
-      chuMoc.textContent = `Bài ghi cho ${da.ten}:`;
+      datBaiGhi(vung.num, [`Chiết suất của ${da.ten}, bấm để đặt:`, hangMoc]);
       for (const m of moc) {
         const b = h('button', {
           type: 'button', class: 'xq-nut', text: m.chu,
