@@ -5,7 +5,7 @@
 // Tấm khuếch tán trắng đặt sau đá khi đang dùng (đá được soi bằng ánh sáng truyền qua), hiện dần khi kính về tới chỗ.
 //
 // Ảnh thật cho thị kính (bậc Cao, Vừa): máy quay phụ đặt ở lỗ vào, nhìn vào đá, vẽ cảnh vào một render target nhỏ
-// (Cao 128×148, Vừa 64×74, cùng tỉ lệ một ô của thị kính 33:38) kèm DepthTexture để thị kính tách đá khỏi nền.
+// (Cao 128×155, Vừa 64×77, cùng tỉ lệ một ô của thị kính 38:46, O_LS ở ban-ui/hop-dong.ts) kèm DepthTexture để thị kính tách đá khỏi nền.
 // RT chỉ tạo khi thị kính mở lần đầu, chỉ vẽ khi khung hình chính được vẽ VÀ máy quay phụ hoặc đá đã đổi (ở Vừa
 // thưa nhất 66 ms một lần, ≤ 15 lần/s). Bậc Thấp không có RT: thị kính SVG như cũ.
 // Màu hai ô KHÔNG tính ở đây: ban-tham-dinh.ts tính bằng oLuongSac (cong-thuc.ts, cùng hàm thị kính SVG), thị kính GL
@@ -32,8 +32,8 @@ export const DICH_LS = new THREE.Vector3(-1.42, -0.15, 0);
 const BAN_KINH_MAC_DINH = 0.62;
 /** Phần đường kính đá ô thị kính nhìn thấy theo chiều cao (lỗ vào áp sát: đá phủ kín ô, quy ước trình bày). */
 const PHAN_NHIN = 0.55;
-/** Kích thước RT theo bậc (rộng × cao, tỉ lệ một ô thị kính 33:38). */
-const KICH_RT: Record<Exclude<Bac, 'thap'>, [number, number]> = { cao: [128, 148], vua: [64, 74] };
+/** Kích thước RT theo bậc (rộng × cao, tỉ lệ một ô thị kính 38:46 theo O_LS). */
+const KICH_RT: Record<Exclude<Bac, 'thap'>, [number, number]> = { cao: [128, 155], vua: [64, 77] };
 /** Bậc Vừa: khoảng cách tối thiểu giữa hai lần vẽ RT (ms). */
 const MS_THUA_VUA = 66;
 

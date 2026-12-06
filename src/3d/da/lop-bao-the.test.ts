@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   LECH_LOP, NET_DU_LOP, NET_MO_LOP, HUONG_DEN_BUT, NGUONG_NHOE_PX, banKinhNhoe, cachVeLop, dichBieuKien, doNetLop,
-  doSauBieuKien, lechNhanDoi, lopNet, tamLop,
+  doSauBieuKien, lechNhanDoi, lopNet, tamLop, LECH_BE_MAT, tamBeMat, lopCuaY, soTheoBac, SO_KIM, gocKim, heSoDayKim,
+  KIM_PX, MU_PHAN_XA_KIM, phanXaMat, loeKim, thiSaiLop, trucCMau, huongTachNhanDoi,
 } from './lop-bao-the.ts';
 
 const moLop = (net: number, netDung: number) =>
@@ -59,7 +60,7 @@ test('bán kính nhoè: lớp nét 0 px, lớp lệch hẳn ≥ 4 px', () => {
     assert.equal(banKinhNhoe(0, cao), 0);
     assert.ok(banKinhNhoe(1, cao) >= 4);
   }
-  // Núm ở lớp giữa: hai lớp kia lệch 14 → mo 10/24.
+  // Núm ở lớp giữa: hai lớp kia lệch 20 → mo 17/24.
   const mo = moLop(50, 50);
   assert.equal(mo[1], 0);
   assert.ok(banKinhNhoe(mo[0], 1080) >= NGUONG_NHOE_PX);
@@ -77,4 +78,104 @@ test('cách vẽ lớp: Cao mỗi lớp lệch một RT, Vừa gộp một RT, T
 
 test('hướng đèn bút đã chuẩn hoá', () => {
   for (const v of Object.values(HUONG_DEN_BUT)) assert.ok(Math.abs(Math.hypot(...v) - 1) < 1e-9);
+});
+
+// ---------- Đợt "hình trong dụng cụ", A4 ----------
+
+test('lớp bề mặt nằm trước lớp nông, tách đủ xa để nét riêng', () => {
+  for (const netDung of [30, 50, 70, 89]) {
+    const be = tamBeMat(netDung);
+    assert.ok(be >= 2 && be <= 98);
+    if (netDung >= 45) assert.ok(tamLop(netDung, 0) - be >= 15, `netDung ${netDung}`);
+  }
+  assert.ok(LECH_BE_MAT < LECH_LOP[0]);
+});
+
+test('lopCuaY: nông / giữa / sâu', () => {
+  assert.equal(lopCuaY(0.2), 0);
+  assert.equal(lopCuaY(0), 1);
+  assert.equal(lopCuaY(-0.3), 2);
+});
+
+test('số kim theo bậc: Cao 150–300, Thấp ít hơn Vừa', () => {
+  assert.ok(SO_KIM.cao >= 150 && SO_KIM.cao <= 300);
+  assert.ok(SO_KIM.thap < SO_KIM.vua && SO_KIM.vua < SO_KIM.cao);
+  assert.equal(soTheoBac(SO_KIM.cao, 'cao'), SO_KIM.cao);
+  assert.equal(soTheoBac(SO_KIM.cao, 'thap'), SO_KIM.thap);
+  assert.equal(soTheoBac(3, 'thap'), 1, 'còn ít nhất một khi có');
+  assert.equal(soTheoBac(0, 'cao'), 0);
+});
+
+test('kim ba hướng: đúng 0/60/120° quanh trục c; không cờ thì một hướng', () => {
+  for (const goc0 of [0, 0.4, 2.1]) {
+    const gap = new Set<number>();
+    for (let i = 0; i < 300; i++) {
+      const g = gocKim(goc0, true, i / 300);
+      gap.add(Math.round(((g - goc0) * 180) / Math.PI));
+    }
+    assert.deepEqual([...gap].sort((a, b) => a - b), [0, 60, 120]);
+    assert.equal(gocKim(goc0, false, 0.9), goc0);
+  }
+  assert.equal(Math.round((gocKim(0, true, 0.999999) * 180) / Math.PI), 120);
+});
+
+test('bề rộng kim trên màn trong 1,5–3 px', () => {
+  for (const bk of [0.1, 0.5, 0.75, 1, 1.4, 3, 8]) {
+    const w = 2 * bk * heSoDayKim(bk);
+    assert.ok(w >= KIM_PX[0] - 1e-9 && w <= KIM_PX[1] + 1e-9, `bk ${bk}: ${w}`);
+  }
+  assert.equal(heSoDayKim(0), 1);
+});
+
+const chuanHoa = (v: number[]) => { const l = Math.hypot(...v); return v.map((x) => x / l) as [number, number, number]; };
+
+test('loé mặt phản xạ: đúng góc gương = 1, lệch xa = 0, hai mặt như nhau', () => {
+  const L = chuanHoa([1, 0, 1]), V: [number, number, number] = [0, 0, 1];
+  const N = chuanHoa([L[0] + V[0], L[1] + V[1], L[2] + V[2]]);
+  assert.ok(Math.abs(phanXaMat(L, N, V) - 1) < 1e-9);
+  assert.ok(Math.abs(phanXaMat(L, [-N[0], -N[1], -N[2]], V) - 1) < 1e-9, 'mặt sau cũng loé');
+  assert.equal(phanXaMat(L, [0, 1, 0], V), 0);
+});
+
+test('tơ ba hướng loé ở 2–3 trong 4 góc xoay 0/45/90/135° (đèn bút trường tối, nhìn từ trên)', () => {
+  // Hệ máy quay: V = +z; kim nằm trong mặt phẳng xy (song song mặt bàn), xoay đá = quay kim quanh z.
+  const L = HUONG_DEN_BUT.toi, V = [0, 0, 1] as const;
+  for (let g0 = 0; g0 < 180; g0 += 3) {
+    let lan = 0;
+    for (const yaw of [0, 45, 90, 135]) {
+      let max = 0;
+      for (const k of [0, 1, 2]) {
+        const g = ((g0 + yaw) * Math.PI) / 180 + gocKim(0, true, k / 3 + 0.01);
+        max = Math.max(max, loeKim([Math.cos(g), Math.sin(g), 0], L, V, MU_PHAN_XA_KIM));
+      }
+      if (max > 0.3) lan++;
+    }
+    assert.ok(lan >= 2 && lan <= 3, `goc0 ${g0}: ${lan}`);
+  }
+});
+
+test('thị sai: lớp nông và lớp sâu dời ngược chiều, lớp giữa đứng yên, kẹp con trỏ', () => {
+  assert.equal(thiSaiLop(0, 0, 1), 0);
+  assert.ok(thiSaiLop(0.2, 0, 1) > 0 && thiSaiLop(-0.2, 0, 1) < 0);
+  assert.equal(thiSaiLop(0.2, 0, 5), thiSaiLop(0.2, 0, 1));
+});
+
+test('trục c của mẫu: đơn vị, lệch 60–88° khỏi trục y, cố định theo hạt', () => {
+  for (const hat of [1, 7, 12345, 0xffffffff]) {
+    const c = trucCMau(hat);
+    assert.ok(Math.abs(Math.hypot(...c) - 1) < 1e-9);
+    const lech = (Math.acos(c[1]) * 180) / Math.PI;
+    assert.ok(lech >= 60 - 1e-9 && lech <= 88 + 1e-9);
+    assert.deepEqual(trucCMau(hat), c);
+  }
+});
+
+test('hướng tách nhân đôi: vuông góc hướng nhìn; nhìn dọc trục c thì 0', () => {
+  const out: number[] = [];
+  assert.equal(huongTachNhanDoi([0, 1, 0], [0, 1, 0], out), 0);
+  assert.deepEqual(out, [0, 0, 0]);
+  const g = huongTachNhanDoi(chuanHoa([1, 1, 0]), [0, 1, 0], out);
+  assert.ok(Math.abs(g - Math.PI / 4) < 1e-9);
+  assert.ok(Math.abs(out[0] - 1) < 1e-9 && Math.abs(out[1]) < 1e-9);
+  assert.ok(Math.abs(huongTachNhanDoi([1, 0, 0], [0, 1, 0], out) - Math.PI / 2) < 1e-9);
 });

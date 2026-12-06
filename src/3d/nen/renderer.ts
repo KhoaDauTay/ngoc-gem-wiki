@@ -94,6 +94,7 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
   renderer.shadowMap.needsUpdate = true;
   renderer.info.autoReset = false; // composer gọi render nhiều lần một khung: đặt lại thủ công đầu mỗi khung
   const canvas = renderer.domElement;
+  const gl = renderer.getContext();
   canvas.setAttribute('aria-hidden', 'true');
   canvas.dataset.bac = bac;
   khung.append(canvas);
@@ -218,6 +219,13 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
     if (!chay || !ve) return;
     idVe = requestAnimationFrame(vongVe);
     if (choBac) { truoc = 0; khungTruocVe = false; return; } // đang biên dịch cho bậc mới: giữ ảnh cũ
+    // L19: khung chưa có cỡ (Kho lần nạp đầu, phần tử ẩn) hay tab ẩn: bỏ lượt vẽ (tránh GL_INVALID_FRAMEBUFFER_OPERATION
+    // với framebuffer cỡ 0). Giữ canVe: khi có cỡ lại, ResizeObserver gọi coKhung và vòng vẽ vẽ ngay.
+    if (document.hidden || !khung.clientWidth || !khung.clientHeight || !gl.drawingBufferWidth || !gl.drawingBufferHeight) {
+      truoc = 0;
+      khungTruocVe = false;
+      return;
+    }
     const quay = nhip.nghi?.(t) ?? false;
     const coViec = canVe || conDong || giu.size > 0 || (nhip.ban?.(t) ?? false);
     if (!coViec && !quay) {

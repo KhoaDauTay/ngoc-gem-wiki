@@ -213,5 +213,5 @@ export function tomO(kq: KetQuaO, toiDa = 110): string {
   if (kq.kieu !== 'thay') return CHU_KIEU[kq.kieu];
   const c = kq.cau[0] ?? '';
   const t = c.length > toiDa ? `${c.slice(0, toiDa - 1).replace(/\s+\S*$/, '')}…` : c;
-  return kq.cau.length > 1 ? `${t} (+${kq.cau.length - 1})` : t;
+  return kq.cau.length > 1 ? `${t} Thêm ${kq.cau.length - 1} câu.` : t;
 }

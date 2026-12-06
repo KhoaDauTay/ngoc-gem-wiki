@@ -23,24 +23,29 @@ import { soViet } from './doc-thong-so.ts';
 import { bienTheChoiDuoc, coTheLamDapAn, quangTinhCua, type DaGame, type DuLieuGame, type MaPhepDo, type SongUV } from './kiem-dinh';
 import {
   CAC_HINH, DIEM_NGUON_GOC, GIA_DUNG_CU, SAI_TOI_DA, TEN_COT, TEN_HINH_THUC, TEN_KET_LUAN_NG,
-  caThanhLuu, caTuLuu, cauSoNgan, chonCaTruc, cotCua, diemLoai, giaTriMau, giaTriNgan,
-  kieuHienThi, mauTap, noiChim, oLuongSac as oLuongSacCa, phatQuangUv, phepDoCua, phepDoGhiDuoc, phepDoSong, taoCaBan, tuChoiCua,
+  caThanhLuu, caTuLuu, cauSoNgan, chonCaTruc, cotCua, diemLoai, giaTriMau,
+  kieuHienThi, kim3HuongCa, mauTap, nBetaCa, noiChim, oLuongSac as oLuongSacCa, phatQuangUv, phepDoCua, phepDoGhiDuoc, phepDoSong,
+  taoCaBan, tuChoiCua,
   type CaBan, type HinhThuc, type KetLuanNguonGoc, type MaDungCu, type NguonGoc,
 } from './ban';
 import type { MauVat } from '../3d/ban';
 import { coWebGL2, chonBac, docHinh, ghiHinh } from '../3d/nen/kha-nang';
 import { ganCongTac, phat, type TenAm } from './am-thanh';
-import { Z_SAN, type BanUI, type Canh, type DongCa, type HaiNgonCanh, type KetMau, type SuHuongDan, type TrangThaiThiKinh } from './ban-ui/hop-dong';
+import {
+  KX_CHUYEN_MS, KX_CUA_SO_PHONG, KX_THANG_DU, KX_THANG_TU, Z_SAN,
+  type BanUI, type Canh, type CuaSoThang, type DongCa, type HaiNgonCanh, type HinhHoiTu, type KetMau, type SuHuongDan,
+  type TrangThaiThiKinh,
+} from './ban-ui/hop-dong';
 import { taoCanh2D } from './ban-ui/canh-2d';
-import { taoManKet, taoTongKet } from './ban-ui/man-ket';
+import { oNghiVan, taoManKet, taoTongKet } from './ban-ui/man-ket';
 import { taoHuongDan } from './ban-ui/huong-dan';
 import { taoThiKinh } from './ban-ui/thi-kinh';
 import { ganThuatNgu } from './ban-ui/thuat-ngu-so';
 import { ganKeo, type DieuKhienKeo } from './ban-ui/thao-tac';
 import { URL_SO_MAU } from './lien-ket-url';
 import {
-  CAP_BA_MAU, tuongPhanDaSac, doSangPhanCucDu, doSangRad, hexSangTuyenTinh, khoaGocTren, nacGocTren, oLuongSac, taoKetQuaKhucXa,
-  tuyenTinhSangHex, vachKhucXa, type DauVaoKhucXa,
+  CAP_BA_MAU, doSangPhanCucDu, doSangRad, heSoHuong, hexSangTuyenTinh, khoaGocTren, mauDaSacTheoMuc, nacGocTren, oLuongSac,
+  taoKetQuaKhucXa, tuyenTinhSangHex, vachKhucXa, type DauVaoKhucXa,
 } from '../3d/hieu-ung/cong-thuc';
 import { LECH_LOP, lopNet, tamLop } from '../3d/da/lop-bao-the';
 import type { DaSac3D, MauUv, QuangTinh as QuangTinh3D, ThamSoPhanCuc } from '../3d/hop-dong';
@@ -49,8 +54,20 @@ const W_DU = 20; // độ: trong cửa sổ này bao thể hiện rõ hoàn toà
 const W_MO = 10; // độ: dải mờ dần hai bên cửa sổ
 const DO_MOI_PX = 0.5;
 const KHOP_CHI = 0.004; // sợi chỉ cách vạch bóng không quá chừng này thì "Đọc vạch bóng" (bàn phím) tính là trùng
-/** Khúc xạ kế: các hướng đá người chơi xoay trên lăng kính để đọc (bài Kiểm định 2: xoay đá, đọc nhiều hướng). */
+/**
+ * Khúc xạ kế: nút "Xoay đá" thêm 45° (bài Kiểm định 2: đọc nhiều hướng cách nhau khoảng 45°); hướng đá liên tục (#10):
+ * kéo thanh "Hướng đá", phím bước 5°, nút tween MS_XOAY_KX (quy ước trình bày).
+ */
 const BUOC_XOAY_KX = 45;
+const BUOC_PHIM_KX = 5;
+const MS_XOAY_KX = 300;
+/** Quả cầu hội tụ ở cảnh 2D (cảnh không có hoạt cảnh riêng): hạ/cất trong chừng này ms (như MS_CAU của A6). */
+const MS_CAU_2D = 250;
+/**
+ * Lưỡng chiết dị thường (#17, decision.md 2026-12-06): độ sáng hiển thị min(1, HE_SANG_ADR·I), khớp doSangAdr của
+ * src/3d/da/phan-cuc-da.ts (file đó import three nên chép hằng). Quy ước trình bày; phép thử tấm trên tính trên I gốc.
+ */
+const HE_SANG_ADR = 3.5;
 /** Kiểu cắt đo điểm trên khúc xạ kế (mặt cong: một vạch nhoè, không đọc lưỡng chiết). */
 const CHUA_DU_HUONG = 'Vạch còn dịch theo hướng đá. Xoay đá rồi đọc lại.';
 const KIEU_DO_DIEM = new Set(['cabochon', 'mat-meo', 'opal', 'anh-trang', 'sao', 'cabochon-van', 'ngoc-trai']);
@@ -77,6 +94,13 @@ const TI_SANG_HAN = 3;
 const TI_KHONG_DOI = 1.5;
 /** Ở chỗ sáng nhất: độ sáng lúc bắt chéo ≥ chừng này lần cực đại theo hướng đá. */
 const GAN_SANG_NHAT = 0.8;
+/**
+ * Kính phân cực (#3, decision.md 2026-12-06): một điều kiện ghi sổ cho mọi đá, xoay đủ một vòng (bài Kiểm định 3).
+ * Chữ tiến độ, tiếng tick ở mỗi bội 90° của đĩa và vạch loé giống nhau ở mọi đá; chỉ độ sáng viên đá khác.
+ */
+const VONG_PC = 360;
+/** Kính lưỡng sắc (#13): góc mở đầu cách điểm hai ô bằng màu (45° + k·90° so với trục) ít nhất chừng này độ. */
+const LS_CACH_BANG = 10;
 /** Hai ngón trên kính lúp: px kéo dọc → nấc núm lấy nét. */
 const NET_MOI_PX = 0.25;
 const TEN_LOP = ['Nông', 'Giữa', 'Sâu'] as const;
@@ -103,6 +127,32 @@ export function chuanGoc(d: number) {
 const goc360 = (y: number) => ((y % 360) + 360) % 360;
 
 const giam = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/**
+ * Một hoạt cảnh rAF huỷ được (xoay đá, kính phân cực ở khúc xạ kế, quả cầu hội tụ ở 2D), easeOutCubic. Giảm chuyển
+ * động: nhảy ngay tới cuối. Tab ẩn (không có khung hình): hẹn giờ dự phòng chốt ở cuối.
+ */
+function taoTween() {
+  let raf = 0, hen = 0;
+  const dung = () => { cancelAnimationFrame(raf); clearTimeout(hen); raf = 0; };
+  return {
+    dung,
+    dang: () => raf !== 0,
+    chay(ms: number, buoc: (e: number) => void, xong?: () => void) {
+      dung();
+      if (ms <= 0 || giam()) { buoc(1); xong?.(); return; }
+      const t0 = performance.now();
+      const het = () => { dung(); buoc(1); xong?.(); };
+      const khung = () => {
+        const k = Math.min(1, (performance.now() - t0) / ms);
+        if (k >= 1) { het(); return; }
+        buoc(1 - (1 - k) ** 3);
+        raf = requestAnimationFrame(khung);
+      };
+      raf = requestAnimationFrame(khung);
+      hen = window.setTimeout(() => { if (raf) het(); }, ms + 150);
+    },
+  };
+}
 const thuong = (s: string) => s.toLocaleLowerCase('vi');
 /** Âm thanh có thể chưa có tên mới (tick, cham do P3 thêm): không có thì im lặng, không ném lỗi. */
 const phatAm = (ten: string, tre = 0) => {
@@ -121,7 +171,7 @@ const mauUvCanh = (ca: CaBan, song: SongUV): MauUv | null => {
   return p && { mau: p.mau, baiCoMau: p.mauTuBai, cuong: p.cuong, lanQuang: p.lanQuang?.tau ?? 0 };
 };
 
-type AnhXoay = { yaw: number; daXoay: number; thayCuaSo: boolean; net: number; lanTat: number };
+type AnhXoay = { yaw: number; daXoay: number; thayCuaSo: boolean; net: number };
 /** Ca đặc biệt: đo thử từ trang đá, làm lại từ Sổ mẫu, ca tập. Không điểm, không tính ca trực. */
 type CheDoCa = 'thuong' | 'thu' | 'lam-lai' | 'tap';
 
@@ -205,24 +255,38 @@ export async function khoiDongBan(goc: HTMLElement) {
     yaw: number;
     daXoay: number;
     thayCuaSo: boolean;
-    /** Số lần qua góc tắt (kính phân cực, mỗi 90°). */
-    lanTat: number;
     chi: number;
     den: 'natri' | 'trang';
-    /** Khúc xạ kế: hướng đá trên lăng kính (độ, bội của BUOC_XOAY_KX), góc kính phân cực ở thị kính (null = không đặt). */
+    /**
+     * Khúc xạ kế: hướng đá trên lăng kính (độ, liên tục 0–180, #10), góc xoay của đá gửi cảnh (cộng dồn, không nhảy khi
+     * kxGoc quay vòng), góc kính phân cực ở thị kính (độ liên tục 0–90; null = không đặt).
+     */
     kxGoc: number;
+    kxYaw: number;
     kxPC: number | null;
+    /** Thị kính khúc xạ kế đang ở cửa sổ phóng quanh sợi chỉ (#8); false = toàn thang (lúc mở). */
+    kxPhong: boolean;
+    /** Khúc xạ kế, đá lưỡng trục có nβ (#2): vạch thấp nhỏ nhất và vạch cao lớn nhất đã thấy qua các hướng đá. */
+    kxThap: number;
+    kxCao: number;
     /** Kính phân cực: góc tấm trên (độ, 90 = bắt chéo, 0 = song song; đã khoá nấc). */
     gocTren: number;
     /** Hướng đá (yaw) lúc còn bắt chéo, mốc của phép thử xoay tấm trên 90°; null = đá đã xoay khi tấm trên lệch. */
     pcCheo: number | null;
     /** Kết quả phép thử xoay tấm trên 90° (thêm vào dòng sổ phân cực). */
     pcThu: string | null;
+    /** Kính phân cực: đã hạ quả cầu hội tụ (#20), tiến độ hạ 0–1 (hoạt cảnh của cảnh hay của UI ở 2D). */
+    pcCau: boolean;
+    cauTien: number;
     /** Kính lúp: trường sáng / tối. */
     truong: 'sang' | 'toi';
     /** Kính lưỡng sắc: hướng nhìn qua đá (0–2) và các trục màu đã thấy khi xoay đủ 90° ở một hướng. */
     lsHuong: number;
     lsTruc: Set<number>;
+    /** Góc trục đa sắc của mẫu (độ), chốt lần đầu cầm kính lưỡng sắc (#13); null = chưa cầm. */
+    lsPhi: number | null;
+    /** Đã xoay đủ 90° ở một hướng có hệ số đa sắc > 0 (#11). Chưa thì dòng sổ ghi đúng điều thấy: hai ô cùng màu. */
+    lsCo: boolean;
     /** Phát quang của lần bật đèn gần nhất (tắt đèn vẫn truyền để cảnh cho lân quang tắt dần). */
     pqUv: MauUv | null;
     songUv: SongUV | null;
@@ -248,6 +312,22 @@ export async function khoiDongBan(goc: HTMLElement) {
   let glKx = false;
   /** Dụng cụ thị kính GL đang mở (khúc xạ kế hay lưỡng sắc). */
   let glMa: 'khuc-xa-ke' | 'luong-sac' | null = null;
+  /** Hình giao thoa quả cầu hội tụ đang do GL vẽ (#20). */
+  let glHt = false;
+  /** Đang cầm kính phân cực (không bị từ chối): thị kính phân cực có thể chỉ có GL, không có SVG (#4). */
+  let pcMo = false;
+  /** Khúc xạ kế đang kéo sợi chỉ, kéo hướng đá hay đang tween xoay (#8, #10): thị kính lấy mẫu lại mỗi khung, không damp. */
+  let keoKx = false;
+  /** Nội suy cửa sổ thang giữa toàn thang và cửa sổ phóng (#8): cửa sổ lúc bắt đầu chuyển, mốc thời gian. */
+  let csChuyen: { tu: CuaSoThang; t0: number } | null = null;
+  let csRaf = 0;
+  /** Tween nút "Xoay đá" / "Xoay kính" ở khúc xạ kế (#10) và đích của chúng (lần bấm giữa chừng cộng vào đích). */
+  const twKxDa = taoTween(), twKxPc = taoTween();
+  let kxYawDich = 0, kxPcDich = 0;
+  /** Hạ / cất quả cầu hội tụ khi cảnh không có hoạt cảnh riêng (2D). */
+  const twCau = taoTween();
+  /** Thanh kéo hướng đá ở khúc xạ kế (#10). */
+  let keoKxGoc: DieuKhienKeo | null = null;
   /** Núm lấy nét liên tục khi kéo hai ngón (datNet làm tròn từng nấc). */
   let netHaiNgon = 0;
   /** Sóng UV vừa bật, đang chờ ghi (đổi sóng, tắt hay cất đèn trước khi hết giờ chờ thì ghi luôn). */
@@ -267,8 +347,20 @@ export async function khoiDongBan(goc: HTMLElement) {
   const kqKx = taoKetQuaKhucXa();
   /** Kính lưỡng sắc: màu hai trục và hai ô (RGB tuyến tính), dùng lại. */
   const lsO = [0, 0, 0], lsE = [0, 0, 0], ls1 = [0, 0, 0], ls2 = [0, 0, 0];
-  /** Góc trục đa sắc của mẫu so với hướng 0 của nút xoay (độ, theo hạt giống ca). */
-  const phiLs = (ca: CaBan) => (hatCa(ca) >>> 5) % 180;
+  /**
+   * Góc trục đa sắc của mẫu so với hướng 0 của nút xoay (độ): theo hạt giống ca, chốt lần đầu cầm kính lưỡng sắc
+   * (chotPhiLs) để góc mở đầu không rơi vào điểm hai ô bằng màu (#13).
+   */
+  const phiLs = (ca: CaBan) => (s && s.ca === ca && s.lsPhi != null ? s.lsPhi : (hatCa(ca) >>> 5) % 180);
+  /** #13: lần đầu cầm kính lưỡng sắc, θ − φ cách 45° + k·90° ít nhất LS_CACH_BANG; xa quá thì dời φ 25°. */
+  function chotPhiLs(st: TT): boolean {
+    if (st.lsPhi != null) return false;
+    let phi = (hatCa(st.ca) >>> 5) % 180;
+    const d = (((st.yaw - phi) % 90) + 90) % 90;
+    if (Math.abs(d - 45) < LS_CACH_BANG) phi = (phi + 25) % 180;
+    st.lsPhi = phi;
+    return true;
+  }
   const tt = () => s as TT;
   /** Quang tính cho cảnh 3D và vachKhucXa: kiem-dinh.ts ghi dấu 'duong' / 'am', hợp đồng 3D ghi '+' / '-'. */
   const quangTinh3D = (da: DaGame): QuangTinh3D | null => {
@@ -289,32 +381,111 @@ export async function khoiDongBan(goc: HTMLElement) {
   }
   /**
    * Độ sáng của đá giữa hai kính phân cực (một hàm cho thị kính SVG, cảnh 2D, cảnh 3D: doSangPhanCucDu). null = bài
-   * không ghi: không vẽ sáng/tối, không ghi sổ.
+   * không ghi: không vẽ sáng/tối, không ghi sổ. Nhánh theo dangHuong ở đây chỉ quyết định độ sáng viên đá (hiện tượng
+   * thật); chữ, âm thanh, khung không theo nhánh nào (#3).
    */
-  function sangPC(ca: CaBan, yawDo: number, gocTrenDo: number): number | null {
+  function sangPC(ca: CaBan, yawDo: number, gocTrenDo: number, hien = true): number | null {
     const dh = ca.quanSat.dangHuong;
     const b = doSangRad(gocTrenDo);
     if (dh === 'di-huong') return doSangPhanCucDu(doSangRad(yawDo), b, true, DELTA_DI_HUONG);
+    // #21: thể tập hợp bán trong = vô số hạt dị hướng xếp mọi hướng: trung bình doSangPhanCucDu theo θ (cùng δ quy ước
+    // của đá dị hướng) = cos²γ − ½·sin²(δ/2)·cos 2γ; bắt chéo vẫn sáng, xoay đá không đổi ("sáng suốt vòng").
+    if (ca.dapAn.tapHop) {
+      const sd = Math.sin(DELTA_DI_HUONG / 2);
+      return Math.min(1, Math.max(0, Math.cos(b) ** 2 - 0.5 * sd * sd * Math.cos(2 * b)));
+    }
     if (dh !== 'dang-huong') return doSangPhanCucDu(0, b, null);
     const d = deltaAdr(ca);
-    return d == null ? doSangPhanCucDu(0, b, false) : doSangPhanCucDu(doSangRad(yawDo + phiAdr(ca)), b, true, d);
+    if (d == null) return doSangPhanCucDu(0, b, false);
+    const i = doSangPhanCucDu(doSangRad(yawDo + phiAdr(ca)), b, true, d) ?? 0;
+    // #17: hiển thị nhân HE_SANG_ADR (khớp chế độ 3 của phan-cuc-da.ts); hien = false: cường độ gốc cho phép thử tấm trên.
+    return hien ? Math.min(1, HE_SANG_ADR * Math.max(0, i)) : i;
   }
   /** Cặp trục kính lưỡng sắc đang thấy: đá ba màu đổi cặp theo hướng nhìn (CAP_BA_MAU), đá hai màu luôn [0, 1]. */
   const capLs = (soMau: number, huong: number): readonly [number, number] => (soMau >= 3 ? CAP_BA_MAU[huong % 3]! : [0, 1]);
+  /**
+   * Màu trục kính lưỡng sắc của ca (#7): màu bài kéo/đẩy trong Lab cho tới ΔE đích theo mức chữ bài (mauDaSacTheoMuc,
+   * quy ước trình bày ở decision.md). Tính một lần mỗi ca; đi với tuongPhan = 1. Bài không ghi màu: màu dự phòng giữ nguyên.
+   */
+  const mauLsCache = new WeakMap<CaBan, string[]>();
+  function mauLs(ca: CaBan): string[] {
+    let m = mauLsCache.get(ca);
+    if (!m) {
+      const o = oLuongSacCa(ca);
+      m = o.tuBai ? mauDaSacTheoMuc(o.mau, o.cuong) : [...o.mau];
+      if (m.length < o.mau.length) m = [...o.mau];
+      mauLsCache.set(ca, m);
+    }
+    return m;
+  }
+  /**
+   * Hệ số chênh hai ô theo hướng nhìn (#11, heSoHuong): chỉ đá đơn trục mà bài ghi quang tính; một trong ba hướng là dọc
+   * trục c (hai ô bằng nhau). Đá lưỡng trục giữ như cũ (luong-sac.md Đ2; đá ba màu đã đổi cặp trục theo hướng), đá khác 1.
+   */
+  function heSoLs(ca: CaBan, huong: number): number {
+    const qt = quangTinh3D(ca.dapAn);
+    return qt?.loai === 'don-truc' ? heSoHuong(qt, huong, hatCa(ca)) : 1;
+  }
   /** Đa sắc cho cảnh 3D: hai màu đầu là cặp trục đang nhìn (đá ba màu xếp lại theo hướng). null = không đa sắc. */
   function daSacCa(ca: CaBan, huong: number): DaSac3D | null {
     if (ca.quanSat.daSac !== 'co') return null;
-    const o = oLuongSacCa(ca);
-    const tuongPhan = o.tuBai ? tuongPhanDaSac(o.cuong) : 1;
+    const mau = mauLs(ca);
+    const tuongPhan = heSoLs(ca, huong);
     const phi = doSangRad(phiLs(ca));
-    if (o.mau.length >= 3) {
+    if (mau.length >= 3) {
       const [i, j] = capLs(3, huong);
       const k = 3 - i - j;
-      return { mau: [o.mau[i]!, o.mau[j]!, o.mau[k]!], tuongPhan, phi };
+      return { mau: [mau[i]!, mau[j]!, mau[k]!], tuongPhan, phi };
     }
-    return { mau: [o.mau[0]!, o.mau[1]!], tuongPhan, phi };
+    return { mau: [mau[0]!, mau[1]!], tuongPhan, phi };
   }
   const doDiem = (ca: CaBan) => KIEU_DO_DIEM.has(ca.dapAn.kieu);
+  /**
+   * Hình giao thoa qua quả cầu hội tụ (#20), theo quang tính (bài ghi hoặc suy từ hệ tinh thể, quangTinhCua): đơn trục
+   * chữ thập + vòng, lưỡng trục hai nhánh, họ thạch anh mắt bò. Không có hình (trường tối): đá không dị hướng, thể tập
+   * hợp, đá đục. Không nhãn, không ghi sổ.
+   */
+  function hinhHoiTu(ca: CaBan): HinhHoiTu | null {
+    if (ca.dapAn.tapHop || ca.quanSat.dangHuong !== 'di-huong') return null;
+    if (ca.dapAn.nhom === 'thach-anh') return 'mat-bo';
+    const qt = quangTinhCua(ca.dapAn);
+    return qt?.loai === 'don-truc' ? 'chu-thap' : qt?.loai === 'luong-truc' ? 'hyperbol' : null;
+  }
+  /** Cửa sổ thang đích (#8): toàn thang khi mới mở; cửa sổ KX_CUA_SO_PHONG quanh sợi chỉ khi đã kéo sợi chỉ. */
+  function cuaSoDich(st: TT): CuaSoThang {
+    const tu = KX_THANG_TU, den = dc.khucXaKe.gioiHan + KX_THANG_DU;
+    if (!st.kxPhong) return [tu, den];
+    const h = KX_CUA_SO_PHONG / 2;
+    const c = Math.min(den - h, Math.max(tu + h, st.chi));
+    return [c - h, c + h];
+  }
+  /** Cửa sổ thang đang hiện: đích, hoặc đang nội suy KX_CHUYEN_MS từ cửa sổ cũ tới đích (đích còn đi theo sợi chỉ). */
+  function cuaSoKx(st: TT): CuaSoThang {
+    const d = cuaSoDich(st);
+    if (!csChuyen) return d;
+    const k = Math.min(1, (performance.now() - csChuyen.t0) / KX_CHUYEN_MS);
+    const e = 1 - (1 - k) ** 3;
+    return [csChuyen.tu[0] + (d[0] - csChuyen.tu[0]) * e, csChuyen.tu[1] + (d[1] - csChuyen.tu[1]) * e];
+  }
+  /** Đổi tầng nhìn của thị kính khúc xạ kế (#8): nội suy cửa sổ trong KX_CHUYEN_MS; giảm chuyển động thì nhảy ngay. */
+  function doiTangKx(st: TT, phong: boolean) {
+    if (st.kxPhong === phong) return;
+    const tu = cuaSoKx(st);
+    st.kxPhong = phong;
+    cancelAnimationFrame(csRaf);
+    csChuyen = null;
+    if (!giam()) {
+      csChuyen = { tu, t0: performance.now() };
+      const khung = () => {
+        if (!csChuyen || s !== st) { csChuyen = null; return; }
+        if (performance.now() - csChuyen.t0 >= KX_CHUYEN_MS) csChuyen = null;
+        capNhatThiKinh();
+        if (csChuyen) csRaf = requestAnimationFrame(khung);
+      };
+      csRaf = requestAnimationFrame(khung);
+    }
+    capNhatThiKinh();
+  }
   /**
    * Dòng sổ: cauSoNgan (ban.ts) cộng phần của giao diện đợt hiệu ứng 3D. UV: chữ mức độ của bài (mucChu, không in số
    * quy ước), "bài không nêu màu" khi bài không nêu (3.8). Khúc xạ kế đo điểm (mặt cong): một số, không lưỡng chiết (3.4).
@@ -330,6 +501,8 @@ export async function khoiDongBan(goc: HTMLElement) {
       return st?.pcThu ? `${dong}; ${st.pcThu}` : dong;
     }
     if (m === 'daSac' && qs.daSac === 'co') {
+      // #11: chỉ mới xoay ở hướng dọc trục c (hai ô bằng nhau): ghi đúng điều thấy, không nhắc đổi hướng.
+      if (st && !st.lsCo) return 'Lưỡng sắc: hai ô cùng màu';
       const o = oLuongSacCa(ca);
       const ba = o.mau.length >= 3 && !!st && st.lsTruc.size >= 3 ? ', đổi hướng thấy màu thứ ba' : '';
       return `${c}${ba}${o.tuBai ? '' : ', bài không ghi màu'}`;
@@ -343,7 +516,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     return `${c}${p.mucChu ? (khongMau ? ` ${p.mucChu}` : `, ${p.mucChu}`) : ''}${khongMau ? ', bài không nêu màu' : ''}`;
   }
   /** Góc xoay đá gửi cảnh: trên khúc xạ kế là hướng đá trên lăng kính, các dụng cụ xoay khác dùng yaw. */
-  const yawCanh = (st: TT) => (st.dungCu === 'khuc-xa-ke' ? st.kxGoc : st.yaw);
+  const yawCanh = (st: TT) => (st.dungCu === 'khuc-xa-ke' ? st.kxYaw : st.yaw);
 
   // ---------- Cảnh: 2D ngay, 3D thay sau (review A-3) ----------
   /**
@@ -361,6 +534,10 @@ export async function khoiDongBan(goc: HTMLElement) {
     nhanDoi: !!ca.dapAn.nhanDoi,
     daSac: daSacCa(ca, huong),
     phanCuc: phanCucCa(ca),
+    // Đợt 0 (A1): kim ba hướng 0/60/120° của đám tơ, nβ của mẫu (null = bài không ghi), thể tập hợp "luôn sáng" (#21).
+    kim3Huong: kim3HuongCa(ca),
+    nBeta: nBetaCa(ca),
+    tapHop: !!ca.dapAn.tapHop,
   });
   const nhanCoc = () => dc.chatLong.danhSach.map((c) => soViet(c.tyTrong));
   const taoLop = () => {
@@ -444,6 +621,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     capNhatNhanSan();
     glKx = false; // cảnh mới: thị kính GL (nếu có) chưa mở
     glMa = null;
+    glHt = false;
     capNhatThiKinh();
     if (dangTha) bao('Cảnh 3D gián đoạn, đã chuyển sang 2D. Thả lại vào chất lỏng.');
   }
@@ -608,13 +786,16 @@ export async function khoiDongBan(goc: HTMLElement) {
     if (cheDo === 'thuong' && caTruc.length >= SO_MAU_CA) caTruc = [];
     s = {
       ca, cheDo, ghi: new Map(), thuTu: [], doanSai: [], loaiTay: new Set(), chon: null, xong: false, dungCu: null,
-      yaw: 0, daXoay: 0, thayCuaSo: false, lanTat: 0, chi: 1.5, den: 'natri', kxGoc: 0, kxPC: null, pqUv: null, songUv: null, dangTha: false,
-      gocTren: 90, pcCheo: null, pcThu: null, truong: 'toi', lsHuong: 0, lsTruc: new Set(),
+      yaw: 0, daXoay: 0, thayCuaSo: false, chi: 1.5, den: 'natri', kxGoc: 0, kxYaw: 0, kxPC: null, kxPhong: false,
+      kxThap: Infinity, kxCao: -Infinity, pqUv: null, songUv: null, dangTha: false,
+      gocTren: 90, pcCheo: null, pcThu: null, pcCau: false, cauTien: 0, truong: 'toi', lsHuong: 0, lsTruc: new Set(), lsPhi: null, lsCo: false,
       soCa: cheDo === 'thuong' ? caTruc.length + 1 : 0, net: 0, phong: 1, buocNguonGoc: false, diemLoai: 0,
       chonNguonGoc: null, keoTruoc: null, hoanTac: null, netTruocLan: null,
     };
     if (khoiPhuc) {
       const st = s;
+      // #11: dòng lưỡng sắc đã lưu là "cùng màu" (mới xoay ở hướng dọc trục) thì giữ nguyên, không dựng lại thành "khác màu".
+      st.lsCo = !khoiPhuc.ghi.some(([m, c]) => m === 'daSac' && c === 'Lưỡng sắc: hai ô cùng màu');
       for (const [m, c] of khoiPhuc.ghi) {
         // Câu sổ dựng lại từ quan sát (không tin chuỗi đã lưu).
         const cau = cauSo(ca, m as MaPhepDo) || c;
@@ -665,7 +846,8 @@ export async function khoiDongBan(goc: HTMLElement) {
   type DongLuu = Omit<DongCa, 'da' | 'khach'> & { da: string; khach: string };
   function luuNgay() {
     const st = s;
-    if (!st) return;
+    // L11: ca đo thử và ca tập không lưu (mở ca thường sau đó không bị khôi phục thành ca không điểm).
+    if (!st || st.cheDo === 'thu' || st.cheDo === 'tap') return;
     const x = caThanhLuu(st.ca);
     if (!x) return;
     luuCa({
@@ -691,6 +873,11 @@ export async function khoiDongBan(goc: HTMLElement) {
     }).slice(0, SO_MAU_CA);
     const ca = caTuLuu(dl, c.ca);
     const meta = (c.ca ?? {}) as { che?: CheDoCa; xong?: number };
+    // L11: bản lưu cũ của ca đo thử / ca tập (trước khi luuNgay bỏ qua hai chế độ này) không mở lại.
+    if (meta.che === 'thu' || meta.che === 'tap') {
+      xoaCa();
+      return false;
+    }
     if (!ca) return false;
     const cheDo: CheDoCa = meta.che && ['thuong', 'thu', 'lam-lai', 'tap'].includes(meta.che) ? meta.che : 'thuong';
     thamSoDau = false;
@@ -780,8 +967,24 @@ export async function khoiDongBan(goc: HTMLElement) {
     // Bậc có thể tự hạ khi máy chậm: vignette CSS của bậc Thấp theo bậc hiện tại.
     const bacNay = sanKhau.dataset.kieu === '3d' ? (canh as { bac?(): string }).bac?.() : undefined;
     if (bacNay) sanKhau.dataset.bac = bacNay;
-    st.lanTat = 0;
     st.thayCuaSo = false;
+    st.kxThap = Infinity;
+    st.kxCao = -Infinity;
+    // #8, #10: mở lại khúc xạ kế thì thấy toàn thang; tween xoay đang chạy dừng ở chỗ đang hiện.
+    twKxDa.dung();
+    twKxPc.dung();
+    keoKx = false;
+    st.kxPhong = false;
+    cancelAnimationFrame(csRaf);
+    csChuyen = null;
+    // #20: rời kính phân cực thì cất quả cầu (cảnh 3D tự cất khi ra khỏi chế độ).
+    twCau.dung();
+    st.pcCau = false;
+    st.cauTien = 0;
+    // #18: rời kính lúp thì bỏ thị sai.
+    if (truoc === 'kinh-lup' && ma !== 'kinh-lup') canh.datThiSai?.(0, 0);
+    // #13: lần đầu cầm kính lưỡng sắc chốt góc trục (góc mở đầu không ở điểm hai ô bằng màu); cảnh nhận φ mới.
+    if (ma === 'luong-sac' && chotPhiLs(st)) canh.capNhatDaSac?.(daSacCa(st.ca, st.lsHuong));
     st.songUv = null;
     // Kính phân cực luôn bắt đầu bắt chéo (quyết định 3); xoay tấm trên là thao tác thêm.
     st.gocTren = 90;
@@ -834,82 +1037,126 @@ export async function khoiDongBan(goc: HTMLElement) {
     const st = tt();
     const qs = st.ca.quanSat;
     if (st.dungCu === 'khuc-xa-ke' && qs.ri) {
-      const cs = Math.min(THANG.max - 0.05, Math.max(THANG.min + 0.05, st.chi));
       // Bản sao: thị kính có thể giữ kq tới lần vẽ sau, còn kqKx bị ghi đè mỗi lần tính.
       const kq = structuredClone(tinhKhucXa(st));
+      // #8: toàn thang khi mở, cửa sổ phóng khi kéo sợi chỉ (cuaSoKx tự nội suy). #19: nhoe 1 = vạch sắc: cảnh đậy nắp
+      // khi ghé mắt (gheMat) và giọt dầu có từ lúc đặt đá; UI chưa có thao tác mở nắp riêng.
       return {
-        ma: 'khuc-xa-ke' as const, chi: st.chi, kq, den: st.den, cuaSo: [cs - 0.05, cs + 0.05] as [number, number],
-        gocDa: st.kxGoc, gocPC: st.kxPC, diem: doDiem(st.ca),
+        ma: 'khuc-xa-ke' as const, chi: st.chi, kq, den: st.den, cuaSo: cuaSoKx(st),
+        gocDa: st.kxGoc, gocPC: st.kxPC, diem: doDiem(st.ca), nhoe: 1, dangKeo: keoKx,
       };
     }
     if (st.dungCu === 'luong-sac') {
       // Màu trục đọc từ bài (ban.ts oLuongSac, mau-da-sac.ts); hai ô theo góc do oLuongSac (cong-thuc.ts) tính: chênh
       // ∝ |cos 2(θ − φ)|, lặp mỗi 90°. Đá không đa sắc: hai ô cùng màu thân. Đá ba màu (bài ghi): cặp trục theo hướng
       // nhìn qua đá (nút "Đổi hướng").
+      // #7: màu trục đã kéo theo ΔE đích (mauLs, một lần mỗi ca), tuongPhan = hệ số hướng nhìn (#11).
       const o = oLuongSacCa(st.ca);
-      const [i, j] = capLs(o.mau.length, st.lsHuong);
-      hexSangTuyenTinh(o.mau[i]!, lsO);
-      hexSangTuyenTinh(o.mau[j]!, lsE);
-      oLuongSac(lsO, lsE, doSangRad(st.yaw), doSangRad(phiLs(st.ca)), o.tuBai ? tuongPhanDaSac(o.cuong) : 1, ls1, ls2);
+      const mau = st.ca.quanSat.daSac === 'co' ? mauLs(st.ca) : o.mau;
+      const [i, j] = capLs(mau.length, st.lsHuong);
+      const hs = st.ca.quanSat.daSac === 'co' ? heSoLs(st.ca, st.lsHuong) : 1;
+      hexSangTuyenTinh(mau[i]!, lsO);
+      hexSangTuyenTinh(mau[j]!, lsE);
+      oLuongSac(lsO, lsE, doSangRad(st.yaw), doSangRad(phiLs(st.ca)), hs, ls1, ls2);
       const c = Math.cos(doSangRad(st.yaw - phiLs(st.ca))) ** 2;
-      // Tên màu chỉ hiện sau khi đã ghi kết quả (không đọc hộ); ô nào gần trục nào thì mang tên trục đó.
+      // Tên màu chỉ hiện sau khi đã ghi kết quả "khác màu" (không đọc hộ), và không ở hướng hai ô bằng nhau; ô nào gần
+      // trục nào thì mang tên trục đó.
       const ti = o.ten[i], tj = o.ten[j];
-      const ten = st.ghi.has('daSac') && o.tuBai && ti && tj ? (c >= 0.5 ? [ti, tj] : [tj, ti]) as [string, string] : undefined;
+      const ten = st.ghi.has('daSac') && st.lsCo && hs > 0 && o.tuBai && ti && tj ? (c >= 0.5 ? [ti, tj] : [tj, ti]) as [string, string] : undefined;
       return {
         ma: 'luong-sac' as const,
         mau: [tuyenTinhSangHex(ls1[0]!, ls1[1]!, ls1[2]!), tuyenTinhSangHex(ls2[0]!, ls2[1]!, ls2[2]!)] as [string, string],
         huong: st.lsHuong,
+        heSoHuong: hs,
+        yaw: goc360(st.yaw),
+        dangKeo,
         ...(ten ? { ten } : {}),
       };
     }
     if (st.dungCu === 'phan-cuc') {
       const cb = Math.cos(doSangRad(st.gocTren));
+      // #3: không huy hiệu số lần tắt; #4: không phủ tối cả đĩa. #20: quả cầu hội tụ (hạ hay đang cất dần), không nhãn.
+      const cau = st.pcCau || st.cauTien > 0;
       return {
         ma: 'phan-cuc' as const, goc: goc360(st.yaw), gocTren: st.gocTren, sang: sangPC(st.ca, st.yaw, st.gocTren),
-        truong: cb * cb, lanTat: Math.min(2, st.lanTat), can: 2, phuToi: sanKhau.dataset.kieu !== '3d',
+        truong: cb * cb, dangKeo,
+        ...(cau ? { cauHoiTu: { bat: st.pcCau, hinh: hinhHoiTu(st.ca), tien: st.cauTien } } : {}),
       };
     }
     return null;
   }
   /**
-   * Thị kính GL của cảnh 3D cho khúc xạ kế (A6, bậc Cao/Vừa): mở/cập nhật/đóng. Trả true khi GL đang vẽ trường nhìn.
-   * Gọi mỗi lần trạng thái đo đổi (không mỗi khung); bậc tự hạ xuống Thấp thì lần gọi sau trả false, SVG vẽ lại.
+   * Thị kính GL của cảnh 3D (A6, bậc Cao/Vừa): khúc xạ kế, lưỡng sắc, hình giao thoa quả cầu hội tụ. Mở/cập nhật/đóng;
+   * mỗi lần chỉ một. Trả true khi GL đang vẽ; bậc tự hạ xuống Thấp thì lần gọi sau trả false, SVG vẽ lại.
    */
   function thiKinhGl(t: TrangThaiThiKinh | null): boolean {
+    const ma = t?.ma ?? null;
     try {
-      // Kính lưỡng sắc (A6 datLuongSac): hai ô có ảnh thật của đá.
-      if (glMa === 'luong-sac' && t?.ma !== 'luong-sac') { canh.thiKinhLuongSac?.(null); glMa = null; glKx = false; }
-      if (t?.ma === 'luong-sac') {
-        if (glMa === 'khuc-xa-ke') canh.thiKinhKhucXa?.(null);
-        glKx = !!canh.thiKinhLuongSac?.({ mau: t.mau }, thiKinh.vungTron());
+      if (glMa === 'luong-sac' && ma !== 'luong-sac') canh.thiKinhLuongSac?.(null);
+      if (glMa === 'khuc-xa-ke' && ma !== 'khuc-xa-ke') canh.thiKinhKhucXa?.(null);
+      if (glMa && glMa !== ma) { glMa = null; glKx = false; }
+      if (glHt && ma !== 'phan-cuc') { canh.thiKinhHoiTu?.(null); glHt = false; }
+      if (!t) return false;
+      const khung = thiKinh.vungTron();
+      if (t.ma === 'luong-sac') {
+        glKx = !!canh.thiKinhLuongSac?.({ mau: t.mau, ...(t.yaw != null ? { yaw: t.yaw } : {}), dangKeo: !!t.dangKeo }, khung);
         glMa = glKx ? 'luong-sac' : null;
         return glKx;
       }
-      if (!canh.thiKinhKhucXa) { glMa = null; return (glKx = false); }
-      if (!t || t.ma !== 'khuc-xa-ke') {
-        if (glKx) canh.thiKinhKhucXa(null);
-        glMa = null;
-        return (glKx = false);
+      if (t.ma === 'khuc-xa-ke') {
+        glKx = !!canh.thiKinhKhucXa?.({
+          kq: t.kq, den: t.den, chi: t.chi, cuaSo: t.cuaSo, gocPC: t.gocPC, diem: t.diem, nhoe: t.nhoe ?? 1, dangKeo: !!t.dangKeo,
+        }, khung);
+        glMa = glKx ? 'khuc-xa-ke' : null;
+        return glKx;
       }
-      glKx = canh.thiKinhKhucXa({ kq: t.kq, den: t.den, chi: t.chi, cuaSo: t.cuaSo, gocPC: t.gocPC }, thiKinh.vungTron());
-      glMa = glKx ? 'khuc-xa-ke' : null;
-    } catch { glKx = false; glMa = null; }
-    return glKx;
+      // Kính phân cực: GL chỉ vẽ hình giao thoa khi quả cầu đã hạ (hay đang cất dần); khung null = giữa sân khấu.
+      const c = t.cauHoiTu;
+      if (c && (c.bat || (c.tien ?? 1) > 0)) {
+        glHt = !!canh.thiKinhHoiTu?.({ hinh: c.hinh, goc: t.goc, ...(c.tien != null ? { tien: c.tien } : {}) }, thiKinhMo === 'phan-cuc' ? khung : null);
+      } else if (glHt) {
+        canh.thiKinhHoiTu?.(null);
+        glHt = false;
+      }
+      return glHt;
+    } catch {
+      glKx = false; glMa = null; glHt = false;
+      return false;
+    }
   }
   const coGl = (t: TrangThaiThiKinh) => t.ma === 'khuc-xa-ke' || t.ma === 'luong-sac';
+  /**
+   * Kính phân cực (#4): cảnh 3D đã lùi máy quay cho thấy một vành tấm trên, nên không mở thị kính SVG chồng lên; chỉ mở
+   * SVG ở cảnh 2D, hoặc khi quả cầu hội tụ hạ mà GL không vẽ được hình (bậc Thấp).
+   */
+  function capNhatThiKinhPc(t: Extract<TrangThaiThiKinh, { ma: 'phan-cuc' }>) {
+    const gl = thiKinhGl(t);
+    const cau = !!t.cauHoiTu && (t.cauHoiTu.bat || (t.cauHoiTu.tien ?? 1) > 0);
+    const svg = sanKhau.dataset.kieu !== '3d' || (cau && !gl);
+    if (svg) {
+      const t2 = gl ? { ...t, gl: true } : t;
+      if (thiKinhMo === 'phan-cuc') thiKinh.capNhat(t2);
+      else { thiKinh.mo(t2); thiKinhMo = 'phan-cuc'; }
+    } else if (thiKinhMo === 'phan-cuc') {
+      thiKinh.dong();
+      thiKinhMo = null;
+    }
+  }
   /** Lượt ghé mắt khúc xạ kế đang chờ máy quay (đổi dụng cụ giữa chừng thì lượt cũ bỏ). */
   let luotGhe = 0;
   function moThiKinh(ma: MaDungCu | null) {
     try {
       const t = ma ? trangThaiThiKinh() : null;
       const luot = ++luotGhe;
+      pcMo = t?.ma === 'phan-cuc';
       if (thiKinhMo && (!t || thiKinhMo !== ma)) {
         if (thiKinhMo === 'khuc-xa-ke') void canh.gheMat?.(false)?.catch(() => undefined);
         thiKinh.dong();
         thiKinhMo = null;
       }
-      if (!t || !coGl(t)) thiKinhGl(null);
+      if (!t || !coGl(t)) thiKinhGl(t?.ma === 'phan-cuc' ? t : null);
       if (!t) return;
+      if (t.ma === 'phan-cuc') { capNhatThiKinhPc(t); return; }
       const mo = () => {
         if (luot !== luotGhe || s?.dungCu !== ma) return;
         const t2 = trangThaiThiKinh() ?? t;
@@ -925,10 +1172,12 @@ export async function khoiDongBan(goc: HTMLElement) {
     } catch { /* thị kính lỗi không chặn đo */ }
   }
   function capNhatThiKinh() {
-    if (!thiKinhMo) return;
-    const t = trangThaiThiKinh();
+    if (!thiKinhMo && !pcMo) return;
     try {
+      const t = trangThaiThiKinh();
       if (!t) return;
+      if (t.ma === 'phan-cuc') { if (pcMo) capNhatThiKinhPc(t); return; }
+      if (!thiKinhMo) return;
       if (coGl(t) && thiKinhGl(t)) thiKinh.capNhat({ ...t, gl: true });
       else thiKinh.capNhat(t);
     } catch { /* bỏ qua */ }
@@ -958,7 +1207,10 @@ export async function khoiDongBan(goc: HTMLElement) {
     }
     return tot;
   }
-  /** Kính lúp: ảnh mờ theo độ lệch nét; bao thể hiện theo (độ rõ theo góc) × (độ nét). */
+  /**
+   * Kính lúp: ảnh mờ theo độ lệch nét; bao thể hiện theo độ nét (#6: bỏ cửa sổ góc bật/tắt cả bộ; tơ, vết lành, nứt loé
+   * theo góc do shader phanXaMat của bao-the.ts tự tính). Điều kiện ghi sổ vẫn là (độ rõ theo góc) × (độ nét).
+   */
   function capNhatLup() {
     const st = tt();
     const tam = tamNetGan(st);
@@ -967,7 +1219,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     // 3D: lớp bao thể giữa nét ở z = 50 (bao-the.ts), nên dời theo độ lệch so với netDung của ca.
     canh.datTieuCu?.(Math.min(100, Math.max(0, 50 + st.net - st.ca.netDung)));
     const v = doRo(st.yaw, st.ca.gocCuaSo) * net;
-    canh.hienBaoThe(v);
+    canh.hienBaoThe(net);
     const batSang = v >= 0.95 && coGiDeThay();
     if (batSang && sanKhau.dataset.batSang !== 'co') datChoBatSang();
     if ((sanKhau.dataset.batSang === 'co') !== batSang) kiemLopHtmlSau();
@@ -980,8 +1232,9 @@ export async function khoiDongBan(goc: HTMLElement) {
       `${st.net}, ${net < 0.95 ? 'ảnh mờ' : `ảnh rõ${lop != null ? `, lớp ${thuong(TEN_LOP[lop]!)}` : ''}`}`);
     const tien = bangDc.querySelector('[data-tien]');
     if (tien) {
-      tien.textContent = net < 0.95 ? 'Ảnh mờ: chỉnh núm lấy nét.'
-        : st.thayCuaSo || st.daXoay >= 180 ? 'Đã rõ. Buông tay để ghi.' : `Đã rõ. Xoay ${Math.min(180, Math.round(st.daXoay))}° / 180°`;
+      // L13: sau khi ghi thì báo đã ghi (không kẹt "Buông tay để ghi."); chữ tiến độ không nhắc độ góc (#6).
+      tien.textContent = daGhiDungCu(st, 'kinh-lup') ? 'Đã ghi.' : net < 0.95 ? 'Ảnh mờ: chỉnh núm lấy nét.'
+        : st.thayCuaSo || st.daXoay >= 180 ? 'Đã rõ. Buông tay để ghi.' : 'Đã rõ. Xoay đá.';
     }
   }
 
@@ -1022,6 +1275,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     for (const k of keoBang) k.huy();
     keoBang = [];
     keoChi = null;
+    keoKxGoc = null;
   }
   function veBang(tuChoi: string | null) {
     huyKeoBang();
@@ -1062,6 +1316,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     if (ma === 'phan-cuc') ganKeoTren();
     if (ma === 'khuc-xa-ke') {
       ganKeoChi();
+      ganKeoKxGoc();
       capNhatThang();
     }
     if (XOAY.includes(ma)) capNhatXoay();
@@ -1070,7 +1325,7 @@ export async function khoiDongBan(goc: HTMLElement) {
 
   const anhXoay = (): AnhXoay => {
     const st = tt();
-    return { yaw: st.yaw, daXoay: st.daXoay, thayCuaSo: st.thayCuaSo, net: st.net, lanTat: st.lanTat };
+    return { yaw: st.yaw, daXoay: st.daXoay, thayCuaSo: st.thayCuaSo, net: st.net };
   };
 
   /** Nút "Đặt lại" (cảm ứng không có Esc hay chuột phải): trả về trước lần kéo / lăn gần nhất. */
@@ -1088,9 +1343,18 @@ export async function khoiDongBan(goc: HTMLElement) {
     const dk: HTMLElement[] = [tao('output', { class: 'bt-so-goc', 'data-goc': '', 'aria-hidden': 'true' }, `${Math.round(goc360(st.yaw))}°`)];
     if (st.dungCu === 'phan-cuc') {
       // Tấm trên xoay được (quyết định 3, bài Kiểm định 3: "xoay nhanh tấm lọc trên 90°"); nấc khoá bắt chéo / song song.
+      // L3: output chỉ có số (không đổi độ rộng khi kéo); "Song song" / "Bắt chéo" là vạch nấc cố định ở hai đầu thanh
+      // (như "Nông / Giữa / Sâu" của kính lúp), sáng lên khi tấm trên ở nấc đó.
       const o = tao('input', { type: 'range', id: 'bt-tren', min: '0', max: '90', step: '1', value: String(st.gocTren), 'data-tren': '' });
       dk.push(tao('div', { class: 'bt-num bt-num-tren' },
-        tao('label', { for: 'bt-tren', class: 'bt-nhan' }, 'Tấm trên', tao('output', { for: 'bt-tren', 'data-so-tren': '' }, chuTren(st.gocTren))), o));
+        tao('label', { for: 'bt-tren', class: 'bt-nhan' }, 'Tấm trên', tao('output', { for: 'bt-tren', 'data-so-tren': '' }, `${st.gocTren}°`)), o,
+        tao('p', { class: 'bt-lop bt-nac-tren', 'data-nac-tren': '', 'aria-hidden': 'true' },
+          tao('span', { 'data-nac': 'song-song' }, 'Song song'), tao('span', { 'data-nac': 'cheo' }, 'Bắt chéo'))));
+      queueMicrotask(() => danhDauNacTren(tt().gocTren));
+      // #20: quả cầu hội tụ, có ở mọi đá (không lộ đá nào có hình); không nhãn trên hình, không ghi sổ.
+      const cau = tao('button', { type: 'button', class: 'pkd-nut bt-nut-vi', 'aria-pressed': String(st.pcCau), 'data-cau-hoi-tu': '' }, 'Quả cầu hội tụ');
+      cau.addEventListener('click', () => batCauHoiTu(!tt().pcCau));
+      dk.push(cau);
     }
     if (st.dungCu === 'luong-sac') {
       // Nhìn qua đá theo hướng khác (đá ba màu đổi cặp màu; nút có ở mọi đá để không lộ đá nào ba màu).
@@ -1102,10 +1366,39 @@ export async function khoiDongBan(goc: HTMLElement) {
     dk.push(nutDatLai());
     return dk;
   }
+  /**
+   * Hạ / cất quả cầu hội tụ (#20). Cảnh 3D có hoạt cảnh riêng (A6 datCauHoiTu, 250 ms) và báo tiến độ; cảnh không có
+   * thì UI tự nội suy MS_CAU_2D. Hình giao thoa hiện dần theo tiến độ, chỉ để nhìn.
+   */
+  function batCauHoiTu(bat: boolean) {
+    const st = tt();
+    if (st.dungCu !== 'phan-cuc') return;
+    st.pcCau = bat;
+    bangDc.querySelector('[data-cau-hoi-tu]')?.setAttribute('aria-pressed', String(bat));
+    phatAm('tick');
+    const doi = (t: number) => {
+      if (s !== st || st.dungCu !== 'phan-cuc') return;
+      st.cauTien = Math.min(1, Math.max(0, t));
+      capNhatThiKinh();
+    };
+    twCau.dung();
+    if (canh.datCauHoiTu) canh.datCauHoiTu(bat, doi);
+    else {
+      const tu = st.cauTien, den = bat ? 1 : 0;
+      twCau.chay(MS_CAU_2D, (e) => doi(tu + (den - tu) * e));
+    }
+    capNhatThiKinh();
+  }
+  /** Chữ cho trình đọc màn hình (aria-valuetext): số kèm tên nấc. Màn hình chỉ in số, nấc là vạch cố định (L3). */
   const chuTren = (g: number) => {
     const n = nacGocTren(g);
     return `${g}°${n === 'cheo' ? ', bắt chéo' : n === 'song-song' ? ', song song' : ''}`;
   };
+  /** Vạch nấc đang ở sáng lên (dùng lại kiểu span[data-net] của thang độ sâu). */
+  function danhDauNacTren(g: number) {
+    const n = nacGocTren(g);
+    bangDc.querySelectorAll<HTMLElement>('[data-nac-tren] [data-nac]').forEach((el) => el.toggleAttribute('data-net', el.dataset.nac === n));
+  }
   /** Gắn thanh kéo tấm trên (sau khi vào DOM). Thả tay ở nấc song song: phép thử xoay 90° (thuXoayTren). */
   function ganKeoTren() {
     const o = bangDc.querySelector<HTMLInputElement>('[data-tren]');
@@ -1129,7 +1422,8 @@ export async function khoiDongBan(goc: HTMLElement) {
     if (truoc === 90) st.pcCheo = st.yaw; // rời bắt chéo: nhớ hướng đá để so khi tới song song
     const o = bangDc.querySelector<HTMLInputElement>('[data-tren]');
     if (o && Number(o.value) !== g) o.value = String(g);
-    bangDc.querySelector('[data-so-tren]')?.replaceChildren(chuTren(g));
+    bangDc.querySelector('[data-so-tren]')?.replaceChildren(`${g}°`);
+    danhDauNacTren(g);
     if (nacGocTren(g)) phatAm('tick');
     canh.datGocTren?.(g);
     capNhatPhanCuc();
@@ -1142,10 +1436,14 @@ export async function khoiDongBan(goc: HTMLElement) {
   function thuXoayTren() {
     const st = tt();
     if (nacGocTren(st.gocTren) !== 'song-song' || st.pcCheo !== st.yaw) return;
-    const cheo = sangPC(st.ca, st.yaw, 90), ss = sangPC(st.ca, st.yaw, 0);
+    // #21: thể tập hợp không có phép thử này (sổ đã ghi "sáng suốt vòng"); tỉ số 3 của mô hình trung bình dễ đọc nhầm
+    // sang lưỡng chiết dị thường.
+    if (st.ca.dapAn.tapHop) return;
+    // Tỉ số tính trên cường độ gốc (không qua hệ số hiển thị HE_SANG_ADR, vốn kẹp ở 1 khi song song).
+    const cheo = sangPC(st.ca, st.yaw, 90, false), ss = sangPC(st.ca, st.yaw, 0, false);
     if (cheo == null || ss == null) return;
     let max = 0;
-    for (let g = 0; g < 90; g += 3) max = Math.max(max, sangPC(st.ca, g, 90) ?? 0);
+    for (let g = 0; g < 90; g += 3) max = Math.max(max, sangPC(st.ca, g, 90, false) ?? 0);
     if (max > 0.02 && cheo < GAN_SANG_NHAT * max) {
       bao('Xoay đá tới chỗ sáng nhất giữa hai kính bắt chéo, rồi mới xoay tấm trên.');
       return;
@@ -1207,6 +1505,8 @@ export async function khoiDongBan(goc: HTMLElement) {
     const net = bangDc.querySelector<HTMLInputElement>('[data-net]');
     const phong = bangDc.querySelector<HTMLInputElement>('[data-phong]');
     if (net) {
+      // L13: đổi bằng bàn phím hay thả thanh cũng cập nhật dòng gợi ý (không kẹt "Ảnh mờ" / "Buông tay để ghi.").
+      net.addEventListener('change', () => { if (s?.dungCu === 'kinh-lup') capNhatLup(); });
       let truoc = tt().net;
       net.addEventListener('pointerdown', () => { truoc = tt().net; }, true);
       net.addEventListener('focus', () => { truoc = tt().net; });
@@ -1285,16 +1585,11 @@ export async function khoiDongBan(goc: HTMLElement) {
     const truoc = st.yaw;
     st.yaw += delta;
     st.daXoay += Math.abs(delta);
-    // Kính phân cực: mỗi lần qua bội số 90° là một lần qua góc tắt (đá dị hướng tắt ở đó).
-    if (st.dungCu === 'phan-cuc') {
-      const qua = Math.abs(Math.floor(st.yaw / 90) - Math.floor(truoc / 90));
-      if (qua) {
-        st.lanTat += qua;
-        if (st.ca.quanSat.dangHuong === 'di-huong') {
-          phatAm('tick');
-          canh.khoanhKhac?.('cheo'); // vạch khắc phân cực loé ở góc tắt
-        }
-      }
+    // Kính phân cực (#3): đĩa mẫu có nấc cơ học ở mỗi bội 90°, tick và vạch khắc loé ở đó cho MỌI đá (không lộ đá nào
+    // tắt sáng; người chơi tự đếm số lần tối).
+    if (st.dungCu === 'phan-cuc' && Math.floor(st.yaw / 90) !== Math.floor(truoc / 90)) {
+      phatAm('tick');
+      canh.khoanhKhac?.('cheo');
     }
     // Phép thử tấm trên so ở cùng một hướng đá: đá xoay khi đang bắt chéo thì mốc so là hướng mới, khi không thì mất mốc.
     st.pcCheo = st.gocTren === 90 ? st.yaw : null;
@@ -1317,11 +1612,16 @@ export async function khoiDongBan(goc: HTMLElement) {
     const tien = bangDc.querySelector('[data-tien]');
     if (!tien) return;
     if (st.dungCu === 'phan-cuc') {
-      const xong = duDieuKienPhanCuc();
-      tien.textContent = xong ? 'Buông tay để ghi.'
-        : st.ca.quanSat.dangHuong === 'di-huong' ? `Qua góc tắt ${Math.min(2, st.lanTat)}/2` : `Xoay ${Math.min(180, Math.round(st.daXoay))}° / 180°`;
+      // #3: một dòng tiến độ chung cho mọi đá.
+      tien.textContent = daGhiDungCu(st, 'phan-cuc') ? 'Đã ghi.' : duDieuKienPhanCuc() ? 'Buông tay để ghi.'
+        : `Xoay ${Math.min(VONG_PC, Math.round(st.daXoay))}° / ${VONG_PC}°`;
     }
-    if (st.dungCu === 'luong-sac') tien.textContent = st.daXoay >= 90 ? 'Buông tay để ghi.' : `Xoay ${Math.min(90, Math.round(st.daXoay))}° / 90°`;
+    if (st.dungCu === 'luong-sac') {
+      // Dòng "cùng màu" ghi ở hướng dọc trục c còn được viết lại khi xoay đủ ở hướng khác (#11).
+      const xongLs = daGhiDungCu(st, 'luong-sac') && (st.ca.quanSat.daSac !== 'co' || st.lsCo || heSoLs(st.ca, st.lsHuong) === 0);
+      tien.textContent = st.daXoay >= 90 ? (xongLs ? 'Đã ghi.' : 'Buông tay để ghi.')
+        : `Xoay ${Math.min(90, Math.round(st.daXoay))}° / 90°`;
+    }
   }
 
   /** Trả góc, quãng đã xoay và độ nét về trạng thái đã lưu. */
@@ -1330,7 +1630,6 @@ export async function khoiDongBan(goc: HTMLElement) {
     st.yaw = k.yaw;
     st.daXoay = k.daXoay;
     st.thayCuaSo = k.thayCuaSo;
-    st.lanTat = k.lanTat;
     canh.datYaw(st.yaw);
     if (st.dungCu === 'kinh-lup') {
       datNet(k.net);
@@ -1341,14 +1640,16 @@ export async function khoiDongBan(goc: HTMLElement) {
     capNhatXoay();
   }
 
+  /** Mọi dòng dụng cụ này ghi được cho mẫu đã có trong sổ (bước nguồn gốc: kính lúp còn dòng dấu vết). */
+  function daGhiDungCu(st: TT, ma: MaDungCu): boolean {
+    const ds = [...phepDoGhiDuoc(st.ca, ma, dc), ...(ma === 'kinh-lup' && st.buocNguonGoc ? ['dauVet' as const] : [])];
+    return ds.length > 0 && ds.every((m) => st.ghi.has(m));
+  }
   /** Mẫu có bao thể, dấu vết (bước hai) hay mặt cát khai để kính lúp bắt sáng không. */
   const coGiDeThay = () => !!kieuHienThi(tt().ca, tt().buocNguonGoc).length || tt().ca.quanSat.catKhai === 'ro';
 
-  /** Phân cực (review A-5): dị hướng ghi sau 2 lần qua góc tắt; đẳng hướng (hay bài chưa ghi) sau 180° tối liên tục. */
-  const duDieuKienPhanCuc = () => {
-    const st = tt();
-    return st.ca.quanSat.dangHuong === 'di-huong' ? st.lanTat >= 2 : st.daXoay >= 180;
-  };
+  /** Phân cực (#3, decision.md): một điều kiện cho mọi đá, đã xoay đủ một vòng. */
+  const duDieuKienPhanCuc = () => tt().daXoay >= VONG_PC;
 
   function buongTay() {
     const st = tt();
@@ -1358,13 +1659,23 @@ export async function khoiDongBan(goc: HTMLElement) {
     // Bước nguồn gốc: lần soi này còn ghi dòng dấu vết (chỉ ghi sau khi đã đúng loài).
     if (ma === 'kinh-lup' && (st.thayCuaSo || (st.daXoay >= 180 && doNet(st.net, tamNetGan(st)) >= 0.95))) {
       ghi([...phepDoGhiDuoc(st.ca, 'kinh-lup', dc), ...(st.buocNguonGoc ? ['dauVet' as const] : [])]);
+      capNhatLup(); // L13: dòng gợi ý đổi sang "Đã ghi."
     }
-    if (ma === 'phan-cuc' && duDieuKienPhanCuc()) ghi(phepDoGhiDuoc(st.ca, 'phan-cuc', dc));
+    if (ma === 'phan-cuc' && duDieuKienPhanCuc()) {
+      ghi(phepDoGhiDuoc(st.ca, 'phan-cuc', dc));
+      capNhatXoay();
+    }
     if (ma === 'luong-sac' && st.daXoay >= 90) {
-      // Đá ba màu: trục nào đã thấy (xoay đủ 90° ở một hướng). Đủ ba trục thì dòng sổ thêm "màu thứ ba".
-      const soMau = oLuongSacCa(st.ca).mau.length;
-      for (const i of capLs(soMau, st.lsHuong)) st.lsTruc.add(i);
+      // #11: hướng có hệ số > 0 thì đã thấy hai ô khác màu; hướng dọc trục c (hệ số 0) chỉ thấy hai ô bằng nhau.
+      const coChenh = heSoLs(st.ca, st.lsHuong) > 0;
+      if (coChenh) {
+        st.lsCo = true;
+        // Đá ba màu: trục nào đã thấy (xoay đủ 90° ở một hướng). Đủ ba trục thì dòng sổ thêm "màu thứ ba".
+        const soMau = oLuongSacCa(st.ca).mau.length;
+        for (const i of capLs(soMau, st.lsHuong)) st.lsTruc.add(i);
+      }
       if (!ghi(phepDoGhiDuoc(st.ca, 'luong-sac', dc))) capNhatDongSo('daSac');
+      capNhatXoay();
     }
   }
 
@@ -1392,12 +1703,22 @@ export async function khoiDongBan(goc: HTMLElement) {
       luongChiet: qs.luongChiet,
       vuotThang: !!qs.ri && 'otl' in qs.ri,
       quangTinh: quangTinh3D(st.ca.dapAn),
+      // #2: nβ của mẫu khi bài ghi (nBetaCa, ban.ts); không có thì null, hai vạch đá lưỡng trục đứng yên (không bịa).
+      nBeta: nBetaCa(st.ca),
       tanSac: st.ca.dapAn.tanSac ?? null,
       gioiHan: dc.khucXaKe.gioiHan,
       diem: doDiem(st.ca),
     };
-    return vachKhucXa(vao, doSangRad(st.kxGoc + phiKx(st)), st.kxPC == null ? null : doSangRad(st.kxPC), st.den, kqKx);
+    const kq = vachKhucXa(vao, doSangRad(st.kxGoc + phiKx(st)), st.kxPC == null ? null : doSangRad(st.kxPC), st.den, kqKx);
+    // Đá lưỡng trục có nβ: hai vạch cùng dịch, không hướng nào cho đủ lưỡng chiết; nhớ vạch thấp nhất, cao nhất đã thấy.
+    if (st.dungCu === 'khuc-xa-ke' && kq.so === 2) {
+      if (kq.n[0] < st.kxThap) st.kxThap = kq.n[0];
+      if (kq.n[1] > st.kxCao) st.kxCao = kq.n[1];
+    }
+    return kq;
   }
+  /** Mẫu lưỡng trục có nβ (#2): lưỡng chiết đọc từ vạch thấp nhất và cao nhất qua các hướng, không ở một hướng. */
+  const luongTrucNBeta = (st: TT) => quangTinh3D(st.ca.dapAn)?.loai === 'luong-truc' && nBetaCa(st.ca) != null;
   /** Vạch đích của sợi chỉ: vạch bóng đang thấy (hai nếu lưỡng chiết); kết quả âm thì cuối thang. */
   const vachDich = (): number[] => {
     const st = tt();
@@ -1411,7 +1732,9 @@ export async function khoiDongBan(goc: HTMLElement) {
     const b = st.ca.quanSat.luongChiet;
     if (doDiem(st.ca) || !b) return true;
     const kq = tinhKhucXa(st);
-    return kq.am || (kq.so === 2 && kq.chenh >= b - 1e-4);
+    if (kq.am) return true;
+    if (kq.so !== 2) return false;
+    return kq.chenh >= b - 1e-4 || (luongTrucNBeta(st) && st.kxCao - st.kxThap >= b - 1e-4);
   };
   function dieuKhienKhucXa() {
     const st = tt();
@@ -1427,6 +1750,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     const buocNut = (d: number, chu: string, ten: string) => {
       const b = tao('button', { type: 'button', class: 'pkd-nut bt-nut-vi', 'aria-label': ten }, chu);
       b.addEventListener('click', () => {
+        doiTangKx(tt(), true);
         datChi(tt().chi + d);
         keoChi?.datGiaTri(tt().chi);
         if (!tuGhiKhiTrung()) capNhatThang();
@@ -1445,51 +1769,148 @@ export async function khoiDongBan(goc: HTMLElement) {
     const doc = tao('button', { type: 'button', class: 'pkd-nut bt-chi-phim' }, 'Đọc vạch bóng');
     doc.addEventListener('click', docVach);
     const hang: HTMLElement[] = [buocNut(-0.001, '−', 'Lùi 0,001'), buocNut(0.001, '+', 'Tiến 0,001'), den];
+    const dk: HTMLElement[] = [];
     if (!doDiem(st.ca)) {
       // Thao tác theo bài Kiểm định 2: xoay đá trên lăng kính, đọc ở nhiều hướng; kính phân cực ở thị kính tách hai vạch.
-      const xoayDa = tao('button', { type: 'button', class: 'pkd-nut bt-nut-vi', 'data-kx-xoay': '', 'aria-label': 'Xoay đá thêm 45°' },
-        'Xoay đá ', tao('span', { 'data-kx-goc': '' }, `${st.kxGoc}°`));
-      xoayDa.addEventListener('click', () => {
-        const x = tt();
-        x.kxGoc = (x.kxGoc + BUOC_XOAY_KX) % 180;
-        canh.datYaw(x.kxGoc);
-        doiVachKx(`Đá xoay ${x.kxGoc}°.`);
-      });
+      // #10: hướng đá liên tục (kéo thanh, phím 5°), nút "Xoay đá 45°" tween 300 ms; vạch trượt theo trong lúc xoay.
+      const gocO = tao('input', {
+        type: 'range', id: 'bt-kx-goc', min: '0', max: '180', step: '1', value: String(Math.round(st.kxGoc)), 'data-kx-goc-o': '',
+      }) as HTMLInputElement;
+      dk.push(tao('div', { class: 'bt-num bt-num-kx-goc' },
+        tao('label', { for: 'bt-kx-goc', class: 'bt-nhan' }, 'Hướng đá', tao('output', { for: 'bt-kx-goc', 'data-kx-goc': '' }, `${Math.round(st.kxGoc) % 180}°`)), gocO));
+      const xoayDa = tao('button', { type: 'button', class: 'pkd-nut bt-nut-vi', 'data-kx-xoay': '', 'aria-label': 'Xoay đá thêm 45°' }, 'Xoay đá 45°');
+      xoayDa.addEventListener('click', () => xoayKx(BUOC_XOAY_KX));
       const pc = tao('button', { type: 'button', class: 'pkd-nut bt-nut-vi', 'aria-pressed': String(st.kxPC != null), 'data-kx-pc': '' }, 'Kính phân cực');
       pc.addEventListener('click', () => {
         const x = tt();
+        twKxPc.dung();
         x.kxPC = x.kxPC == null ? 0 : null;
+        kxPcDich = x.kxPC ?? 0;
+        keoKx = false;
         doiVachKx(x.kxPC == null ? 'Đã bỏ kính phân cực.' : 'Đã đặt kính phân cực, hướng 0°.');
       });
       const pcXoay = tao('button', { type: 'button', class: 'pkd-nut bt-nut-vi', 'data-kx-pc-xoay': '', 'aria-label': 'Xoay kính phân cực 90°' },
-        'Xoay kính ', tao('span', { 'data-kx-pc-goc': '' }, `${st.kxPC ?? 0}°`));
-      pcXoay.hidden = st.kxPC == null;
-      pcXoay.addEventListener('click', () => {
-        const x = tt();
-        if (x.kxPC == null) return;
-        x.kxPC = x.kxPC === 0 ? 90 : 0;
-        doiVachKx(`Kính phân cực ${x.kxPC}°.`);
-      });
+        'Xoay kính ', tao('span', { 'data-kx-pc-goc': '' }, `${Math.round(st.kxPC ?? 0)}°`));
+      // L5: nút luôn có chỗ trong hàng (bật/tắt kính phân cực không xếp lại hàng nút).
+      anNutPcXoay(pcXoay as HTMLButtonElement, st.kxPC == null);
+      pcXoay.addEventListener('click', xoayPcKx);
       hang.push(xoayDa, pc, pcXoay);
     }
     hang.push(doc);
     return [thang,
       tao('div', { class: 'bt-num bt-num-chi' },
         tao('label', { for: 'bt-chi', class: 'bt-nhan' }, 'Sợi chỉ', tao('output', { for: 'bt-chi', 'data-so-chi': '' })), o),
+      ...dk,
       tao('p', { class: 'bt-hang' }, ...hang)];
   }
-  /** Hướng đá hay kính phân cực vừa đổi: vạch dịch, vùng hút của sợi chỉ đổi theo (sợi chỉ đứng yên, không tự ghi). */
-  function doiVachKx(chu: string) {
+  /** L5: ẩn nút "Xoay kính" mà vẫn giữ chỗ (visibility, không hidden); nút đang focus thì trả focus về "Kính phân cực". */
+  function anNutPcXoay(b: HTMLButtonElement, an: boolean) {
+    if (an && document.activeElement === b) bangDc.querySelector<HTMLElement>('[data-kx-pc]')?.focus();
+    b.disabled = an;
+    b.style.visibility = an ? 'hidden' : '';
+  }
+  /** Số góc đá và góc kính phân cực trong bảng (đổi mỗi khung khi xoay liên tục; ô số rộng cố định, L4). */
+  function capNhatSoKx() {
     const st = tt();
-    bangDc.querySelector('[data-kx-goc]')?.replaceChildren(`${st.kxGoc}°`);
+    bangDc.querySelector('[data-kx-goc]')?.replaceChildren(`${Math.round(st.kxGoc) % 180}°`);
     bangDc.querySelector('[data-kx-pc]')?.setAttribute('aria-pressed', String(st.kxPC != null));
-    const pcXoay = bangDc.querySelector<HTMLElement>('[data-kx-pc-xoay]');
-    if (pcXoay) pcXoay.hidden = st.kxPC == null;
-    bangDc.querySelector('[data-kx-pc-goc]')?.replaceChildren(`${st.kxPC ?? 0}°`);
+    const pcXoay = bangDc.querySelector<HTMLButtonElement>('[data-kx-pc-xoay]');
+    if (pcXoay) anNutPcXoay(pcXoay, st.kxPC == null);
+    bangDc.querySelector('[data-kx-pc-goc]')?.replaceChildren(`${Math.round(st.kxPC ?? 0)}°`);
+  }
+  /** Hướng đá hay kính phân cực vừa đổi xong: vạch dịch, vùng hút của sợi chỉ đổi theo (sợi chỉ đứng yên, không tự ghi). */
+  function doiVachKx(chu: string) {
+    capNhatSoKx();
     phatAm('tick');
     ganKeoChi();
     capNhatThang();
     bao(chu);
+  }
+  /**
+   * Đặt góc xoay đá trên lăng kính (#10): kxYaw cộng dồn cho cảnh (đá không nhảy khi hướng quay vòng 180°), kxGoc là
+   * hướng đọc 0–180 cho vachKhucXa. Cảnh nhận ngay (ms 0) mỗi lần đổi, vạch trượt theo.
+   */
+  function datKxYaw(y: number, dongBoThanh = true) {
+    const st = tt();
+    st.kxYaw = y;
+    st.kxGoc = ((y % 180) + 180) % 180;
+    canh.datYaw(y);
+    if (dongBoThanh) keoKxGoc?.datGiaTri(st.kxGoc);
+    capNhatSoKx();
+    capNhatThang();
+  }
+  /** Nút "Xoay đá 45°": tween MS_XOAY_KX; bấm giữa chừng thì cộng vào đích, không lệch khỏi bội 45° của lần trước. */
+  function xoayKx(delta: number) {
+    const st = tt();
+    const tu = st.kxYaw;
+    kxYawDich = (twKxDa.dang() ? kxYawDich : tu) + delta;
+    const den = kxYawDich;
+    keoKx = true;
+    twKxDa.chay(MS_XOAY_KX, (e) => {
+      if (s !== st || st.dungCu !== 'khuc-xa-ke') return;
+      datKxYaw(tu + (den - tu) * e);
+    }, () => {
+      if (s !== st || st.dungCu !== 'khuc-xa-ke') return;
+      keoKx = false;
+      doiVachKx(`Đá xoay ${Math.round(st.kxGoc) % 180}°.`);
+    });
+  }
+  /** Nút "Xoay kính": kính phân cực ở thị kính quay 0° ↔ 90° trong MS_XOAY_KX, vạch đậm nhạt dần theo góc (#10). */
+  function xoayPcKx() {
+    const st = tt();
+    if (st.kxPC == null) return;
+    const tu = st.kxPC;
+    kxPcDich = (twKxPc.dang() ? kxPcDich : Math.round(tu / 90) * 90) === 0 ? 90 : 0;
+    const den = kxPcDich;
+    keoKx = true;
+    twKxPc.chay(MS_XOAY_KX, (e) => {
+      if (s !== st || st.dungCu !== 'khuc-xa-ke' || st.kxPC == null) return;
+      st.kxPC = tu + (den - tu) * e;
+      capNhatSoKx();
+      capNhatThang();
+    }, () => {
+      if (s !== st || st.dungCu !== 'khuc-xa-ke' || st.kxPC == null) return;
+      st.kxPC = den;
+      keoKx = false;
+      doiVachKx(`Kính phân cực ${den}°.`);
+    });
+  }
+  /** Gắn thanh kéo hướng đá (#10; sau khi vào DOM): kéo liên tục, phím bước 5°, Esc trả về hướng trước lần kéo. */
+  function ganKeoKxGoc() {
+    keoKxGoc = null;
+    const o = bangDc.querySelector<HTMLInputElement>('[data-kx-goc-o]');
+    if (!o) return;
+    let truoc = tt().kxYaw;
+    const batDau = () => { twKxDa.dung(); truoc = tt().kxYaw; };
+    o.addEventListener('pointerdown', batDau, true);
+    o.addEventListener('focus', batDau);
+    const k = ganKeo(o, {
+      min: 0, max: 180, giaTri: tt().kxGoc, buoc: BUOC_PHIM_KX, nhan: 'Hướng đá trên lăng kính',
+      chu: (v) => `${Math.round(v)}°`,
+      onDoi(v) {
+        const st = tt();
+        twKxDa.dung();
+        keoKx = true;
+        // Đường ngắn theo chu kỳ 180° (thanh ở 180 và hướng 0 là một).
+        let d = v - st.kxGoc;
+        d = ((((d + 90) % 180) + 180) % 180) - 90;
+        if (d) datKxYaw(st.kxYaw + d, false);
+      },
+      onBuong() {
+        keoKx = false;
+        ganKeoChi();
+        capNhatThang();
+      },
+      onHuy() {
+        keoKx = false;
+        datKxYaw(truoc);
+        ganKeoChi();
+        capNhatThang();
+        bao(HUY);
+      },
+    });
+    keoKxGoc = k;
+    keoBang.push(k);
   }
   function datChi(v: number) {
     const st = tt();
@@ -1518,9 +1939,18 @@ export async function khoiDongBan(goc: HTMLElement) {
       min: THANG.min, max: THANG.max, giaTri: tt().chi, buoc: 0.001, nhan: 'Sợi chỉ khúc xạ kế',
       bam: vachDich(), banKinhBam: banKinh,
       chu: (v) => `${soViet(v, 3)}, ${vungChi(v)}`,
-      onDoi(v) { datChi(v); },
-      onBuong() { tuGhiKhiTrung(); },
+      onDoi(v) {
+        // #8: kéo sợi chỉ thì thị kính chuyển từ toàn thang sang cửa sổ phóng quanh sợi chỉ; đang kéo: không damp.
+        keoKx = true;
+        doiTangKx(tt(), true);
+        datChi(v);
+      },
+      onBuong() {
+        keoKx = false;
+        if (!tuGhiKhiTrung()) capNhatThiKinh();
+      },
       onHuy() {
+        keoKx = false;
         datChi(chiTruoc);
         bao(HUY);
       },
@@ -1567,6 +1997,7 @@ export async function khoiDongBan(goc: HTMLElement) {
       noi(otl ? 'Sợi chỉ chưa ở vạch bóng. Kéo hết thang rồi đọc lại.' : 'Sợi chỉ chưa ở vạch bóng.');
       return;
     }
+    doiTangKx(st, true);
     datChi(gan);
     keoChi?.datGiaTri(st.chi);
     if (!tuGhiKhiTrung() && st.ghi.has('chietSuat')) noi('Dòng này đã có trong sổ.');
@@ -1813,6 +2244,16 @@ export async function khoiDongBan(goc: HTMLElement) {
   window.addEventListener('pointercancel', nhaTay);
   document.addEventListener('focusin', () => { vuaBamCanh = false; });
   khungCanh.addEventListener('pointerleave', () => { if (!dangKeo) lanDuoc = false; });
+  // #18: rê chuột trên sân khấu kính lúp = thị sai giữa các lớp bao thể (cảnh 3D; giảm chuyển động thì cảnh tự bỏ qua).
+  khungCanh.addEventListener('pointermove', (e) => {
+    if (!s || s.dungCu !== 'kinh-lup' || !canh.datThiSai) return;
+    const r = khungCanh.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+    const y = Math.max(-1, Math.min(1, 1 - ((e.clientY - r.top) / r.height) * 2));
+    canh.datThiSai(x, y);
+  });
+  khungCanh.addEventListener('pointerleave', () => { if (s?.dungCu === 'kinh-lup') canh.datThiSai?.(0, 0); });
   // Lăn chuột trên khung khi đang soi kính lúp = vặn núm lấy nét.
   khungCanh.addEventListener('wheel', (e) => {
     if (!s || !lanDuoc || dangKeo || s.dungCu !== 'kinh-lup') return;
@@ -1978,7 +2419,7 @@ export async function khoiDongBan(goc: HTMLElement) {
       tao('tbody', {},
         tao('tr', { class: 'bt-hang-mau' }, tao('th', { scope: 'row' }, 'Mẫu'), ...cot.map((c) => tao('td', {}, giaTriMau(c, st.thuTu, st.ca.quanSat, dc)))),
         ...st.ca.nghiVan.map((d) => tao('tr', st.loaiTay.has(d.slug) || st.doanSai.includes(d.slug) ? { 'data-loai': '' } : {},
-          tao('th', { scope: 'row' }, d.ten), ...cot.map((c) => tao('td', {}, giaTriNgan(d, maCua(c)) ?? '–'))))));
+          tao('th', { scope: 'row' }, d.ten), ...cot.map((c) => tao('td', {}, oNghiVan(d, maCua(c))))))));
     bangSoEl.hidden = false;
     bangSoEl.replaceChildren(tao('div', { class: 'bt-cuon', tabindex: '0', role: 'region', 'aria-label': 'Bảng số, cuộn ngang được' }, bang));
     ganTu(bangSoEl);
@@ -2068,7 +2509,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     phanHoi.replaceChildren(khoi);
     dongDauEl.hidden = true;
     // Dấu vết tổng hợp / xử lý chỉ hiện trên mẫu từ bước này (bước loài chỉ có bao thể tự nhiên).
-    canh.datBaoThe(kieuHienThi(st.ca, true));
+    canh.datBaoThe(kieuHienThi(st.ca, true), kim3HuongCa(st.ca));
     if (st.dungCu === 'kinh-lup') {
       st.thayCuaSo = false;
       st.daXoay = 0;
@@ -2213,7 +2654,7 @@ export async function khoiDongBan(goc: HTMLElement) {
   new ResizeObserver(() => baoVungTrong()).observe(bangDc);
   new ResizeObserver(() => {
     baoVungTrong();
-    if (glKx) capNhatThiKinh(); // khung tròn của thị kính GL đổi theo cỡ sân khấu
+    if (glKx || glHt) capNhatThiKinh(); // khung tròn của thị kính GL đổi theo cỡ sân khấu
   }).observe(sanKhau);
 
   let henKiem = 0;

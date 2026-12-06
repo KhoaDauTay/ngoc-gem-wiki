@@ -12,7 +12,7 @@
 // là kim chỉ: ở phía trước khi bắt chéo, quay sang phải khi song song.
 // Tấm trên gần trong để máy quay nhìn từ trên vẫn thấy mẫu.
 // Draw call: đế 1, cửa sáng 1, tấm dưới 1, tấm trên 1, vân dưới 1, vân trên 1, thép tĩnh 1, đĩa xoay 1, vạch khắc 1,
-// tai vặn 1, thang 1, bóng 1 = 12.
+// tai vặn 1, thang 1, bóng 1 = 12; đang dùng thêm cần + quả cầu hội tụ (#20) = 14.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { DungCu3D, NguCanh, VatLieuChung } from '../../hop-dong';
@@ -46,7 +46,18 @@ export type PhanCuc3D = DungCu3D & {
   loeVach(): void;
   /** Vật liệu cửa sáng. Cường độ do dụng cụ tự đặt trước mỗi lần vẽ; lớp ghép không cần (và không nên) ghi. */
   vlSang: THREE.MeshStandardMaterial;
+  /**
+   * Quả cầu hội tụ (#20): hạ (true) / cất (false), cần quay vào giữa và hạ xuống trong MS_CAU (giảm chuyển động: tức
+   * thì). `khiDoi(tien)` gọi mỗi khung với tiến độ 0–1 (cho TrangThaiThiKinh.cauHoiTu.tien). Ngoài chế độ dùng: cất.
+   */
+  datCauHoiTu(bat: boolean, khiDoi?: (tien: number) => void): void;
 };
+
+/** Quả cầu hội tụ: góc cần lúc cất (rad, quay sang sau), độ cao cất / hạ, thời lượng hạ (ms). */
+const CAU_GOC_CAT = 1.25;
+const CAU_Y_CAT = TAM_TREN_PC - 0.12;
+const CAU_Y_HA = TAM_TREN_PC - 0.32;
+export const MS_CAU = 250;
 
 /** Vân tấm phân cực: các vạch mảnh song song + mũi tên chỉ phương dao động (không chữ). */
 function veVan(): THREE.CanvasTexture {
@@ -159,9 +170,28 @@ export function dungPhanCuc(nc: NguCanh, vl: VatLieuChung): PhanCuc3D {
   const vlThang = new THREE.MeshStandardMaterial({ color: '#efe6cf', roughness: 0.45, metalness: 0.2 });
   const thangM = luoi(gop(thang), vlThang, 'thang');
 
-  g.add(de, cuaSang, loc, tren, vanM, thep, dia, thangM, bongDuoi(nc, 2.8, 2.6, 'chu-nhat', 0.55));
+  // Quả cầu hội tụ (#20): quả cầu thuỷ tinh trên cần thép xoay quanh cột. Cất: cần quay sang bên, cao; hạ: cần quay
+  // vào giữa, quả cầu nằm giữa đá và tấm trên. Chỉ hiện khi đang dùng (2 draw call). Không nhãn.
+  const cau = new THREE.Group();
+  cau.position.set(-1.35, CAU_Y_CAT, 0);
+  cau.rotation.y = CAU_GOC_CAT;
+  const canM = luoi(gop([
+    dat(new THREE.CylinderGeometry(0.085, 0.085, 0.08, 16), [0, 0, 0]),
+    dat(new RoundedBoxGeometry(1.2, 0.04, 0.06, 2, 0.015), [0.68, 0, 0]),
+    dat(new THREE.TorusGeometry(0.2, 0.02, 8, 32).rotateX(Math.PI / 2), [1.35, 0, 0]),
+  ]), r.thepSang, 'canCau');
+  const vlCau = new THREE.MeshPhysicalMaterial({
+    color: '#eef6ff', roughness: 0.02, metalness: 0, transparent: true, opacity: 0.28, ior: 1.52,
+    clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 2.2, depthWrite: false,
+  });
+  const cauM = luoi(new THREE.SphereGeometry(0.18, 32, 20), vlCau, 'quaCau');
+  cauM.position.x = 1.35;
+  cau.add(canM, cauM);
+  cau.visible = false;
+
+  g.add(de, cuaSang, loc, tren, vanM, thep, dia, thangM, cau, bongDuoi(nc, 2.8, 2.6, 'chu-nhat', 0.55));
   bong(g);
-  khongBong(cuaSang, loc, locTren, vanM, vanTrenM, vach, thangM);
+  khongBong(cuaSang, loc, locTren, vanM, vanTrenM, vach, thangM, cauM);
 
   // Cửa sáng: tự tính độ sáng (cất: × 0,4 như goiDungCu; đang dùng: × trường cos²α) và tự đặt cường độ ngay trước
   // khi vẽ. Tấm dưới (phản chiếu môi trường) và vân tấm dưới tối theo cùng trường khi đang dùng.
@@ -193,10 +223,23 @@ export function dungPhanCuc(nc: NguCanh, vl: VatLieuChung): PhanCuc3D {
   };
 
   let loe: { huy(): void } | null = null;
+  let haCau: { huy(): void } | null = null;
+  let tienCau = 0;
+  const apCau = (p: number) => {
+    tienCau = p;
+    cau.rotation.y = CAU_GOC_CAT * (1 - p);
+    cau.position.y = CAU_Y_CAT + (CAU_Y_HA - CAU_Y_CAT) * p;
+    nc.yeuCauVe();
+  };
   const dc = goiDungCu(nc, 'phan-cuc', g, {
-    boPhan: { tamDuoi: loc, tamTren: locTren, cuaSang, diaMau: dia, vach, taiVan, nhomTren: tren, thang: thangM },
-    khiDoi(t) { tt = t; apSang(); },
-    huy() { loe?.huy(); },
+    boPhan: { tamDuoi: loc, tamTren: locTren, cuaSang, diaMau: dia, vach, taiVan, nhomTren: tren, thang: thangM, quaCau: cau },
+    khiDoi(t) {
+      tt = t;
+      cau.visible = t === 'dang-dung';
+      if (t !== 'dang-dung') { haCau?.huy(); haCau = null; apCau(0); }
+      apSang();
+    },
+    huy() { loe?.huy(); haCau?.huy(); },
   });
   return {
     ...dc,
@@ -226,6 +269,14 @@ export function dungPhanCuc(nc: NguCanh, vl: VatLieuChung): PhanCuc3D {
         return;
       }
       loe = tween(nc, 300, (p) => { vlVach.emissiveIntensity = 1.6 * (1 - p); nc.yeuCauVe(); });
+    },
+    datCauHoiTu(bat, khiDoi) {
+      const dich = bat ? 1 : 0;
+      haCau?.huy();
+      haCau = null;
+      if (Math.abs(tienCau - dich) < 1e-4) { khiDoi?.(dich); return; }
+      const tu = tienCau;
+      haCau = tween(nc, MS_CAU, (p) => { apCau(tu + (dich - tu) * p); khiDoi?.(tienCau); });
     },
   };
 }

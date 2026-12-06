@@ -8,11 +8,14 @@
 //     độ không biên dịch lại. Phát quang có chiều sâu: uPQHuong (0 = emissive phẳng như cũ), uPQDen;
 //   - cabochon: thân mờ, clearcoat, ánh sáng "quấn" (wrap) giả tán xạ dưới bề mặt; mắt mèo, sao qua hieu-ung.ts;
 //   - khối thô: nhám, bề mặt sần (normal map nhiễu sinh bằng code);
-//   - giữa hai kính phân cực (Cao, Vừa): tắt khúc xạ, mặt đá tối (chỉ còn phản chiếu mờ), độ sáng/tối là lượt vẽ cộng
+//   - giữa hai kính phân cực (Cao, Vừa): tắt khúc xạ, thân đá tối nhưng GIỮ phản chiếu Fresnel của mặt (#4,
+//     envMapIntensity × PC_MT 0,6): ở góc tắt vẫn thấy mép giác; độ sáng/tối là lượt vẽ cộng
 //     sáng phan-cuc-da.ts (θ đọc từ ma trận, góc tấm trên, đường sáng qua giác). Thấp: emissive do hieu-ung/index.ts
 //     (lớp ghép gọi hu.phanCuc; ở đây không ghi emissive nữa, quyết định 6), mặt đá đổi màu theo độ sáng;
 //   - dưới đèn UV: tắt khúc xạ; emissive do hieu-ung/index.ts ghi (một chủ emissive, quyết định 6), ở đây không ghi;
 //   - đa sắc (bài ghi): màu hấp thụ theo hướng nhìn trong hệ trục tinh thể (capNhatDaSac; Cao BVH, Vừa khúc xạ giả);
+//   - soi kính lúp (#18): datMoDa nhoè riêng viên đá khi lệch nét ở bậc Vừa/Thấp (cộng roughness, nhoè môi trường đọc
+//     qua đá; bậc Cao đã có CoC nên bỏ qua); datTruongLup đổi nền sau đá (trường tối gần đen, trường sáng đĩa đèn);
 //   - hạ chất lượng (datMucHa, hieu-nang.ts gọi khi khung chậm): 1 tắt nhân đôi BVH, 2 soi lúp vẫn 3 bước sóng,
 //     3 bỏ BVH và transmission: bậc Cao vẽ đá bằng khúc xạ giả như Vừa (không RT khúc xạ).
 // Bậc Cao + đá giác trong suốt: thử khúc xạ BVH (khuc-xa-bvh.ts, import động, chunk riêng); lỗi thì giữ MeshPhysical.
@@ -25,9 +28,10 @@
 import * as THREE from 'three';
 import { LOP, type Bac, type DaSac3D, type KhoiDa, type MaDungCu, type NguCanh, type ThongSoDa, type VatLieuDa } from '../hop-dong';
 import type { BoLerp } from '../nen/hoat-canh';
+import type { TruongSang } from './lop-bao-the';
 import { dispersionTuBG } from './tan-sac';
 import { ganHieuUng, type HieuUngVatLieu } from './hieu-ung';
-import { IOR_VE_KHI_THIEU, mauHapThu, taoKhucXaGia } from './khuc-xa-gia';
+import { IOR_VE_KHI_THIEU, maTruong, mauHapThu, taoKhucXaGia } from './khuc-xa-gia';
 import { taoLuotPhanCuc, type LuotPhanCuc } from './phan-cuc-da';
 import type { KhucXaBvh } from './khuc-xa-bvh';
 import { dangKyBienThe } from '../hieu-nang';
@@ -35,9 +39,15 @@ import { dangKyBienThe } from '../hieu-nang';
 const TRANG = new THREE.Color('#fff');
 /** Cự ly hấp thụ ở tỉ lệ 1 (đơn vị cục bộ của đá). 0,8 ở tỉ lệ 0,62 của V14 → giữ màu V14 ở góc toàn bàn. */
 const CU_LY_GOC = 1.29;
-/** Giữa hai kính phân cực (Cao, Vừa): mặt đá còn bao nhiêu màu và phản chiếu môi trường (ánh sáng đã qua tấm trên). */
-const PC_MAU = 0.1;
-const PC_MT = 0.3;
+/**
+ * Giữa hai kính phân cực (Cao, Vừa): mặt đá còn bao nhiêu màu và phản chiếu môi trường (quy ước trình bày). #4: giữ
+ * phản chiếu Fresnel (0,3 → 0,6) để ở góc tắt vẫn thấy mép giác; màu thân hạ 0,1 → 0,06 để phần khuếch tán (cũng nhân
+ * envMapIntensity) không sáng thêm: thân đá vẫn tối.
+ */
+export const PC_MAU = 0.06;
+export const PC_MT = 0.6;
+/** Lệch nét hẳn (moDa = 1) cộng thêm bao nhiêu roughness vào mặt đá (bậc Vừa/Thấp; quy ước trình bày). */
+export const MO_DA_NHAM = 0.35;
 /** Độ "quấn" ánh sáng của cabochon (giả tán xạ dưới bề mặt). */
 const WRAP = 0.4;
 
@@ -89,6 +99,18 @@ export type VatLieuDaV14 = VatLieuDa & {
   datMucHa(muc: number): void;
   /** Mức hạ đang áp (0–3). */
   readonly mucHa: number;
+  /**
+   * #18 nhoè riêng viên đá khi lệch nét (0 = nét, 1 = lệch hẳn). Chỉ có tác dụng ở bậc Vừa và Thấp (bậc Cao đã có CoC
+   * của hậu kỳ). Chỉ đổi uniform/roughness, không biên dịch lại. Thôi soi lúp thì gọi lại với 0.
+   */
+  datMoDa(muc: number): void;
+  /**
+   * #18 nền sau đá khi soi lúp: 'toi' = trường tối (ánh sáng xuyên đá còn 0,15), 'sang' = trường sáng (đèn sau đá, tia
+   * ló xuống thấy đĩa sáng đều), null = không soi lúp (như thường). Vừa/Thấp: khúc xạ giả; Cao: khúc xạ BVH.
+   */
+  datTruongLup(t: TruongSang | null): void;
+  /** #17 hạt giống của ca: trục vệt căng ADR dưới kính phân cực. Chưa gọi thì băm theo màu + chiết suất. */
+  datHatPC(hat: number): void;
 };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -167,6 +189,7 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
   const mauBeMat = mauGoc.clone().lerp(TRANG, 0.12);
   const mauPC = mauGoc.clone().lerp(TRANG, 0.5);
   const nhieu = laTho ? taoNhieuNormal() : null;
+  const nhamGoc = laTho ? (matTinhThe ? 0.14 : laCuoi ? 0.45 : 0.7) : mai ? (laAnhTrang ? 0.5 : 0.4) : 0.0;
 
   const vatLieu = new THREE.MeshPhysicalMaterial({
     // Màu của đá trong suốt nằm ở độ hấp thụ (attenuation), bề mặt gần trắng để giác phản chiếu sạch.
@@ -177,7 +200,7 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     attenuationColor: mauGoc,
     attenuationDistance: CU_LY_GOC * 0.62,
     dispersion: tanSac,
-    roughness: laTho ? (matTinhThe ? 0.14 : laCuoi ? 0.45 : 0.7) : mai ? (laAnhTrang ? 0.5 : 0.4) : 0.0,
+    roughness: nhamGoc,
     metalness: toiDen && !mai ? 0.25 : 0,
     clearcoat: mai ? 1 : 0,
     clearcoatRoughness: 0.03,
@@ -245,6 +268,12 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
   /** Đa sắc và góc tấm trên đang áp (giữ để áp lại khi BVH, lượt phân cực ra đời sau). */
   let daSac: DaSac3D | null = ts.daSac ?? null;
   let gocTren = 90;
+  /** #18: nhoè khi lệch nét (0–1) và trường khi soi lúp; #17: hạt giống ca (null = dự phòng). */
+  let moDa = 0;
+  let truongLup: TruongSang | null = null;
+  let hatPC: number | null = null;
+  /** Mốc thời gian lần làm mượt θ trước (performance.now, ms). */
+  let tTheta = 0;
   kxg?.datDaSac(daSac);
 
   // ---- Lượt vẽ phân cực (chỉ trên bàn: Kho không có kính phân cực) ----
@@ -258,6 +287,7 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     });
     luotPC.datGocTren(gocTren);
     luotPC.datSangNgoai(sangPC);
+    if (hatPC != null) luotPC.datHat(hatPC);
     m.add(luotPC.mesh);
   };
 
@@ -350,6 +380,7 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
         sm.datMucHa(mucHa);
         sm.datLup(lup);
         sm.datDaSac(daSac);
+        sm.datTruong(maTruong(truongLup));
         capVatLieuMesh();
         nc.yeuCauVe();
       })
@@ -393,10 +424,27 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
       vatLieu.color.copy(truyenQuaDay > 0.5 ? mauBeMat : mauGoc);
     }
     vatLieu.envMapIntensity = pcCaoVua ? envGoc * PC_MT : envGoc;
+    // #18 nhoè lệch nét: bậc Vừa/Thấp (Cao có CoC). Gán thẳng (người chơi kéo núm, đã mượt ở phía gọi).
+    const mo = bac !== 'cao' ? moDa : 0;
+    const nham = Math.min(1, nhamGoc + MO_DA_NHAM * mo);
+    if (vatLieu.roughness !== nham) vatLieu.roughness = nham;
+    kxg?.datMo(mo);
     luotPC?.datHien(cheDo === 'phan-cuc');
     hu?.datCuongDo(cheDo === 'thuong' ? 1 : 0);
     capVatLieuMesh();
     return dong;
+  }
+
+  /**
+   * #17 làm mượt θ của lượt phân cực (chỉ hình). dt đo bằng performance.now (capNhatV14 không có dt). Trả độ lệch
+   * còn lại (rad): > 0 thì vòng vẽ phải chạy tiếp để θ đuổi kịp.
+   */
+  function buocPC(): number {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const dt = tTheta > 0 ? (now - tTheta) / 1000 : 0;
+    tTheta = now;
+    if (!luotPC || cheDo !== 'phan-cuc') return 0;
+    return luotPC.buocTheta(dt, !!nc?.giam.matches);
   }
 
   /** Biên dịch trước lượt vẽ phân cực bằng cảnh tạm (ShaderMaterial không phụ thuộc đèn: chương trình dùng lại được). */
@@ -488,8 +536,9 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     capNhat(dt: number) {
       const k = 1 - Math.exp(-Math.max(0, dt) * 10);
       const dong = apDung(nc?.giam.matches ? 1 : k);
+      const tre = buocPC();
       truocVeBvh();
-      return dong;
+      return dong || tre > 0;
     },
     capNhatV14({ cheDo: cd, toi, uvCoMau, sangPC: s, k, l }) {
       const moi: CheDoDa = toi ? 'uv' : cd === 'phan-cuc' ? 'phan-cuc' : 'thuong';
@@ -507,6 +556,7 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
       }
       coMauUv = uvCoMau;
       apDung(k, l);
+      l?.ghi(buocPC());
       truocVeBvh();
     },
     get mucHa() { return mucHa; },
@@ -522,6 +572,26 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     doiBac(b: Bac) {
       if (b === bac) return;
       apBac(b);
+    },
+    datMoDa(muc) {
+      const m = Number.isFinite(muc) ? Math.min(1, Math.max(0, muc)) : 0;
+      if (m === moDa) return;
+      moDa = m;
+      nc?.yeuCauVe(); // áp trong capNhat (apDung) của khung tới
+    },
+    datTruongLup(t) {
+      const moi = t === 'sang' || t === 'toi' ? t : null;
+      if (moi === truongLup) return;
+      truongLup = moi;
+      kxg?.datTruong(maTruong(moi));
+      bvh?.datTruong(maTruong(moi));
+      nc?.yeuCauVe();
+    },
+    datHatPC(hat) {
+      if (!Number.isFinite(hat)) return;
+      hatPC = hat;
+      luotPC?.datHat(hat);
+      nc?.yeuCauVe();
     },
     huy() {
       daHuy = true;

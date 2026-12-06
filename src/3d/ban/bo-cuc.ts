@@ -11,13 +11,14 @@ export type CheDoMay = MaDungCu | 'nghi';
 export const VI_TRI_CAMERA: Record<CheDoMay, [number, number, number, number]> = {
   nghi: [0, 2.5, 5.6, 34],
   'khuc-xa-ke': [0.4, 2.5, 3.9, 34],
-  // Kính phân cực: nhìn từ trên qua tấm phân tích, chếch 23° về phía người xem để thấy cả hai tấm (vành dưới, vành
-  // trên), mặt vương miện của viên đá (không chỉ mặt bàn nhìn thẳng: hình phẳng như một mảng màu) và trường tối
-  // quanh đá. Bản V15 (0; 4,6; 0,6; 32°) đặt quá gần: tấm trên phủ kín khung, đá chiếm 60% chiều cao khung.
-  // Bây giờ đá (tỉ lệ TI_LE_PHAN_CUC) chiếm ≈ 34% chiều cao khung, ≈ 47% đường kính thị kính 2D (72% cạnh ngắn).
-  // Mọi tia từ máy quay tới đá (mép gờ gần, mép xa, mặt bàn, chóp đáy) cắt tấm trên ở bán kính ≤ 0,78 < 0,8 (vành
-  // vân của tấm trên): đá luôn được nhìn QUA tấm phân tích, vành không đè lên đá (đã kiểm bằng phép chiếu tia).
-  'phan-cuc': [0, 5.8, 2.1, 28],
+  // Kính phân cực: nhìn từ trên qua tấm phân tích, chếch về phía người xem để thấy cả hai tấm, mặt vương miện của viên
+  // đá và trường tối quanh đá. Đợt "hình trong dụng cụ" (#4): cảnh 3D chỉ một vành (thị kính SVG không mở chồng). Bản
+  // (0; 5,8; 2,1; 28°) cho vành tấm trên 91% cạnh ngắn khung (chạm mép, như nhìn qua ống). Lùi xa ≈ 2,6 lần, chếch 20°
+  // (23° lùi xa thì tia tới mép gờ xa cắt tấm trên ở r 0,82, qua vành vân), góc hẹp: vành tấm trên (r = 1) ≈ 73% cạnh
+  // ngắn, đá (TI_LE_PHAN_CUC) ≈ 31%, còn trường tối quanh đá và nền ngoài vành; xa thì bớt phối cảnh (đá/vành ≈ 0,42).
+  // Mọi tia từ máy quay tới đá cắt tấm trên ở r < 0,8: đá luôn được nhìn QUA tấm phân tích. bo-cuc.test.ts kiểm cả hai
+  // tỉ lệ ở 16:10, 4:3 và điện thoại dọc (khopRong lùi theo RONG_CAN).
+  'phan-cuc': [0, 14.0, 4.75, 12.0],
   'luong-sac': [1.9, 1.9, 3.6, 32],
   'chat-long': [0, 2.6, 7.4, 34],
   uv: [0.6, 2.2, 4.4, 32],
@@ -33,12 +34,26 @@ export const DIEM_MAY = VI_TRI_CAMERA;
 export const RONG_CAN: Record<CheDoMay, number> = {
   nghi: 2.4,
   'khuc-xa-ke': 1.45,
-  'phan-cuc': 1.25,
+  'phan-cuc': 1.45,
   'luong-sac': 1.15,
   'chat-long': 2.9,
   uv: 1.15,
   'kinh-lup': 0,
 };
+
+/**
+ * Lùi pos theo hướng nhìn (ghi đè pos) nếu khung tỉ lệ aspect (rộng/cao), góc nhìn dọc fov (độ) không đủ rộng để thấy
+ * nửa bề ngang rongCan tại diemNhin. Hàm thuần, dùng chung cho may-quay.ts và test.
+ */
+export function khopRong(pos: THREE.Vector3, diemNhin: THREE.Vector3, fov: number, aspect: number, rongCan: number) {
+  if (rongCan <= 0) return pos;
+  const tanNua = Math.tan((fov * Math.PI) / 360);
+  const kc = pos.distanceTo(diemNhin);
+  const can = rongCan / (aspect * tanNua);
+  if (kc >= can || kc < 1e-6) return pos;
+  return pos.sub(diemNhin).multiplyScalar(can / kc).add(diemNhin);
+}
+
 export const rongChatLong = (soCoc: number) => (Math.max(1, soCoc) - 1) * 0.575 + 0.65;
 
 /** Kính phân cực: tỉ lệ đá rời trên đĩa mẫu (vành đĩa bán kính 0,62; brilliant bán kính 1 → 0,45 nằm gọn trong vành). */
@@ -163,11 +178,36 @@ export const HE_SO_NHAN: Record<MaDungCu, number> = {
   'kinh-lup': 0.6,
 };
 
-/** Kính lúp: máy quay đặt cách tâm viên đá chừng này (nhìn chếch từ trên), fov chia cho độ phóng. */
-export const LUP_LECH = new THREE.Vector3(0, 1.3, 2.2);
+/**
+ * Kính lúp (#16): máy quay ĐỨNG YÊN cách tâm viên đá LUP_LECH (nhìn chếch 30° từ trên); phóng = hẹp góc nhìn
+ * (tan(fov/2) chia cho độ phóng), không tiến máy quay vào đá. Bản cũ để đá (tỉ lệ 0,72) chiếm 92% nửa khung ngay ở 1×
+ * nên 2,5× chỉ còn thấy phần giữa khối (như máy quay chui vào đá); điện thoại dọc thì cắt cả ở 1×.
+ * Bây giờ tỉ lệ đá tính theo bán kính thật của mẫu (tiLeLup): ở LUP_PHONG_MAX bán kính đá = LUP_LAP × nửa cạnh ngắn
+ * khung (vòng thị kính trong suốt tới 88% nửa cạnh ngắn: đá nằm trọn trong vòng). Góc nhìn tính theo cạnh ngắn
+ * (fovLup): khung dọc mở rộng góc dọc cho bề ngang vẫn đủ.
+ */
+export const LUP_LECH = new THREE.Vector3(0, 2.0, 3.4);
+/** Góc nhìn ở 1× theo cạnh ngắn của khung (độ). */
 export const LUP_FOV = 34;
-/** Núm lấy nét dời đá theo trục nhìn tối đa chừng này mỗi phía (z = 0 hoặc 100). */
+/** Độ phóng lớn nhất của núm (ban-tham-dinh.ts: thanh 1–2,5). */
+export const LUP_PHONG_MAX = 2.5;
+/** Ở phóng lớn nhất, bán kính đá chiếm phần này của nửa cạnh ngắn khung (vòng thị kính trong suốt tới 0,88). */
+export const LUP_LAP = 0.84;
+/** Núm lấy nét dời đá theo trục nhìn tối đa chừng này mỗi phía (z = 0 hoặc 100), cho tỉ lệ đá 0,72 (nhân theo tỉ lệ thật). */
 export const LUP_DOI_NET = 0.12;
+/** Góc nhìn dọc (độ) của kính lúp ở độ phóng phong, khung tỉ lệ aspect (rộng/cao). Phóng thật: tan(fov/2) / phong. */
+export function fovLup(phong: number, aspect: number) {
+  const t = Math.tan((LUP_FOV * Math.PI) / 360) / (Math.max(1, phong) * Math.min(1, Math.max(0.05, aspect)));
+  return (Math.atan(t) * 360) / Math.PI;
+}
+/**
+ * Tỉ lệ nhóm đá ở kính lúp cho mẫu bán kính banKinh (toạ độ khối: lớn nhất của bán kính ngang, đỉnh, đáy). Ở
+ * LUP_PHONG_MAX đá chiếm đúng LUP_LAP nửa cạnh ngắn khung, mọi tỉ lệ khung.
+ */
+export function tiLeLup(banKinh: number) {
+  const nuaNgan1 = LUP_LECH.length() * Math.tan((LUP_FOV * Math.PI) / 360); // nửa cạnh ngắn ở 1×, tại tâm đá
+  return (LUP_LAP * nuaNgan1) / (LUP_PHONG_MAX * Math.max(0.3, banKinh));
+}
 
 export type TuThe = { v: THREE.Vector3; s: number; ry: number };
 export const tuThe = (p: [number, number, number], s: number, ry: number): TuThe => ({ v: new THREE.Vector3(...p), s, ry });

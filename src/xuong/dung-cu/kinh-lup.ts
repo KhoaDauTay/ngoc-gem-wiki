@@ -3,6 +3,8 @@
 // Núm: lấy nét (ba lớp bao thể theo độ sâu, lớp lệch thì nhoè), xoay đá, đèn bút trường tối / trường sáng.
 // Kiểu hình bao thể suy từ chữ bài (kieuBaoThe của ban.ts), hình chỉ minh hoạ; chữ bài hiện nguyên văn ở vùng C.
 // Không có 3D: vùng A hiện chữ bài.
+// Theo docs/3d/hinh-trong-dung-cu/kinh-lup.md Đ3: không có cửa sổ góc bật/tắt cả bộ. Bao thể khối luôn hiện (chỉ nhoè
+// theo nét); phần loé theo góc là của mặt phản xạ (tơ, vết lành, nứt) trong da/bao-the.ts.
 import type { DaGame } from '../../game/kiem-dinh.ts';
 import { kieuBaoThe, type KieuBaoThe } from '../../game/ban.ts';
 import type { DungCuXuong, PhienDungCu } from '../hop-dong.ts';
@@ -182,7 +184,8 @@ const dungCu: DungCuXuong = {
       chuC.textContent = truong === 'toi'
         ? 'Trường tối: đèn chiếu ngang, nền sau đá tối. Bao thể hắt ánh sáng nên hiện sáng trên nền đen.'
         : 'Trường sáng: đèn chiếu xuyên từ dưới. Bao thể chặn ánh sáng nên hiện thành bóng tối trên nền sáng.';
-      chuC.textContent += ' Kính chỉ nét một lớp mỏng: vặn nét để biết bao thể nằm nông hay sâu.';
+      chuC.textContent += ' Kính chỉ nét một lớp mỏng: vặn nét để biết bao thể nằm nông hay sâu.'
+        + ' Tinh thể, bọt khí thấy ở mọi góc khi nét; tơ, vết lành, vết nứt chỉ loé khi mặt của chúng hắt đèn về mắt, nên phải xoay đá.';
     }
     function veBai() {
       baiC.replaceChildren();

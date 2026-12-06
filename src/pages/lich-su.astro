@@ -130,6 +130,8 @@ const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
   .ls-ten { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; }
   .ls-ten > a, .ls-ten > strong { font-weight: 500; color: var(--muc); }
   .ls-ten > a:hover { color: var(--lien-ket); }
+  /* Vùng bấm ≥ 44px cho tên trò/đá mà không đổi bố cục dòng. */
+  .ls-ten > a { padding-block: 0.65rem; margin-block: -0.65rem; }
   .ls-nhan { font-size: 0.8125rem; color: var(--phu); }
   .ls-tom { font-variant-numeric: tabular-nums; }
   .ls-phu { font-size: 0.875rem; color: var(--phu); font-variant-numeric: tabular-nums; }

@@ -27,7 +27,8 @@
 .bt-ban {
   display: grid; gap: 0.75rem; padding: 0.75rem; border-radius: 12px; min-width: 0;
   background: var(--ban-nen); color: var(--ban-chu);
-  grid-template-columns: minmax(0, 1fr); grid-template-areas: 'phieu' 'san' 'bang' 'gia';
+  /* L6: màn hẹp giá dụng cụ ngay dưới sân khấu, bảng điều khiển (đổi cao theo dụng cụ) ở cuối: nút dụng cụ đứng yên. */
+  grid-template-columns: minmax(0, 1fr); grid-template-areas: 'phieu' 'san' 'gia' 'bang';
 }
 @media (min-width: 48rem) {
   .bt-ban { grid-template-columns: minmax(0, 1fr) 15rem; grid-template-areas: 'phieu phieu' 'san gia' 'bang gia'; grid-template-rows: auto auto 1fr; }
@@ -149,12 +150,16 @@
 .bt-bang[hidden] { display: none; }
 @media (min-width: 48rem) { .bt-bang { padding: 0.6rem 0.9rem; } }
 .bt-bang a { color: var(--ban-nhan); font-weight: 500; }
-.bt-bang-dau { display: flex; align-items: center; gap: 0.25rem 0.5rem; flex: none; }
+.bt-bang-dau { display: grid; grid-template-columns: auto auto; grid-template-areas: 'ten hoi' 'tien tien'; justify-content: start; align-items: center; gap: 0 0.5rem; flex: none; }
+.bt-bang-ten { grid-area: ten; }
+.bt-bang-dau .bt-hoi { grid-area: hoi; }
+.bt-bang-dau .bt-tien { grid-area: tien; }
 .bt-bang-ten { margin: 0; font-size: 0.95rem; font-weight: 600; white-space: nowrap; }
-.bt-tien { margin: 0; font-size: 0.875rem; color: var(--ban-phu); min-width: 0; }
+.bt-tien { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--ban-phu); min-width: 0; }
 @media (max-width: 47.99rem) { .bt-bang-dau .bt-tien { display: none; } }
-/* Chữ tiến độ đổi liên tục khi kéo: giữ bề rộng cố định để thanh trượt bên cạnh không xê dịch */
-@media (min-width: 48rem) { .bt-bang-dau .bt-tien { inline-size: 15rem; } }
+/* L4: chữ tiến độ đổi liên tục khi kéo: hàng riêng dưới tiêu đề, bề rộng cố định, giữ sẵn chỗ hai dòng để thanh trượt
+   bên cạnh không xê dịch khi chữ dài ra hay ngắn lại. */
+@media (min-width: 48rem) { .bt-bang-dau .bt-tien { inline-size: 15rem; min-block-size: 3em; } }
 .bt-dk { display: flex; flex: 1 1 16rem; align-items: center; gap: 0.5rem 0.75rem; min-width: 0; flex-wrap: wrap; }
 /* "?": cách dùng và link bài, mở thành ô phủ đúng bảng điều khiển (không phủ sân khấu, không đè mẫu); Esc đóng */
 .bt-hoi summary {
@@ -173,8 +178,10 @@
 .bt-tu-choi { margin: 0; padding: 0.35rem 0.6rem; border-left: 3px dashed var(--ban-canh-bao); background: var(--ban-canh-bao-nen); font-size: 0.875rem; line-height: 1.5; }
 .bt .bt-goi-y { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--ban-phu); }
 .bt-num { display: grid; gap: 0 0.5rem; min-width: 9rem; flex: 1; }
-.bt-nhan { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.875rem; }
-.bt-nhan output { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 5ch; text-align: end; }
+/* L3: nhãn và số một dòng; output chỉ chứa số (chữ nấc ở .bt-nac dưới thanh), bề rộng cố định, số canh phải. */
+.bt-nhan { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; font-size: 0.875rem; white-space: nowrap; }
+.bt-nhan output { display: inline-block; font-variant-numeric: tabular-nums; font-weight: 600; min-width: 4ch; text-align: end; white-space: nowrap; }
+.bt-nhan [data-so-chi] { min-width: 5ch; }
 .bt-bang input[type='range'] { width: 100%; min-height: 44px; accent-color: #ffd27a; margin: 0; touch-action: pan-y; }
 .bt-so-goc { font-variant-numeric: tabular-nums; font-size: 0.875rem; color: var(--ban-phu); display: inline-block; min-width: 4.5ch; text-align: end; }
 .bt-hang { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; min-width: 0; }
@@ -188,11 +195,15 @@
 .bt-bang .pkd-nut:focus-visible, .bt-bang a:focus-visible, .bt-bang input[type='range']:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }
 /* Ẩn mà vẫn giữ chỗ: nút hiện/ẩn không làm hàng xê dịch */
 .bt-nut-tra[hidden] { display: inline-flex; visibility: hidden; }
-.bt-nut-vi { padding-inline: 0.6rem; }
+/* L12: nút có số bên trong ("Xoay đá 0°", "Đổi hướng 1/3") một dòng, cùng hàng với nút khác. */
+.bt-nut-vi { padding-inline: 0.6rem; white-space: nowrap; flex-direction: row; align-items: center; gap: 0.25em; }
 /* Khúc xạ kế (đợt hiệu ứng 3D, 3.4): thêm xoay đá, kính phân cực; hàng được xuống dòng trên màn hẹp. */
 .bt-hang:has([data-kx-xoay]) { flex-wrap: wrap; }
 .bt-hang > [hidden] { display: none; }
-[data-kx-goc], [data-kx-pc-goc] { font-variant-numeric: tabular-nums; display: inline-block; min-width: 4ch; text-align: end; }
+/* L4: luật chung cho số đổi theo thanh hay nút: bề rộng cố định, số canh phải, không xuống dòng. */
+[data-kx-goc], [data-kx-pc-goc], [data-ls-so], :where(.bt-bang) output { font-variant-numeric: tabular-nums; display: inline-block; min-width: 4ch; text-align: end; white-space: nowrap; }
+/* L5: nút ẩn mà vẫn giữ chỗ (bên dựng đặt data-giu-cho + hidden thay cho bỏ nút khỏi hàng). */
+.bt-hang > [hidden][data-giu-cho] { display: inline-flex; visibility: hidden; }
 /* "Đọc vạch bóng": chỉ cho bàn phím, hiện khi nhận focus */
 .bt-chi-phim:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .bt-coc { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr)); gap: 0.5rem; flex: 1 1 16rem; min-width: 0; }
@@ -202,12 +213,14 @@
 /* Thang khúc xạ kế (bản nhỏ cạnh thanh trượt; thị kính vẽ trường nhìn lớn). Hẹp: ẩn, thị kính đủ. */
 .bt-thang { flex: 1 1 12rem; min-width: 10rem; }
 @media (max-width: 47.99rem) { .bt-thang { display: none; } }
+/* L7 (#8): cùng chiều với thị kính: chiết suất thấp hơn mép tối, cao hơn sáng; giữa hai vạch nửa sáng. */
 .bt-truong {
   --mep: 0.5; --mep2: 0.5; --chi: 0.25;
   position: relative; height: 1.5rem; border-radius: 4px; overflow: hidden; border: 1px solid var(--ban-ke);
-  background: linear-gradient(to right, #e6f3d8 0 calc(var(--mep) * 100%), #8a9a7c calc(var(--mep) * 100%) calc(var(--mep2) * 100%), #1b2016 calc(var(--mep2) * 100%));
+  background: linear-gradient(to right, #1b2016 0 calc(var(--mep) * 100%), #6f7d63 calc(var(--mep) * 100%) calc(var(--mep2) * 100%), #e6f3d8 calc(var(--mep2) * 100%));
 }
-.bt-truong[data-otl] { background: linear-gradient(to right, #1b2016 0 calc(100% - 3px), #9fb08c calc(100% - 3px)); }
+/* Kết quả âm (#9): cả thang tối, chỉ vệt mờ của chất lỏng ở cuối (không sáng hơn TRAN_SANG_AM). */
+.bt-truong[data-otl] { background: linear-gradient(to right, #1b2016 0 calc(100% - 3px), #5c6552 calc(100% - 3px)); }
 .bt-chi { position: absolute; top: 0; bottom: 0; left: calc(var(--chi) * 100%); width: 2px; margin-left: -1px; background: #ff4d3d; box-shadow: 0 0 0 1px #fff, 0 0 0 2px #000; }
 .bt-vach { position: relative; height: 1.3rem; font-size: 0.8125rem; color: var(--ban-phu); font-variant-numeric: tabular-nums; }
 .bt-vach span { position: absolute; left: calc(var(--p) * 100%); translate: -50% 0; }
@@ -307,10 +320,18 @@
 /* data-qua-kinh: cảnh 3D báo máy quay đã chui qua thấu kính ('qua-kinh', --lup-ms = thời gian còn lại); 2D đặt ngay. */
 .bt-san[data-dung-cu='kinh-lup'][data-qua-kinh] .bt-kinh { --lup-mo: 1; }
 .bt-san[data-bac='thap'] .bt-kinh { background: radial-gradient(circle closest-side at 50% 50%, transparent 0 calc(86% * var(--lup-mo)), #000 calc(100% * var(--lup-mo))); }
-/* Thang độ sâu dưới núm lấy nét: lớp đang nét sáng lên */
-.bt-lop { display: flex; justify-content: space-between; gap: 0.25rem; margin: 0.15rem 0 0; font-size: 0.8125rem; color: var(--ban-phu); }
-.bt-lop span { padding: 0 0.45rem; border-radius: 999px; border: 1px solid transparent; }
-.bt-lop span[data-net] { color: var(--ban-nen); background: var(--ban-nhan); }
+/* Thang độ sâu dưới núm lấy nét: lớp đang nét sáng lên. .bt-nac: vạch nấc cố định ở hai đầu thanh (L3, tấm trên:
+   "song song" bên trái ở 0°, "bắt chéo" bên phải ở 90°), nấc đang đứng sáng lên (data-dang). Hàng cao cố định. */
+.bt-lop, .bt-nac {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.25rem; height: 1.5rem; margin: 0.15rem 0 0;
+  font-size: 0.8125rem; line-height: 1.25; color: var(--ban-phu); white-space: nowrap;
+}
+.bt-lop span, .bt-nac span { padding: 0 0.45rem; border-radius: 999px; border: 1px solid transparent; }
+.bt-lop span[data-net], .bt-nac span[data-dang] { color: var(--ban-nen); background: var(--ban-nhan); }
+/* L13: cùng hàng có thanh mang hàng nấc thì thanh không có hàng nấc chừa một hàng trống cùng cao: hai thanh thẳng hàng. */
+.bt-dk:has(> .bt-num > .bt-lop, > .bt-num > .bt-nac) > .bt-num:not(:has(> .bt-lop, > .bt-nac))::after {
+  content: ''; display: block; height: 1.5rem; margin-top: 0.15rem;
+}
 /* Kính phân cực: thanh tấm trên gọn hơn núm lấy nét */
 .bt-num-tren { min-width: 8rem; max-width: 16rem; }
 /* Cảnh 2D: trường nhìn kính phân cực sáng theo góc tấm trên (cos², --pc-truong do datGocTren đặt) */

@@ -43,6 +43,22 @@ const chuTren = (hex: string) => {
   if (L === null) return '#fff';
   return tuongPhan(L, SANG_TOI) >= tuongPhan(L, 1) ? '#13212a' : '#fff';
 };
+// Nhãn nhóm là chữ nhỏ (11px) nên cần 4,5:1. Màu đá không đạt với cả chữ trắng lẫn chữ tối thì pha nền nhãn
+// về đen (chữ trắng) hoặc về trắng (chữ tối), lấy bước pha nhỏ nhất đạt 4,5:1. Màu đá gốc giữ nguyên ở chỗ khác.
+const pha = (hex: string, dich: number, t: number) =>
+  '#' + [0, 2, 4].map((i) => Math.round(parseInt(hex.slice(1 + i, 3 + i), 16) * (1 - t) + dich * t).toString(16).padStart(2, '0')).join('');
+const nhanNhom = (hex: string) => {
+  const L = doSang(hex);
+  if (L === null) return { nen: hex, chu: '#fff' };
+  const chu = chuTren(hex);
+  if (Math.max(tuongPhan(L, SANG_TOI), tuongPhan(L, 1)) >= 4.5) return { nen: hex, chu };
+  for (let t = 0.05; t <= 1; t += 0.05) {
+    const toi = pha(hex, 0, t), sang = pha(hex, 255, t);
+    if (tuongPhan(doSang(toi)!, 1) >= 4.5) return { nen: toi, chu: '#fff' };
+    if (tuongPhan(doSang(sang)!, SANG_TOI) >= 4.5) return { nen: sang, chu: '#13212a' };
+  }
+  return { nen: '#13212a', chu: '#fff' };
+};
 
 // Mức độ cứng theo số đầu tiên (cận dưới); năm mức không chồng nhau.
 const MUC_CUNG = [
@@ -63,7 +79,7 @@ const tep = da.map((d) => {
     nhom: d.data.nhom ?? '',
     tenNhom: (d.data.nhom && nhom.get(d.data.nhom)) || '',
     mau: d.data.mau,
-    chu: chuTren(d.data.mau),
+    nhan: nhanNhom(d.data.mau),
     kieu: d.data.kieu,
     mauSac: d.data.mauSac,
     cong: t.congThuc ?? '',
@@ -161,7 +177,9 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
       </div>
 
       <div class="than" id="than">
+        <div class="phu-cay" aria-hidden="true"></div>
         <nav class="cay" id="cay" aria-label="Thư mục">
+          <button type="button" class="nut dong-cay" id="dong-cay">Đóng</button>
           <a class="tm" href={tm('')} data-tm="" aria-current={ht('')}><i class="o-tm" style="--c:#5f8f86"></i><span>Tất cả đá</span><small>{tep.length}</small></a>
           {noiBat.length > 0 && <a class="tm" href={tm('noi-bat')} data-tm="noi-bat" aria-current={ht('noi-bat')}><i class="o-tm" style="--c:#c9a227"></i><span>Nổi bật</span><small>{noiBat.length}</small></a>}
           <details open>
@@ -197,7 +215,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
             {tep.map((t) => (
               <li data-id={t.id} hidden={!hienLuc(t.id)}>
                 <a class="o" href={`/da/${t.id}/`}>
-                  <span class="to" style={`--g:${t.mau};--chu:${t.chu}`}>
+                  <span class="to" style={`--g:${t.mau};--nn:${t.nhan.nen};--chu:${t.nhan.chu}`}>
                     {t.tenNhom && <span class="nhan" aria-hidden="true">{t.tenNhom}</span>}
                     <img class="icon-to" src={`/icon-da/${t.id}.svg`} alt="" width="64" height="64" loading="lazy" decoding="async" />
                   </span>
@@ -586,14 +604,31 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
 
   // Ngăn thư mục (điện thoại): mở thì đưa focus vào thư mục đang xem, đóng thì trả focus về nút.
   const nutTm = $<HTMLButtonElement>('nut-thu-muc');
+  // Ngăn mở trên điện thoại = hộp thoại: mọi phần khác của trang (anh em của cây và của từng tổ tiên) đặt inert.
+  let daInert: Element[] = [];
+  function datInert(bat: boolean) {
+    daInert.forEach((el) => el.removeAttribute('inert'));
+    daInert = [];
+    if (!bat) return;
+    for (let el: Element | null = cay; el && el !== document.body; el = el.parentElement) {
+      for (const anh of el.parentElement?.children ?? []) {
+        if (anh === el || anh.hasAttribute('inert') || anh.classList.contains('phu-cay') || anh.tagName === 'SCRIPT' || anh.tagName === 'STYLE') continue;
+        anh.setAttribute('inert', '');
+        daInert.push(anh);
+      }
+    }
+  }
   function datCay(bat: boolean, traFocus = true) {
     const dangMo = kho.classList.contains('mo-cay');
     kho.classList.toggle('mo-cay', bat);
     nutTm.setAttribute('aria-expanded', String(bat));
+    datInert(bat && hep.matches);
     if (bat && !dangMo) (cay.querySelector<HTMLElement>('.tm[aria-current]') ?? cay.querySelector<HTMLElement>('.tm'))?.focus();
     if (!bat && dangMo && traFocus && hep.matches) nutTm.focus();
   }
   nutTm.addEventListener('click', () => datCay(!kho.classList.contains('mo-cay')));
+  $('dong-cay').addEventListener('click', () => datCay(false));
+  hep.addEventListener('change', () => { if (!hep.matches && kho.classList.contains('mo-cay')) datCay(false, false); });
   document.addEventListener('pointerdown', (e) => {
     const el = e.target as Node;
     if (kho.classList.contains('mo-cay') && !cay.contains(el) && !nutTm.contains(el)) datCay(false, false);
@@ -668,6 +703,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   .khong-xem-truoc .xem-truoc { display: none; }
 
   .cay { overflow: auto; padding: 0.5rem; background: var(--nen); border-right: 1px solid var(--ke); }
+  .phu-cay, .dong-cay { display: none; }
   .cay details { margin-top: 0.35rem; }
   .cay summary { padding: 0.35rem 0.5rem; border-radius: 6px; cursor: pointer; color: var(--phu); font-weight: 500; }
   .cay summary:hover { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }
@@ -716,10 +752,10 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     content: ''; position: absolute; right: 0; top: 0; width: 30%; height: 24%; background: #cfd8dc; border-radius: 0 0 0 3px;
     clip-path: polygon(0 0, 100% 100%, 0 100%);
   }
-  /* Nhãn nhóm: chữ tối nhất 11px, màu chữ chọn theo tương phản với màu đá */
+  /* Nhãn nhóm: chữ tối nhất 11px; màu chữ và nền nhãn (--nn) chọn để đạt 4,5:1 (nhanNhom) */
   .nhan {
     position: absolute; z-index: 1; left: calc(var(--w) * -0.1); top: calc(var(--w) * 0.2); max-width: calc(var(--w) * 1.05);
-    padding: 0.1rem 0.35rem; background: var(--g); color: var(--chu); border-radius: 2px;
+    padding: 0.1rem 0.35rem; background: var(--nn, var(--g)); color: var(--chu); border-radius: 2px;
     font-size: max(11px, calc(var(--w) * 0.13)); font-weight: 600; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .icon-to { position: relative; width: 58%; height: auto; }
@@ -814,7 +850,17 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     .duong :global(.bo-hep) { display: none; }
     /* 16px: iOS không tự phóng to khi chạm ô nhập */
     select, .tim input { font-size: 16px; }
-    .tim input { width: 8.5rem; }
+    /* Ô lọc xuống dòng riêng, rộng hết (đủ chỗ cho chữ gợi ý); vùng bấm 44px */
+    .thanh:first-child { flex-wrap: wrap; }
+    .tim { flex: 1 1 100%; }
+    .tim input { width: 100%; }
+    .nut, select, .tim input { height: 2.75rem; min-width: 2.75rem; }
+    .duong { height: auto; min-height: 2.75rem; padding-block: 0; }
+    .duong :global(button) { min-height: 44px; padding-inline: 0.4rem; }
+    .tm, .cay summary { min-height: 44px; }
+    .cay summary { display: flex; align-items: center; }
+    .cay summary::before { content: '▸'; margin-right: 0.4rem; font-size: 0.8em; }
+    .cay details[open] > summary::before { content: '▾'; }
     .nut-chu, .xem-truoc { display: none; }
     .than, .khong-xem-truoc .than { display: block; }
     .giua { overflow: visible; }
@@ -825,6 +871,10 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
       translate: -100% 0; visibility: hidden; transition: translate 0.2s, visibility 0.2s; box-shadow: 8px 0 24px rgb(19 33 42 / 0.25);
     }
     .mo-cay .cay { translate: 0 0; visibility: visible; }
+    .dong-cay { display: flex; margin: 0 0 0.25rem auto; padding: 0 0.9rem; border: 1px solid var(--vien-o); }
+    /* Lớp phủ làm tối nền khi ngăn mở; chạm vào là đóng (pointerdown ngoài cây) */
+    .phu-cay { position: fixed; inset: 0; z-index: 49; background: rgb(19 33 42 / 0.35); }
+    .mo-cay .phu-cay { display: block; }
     .tep[data-xem='luoi'] { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); }
   }
   @media (prefers-reduced-motion: reduce) { .to, .cay { transition: none; } }

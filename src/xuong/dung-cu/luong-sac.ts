@@ -5,10 +5,14 @@
 // Bài ghi có đa sắc mà chưa ghi màu: hai ô kẻ sọc, ghi "Bài chưa ghi màu", không vẽ đoán. Đá đẳng hướng hoặc bài ghi
 // "không có": hai ô cùng màu thân. Hướng nhìn theo trục tinh thể (đá mài không cho biết trục nằm đâu: phải xoay nhiều
 // hướng, như bài dặn). Không chấm, không kết luận: người dùng tự ghi màu đã thấy.
+// Theo docs/3d/hinh-trong-dung-cu/luong-sac.md: màu trục kéo theo ΔE đích của mức bài ghi (mauDaSacTheoMuc), nên đa sắc
+// yếu / vừa / mạnh khác nhau thấy được; đơn trục (bài ghi) có ba hướng vuông góc / 45° / dọc trục c (heSoHuong); hai ô
+// to, sát nhau, không vạch giữa, cùng hoa văn giác; trục đá lệch một góc theo đá nên lúc mở không rơi vào điểm bằng màu.
 import type { DungCuXuong, NguCanhXuong, PhienDungCu, VungXuong } from '../hop-dong.ts';
 import type { DaGame } from '../../game/kiem-dinh.ts';
 import { quangTinhCua } from '../../game/kiem-dinh.ts';
-import { hexSangTuyenTinh, oLuongSac, tuongPhanDaSac, tuyenTinhSangHex } from '../../3d/hieu-ung/cong-thuc.ts';
+import { deltaE76Hex, heSoHuong, hexSangTuyenTinh, mauDaSacTheoMuc, oLuongSac, tuyenTinhSangHex } from '../../3d/hieu-ung/cong-thuc.ts';
+import { gocTrucLuongSac, quangTinh3D } from '../../3d/xuong/thuan.ts';
 import { baoThay } from '../khung.ts';
 import { chonMot, napCss, nut, tao, thoat } from '../can-do-2d.ts';
 import { boChe, hoaDau, moSanKhau, taoKhung } from '../ba-chieu-x1.ts';
@@ -16,7 +20,8 @@ import type { SanKhau } from '../../3d/xuong/san-khau.ts';
 import type { LuongSac3D } from '../../3d/ban/dung-cu/luong-sac.ts';
 
 type KieuKinh = 'canxit' | 'phan-cuc';
-type Huong = { ma: string; chu: string; cap: [number, number]; yaw: number };
+/** he: hệ số chênh theo hướng (heSoHuong): dọc trục c = 0, 45° = 0,5, vuông góc = 1. */
+type Huong = { ma: string; chu: string; cap: [number, number]; yaw: number; he: number };
 type DocLS = {
   /** mau = bài ghi màu trục; cung = không đa sắc (hai ô luôn như nhau); chua-ghi = có đa sắc, bài chưa ghi màu. */
   loai: 'mau' | 'cung' | 'chua-ghi';
@@ -26,6 +31,8 @@ type DocLS = {
   /** Câu bài (đã bỏ phần che tên). */
   cau: string;
   ghiChu: string;
+  /** Góc trục đá so với vạch 0 của kính (độ), cố định theo đá. */
+  phi: number;
 };
 
 const DO = Math.PI / 180;
@@ -38,64 +45,73 @@ function docDa(d: DaGame): DocLS | null {
   const cau = boChe(kd?.daSac?.chu ?? '');
   const qt = quangTinhCua({ quangTinh: d.quangTinh ?? null, thongSo: d.thongSo });
   const khong = d.dangHuong === 'dang-huong' || qt?.loai === 'dang-huong' || (!!lop && !lop.includes('co'));
+  const phi = gocTrucLuongSac(d.slug);
   const ba = (cap: [number, number][]): Huong[] => [
-    { ma: 'x', chu: 'Dọc trục X', cap: cap[0]!, yaw: 0 },
-    { ma: 'y', chu: 'Dọc trục Y', cap: cap[1]!, yaw: Math.PI / 2 },
-    { ma: 'z', chu: 'Dọc trục Z', cap: cap[2]!, yaw: Math.PI / 4 },
+    { ma: 'x', chu: 'Dọc trục X', cap: cap[0]!, yaw: 0, he: 1 },
+    { ma: 'y', chu: 'Dọc trục Y', cap: cap[1]!, yaw: Math.PI / 2, he: 1 },
+    { ma: 'z', chu: 'Dọc trục Z', cap: cap[2]!, yaw: Math.PI / 4, he: 1 },
   ];
   if (khong) {
     return {
-      loai: 'cung', truc: [{ hex: d.mau, chu: 'màu thân đá' }], tuongPhan: 1, cau,
-      huong: [0, 1, 2].map((i) => ({ ma: `h${i + 1}`, chu: `Hướng ${i + 1}`, cap: [0, 0] as [number, number], yaw: (i * Math.PI) / 3 })),
+      loai: 'cung', truc: [{ hex: d.mau, chu: 'màu thân đá' }], tuongPhan: 1, cau, phi,
+      huong: [0, 1, 2].map((i) => ({ ma: `h${i + 1}`, chu: `Hướng ${i + 1}`, cap: [0, 0] as [number, number], yaw: (i * Math.PI) / 3, he: 0 })),
       ghiChu: d.dangHuong === 'dang-huong' ? 'Đá đẳng hướng.' : 'Bài ghi không đa sắc.',
     };
   }
   const m = kd?.daSacMau;
   const coMau = !!m?.tuBai && m.mau.length >= 2;
-  const truc = coMau ? m!.mau.map((x) => ({ hex: x.hex, chu: x.chu || x.ten })) : [{ hex: d.mau, chu: '' }, { hex: d.mau, chu: '' }];
-  const tp = tuongPhanDaSac(m?.cuong);
+  // Màu trục kéo theo ΔE đích của mức bài ghi; bài không ghi mức thì giữ màu bài.
+  const hex = coMau ? mauDaSacTheoMuc(m!.mau.map((x) => x.hex), m!.cuong) : [];
+  const truc = coMau ? m!.mau.map((x, i) => ({ hex: hex[i]!, chu: x.chu || x.ten })) : [{ hex: d.mau, chu: '' }, { hex: d.mau, chu: '' }];
+  const qt3 = quangTinh3D(d);
   let huong: Huong[];
   let ghiChu = '';
   if (truc.length >= 3) {
     huong = ba([[1, 2], [0, 2], [0, 1]]);
-  } else if (qt?.loai === 'don-truc') {
-    huong = [
-      { ma: 'doc-c', chu: 'Dọc trục c', cap: [0, 0], yaw: 0 },
-      { ma: 'ngang-c', chu: 'Ngang trục c', cap: [0, 1], yaw: Math.PI / 2 },
-    ];
+  } else if (qt3?.loai === 'don-truc' && !qt3.suy) {
+    // Bài ghi đơn trục: ba hướng theo góc với trục c (heSoHuong, hạt 0: vuông góc, 45°, dọc trục).
+    const ten = ['Vuông góc trục c', 'Lệch trục c 45°', 'Dọc trục c'];
+    huong = [0, 1, 2].map((i) => ({ ma: `c${i}`, chu: ten[i]!, cap: [0, 1] as [number, number], yaw: Math.PI / 2 - (i * Math.PI) / 4, he: heSoHuong(qt3, i, 0) }));
   } else if (qt?.loai === 'luong-truc' && !coMau) {
     huong = ba([[1, 2], [0, 2], [0, 1]]);
   } else {
-    huong = [{ ma: 'ngang', chu: 'Hướng thấy hai màu', cap: [0, 1], yaw: Math.PI / 2 }];
+    huong = [{ ma: 'ngang', chu: 'Hướng thấy hai màu', cap: [0, 1], yaw: Math.PI / 2, he: 1 }];
     ghiChu = 'Bài ghi hai màu, chưa ghi theo trục.';
   }
-  return { loai: coMau ? 'mau' : 'chua-ghi', truc, tuongPhan: tp, huong, cau, ghiChu };
+  return { loai: coMau ? 'mau' : 'chua-ghi', truc, tuongPhan: 1, huong, cau, ghiChu, phi };
 }
 
-/** Màu hai ô ở góc kính θ (rad) và hướng h. k = trọng số ô 1 theo trục đầu của cặp. */
+/** ΔE76 dưới mức này: coi như cùng màu (dưới đích "rất yếu" 5). */
+const DE_CUNG = 2.5;
+
+/** Màu hai ô ở góc kính θ (rad) và hướng h. k = trọng số ô 1 theo trục đầu của cặp; chenh = ΔE76 giữa hai ô. */
 function mauO(ls: DocLS, h: Huong, theta: number) {
   const A = ls.truc[h.cap[0]] ?? ls.truc[0]!;
-  const B = ls.truc[h.cap[1]] ?? A;
+  // Hướng dọc trục c (he = 0): chỉ có tia thường, hai ô cùng màu A.
+  const B = h.he > 0 ? (ls.truc[h.cap[1]] ?? A) : A;
   const O = [0, 0, 0], E = [0, 0, 0], o1 = [0, 0, 0], o2 = [0, 0, 0];
   hexSangTuyenTinh(A.hex, O);
   hexSangTuyenTinh(B.hex, E);
-  const c = oLuongSac(O, E, theta, 0, ls.tuongPhan, o1, o2);
-  const k = Math.cos(theta) ** 2;
-  return {
-    o1: tuyenTinhSangHex(o1[0]!, o1[1]!, o1[2]!),
-    o2: tuyenTinhSangHex(o2[0]!, o2[1]!, o2[2]!),
-    chenh: A.hex === B.hex ? 0 : c,
-    k, A, B,
-  };
+  const phi = ls.phi * DO;
+  oLuongSac(O, E, theta, phi, ls.tuongPhan * (h.he > 0 ? h.he : 1), o1, o2);
+  const k = Math.cos(theta - phi) ** 2;
+  const m1 = tuyenTinhSangHex(o1[0]!, o1[1]!, o1[2]!), m2 = tuyenTinhSangHex(o2[0]!, o2[1]!, o2[2]!);
+  return { o1: m1, o2: m2, chenh: A.hex === B.hex ? 0 : deltaE76Hex(m1, m2), k, A, B };
 }
 
 const CSS = `
 .ls-tk{position:absolute;right:.6rem;bottom:.6rem;width:clamp(8.5rem,38%,13rem);aspect-ratio:1;border-radius:50%;
   background:#0d161c;box-shadow:0 0 0 3px #1b2830,0 0 0 4px rgba(255,255,255,.18);display:grid;place-items:center;overflow:hidden}
 .ls-tk[data-lon]{right:50%;bottom:50%;transform:translate(50%,50%);width:min(70%,18rem)}
-.ls-o-hang{display:flex;gap:4%;width:74%;height:46%;transform-origin:50% 50%}
-.ls-o{flex:1;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.ls-o-hang{position:relative;display:flex;width:76%;height:46%;transform-origin:50% 50%;border-radius:3px;overflow:hidden;
+  box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.ls-o{flex:1}
+.ls-o-hang::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;
+  background:repeating-conic-gradient(from 22.5deg at 50% 50%,rgba(0,0,0,.2) 0 22.5deg,rgba(0,0,0,0) 0 45deg) 0 0/50% 100%,
+  radial-gradient(closest-side,rgba(0,0,0,0) 60%,rgba(0,0,0,.28)) 0 0/50% 100%}
 .ls-tk[data-mot] .ls-o+.ls-o{display:none}
+.ls-tk[data-mot] .ls-o-hang{width:38%}
+.ls-tk[data-mot] .ls-o-hang::after{background-size:100% 100%}
 .ls-tk[data-soc] .ls-o{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.22) 0 6px,transparent 6px 12px)!important}
 .ls-tk-nhan{position:absolute;bottom:9%;left:0;right:0;text-align:center;font-size:.72rem;color:#c9d4d9;margin:0}
 .ls-so{position:absolute;left:.6rem;bottom:.6rem;margin:0;max-width:calc(62% - 1.2rem);font-size:.82rem;line-height:1.45;color:#e6edf0;
@@ -113,7 +129,7 @@ const dungCu: DungCuXuong = {
     let ls = docDa(da);
     let lsSo = so ? docDa(so) : null;
     let gocDo = 0;
-    let huongMa = ls?.huong[ls.huong.length > 1 ? 1 : 0]?.ma ?? '';
+    let huongMa = ls?.huong[0]?.ma ?? '';
     let kieu: KieuKinh = 'canxit';
     let cauCu = '';
     let daHuy = false;
@@ -162,7 +178,7 @@ const dungCu: DungCuXuong = {
       oHuong.replaceChildren();
       chonHuong = null;
       if (!ls) return;
-      if (!ls.huong.some((h) => h.ma === huongMa)) huongMa = ls.huong[ls.huong.length > 1 ? 1 : 0]!.ma;
+      if (!ls.huong.some((h) => h.ma === huongMa)) huongMa = ls.huong[0]!.ma;
       chonHuong = chonMot('ls-huong', 'Hướng nhìn qua đá', ls.huong.map((h) => ({ gt: h.ma, chu: h.chu })), huongMa, (v) => {
         huongMa = v;
         san?.datYawDa(huong()?.yaw ?? 0);
@@ -190,19 +206,21 @@ const dungCu: DungCuXuong = {
       const theta = gocDo * DO;
       hang.style.transform = `rotate(${gocDo}deg)`;
       const m = mauO(ls, h, theta);
-      o1.style.background = m.o1;
-      o2.style.background = m.o2;
+      // Mép chung mềm, không vạch tối: mỗi ô pha sang màu ô kia ở 3% sát mép giữa.
+      const mot = kieu === 'phan-cuc';
+      o1.style.background = mot ? m.o1 : `linear-gradient(90deg,${m.o1} 97%,${m.o2})`;
+      o2.style.background = `linear-gradient(90deg,${m.o1},${m.o2} 3%)`;
       tk.toggleAttribute('data-soc', ls.loai === 'chua-ghi');
       nutGhi.disabled = ls.loai === 'chua-ghi';
       san3dMau();
       // Đá so: một dòng nhỏ, cùng hướng, cùng góc.
       if (so && lsSo) {
-        const hs = lsSo.huong.find((x) => x.ma === huongMa) ?? lsSo.huong[Math.min(1, lsSo.huong.length - 1)]!;
+        const hs = lsSo.huong.find((x) => x.ma === huongMa) ?? lsSo.huong[0]!;
         const ms = mauO(lsSo, hs, theta);
         const ten = thoat(so.ten);
         dongSo.innerHTML = lsSo.loai === 'chua-ghi'
           ? `${ten}: bài chưa ghi màu`
-          : `${ten}: <i style="background:${ms.o1}"></i><i style="background:${ms.o2}"></i>${ms.chenh < 0.12 ? 'cùng màu' : 'khác màu'}`;
+          : `${ten}: <i style="background:${ms.o1}"></i><i style="background:${ms.o2}"></i>${ms.chenh < DE_CUNG ? 'cùng màu' : 'khác màu'}`;
       } else if (so) {
         dongSo.textContent = `${so.ten}: bài chưa ghi đa sắc`;
       } else dongSo.textContent = '';
@@ -219,7 +237,7 @@ const dungCu: DungCuXuong = {
         if (m.k < 0.25) return `Ô màu ${m.B.chu}.`;
         return `Ô màu giữa ${m.A.chu} và ${m.B.chu}.`;
       }
-      if (m.chenh < 0.12) return 'Hai ô gần như cùng màu.';
+      if (m.chenh < DE_CUNG) return 'Hai ô gần như cùng màu.';
       return `Hai ô khác màu: ${m.A.chu} và ${m.B.chu}.`;
     }
 
@@ -238,7 +256,7 @@ const dungCu: DungCuXuong = {
       else if (kieu === 'phan-cuc') {
         const x = m.k >= 0.5 ? m.A : m.B;
         if (m.k > 0.75 || m.k < 0.25 || m.A.hex === m.B.hex) daThay.set(x.chu, x.hex);
-      } else if (m.A.hex === m.B.hex || m.chenh >= 0.12) {
+      } else if (m.A.hex === m.B.hex || m.chenh >= DE_CUNG) {
         daThay.set(m.A.chu, m.A.hex);
         daThay.set(m.B.chu, m.B.hex);
       }
@@ -270,22 +288,24 @@ const dungCu: DungCuXuong = {
       const soc = l.loai === 'chua-ghi';
       const mA = soc ? '#8a9aa3' : A.hex, mB = soc ? '#8a9aa3' : B.hex;
       const cx = 110, cy = 100, r = 70;
-      const t = gocDo * DO;
+      const t = gocDo * DO, p = l.phi * DO;
       const net = (a: number, mau: string, dash = '') =>
         `<line x1="${(cx - Math.cos(a) * r).toFixed(1)}" y1="${(cy - Math.sin(a) * r).toFixed(1)}" x2="${(cx + Math.cos(a) * r).toFixed(1)}" y2="${(cy + Math.sin(a) * r).toFixed(1)}" stroke="${mau}" stroke-width="${dash ? 1.5 : 5}" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`;
       const nhanA = soc ? 'chưa ghi' : thoat(A.chu), nhanB = soc ? 'chưa ghi' : thoat(B.chu);
       svgVs.innerHTML = `<svg viewBox="0 0 320 200" role="img" aria-label="Trục rung của đá và hai hướng rung của kính">
         <circle cx="${cx}" cy="${cy}" r="${r + 6}" fill="#f2f4f1" stroke="#c5cfcb"/>
-        ${net(0, mA)}${net(Math.PI / 2, mB)}
+        ${net(p, mA)}${net(p + Math.PI / 2, mB)}
         ${net(t, '#13212a', '5 4')}${net(t + Math.PI / 2, '#13212a', '5 4')}
-        <text x="${cx + r + 12}" y="${cy + 4}" font-size="12" fill="#13212a">${nhanA}</text>
-        <text x="${cx - 4}" y="${cy - r - 12}" font-size="12" fill="#13212a" text-anchor="middle">${nhanB}</text>
+        <text x="${(cx + Math.cos(p) * (r + 14)).toFixed(1)}" y="${(cy + Math.sin(p) * (r + 14) + 4).toFixed(1)}" font-size="12" fill="#13212a" text-anchor="middle">${nhanA}</text>
+        <text x="${(cx - Math.sin(p) * (r + 14)).toFixed(1)}" y="${(cy + Math.cos(p) * (r + 14) + 4).toFixed(1)}" font-size="12" fill="#13212a" text-anchor="middle">${nhanB}</text>
         <text x="210" y="160" font-size="11" fill="#52646b">nét liền: trục rung của đá</text>
         <text x="210" y="176" font-size="11" fill="#52646b">nét đứt: hai tia của kính</text>
       </svg>`;
       chuVs.textContent = l.loai === 'cung'
         ? `${l.ghiChu} Ánh sáng đi qua đá theo hướng nào cũng một màu, nên hai ô luôn như nhau.`
-        : `Kính tách ánh sáng qua đá thành hai tia rung vuông góc. Mỗi ô nghiêng về màu của trục gần tia của nó. Ở 45° hai ô như nhau. ${l.ghiChu}`.trim();
+        : h.he === 0
+          ? 'Nhìn dọc trục c chỉ có một tia rung, nên hai ô cùng màu dù xoay kính thế nào.'
+          : `Kính tách ánh sáng qua đá thành hai tia rung vuông góc. Mỗi ô nghiêng về màu của trục gần tia của nó. Hai tia lệch trục đá 45° thì hai ô như nhau. ${l.ghiChu}`.trim();
     }
 
     // ---------- 3D ----------
@@ -314,7 +334,7 @@ const dungCu: DungCuXuong = {
     }
     async function datDa3D() {
       if (!san || daHuy) return;
-      const tren = await san.datDa(da, { tiLe: 0.62 });
+      const tren = await san.datDa(da, { tiLe: 0.62, phi: (ls?.phi ?? 0) * DO });
       if (!tren || daHuy) return;
       san.datYawDa(huong()?.yaw ?? 0, true);
       if (kinh) {

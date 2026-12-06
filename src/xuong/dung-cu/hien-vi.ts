@@ -25,8 +25,10 @@ const Y_DEN: Record<Den, string> = {
 const TEN_LOP = ['lớp nông', 'lớp giữa', 'lớp sâu'] as const;
 const TEN_KIEU: Record<KieuBaoThe, string> = {
   kim: 'kim, tơ', 'kim-uon': 'kim uốn lượn', bot: 'bọt khí', 'tinh-the': 'tinh thể', 'van-tay': 'vân tay',
-  'van-cong': 'vân cong, dải màu', 'vet-nut': 'vết nứt', 'loe-mau': 'loé màu', 'mau-tu': 'màu tụ', 'dom-den': 'đốm đen',
+  'van-cong': 'vân cong', 'vet-nut': 'vết nứt', 'loe-mau': 'loé màu', 'mau-tu': 'màu tụ', 'dom-den': 'đốm đen',
   'lop-ghep': 'mặt ghép', luoi: 'lưới ô', 'tan-du': 'tàn dư trợ dung',
+  'dai-mau-thang': 'dải màu thẳng', 'la-sen': 'lá sen', 'ba-pha': 'ba pha', 'hai-pha': 'hai pha', ong: 'ống tăng trưởng',
+  'tinh-the-am': 'tinh thể âm', 'vanh-sao-tho': 'vành sao Thổ',
 };
 const BAI_BAO_THE = [
   { ten: 'Bao thể theo loại đá và theo mỏ', href: '/chu-de/bao-the-theo-da-va-theo-mo/' },

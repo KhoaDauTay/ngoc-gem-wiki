@@ -3,10 +3,10 @@
 // chữ, một link, một nút. Không in nguồn (nguồn chỉ ở bài viết). Bảng chỉ dựng SAU khi người chơi đóng dấu: lúc này
 // mới được chỉ ra kênh nào loại nghi vấn nào (luật nghi vấn mới, mục 1.2 d).
 import { tao } from '../do-vui';
-import { CAC_BUOC, doanPhanBiet, lopTheoSong, type DaGame, type DungCu, type MaPhepDo } from '../kiem-dinh';
-import { doanViet, soViet, type GiaTriSo } from '../doc-thong-so';
+import { CAC_BUOC, doanPhanBiet, type DaGame, type DungCu, type MaPhepDo } from '../kiem-dinh';
+import { soViet } from '../doc-thong-so';
 import {
-  GIA_DUNG_CU, TEN_KET_LUAN_NG, TEN_NGAN_NG, TEN_NOI, khopQuanSat, lyDoNguonGoc, noiChim,
+  GIA_DUNG_CU, TEN_KET_LUAN_NG, TEN_NGAN_NG, TEN_NOI, giaTriNgan, khopQuanSat, lyDoNguonGoc, noiChim,
   phepDoDuocDung, tenKenh, type CaBan, type KetLuanNguonGoc, type MaDungCu, type QuanSat,
 } from '../ban';
 import type { DongCa, KetQuaMau, TaoManKet, TaoTongKet } from './hop-dong';
@@ -41,9 +41,14 @@ function cacCot(thuTu: MaPhepDo[]): Cot[] {
   return [...ra.values()].sort((a, b) => thuTuCot.indexOf(a.khoa) - thuTuCot.indexOf(b.khoa));
 }
 
-const doan = (g: GiaTriSo | null | undefined) => (g?.doan.length ? g.doan.map((d) => doanViet(d)).join('; ') : '–');
-const TEN_LOP: Record<string, string> = { co: 'có', khong: 'không', tro: 'trơ', 'phat-quang': 'phát quang', ro: 'rõ', 'khong-ro': 'không rõ' };
-const lop = (l: readonly string[] | null | undefined) => (!l ? '–' : l.length === 1 ? TEN_LOP[l[0]] ?? l[0] : 'tuỳ mẫu');
+/**
+ * Ô giá trị trong bài của một nghi vấn cho phép đo `ma` (L15): một hàm cho bảng đối chiếu ở màn kết và bảng số lúc đo
+ * (ban-tham-dinh.ts), để cùng một ô không ghi hai chữ khác nhau. Chỉ số hay nhãn ngắn (giaTriNgan của ban.ts); bài không
+ * ghi thì "–", bài ghi nhưng không xếp được lớp thì "tuỳ mẫu".
+ */
+export function oNghiVan(d: DaGame, ma: MaPhepDo): string {
+  return giaTriNgan(d, ma) ?? '–';
+}
 
 /** Kết quả đo trên mẫu, dạng ô bảng (ngắn, cùng chữ với sổ ghi). */
 function oMau(c: Cot, qs: QuanSat, dc: DungCu): string {
@@ -74,21 +79,8 @@ function oMau(c: Cot, qs: QuanSat, dc: DungCu): string {
   return '–';
 }
 
-/** Giá trị trong bài của một nghi vấn, chỉ số và nhãn ngắn. */
-function oBai(c: Cot, d: DaGame): string {
-  const kd = d.kiemDinh;
-  switch (c.khoa) {
-    case 'chietSuat': return doan(d.thongSo.chietSuat);
-    case 'luongChiet': return doan(kd?.luongChiet);
-    case 'tyTrong': return doan(d.thongSo.tyTrong);
-    case 'phanCuc': return !d.dangHuong ? '–' : d.dangHuong === 'dang-huong' ? 'đẳng hướng' : 'dị hướng';
-    case 'daSac': return kd?.daSac ? lop(kd.daSac.lop) : '–';
-    case 'phatQuangDai': { const v = lopTheoSong(d, 'dai'); return v ? lop(v.lop) : '–'; }
-    case 'phatQuangNgan': { const v = lopTheoSong(d, 'ngan'); return v ? lop(v.lop) : '–'; }
-    case 'catKhai': return kd?.catKhai ? lop(kd.catKhai.lop) : '–';
-  }
-  return '–';
-}
+/** Giá trị trong bài của một nghi vấn, chỉ số và nhãn ngắn (cùng hàm với bảng số lúc đo). */
+const oBai = (c: Cot, d: DaGame): string => (c.ma.length ? oNghiVan(d, c.ma[0]!) : '–');
 
 const loaiO = (c: Cot, d: DaGame, qs: QuanSat, dc: DungCu) => c.ma.some((ma) => khopQuanSat(d, ma, qs, dc) === false);
 

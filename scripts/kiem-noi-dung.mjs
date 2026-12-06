@@ -296,7 +296,7 @@ const HE_TRUC = {
   'Lập phương': 'dang-huong', 'Vô định hình': 'dang-huong', 'Bốn phương': 'don-truc', 'Sáu phương': 'don-truc',
   'Ba phương': 'don-truc', 'Trực thoi': 'luong-truc', 'Một nghiêng': 'luong-truc', 'Ba nghiêng': 'luong-truc',
 };
-function kiemGame3D(f, du, than, lechDong) {
+function kiemGame3D(f, du, than, lechDong, chuFm = '') {
   if (!bk) return;
   const dong = (mau) => {
     const d = timDong(than, mau);
@@ -309,6 +309,21 @@ function kiemGame3D(f, du, than, lechDong) {
     const viTri = dong(/^\|\s*Quang tính/u);
     if (!qt) baoCanhBao(f, viTri, 'Hàng "Quang tính" không đọc được (cần "Đẳng hướng", "Đơn trục" hay "Lưỡng trục"): game suy từ hệ tinh thể.', 'game 3D');
     else if (he && HE_TRUC[he] && HE_TRUC[he] !== qt.loai) baoCanhBao(f, viTri, `Hàng "Quang tính" (${qt.loai}) không khớp hệ tinh thể "${he}".`, 'game 3D');
+  }
+  // chietSuatBeta (nβ, D2): chỉ đá lưỡng trục; số phải đọc được và nằm trong khoảng chiết suất.
+  const nb = du.thongSo?.chietSuatBeta;
+  if (typeof nb === 'string' && nb.trim()) {
+    const he = du.thongSo?.heTinhThe;
+    const qt = bk.docQuangTinh(than);
+    const loai = qt?.loai ?? HE_TRUC[he];
+    const viTri = timDong(chuFm, 'chietSuatBeta');
+    if (loai && loai !== 'luong-truc') baoLoi(f, viTri, `thongSo.chietSuatBeta chỉ dùng cho đá lưỡng trục (bài này ${loai}).`);
+    const so = [...nb.matchAll(/\d+,\d+/gu)].map((m) => Number(m[0].replace(',', '.')));
+    const cs = [...String(du.thongSo?.chietSuat ?? '').matchAll(/\d+,\d+/gu)].map((m) => Number(m[0].replace(',', '.')));
+    if (!so.length) baoLoi(f, viTri, `thongSo.chietSuatBeta "${nb}" không có số (viết như ô Chiết suất, dấu phẩy thập phân).`);
+    else if (cs.length && so.some((x) => x < Math.min(...cs) || x > Math.max(...cs))) {
+      baoCanhBao(f, viTri, `thongSo.chietSuatBeta "${nb}" nằm ngoài khoảng chiết suất "${du.thongSo.chietSuat}".`, 'game 3D');
+    }
   }
   if (bk.nhanDoiTuBai(than, du.moTa) && !((bk.docBangKiemDinh(than).luongChiet?.max ?? 0) > 0)) {
     baoCanhBao(f, dong(/nhân đôi/iu), 'Bài ghi nhân đôi nhưng bảng không có số lưỡng chiết: game không vẽ nhân đôi.', 'game 3D');
@@ -333,7 +348,7 @@ for (const [thuMuc, ten] of [['da', 'da'], ['chu-de', 'chuDe'], ['nhom', 'nhom']
           }
         });
         kiemThuVien(f, chuFm, du.anhThe, 'anhThe');
-        kiemGame3D(f, du, than, lechDong);
+        kiemGame3D(f, du, than, lechDong, chuFm);
 
       }
       if (ten === 'nhom') kiemSlug(f, chuFm, du.nhomCha, 'nhom', 'nhomCha');

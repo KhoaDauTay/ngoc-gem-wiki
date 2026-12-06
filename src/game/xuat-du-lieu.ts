@@ -22,9 +22,14 @@ import {
 // Đá tập hợp vi tinh thể hoặc đục: kính phân cực không cho kết quả tin cậy (bài Kiểm định 3: thể tập hợp
 // "luôn sáng", vật đục "giữ tối mà không đẳng hướng"). Tạm liệt kê ở đây cho tới khi có trường
 // thongSo.dangHuong trong Keystatic (docs/game/thiet-ke-game.md mục 5).
+// #21 (decision.md 2026-12-06): thể tập hợp bán trong mà bài ghi "luôn sáng" / là thể tập hợp thấu quang tách thành
+// TAP_HOP_PHAN_CUC: vẫn không dùng để loại nghi vấn (dangHuong null, vẫn nằm trong khongDung), nhưng bàn vẽ "luôn sáng"
+// thay cho lời từ chối của đá đục. jasper, onyx: bài ghi đục, thêm vào nhóm đục.
+export const TAP_HOP_PHAN_CUC = ['ma-nao', 'carnelian', 'chrysoprase', 'aventurine', 'ngoc-bich', 'ngoc-bich-jadeite'];
 export const KHONG_DUNG_PHAN_CUC = [
   'mat-ho', 'howlite', 'ngoc-lam', // tài liệu thiết kế nêu tên
-  'ma-nao', 'ngoc-bich', 'ngoc-bich-jadeite', 'malachite', 'lapis-lazuli', // thể tập hợp / đục
+  'malachite', 'lapis-lazuli', 'jasper', 'onyx', // đục
+  ...TAP_HOP_PHAN_CUC,
 ];
 
 const DANG_HUONG: Record<string, DangHuong> = {
@@ -140,6 +145,10 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
       const doCung = doc('doCung');
       const chietSuat = doc('chietSuat');
       const tyTrong = doc('tyTrong');
+      // D2: nβ chỉ khi bài điền ô "Chiết suất nβ" (có nguồn ở bài); không có thì không suy.
+      const nb = docThongSo(t.chietSuatBeta);
+      if (nb.canhBao) canhBao.push(`${e.id}: chietSuatBeta ${nb.canhBao}`);
+      const chietSuatBeta = nb.giaTri;
       const heTinhThe = t.heTinhThe || undefined;
       // Có heTinhTheGhiChu (vô định hình hữu cơ, đá nhiều khoáng vật, chưa thống nhất…) là cố ý để trống.
       if (!heTinhThe && !t.heTinhTheGhiChu) thieu.push('heTinhThe');
@@ -168,6 +177,10 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
       if (coChuNhanDoi && !nhanDoi) canhBao.push(`${e.id}: bài ghi nhân đôi nhưng không có số lưỡng chiết > 0: không vẽ nhân đôi`);
       const phanCucDiThuong = dangHuong === 'dang-huong' ? docPhanCucDiThuong(e.body) : null;
       const qt = quangTinhCua({ quangTinh, thongSo: { heTinhThe } as DaGame['thongSo'] });
+      if (chietSuatBeta && qt?.loai !== 'luong-truc') canhBao.push(`${e.id}: có chietSuatBeta nhưng không phải đá lưỡng trục: khúc xạ kế bỏ nβ`);
+      if (chietSuatBeta && chietSuat && (chietSuatBeta.min < chietSuat.min || chietSuatBeta.max > chietSuat.max)) {
+        canhBao.push(`${e.id}: chietSuatBeta ${chietSuatBeta.goc} nằm ngoài khoảng chiết suất ${chietSuat.goc}`);
+      }
       const mauDS = bang.daSac ? tachMauDaSac(bang.daSac.chu, { donTruc: qt?.loai === 'don-truc' }) : null;
       kiemDinh.daSacMau = mauDS && { ...mauDS, mau: mauDS.mau.map((m) => ({ ...m, chu: cheMau(m.chu), ten: cheMau(m.ten) })) };
       const lq = docLanQuang(e.body);
@@ -193,7 +206,8 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
         mau: d.mau,
         kieu: d.kieu,
         mauSac: d.mauSac,
-        thongSo: { congThuc: t.congThuc, doCung, chietSuat, tyTrong, heTinhThe },
+        thongSo: { congThuc: t.congThuc, doCung, chietSuat, tyTrong, heTinhThe, ...(chietSuatBeta ? { chietSuatBeta } : {}) },
+        ...(TAP_HOP_PHAN_CUC.includes(e.id) ? { tapHop: true } : {}),
         tanSac,
         dangHuong,
         quangTinh,
@@ -290,7 +304,7 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
       // dungSai: luật chơi (không phải số liệu sách): đá trong khoảng ±0,01 quanh mức chất lỏng tính là lơ lửng,
       // để thạch anh 2,66 "lơ lửng trong 2,65" như bài viết mô tả.
       chatLong: { danhSach: chatLong, dungSai: 0.01, bai: `/chu-de/${BAI_TY_TRONG}/` },
-      phanCuc: { khongDung: KHONG_DUNG_PHAN_CUC, bai: `/chu-de/${BAI_PHAN_CUC}/` },
+      phanCuc: { khongDung: KHONG_DUNG_PHAN_CUC, tapHop: TAP_HOP_PHAN_CUC, bai: `/chu-de/${BAI_PHAN_CUC}/` },
       // Xưởng dụng cụ (DungCu trong kiem-dinh.ts chưa khai báo; trải để khỏi bị kiểm thuộc tính thừa).
       ...({
         ...(carat.heSo.length || carat.motCarat.length ? { carat: { bai: `/chu-de/${BAI_CARAT}/`, ...carat } } : {}),

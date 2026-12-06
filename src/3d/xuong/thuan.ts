@@ -3,7 +3,7 @@
 // (dữ liệu game); thiếu thì để null / tắt hiệu ứng, như bàn thẩm định.
 import type { DaSac3D, ThamSoPhanCuc, ThongSoDa, QuangTinh } from '../hop-dong.ts';
 import { quangTinhCua, type DaGame } from '../../game/kiem-dinh.ts';
-import { tuongPhanDaSac } from '../hieu-ung/cong-thuc.ts';
+import { mauDaSacTheoMuc } from '../hieu-ung/cong-thuc.ts';
 import { dangThoCua } from '../da/dang-tho.ts';
 
 /** Phần DaGame sân khấu cần (bản gọn du-lieu-ban.json đủ các trường này). */
@@ -32,14 +32,15 @@ export function quangTinh3D(d: Pick<DaGame, 'quangTinh' | 'thongSo'>): QuangTinh
 
 /**
  * Đa sắc từ màu trục bài ghi (kiemDinh.daSacMau). Bài không tách được màu (tuBai false) thì null: Xưởng không có ca
- * ẩn danh để "đổi sáng tối" thay màu như bàn, nên không vẽ đoán.
+ * ẩn danh để "đổi sáng tối" thay màu như bàn, nên không vẽ đoán. Màu trục kéo theo ΔE đích của mức bài ghi
+ * (mauDaSacTheoMuc, cong-thuc.ts): "yếu" luôn ít khác màu hơn "mạnh"; đi với tuongPhan = 1.
  */
 export function daSac3D(d: DaSanKhau, phi = 0): DaSac3D | null {
   const m = d.kiemDinh?.daSacMau;
   if (!m || !m.tuBai || m.mau.length < 2) return null;
-  const hex = m.mau.map((x) => x.hex);
+  const hex = mauDaSacTheoMuc(m.mau.map((x) => x.hex), m.cuong);
   const mau = hex.length >= 3 ? ([hex[0]!, hex[1]!, hex[2]!] as const) : ([hex[0]!, hex[1]!] as const);
-  return { mau, ten: m.mau.map((x) => x.chu), tuongPhan: tuongPhanDaSac(m.cuong), phi };
+  return { mau, ten: m.mau.map((x) => x.chu), tuongPhan: 1, phi };
 }
 
 /** Phân cực: dị hướng / đẳng hướng (kèm dị thường nếu bài ghi) / không rõ. Không đặt δ: phan-cuc-da.ts dùng mặc định của nó. */
@@ -105,3 +106,39 @@ export function cachVuaKhung(r: number, fovDo: number, tiLe: number, le = 1.25):
 
 /** Tiến tới đích theo mũ (không phụ thuộc nhịp khung). k: tốc độ (1/giây). */
 export const tienToi = (hien: number, dich: number, dt: number, k = 14) => hien + (dich - hien) * (1 - Math.exp(-k * dt));
+
+// ---------- Kính lưỡng sắc ----------
+
+/** Lệch tối thiểu (độ) của góc mở đầu khỏi điểm bằng màu (45° + k·90° so với trục đá). */
+export const LECH_BANG_MAU = 15;
+
+/**
+ * Góc trục đá so với vạch 0 của kính lưỡng sắc (độ, bội 5, 0–175), cố định theo slug: đá mài không cho biết trục nằm
+ * đâu, nên mỗi đá một góc. Chọn sao cho kính ở 0° lúc mở cách điểm bằng màu ≥ LECH_BANG_MAU: lần nhìn đầu không bao
+ * giờ "hai ô giống nhau" giả.
+ */
+export function gocTrucLuongSac(slug: string): number {
+  const hop: number[] = [];
+  for (let g = 0; g < 180; g += 5) if (Math.abs((g % 90) - 45) >= LECH_BANG_MAU) hop.push(g);
+  const h = [...slug].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 7);
+  return hop[h % hop.length]!;
+}
+
+// ---------- Khúc xạ kế ----------
+
+/** Đầu thấp của toàn thang khúc xạ kế (docs/3d/hinh-trong-dung-cu/khuc-xa-ke.md mục 2). */
+export const THANG_THAP = 1.35;
+
+/** Cửa sổ toàn thang: THANG_THAP → giới hạn (chiết suất dầu) + 0,02, để thấy cả vệt mờ của dầu. */
+export const cuaSoToanThang = (gioiHan: number): [number, number] => [THANG_THAP, gioiHan + 0.02];
+
+/**
+ * Bước số và bước vạch của thang cho cửa sổ [a, b] cao `px` điểm ảnh: số cách nhau ≥ 18 px, vạch ≥ 4 px.
+ * Toàn thang (~0,48 trên ~300 px): số mỗi 0,05, vạch mỗi 0,01; phóng (~0,07): số mỗi 0,01, vạch mỗi 0,005.
+ */
+export function buocThang(a: number, b: number, px: number): { so: number; vach: number } {
+  const pxMoi = px / Math.max(1e-6, b - a);
+  const so = [0.01, 0.02, 0.05, 0.1].find((x) => x * pxMoi >= 18) ?? 0.1;
+  const vach = [0.005, 0.01, 0.025, 0.05].find((x) => x <= so && x * pxMoi >= 4 && Math.abs(so / x - Math.round(so / x)) < 1e-6) ?? so;
+  return { so, vach };
+}

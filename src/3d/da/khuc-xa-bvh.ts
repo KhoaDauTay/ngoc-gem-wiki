@@ -47,7 +47,7 @@ import * as THREE from 'three';
 import { MeshBVH, MeshBVHUniformStruct, BVHShaderGLSL } from 'three-mesh-bvh';
 import type { DaSac3D, KhoiDa, NguCanh, ThongSoDa } from '../hop-dong';
 import { BUOC_SONG_6, BUOC_SONG_RGB, cauchyB, lechChietSuat } from './tan-sac';
-import { GLSL_DA_SAC, IOR_VE_KHI_THIEU, lechNhanDoiBvh, mauHapThu, napDaSac, taoUniformDaSac, trongSoPho } from './khuc-xa-gia';
+import { GLSL_DA_SAC, IOR_VE_KHI_THIEU, lechNhanDoiBvh, mauHapThu, napDaSac, taoUniformDaSac, trongSoPho, TRUONG_SANG, TRUONG_TOI } from './khuc-xa-gia';
 
 /** Cự ly hấp thụ (đơn vị cục bộ của đá: đường kính viên ≈ 2). */
 const CU_LY_HAP_THU = 2.4;
@@ -91,6 +91,7 @@ uniform vec3 uTrong[ 6 ];
 uniform float uSoBuoc;
 uniform float uSoNay;
 uniform float uNhanDoi;
+uniform float uTruong;
 uniform samplerCube uCanh;
 uniform float uCoCanh;
 uniform float sangMT;
@@ -113,6 +114,9 @@ vec3 lePhong( vec3 d ) {
   vec3 leu = mix( vec3( 0.045, 0.042, 0.04 ), vec3( 0.92, 0.89, 0.85 ), tren );
   vec3 c = leu * heMT + nenDinh( moiTruong( d ) * sangMT, 2.5 );
   if ( uCoCanh > 0.0 ) c += nenDinh( texture( uCanh, d ).rgb * ${HE_CANH.toFixed(2)}, 1.5 ) * uCoCanh;
+  // Soi kính lúp (#18, cùng quy ước với khúc xạ giả): 2 = trường sáng (đèn sau đá), 1 = trường tối.
+  if ( uTruong > 1.5 ) c = mix( c, vec3( ${TRUONG_SANG.toFixed(2)} ), smoothstep( -0.2, 0.6, - d.y ) );
+  else if ( uTruong > 0.5 ) c *= ${TRUONG_TOI.toFixed(2)};
   return c;
 }
 
@@ -179,7 +183,10 @@ void main() {
   float c = clamp( dot( - rd, n ), 0.0, 1.0 );
   float F = f0 + ( 1.0 - f0 ) * pow( 1.0 - c, 5.0 );
   vec3 phanXa = nenDinh( moiTruong( reflect( rd, n ) ) * sangMT, 1.6 );
-  gl_FragColor = vec4( mau * ( 1.0 - F ) + phanXa * F, 1.0 );
+  vec3 ra = mau * ( 1.0 - F ) + phanXa * F;
+  // Chặn NaN/Inf (NaN qua bloom từng làm màn đen).
+  if ( any( isnan( ra ) ) || any( isinf( ra ) ) ) ra = vec3( 0.0 );
+  gl_FragColor = vec4( clamp( ra, vec3( 0.0 ), vec3( 16.0 ) ), 1.0 );
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -193,6 +200,8 @@ export type KhucXaBvh = {
   vl: THREE.ShaderMaterial;
   /** Soi kính lúp: 6 bước sóng, 4 lần nảy (đá có số tán sắc); thôi: 3 tia, 5 lần nảy. Chỉ đổi uniform. */
   datLup(b: boolean): void;
+  /** Nền sau đá khi soi lúp (#18): 0 không soi, 1 trường tối, 2 trường sáng (maTruong của khuc-xa-gia). */
+  datTruong(ma: number): void;
   /** Đá này có nhân đôi cạnh đáy không (bài ghi; quyết định 4). */
   readonly coNhanDoi: boolean;
   /** Đang vẽ nhân đôi (đứng yên) trong khung tới. */
@@ -277,6 +286,7 @@ export async function taoKhucXa(nc: NguCanh, khoi: KhoiDa, ts: ThongSoDa): Promi
       uSoBuoc: { value: coLua ? 3 : 0 },
       uSoNay: { value: SO_NAY_MAX },
       uNhanDoi: { value: 0 },
+      uTruong: { value: 0 },
       uCanh: { value: rtCanh.texture },
       uCoCanh: { value: 0 },
       sangMT: { value: HE_SANG * nc.canh.environmentIntensity },
@@ -353,6 +363,9 @@ export async function taoKhucXa(nc: NguCanh, khoi: KhoiDa, ts: ThongSoDa): Promi
     datLup(b) {
       lup = b;
       apPho();
+    },
+    datTruong(ma) {
+      vl.uniforms.uTruong.value = ma === 1 || ma === 2 ? ma : 0;
     },
     datMucHa(m) {
       mucHa = Math.max(0, Math.floor(m));

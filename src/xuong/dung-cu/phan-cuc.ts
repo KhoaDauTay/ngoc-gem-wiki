@@ -3,6 +3,8 @@
 // góc xoay bàn (đá "So với…" nét đứt). Bật quả cầu: hình giao thoa theo quang tính (đơn trục chữ thập + vòng màu,
 // lưỡng trục hai nhánh tối cong quay theo bàn, thạch anh "mắt bò"; màu vòng là minh hoạ).
 // Độ sáng do doSangPhanCucDu (cong-thuc.ts), cùng hàm với bàn thẩm định. Không có điểm, không đáp án.
+// Không giải hộ (docs/3d/hinh-trong-dung-cu/phan-cuc.md, đề xuất 1): chữ "Bạn đang thấy" chỉ nêu điều kiện (góc bàn,
+// tấm trên), giống hệt nhau cho mọi đá; đồ thị chỉ vẽ những góc người dùng đã xoay qua; Lịch sử ghi sau đủ một vòng 360°.
 import type { DaGame } from '../../game/kiem-dinh.ts';
 import type { DungCuXuong, PhienDungCu } from '../hop-dong.ts';
 import { THEO_MA } from '../hop-dong.ts';
@@ -32,7 +34,8 @@ function sangDa(t: ThamPC, goc: number, tren: number | null): number | null {
   if (tren == null) return 1;
   return doSangPhanCucDu(rad(goc + t.phi), rad(tren), t.diHuong, t.delta);
 }
-const muc = (s: number | null) => (s == null ? null : s < 0.08 ? 'tối' : s < 0.3 ? 'hơi sáng' : 'sáng');
+/** Ô góc của vết đồ thị (độ). */
+const O_VET = 2;
 
 // ---------- Hình giao thoa (minh hoạ) ----------
 type Hinh = { loai: 'don-truc' | 'luong-truc' | 'dang-huong' | null; matBo: boolean; tach: number; vong: number };
@@ -116,8 +119,12 @@ const dungCu: DungCuXuong = {
     const khongDung = () => nc.duLieu.dungCu.phanCuc.khongDung;
     const tt = THEO_MA.get('phan-cuc')!;
     const coSo = (d: DaGame) => tt.canDuLieu(d) && !khongDung().includes(d.slug);
-    /** Góc đã xoay qua khi bắt chéo (36 ô 10°): đủ nửa vòng thì ghi điều đã thấy vào Lịch sử. */
+    /** Góc đã xoay qua khi bắt chéo (36 ô 10°): đủ một vòng 360° thì ghi điều đã thấy vào Lịch sử (mọi đá cùng điều kiện). */
     const daQua = new Set<number>();
+    /** Vết đồ thị: ô góc → độ sáng, chỉ những góc đã xoay qua ở góc tấm trên hiện tại. */
+    const vetDa = new Map<number, number>(), vetSo = new Map<number, number>();
+    let vetTren: number | null = tren;
+    const xoaVet = () => { vetDa.clear(); vetSo.clear(); };
 
     // ---------- A ----------
     const bc = taoBoCuc(vung.nhin);
@@ -225,24 +232,26 @@ const dungCu: DungCuXuong = {
         g.fillText(`${a}°`, a === 360 ? w - 2 : Math.max(tr + 6, x), hh - 4);
         g.beginPath(); g.moveTo(x, tren0 + H); g.lineTo(x, tren0 + H + 3); g.stroke();
       }
-      const yMax = tren == null ? 1 : Math.max(0.5, Math.cos(rad(tren)) ** 2);
-      const ve = (t: ThamPC, net: boolean) => {
+      const ve = (vet: Map<number, number>, net: boolean) => {
         g.beginPath();
-        let co = false;
-        for (let a = 0; a <= 360; a += 2) {
-          const s = sangDa(t, a, tren);
-          if (s == null) continue;
-          const x = tr + (a / 360) * W, y = tren0 + H - Math.min(1, s / (tren == null ? 1 : 0.55)) * H;
-          if (!co) { g.moveTo(x, y); co = true; } else g.lineTo(x, y);
+        const n = 360 / O_VET;
+        let truoc = false;
+        for (let k = 0; k <= n; k++) {
+          const s = vet.get(k % n);
+          if (s == null) { truoc = false; continue; }
+          const x = tr + ((k * O_VET) / 360) * W, y = tren0 + H - Math.min(1, s / (tren == null ? 1 : 0.55)) * H;
+          if (!truoc) { g.moveTo(x, y); g.lineTo(x + 0.01, y); } else g.lineTo(x, y);
+          truoc = true;
         }
+        g.lineCap = 'round';
         g.setLineDash(net ? [5, 4] : []);
         g.lineWidth = net ? 1.5 : 2;
         g.strokeStyle = net ? '#c9d4d9' : '#ffffff';
         g.stroke();
         g.setLineDash([]);
       };
-      if (coSo(da)) ve(pDa, false);
-      if (so && pSo && coSo(so)) ve(pSo, true);
+      if (coSo(da)) ve(vetDa, false);
+      if (so && pSo && coSo(so)) ve(vetSo, true);
       const x = tr + (goc / 360) * W;
       g.strokeStyle = '#f6f019';
       g.lineWidth = 1.5;
@@ -357,7 +366,7 @@ const dungCu: DungCuXuong = {
       if (!daThaoTac) return;
       goiY.hidden = true;
       if (cau && tren != null && coSo(da) && hDa.loai) { ghi.ghi(`Quả cầu: ${moTaHinh(hDa)}`); return; }
-      if (daQua.size >= 18 && coSo(da)) {
+      if (daQua.size >= 36 && coSo(da)) {
         let mx = 0;
         for (const o of daQua) mx = Math.max(mx, sangDa(pDa, o * 10 + 5, 90) ?? 0);
         ghi.ghi(mx > 0.2 ? 'Bắt chéo, xoay bàn: đá sáng tối theo góc' : 'Bắt chéo, xoay bàn: đá tối suốt');
@@ -368,6 +377,11 @@ const dungCu: DungCuXuong = {
       const coDa = coSo(da);
       const s = coDa ? sangDa(pDa, goc, tren) : null;
       if (tren === 90 && coDa) daQua.add(Math.floor(goc / 10) % 36);
+      if (tren !== vetTren) { xoaVet(); vetTren = tren; }
+      const oVet = Math.round(goc / O_VET) % (360 / O_VET);
+      if (s != null) vetDa.set(oVet, s);
+      const sSo = so && pSo && coSo(so) ? sangDa(pSo, goc, tren) : null;
+      if (sSo != null) vetSo.set(oVet, sSo);
       // Thiếu dữ liệu
       if (!coDa) {
         thieu.textContent = khongDung().includes(da.slug)
@@ -403,11 +417,9 @@ const dungCu: DungCuXuong = {
         if (so && hSo && coSo(so)) cau_ = `Qua quả cầu, ${da.ten}: ${moTaHinh(hDa)}. ${so.ten}: ${moTaHinh(hSo)}.`;
       } else if (tren == null) cau_ = 'Đã tháo tấm lọc trên: trường sáng, đá hiện màu thường.';
       else {
-        const nen = tren >= 90 ? 'trên nền tối' : tren <= 0 ? 'trên nền sáng' : 'trên nền tối vừa';
-        const sSo = so && pSo && coSo(so) ? sangDa(pSo, goc, tren) : null;
-        cau_ = so && sSo != null
-          ? `${da.ten} ${muc(s)}, ${so.ten} ${muc(sSo)}, ${nen}.`
-          : `Đá ${muc(s)} ${nen}.`;
+        // Chỉ điều kiện, không kết quả: hai đá khác nhau xoay cùng góc cho cùng một câu.
+        const tam = tren >= 90 ? 'hai tấm lọc bắt chéo' : tren <= 0 ? 'hai tấm lọc song song' : `tấm trên lệch ${Math.round(tren)}°`;
+        cau_ = `Bàn đá ${Math.round(goc)}°, ${tam}. Đã xoay qua ${Math.min(360, daQua.size * 10)}° khi bắt chéo.`;
       }
       baoThay(vung.nhin, cau_);
     }
@@ -417,6 +429,7 @@ const dungCu: DungCuXuong = {
       pDa = thamPC(da); pSo = so ? thamPC(so) : null;
       hDa = hinhGiaoThoa(da); hSo = so ? hinhGiaoThoa(so) : null;
       daQua.clear();
+      xoaVet();
       anhGT.clear();
       if (pc3) void pc3.datDa(da).then(() => pc3?.datSang(coSo(da) ? sangDa(pDa, goc, tren) : null));
       capNhat();

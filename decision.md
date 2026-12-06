@@ -4,6 +4,42 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-06 — Hình trong dụng cụ: quy ước của bàn (A9a đợt 2)
+- **Quyết định:**
+  - Khúc xạ kế: thị kính mở ở toàn thang 1,35 → giới hạn; kéo sợi chỉ, bấm −/+ hay "Đọc vạch bóng" thì chuyển 200 ms sang cửa sổ 0,10, giữ tới khi đổi dụng cụ. Thanh "Hướng đá" 0–180°, phím bước 5°; nút "Xoay đá 45°" và "Xoay kính" tween 300 ms. Cảnh tự đậy nắp khi ghé mắt nên chưa có vạch nhoè.
+  - Phân cực: đá tập hợp không có phép thử xoay tấm trên 90° (tỉ số trung bình dễ đọc nhầm thành lưỡng chiết dị thường). Quả cầu hội tụ: hình theo quang tính bài ghi hoặc suy từ hệ tinh thể, họ thạch anh mắt bò; đá đẳng hướng, tập hợp, đục không có hình; không nhãn, không ghi sổ. Thị kính SVG chỉ mở ở 2D hoặc khi GL không vẽ được quả cầu.
+- **Đảo ngược:** hằng `KX_*` và `hinhHoiTu` trong `src/game/ban-tham-dinh.ts`.
+
+### 2026-12-06 — Hình trong dụng cụ: dữ liệu đa sắc, quang tính, nβ, kiểu bao thể (A1)
+- **Bối cảnh:** `docs/3d/hinh-trong-dung-cu/ke-hoach.md` #1, #2, #5: dữ liệu đọc từ bài làm mất hiện tượng (9 đá đa sắc `lop` null, sapphire/diopside/andalusite thiếu quang tính, đá lưỡng trục không có nβ, dải màu tự nhiên vẽ thành vân cong Verneuil).
+- **Quyết định:**
+  - Đa sắc (`lopDaSac`): luật cũ giữ nguyên; câu không mở đầu bằng mức độ thì xét từng mệnh đề (";", "."), bỏ tiền tố loại mẫu ("Đá lam:", "Loại crom:"). Mệnh đề mở đầu bằng mức độ (cả khoảng "Yếu đến mạnh tuỳ màu") hoặc nêu hai tên màu nối "và" / "/" / "," → `co`; có thêm mệnh đề "không có / gần như không / phần lớn không" → `['co','khong']` (tuỳ mẫu). Kết quả: `lop` null còn 0/107.
+  - Quang tính: không có hàng "Quang tính" thì đọc "đơn trục / lưỡng trục / hai trục" (kèm dấu) ở hàng Lưỡng chiết; không lấy "đẳng hướng" ở hàng này (thường là chữ giải thích trong ngoặc).
+  - Trường tuỳ chọn `thongSo.chietSuatBeta` (Keystatic: "Chiết suất nβ"), chỉ điền khi sách nguồn ghi nβ. Chưa điền cho đá nào: không có số nguồn trong bài. `npm run kiem` báo lỗi nếu điền cho đá không lưỡng trục.
+  - nβ của mẫu (`nBetaCa`, quy ước trình bày): đặt nβ cùng tỉ lệ trong [nα, nα + lưỡng chiết] của mẫu như giữa khoảng nβ bài ghi nằm trong khoảng chiết suất bài ghi.
+  - Bao thể: thêm kiểu `dai-mau-thang`, `la-sen`, `ba-pha`, `hai-pha`, `ong`, `tinh-the-am`, `vanh-sao-tho`; `van-cong` chỉ khi chữ có "cong". "vằn hổ" (thạch anh) vẽ như vân tay. Bọt trong khoang hai/ba pha không vẽ thành bọt rời. Cờ `kim3Huong` khi bài ghi kim "đan chéo", "đan nhau", "ba hướng", "60°" (sapphire, hồng ngọc, almandine); "hai hệ cắt nhau 57–60°" (enstatite) không tính. "kim cương" không còn khớp kiểu kim.
+- **Lý do:** Mọi lớp vẫn chỉ từ chữ bài; luật mới chỉ chạy khi luật cũ không xếp được, nên không đổi lớp của 98 đá đã xếp.
+- **Phương án bỏ:** sửa chữ 9 bài qua Keystatic (chậm, phải thêm chữ mức độ không có trong nguồn); tự suy nβ từ khoảng chiết suất (bịa số).
+- **Đảo ngược:** dễ: `lopDaSacMenh`, `quangTinhTuLuongChiet` (`bang-kiem-dinh.ts`), `kieuBaoThe`/`kim3Huong`/`nBetaCa` (`ban.ts`).
+
+### 2026-12-06 — Thể tập hợp bán trong dưới kính phân cực: "luôn sáng", không bị từ chối (#21)
+- **Bối cảnh:** Mã não, ngọc bích nằm chung danh sách "không dùng kính phân cực" với đá đục; bài Kiểm định 3 ghi thể tập hợp vi tinh "luôn sáng" khi xoay, vật đục "giữ tối mà không đẳng hướng". Carnelian, chrysoprase, aventurine (bài ghi "luôn sáng") lại đang được xếp dị hướng theo hệ ba phương, jasper, onyx (bài ghi đục) cũng vậy.
+- **Quyết định:** `TAP_HOP_PHAN_CUC` = mã não, carnelian, chrysoprase, aventurine, ngọc bích (nephrite), ngọc bích jadeite: `DaGame.tapHop = true`, `dungCu.phanCuc.tapHop`; vẫn nằm trong `khongDung` (`dangHuong` null, không dùng để loại nghi vấn). Sổ ghi "Phân cực: sáng suốt vòng"; bàn và Xưởng vẽ đá sáng ở mọi góc (hạt Voronoi, shader của A3) thay cho lời từ chối. Jasper, onyx thêm vào nhóm đục.
+- **Lý do:** Đúng bài (luôn sáng là kết quả đo, không phải "không đo được"); giữ luật loại nghi vấn chỉ theo đẳng hướng / dị hướng để khỏi thêm lớp thứ ba vào mọi chỗ so `dangHuong`.
+- **Phương án bỏ:** thêm `dangHuong: 'tap-hop'` để loại nghi vấn (đụng khúc xạ kế, lưỡng sắc, Xưởng phân loại; để đợt sau nếu cần); giữ từ chối như đá đục (sai bài).
+- **Đảo ngược:** dễ: hai hằng đầu `src/game/xuat-du-lieu.ts`.
+
+### 2026-12-06 — Hình trong dụng cụ: quy ước trình bày (không phải số đo, không vào sổ)
+- **Bối cảnh:** Kế hoạch `docs/3d/hinh-trong-dung-cu/ke-hoach.md` cần hằng hình ảnh cho kính lưỡng sắc, kính phân cực, kính lúp.
+- **Quyết định:**
+  - ΔE đích giữa hai ô kính lưỡng sắc (CIE76, ở θ = φ) theo chữ mức độ của bài: rất yếu 5, yếu 8, vừa (rõ, trung bình) 16, mạnh 28, rất mạnh 40; khoảng "X đến Y" nội suy theo cường độ chữ. Hai màu bài ghi đã gần hơn đích thì giữ nguyên, không đẩy xa hơn bài; bài không ghi mức độ thì giữ tương phản đầy đủ. Thay `tuongPhanDaSac` = 0,4 + 0,6 × cường độ.
+  - `HE_SANG_ADR` ≈ 3,5: hệ số sáng của vệt căng (ADR) trên đá đẳng hướng, để phép thử song song / bắt chéo cho tỉ số ≥ 3 ở đá căng, ≤ 1,5 ở hồng ngọc.
+  - Kính phân cực: một điều kiện ghi sổ cho mọi đá: đã xoay đủ 360° (bài Kiểm định 3: "xoay đá chậm một vòng 360°"). Không còn điều kiện riêng "qua góc tắt 2 lần" cho đá dị hướng, nên chữ tiến độ, tiếng tick, vạch loé giống nhau ở mọi đá.
+  - Độ tách nhân đôi cạnh giác (kính lúp): chỉnh hệ số để ở phóng 2,5× bậc Cao zircon tách khoảng 3–4 px, peridot khoảng 2 px; lưỡng chiết ≤ 0,01 cho dưới 0,5 px (coi như không thấy); độ tách × |sin(góc trục c, hướng nhìn)|. Chỉ đá bài ghi nhân đôi (quyết định 4).
+- **Lý do:** Mức yếu / rõ / mạnh là độ khác màu mắt thấy, nên định theo ΔE thay vì nhân hệ số vào hai mã màu từ điển (zircon "yếu" đang chênh hơn hồng ngọc "mạnh"). Điều kiện 360° chung để màn hình không lộ đáp án.
+- **Phương án bỏ:** ΔE2000 (sát cảm nhận hơn, dài hơn; đổi sau nếu cần); giữ điều kiện "2 lần tắt" (lộ dị hướng).
+- **Đảo ngược:** hằng nằm ở `src/3d/hieu-ung/cong-thuc.ts` (ΔE, độ tách), `src/3d/da/phan-cuc-da.ts` (`HE_SANG_ADR`), `src/game/ban-tham-dinh.ts` (360°).
+
 ### 2026-12-06 — Mô hình 3D đá thô theo dạng tinh thể
 - **Bối cảnh:** Chủ dự án: hình 3D đa số là giác kim cương, cần thêm mô hình mẫu vật đá thô chưa chế tác để xem. Trước đây mọi đá thô dùng chung một khối gồ ghề.
 - **Quyết định:** 15 dạng thô (`src/3d/da/hinh-tho.ts`, bảng loài `dang-tho.ts`): lăng trụ sáu cạnh (beryl), lăng trụ có mũi (thạch anh tím, vàng, khói, ametrine), thùng sáu cạnh (sapphire), tấm sáu cạnh (hồng ngọc, benitoite), bát diện (kim cương, spinel), mười hai mặt thoi (garnet), lập phương (fluorite, pyrite), lăng trụ ba cạnh bo tròn (tourmaline), lăng trụ vuông hai đầu chóp (zircon...), lăng trụ thoi đầu vát (topaz, tanzanite), tấm sinh ba (chrysoberyl), lăng trụ dẹt (kyanite, spodumene), khối nghiêng (feldspar), cuội mòn (ngọc bích, peridot, opal, hổ phách), cục vỡ (đá khối vi tinh thể). Không có trong bảng thì theo nhóm, rồi hệ tinh thể. Xem ở Kho: nút "Đá thô" trong khung xem trước, ghi "Minh hoạ dạng thô: …". Ca kiểm định đá thô cũng dùng hình này. Mặt tinh thể bóng (roughness 0,14), cuội mờ vừa, cục vỡ mờ.

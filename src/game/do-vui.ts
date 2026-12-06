@@ -37,9 +37,10 @@ export const diemCau = (chuoiTruoc: number) => 10 + Math.min(chuoiTruoc, 10);
 export function veBangDiem(el: HTMLElement, td: Pick<TienDo, 'diem' | 'dung' | 'tong' | 'chuoi'>) {
   el.replaceChildren(
     tao('span', { class: 'visually-hidden' }, 'Tiến độ: '),
-    tao('span', {}, `Điểm ${td.diem}`),
-    tao('span', {}, `Đúng ${td.dung}/${td.tong}`),
-    tao('span', {}, `Chuỗi ${td.chuoi}`),
+    // Nhãn và số tách riêng; số có bề rộng tối thiểu (CSS) để bảng không xê dịch khi số thêm chữ số (L9).
+    tao('span', {}, 'Điểm ', tao('b', { class: 'pkd-so-diem' }, String(td.diem))),
+    tao('span', {}, 'Đúng ', tao('b', { class: 'pkd-so-dung' }, `${td.dung}/${td.tong}`)),
+    tao('span', {}, 'Chuỗi ', tao('b', { class: 'pkd-so-chuoi' }, String(td.chuoi))),
   );
   // Kỷ lục chuỗi chỉ hiện ở trang chọn chế độ, không chiếm chỗ lúc chơi.
 }
@@ -132,6 +133,12 @@ export async function khoiDongDoVui<T extends { phienBan: number }>(goc: HTMLEle
 
   veBangDiem(diemEl, luot);
 
+  const oPhim = goc.querySelector<HTMLInputElement>('[data-phim-so]');
+  const veGoiYPhim = (coCau: boolean) => {
+    const bat = coCau && (oPhim ? oPhim.checked : docPhimSo());
+    goc.querySelectorAll<HTMLElement>('[data-goi-y-phim]').forEach((g) => (g.hidden = !bat));
+  };
+
   function ghiLuot(hetLuot: boolean) {
     if (!tro) return;
     idLuot = ghiBanGhi({
@@ -187,6 +194,7 @@ export async function khoiDongDoVui<T extends { phienBan: number }>(goc: HTMLEle
     );
     $('[data-dang-tai]', goc).hidden = true;
     khu.hidden = false;
+    veGoiYPhim(true);
     tc.sauTraLoi?.(null);
   }
 
@@ -218,7 +226,7 @@ export async function khoiDongDoVui<T extends { phienBan: number }>(goc: HTMLEle
     }
     // Kết quả gọn một dòng ("Đúng: X (+12, chuỗi 3)"), rồi một câu giải thích; đoạn trích gốc gập trong "Trích bài".
     // Điểm để trong ngoặc: đáp án nơi chốn có dấu phẩy ("Goshen, Hoa Kỳ") nên không nối điểm bằng dấu phẩy.
-    const h = tao('h3', { tabindex: '-1' }, dung
+    const h = tao('h3', { tabindex: '-1', id: 'pkd-ket-qua' }, dung
       ? `Đúng: ${tenDung} (+${cong}${td.chuoi > 1 ? `, chuỗi ${td.chuoi}` : ''})`
       : `Chưa đúng. Đáp án: ${tenDung}`);
     const khoi = tao('div', { class: 'pkd-ket' }, h);
@@ -227,7 +235,7 @@ export async function khoiDongDoVui<T extends { phienBan: number }>(goc: HTMLEle
       khoi.append(tao('details', { class: 'pkd-trich-bai' }, tao('summary', {}, 'Trích bài'),
         tao('blockquote', {}, tao('p', {}, cau.giaiThich.trich.chu))));
     }
-    const tiep = tao('button', { type: 'button', class: 'pkd-nut pkd-chinh' }, hetLuot ? 'Xem kết quả lượt' : 'Câu tiếp');
+    const tiep = tao('button', { type: 'button', class: 'pkd-nut pkd-chinh', 'aria-describedby': h.id }, hetLuot ? 'Xem kết quả lượt' : 'Câu tiếp');
     tiep.addEventListener('click', () => {
       if (hetLuot) return tongKet();
       cauMoi();
@@ -240,8 +248,9 @@ export async function khoiDongDoVui<T extends { phienBan: number }>(goc: HTMLEle
     phanHoi.replaceChildren(khoi);
     phanHoi.hidden = false;
     tc.sauTraLoi?.(cau);
-    // A16: chỉ đưa tiêu điểm tới kết quả (trình đọc màn hình đọc một lần), không báo thêm qua vùng live.
-    h.focus();
+    // A16 + L16: tiêu điểm tới nút "Câu tiếp" (Enter sang câu luôn); nút trỏ aria-describedby tới dòng kết quả
+    // nên trình đọc màn hình đọc kết quả một lần, không báo thêm qua vùng live.
+    tiep.focus();
   }
 
   /** Hết lượt: một dòng kết quả, nút chơi lượt mới, link về Phòng kiểm định. */
@@ -251,6 +260,8 @@ export async function khoiDongDoVui<T extends { phienBan: number }>(goc: HTMLEle
     tieuDe.textContent = `Hết lượt: đúng ${luot.dung}/${luot.tong}, ${luot.diem} điểm`;
     trichEl.hidden = true;
     soCauEl.parentElement!.hidden = true;
+    // Hết lượt không còn lựa chọn: ẩn gợi ý phím số (câu mới hiện lại theo tuỳ chọn).
+    veGoiYPhim(false);
     dsEl.replaceChildren();
     tc.sauTraLoi?.(null);
     const lai = tao('button', { type: 'button', class: 'pkd-nut pkd-chinh' }, 'Chơi lượt mới');

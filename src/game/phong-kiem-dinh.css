@@ -43,6 +43,11 @@
 /* ---------- Bảng điểm ---------- */
 .pkd-bang-diem { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; margin: 0 0 1rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 .pkd-bang-diem span { white-space: nowrap; }
+/* Số giữ chỗ sẵn theo ch: thêm một chữ số không đẩy ô bên cạnh (L9) */
+.pkd-bang-diem b { display: inline-block; font-weight: 500; text-align: start; }
+.pkd-so-diem { min-width: 4ch; }
+.pkd-so-dung { min-width: 5ch; }
+.pkd-so-chuoi { min-width: 2ch; }
 
 /* ---------- Nút ---------- */
 .pkd-hang { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
@@ -127,8 +132,9 @@
 .pkd-trich { font-size: 1rem; }
 .pkd-dem-cau { margin: 0; font-size: 0.875rem; color: var(--phu); }
 .pkd-lua-chon { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
-.pkd-dung .pkd-chon[aria-disabled='true'] { border: 2px solid var(--lien-ket); color: var(--muc); background: color-mix(in oklab, var(--lien-ket) 10%, var(--nhan)); font-weight: 600; }
-.pkd-sai .pkd-chon[aria-disabled='true'] { border: 2px dashed var(--muc); color: var(--muc); }
+/* Viền dày thêm bằng box-shadow inset: hộp nút giữ nguyên, chữ không lệch (L9). Chữ giữ đậm 500 để dòng không đổi bề rộng. */
+.pkd-dung .pkd-chon[aria-disabled='true'] { border-color: var(--lien-ket); box-shadow: inset 0 0 0 1px var(--lien-ket); color: var(--muc); background: color-mix(in oklab, var(--lien-ket) 10%, var(--nhan)); }
+.pkd-sai .pkd-chon[aria-disabled='true'] { border: 1px dashed var(--muc); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--muc) 45%, transparent); color: var(--muc); }
 .pkd-dung .pkd-so { background: var(--lien-ket); }
 
 /* Bản đồ chế độ nguồn gốc */

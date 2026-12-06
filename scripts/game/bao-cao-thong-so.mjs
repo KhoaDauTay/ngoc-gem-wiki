@@ -10,6 +10,7 @@ import {
   moTaKetQua, daDeNham, NGAN_SACH,
 } from '../../src/game/kiem-dinh.ts';
 import { coTen } from '../../src/game/bang-kiem-dinh.ts';
+import { kieuBaoThe, kim3Huong } from '../../src/game/ban.ts';
 import {
   mucThatGia, taoCauThatGia, taoCauThuatNgu, taoCauNguonGoc, kiemCau, xepLoai, manhTen, loCoLoai,
 } from '../../src/game/cau-hoi.ts';
@@ -105,6 +106,23 @@ if (chiTiet) {
     if (d.nhanDoi && !(d.kiemDinh?.luongChiet?.max > 0)) baoLoi(`${d.slug}: nhân đôi mà không có số lưỡng chiết > 0`);
     if (d.phanCucDiThuong && d.dangHuong !== 'dang-huong') baoLoi(`${d.slug}: phân cực dị thường ở đá không đẳng hướng`);
     if (d.quangTinh?.loai === 'don-truc' && m?.baMau) baoLoi(`${d.slug}: đơn trục mà có ba màu đa sắc`);
+  }
+  // Đợt "hình trong dụng cụ" (docs/3d/hinh-trong-dung-cu/ke-hoach.md #1, #2, #5, #21).
+  const dsNull = dl.da.filter((d) => d.kiemDinh?.daSac && !d.kiemDinh.daSac.lop);
+  console.log(`  Đa sắc có chữ mà không xếp lớp (lop null): ${dsNull.map((d) => d.slug).join(', ') || 'không'}`);
+  if (dsNull.length > 3) baoLoi(`${dsNull.length} đá đa sắc lop null (tiêu chí ≤ 3)`);
+  const nb = dl.da.filter((d) => d.thongSo.chietSuatBeta);
+  console.log(`  Chiết suất nβ (bài điền, đá lưỡng trục): ${nb.map((d) => d.slug).join(', ') || 'chưa có'}`);
+  for (const d of nb) if (d.quangTinh?.loai && d.quangTinh.loai !== 'luong-truc') baoLoi(`${d.slug}: có nβ mà quang tính bài ghi ${d.quangTinh.loai}`);
+  console.log(`  Thể tập hợp (phân cực luôn sáng): ${dl.da.filter((d) => d.tapHop).map((d) => d.slug).join(', ') || 'không'}`);
+  const coBt = dl.da.filter((d) => d.kiemDinh?.baoThe?.length);
+  const rong = coBt.filter((d) => !kieuBaoThe(d.kiemDinh.baoThe).length);
+  console.log(`  Bao thể có chữ mà không ra kiểu hình nào: ${rong.map((d) => d.slug).join(', ') || 'không'}`);
+  console.log(`  Kim ba hướng: ${coBt.filter((d) => kim3Huong(d.kiemDinh.baoThe)).map((d) => d.slug).join(', ') || 'không'}`);
+  if (chiTiet) for (const d of coBt) console.log(`    ${d.slug.padEnd(22)} ${kieuBaoThe(d.kiemDinh.baoThe).join(', ') || '—'}`);
+  for (const d of coBt) {
+    const k = kieuBaoThe(d.kiemDinh.baoThe);
+    if (k.includes('van-cong') && !/cong/iu.test(d.kiemDinh.baoThe.join(' '))) baoLoi(`${d.slug}: vẽ vân cong mà bài không ghi "cong"`);
   }
 }
 

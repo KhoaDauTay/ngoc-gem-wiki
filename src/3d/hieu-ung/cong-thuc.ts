@@ -181,7 +181,7 @@ export type KetQuaKhucXa = {
   khongDuLieu: boolean;
   chatLong: number;
   rongChatLong: number;
-  /** Nửa bề rộng vùng chuyển của mép đá: natri 0,0005; ánh trắng 0,002 (có số tán sắc) / 0,004 (không); điểm 0,005. */
+  /** Nửa bề rộng vùng chuyển của mép đá: natri 0,0005; ánh trắng 0,004 (có số tán sắc) / 0,008 (không); điểm 0,005. */
   doSac: number;
   /** Lệch vị trí mép theo kênh R, G, B (ánh trắng, Cauchy theo tanSac); natri hoặc không có số → 0. */
   lechMau: [number, number, number];
@@ -195,8 +195,9 @@ export const taoKetQuaKhucXa = (): KetQuaKhucXa => ({
 });
 
 export const DO_SAC_NATRI = 0.0005;
-export const DO_SAC_TRANG = 0.002;
-export const DO_SAC_TRANG_KHONG_SO = 0.004;
+/** Ánh trắng: mép nhoè gấp đôi đợt trước (#19, quy ước trình bày; bài: ánh trắng làm ranh giới kém sắc). */
+export const DO_SAC_TRANG = 0.004;
+export const DO_SAC_TRANG_KHONG_SO = 0.008;
 export const DO_SAC_DIEM = 0.005;
 
 /**
@@ -256,14 +257,36 @@ function ghiVach(out: KetQuaKhucXa, n: number, d: number, L: number) {
   if (n < L && out.so < 2) { out.n[out.so] = n; out.dam[out.so] = d; out.so++; }
 }
 
+/** Kết quả âm (#9, quy ước trình bày): vùng sau vạch chất lỏng sáng không quá mức này; thang không có mép đá. */
+export const TRAN_SANG_AM = 0.35;
+/** Ánh trắng (#19, quy ước trình bày): ba kênh pha về độ sáng trung bình 50% để viền màu nhạt, không thành sọc cầu vồng. */
+export const BAO_HOA_TRANG = 0.5;
+
 /**
  * Độ sáng thị kính khúc xạ kế tại vị trí thang `x`, 0 = tối, 1 = sáng; kênh 0/1/2 = R/G/B (ánh trắng lệch mép theo
- * lechMau), bỏ trống = không tách màu. Thang tăng từ trên xuống; theo bài Kiểm định 2 ("vùng tối phía trên và vùng
- * sáng phía dưới"): dưới chiết suất đá (phía trên thang) tối, trên chiết suất đá sáng (phản xạ toàn phần); hai vạch →
- * giữa sáng theo tỉ lệ độ đậm; đá vượt thang tối tới vạch chất lỏng rồi sáng (mép mờ rộng rongChatLong). Không cấp phát.
+ * lechMau, rồi giảm bão hoà BAO_HOA_TRANG), bỏ trống = không tách màu. Thang tăng từ trên xuống; theo bài Kiểm định 2
+ * ("vùng tối phía trên và vùng sáng phía dưới"): dưới chiết suất đá (phía trên thang) tối, trên chiết suất đá sáng
+ * (phản xạ toàn phần); hai vạch → giữa sáng theo tỉ lệ độ đậm, mỗi mép có viền màu riêng.
+ * Kết quả âm (đá có số nhưng mọi vạch vượt thang): cả thang tối, chỉ một vệt mờ của chất lỏng quanh `chatLong`
+ * (gauss nửa rộng rongChatLong/2), sau vệt sáng mờ; không chỗ nào sáng hơn TRAN_SANG_AM. Bài không ghi chiết suất:
+ * chỉ còn mép chất lỏng như cũ. Không cấp phát.
  */
 export function matCatKhucXa(x: number, kq: KetQuaKhucXa, kenh?: 0 | 1 | 2): number {
-  const lech = kenh == null ? 0 : kq.lechMau[kenh];
+  const l = kq.lechMau;
+  if (kenh == null || (l[0] === l[1] && l[1] === l[2])) return matCatKenh(x, kq, kenh == null ? 0 : l[kenh]);
+  const r = matCatKenh(x, kq, l[0]), g = matCatKenh(x, kq, l[1]), b = matCatKenh(x, kq, l[2]);
+  const tb = (r + g + b) / 3;
+  return tb + ((kenh === 0 ? r : kenh === 1 ? g : b) - tb) * BAO_HOA_TRANG;
+}
+
+function matCatKenh(x: number, kq: KetQuaKhucXa, lech: number): number {
+  const r = Math.max(1e-4, kq.rongChatLong);
+  if (kq.am && kq.so === 0) {
+    const s = r / 2, u = (x - kq.chatLong) / s;
+    const vet = Math.exp(-0.5 * u * u);
+    const sau = 0.5 * easeInOut((x - kq.chatLong + r / 2) / r);
+    return TRAN_SANG_AM * Math.max(vet, sau);
+  }
   let I = 1;
   if (kq.so > 0) {
     let s = 0, t = 0;
@@ -275,9 +298,34 @@ export function matCatKhucXa(x: number, kq: KetQuaKhucXa, kenh?: 0 | 1 | 2): num
     }
     I = t > 1e-6 ? s / t : 1;
   }
-  const r = Math.max(1e-4, kq.rongChatLong);
   // I·L là phần TỐI-hoá ngược (sáng phía chiết suất thấp); độ sáng thật là phần bù.
   return 1 - I * (1 - easeInOut((x - kq.chatLong + r) / r));
+}
+
+/** Đốm giọt dầu khi đo điểm (#19), đơn vị khung thị kính (khung 100, thang y% = 6 + (n − a)/(b − a)·88). */
+export const DOM_DIEM_RONG = 14;
+export const DOM_DIEM_CAO = 8;
+/** Nền thị kính lúc đo điểm: thang sáng đều mờ (quy ước trình bày). */
+export const NEN_DIEM = 0.3;
+
+/** Nửa chiều cao đốm tính theo chiết suất, cho cửa sổ thang [a, b]. */
+export const nuaCaoDiem = (a: number, b: number) => ((DOM_DIEM_CAO / 2) / 88) * (b - a);
+
+/**
+ * Độ sáng thị kính đo điểm tại điểm khung (xKhung, yKhung) (0–100), cửa sổ thang [a, b], đốm đặt tại chiết suất
+ * `chi` (vị trí đầu người nhìn = sợi chỉ). Trong đốm, mỗi hàng sáng theo matCatKhucXa của chiết suất hàng đó: đốm ở dưới
+ * chiết suất đá tối cả, trên sáng cả, ngay tại thì nửa trên tối nửa dưới sáng. Ngoài đốm: NEN_DIEM. Mép đốm mềm
+ * (nội suy trong 15% bán kính cuối). Không cấp phát.
+ */
+export function doSangDiem(xKhung: number, yKhung: number, a: number, b: number, chi: number, kq: KetQuaKhucXa,
+  kenh?: 0 | 1 | 2): number {
+  const n = a + ((yKhung - 6) / 88) * (b - a);
+  const u = (xKhung - 50) / (DOM_DIEM_RONG / 2);
+  const v = (n - chi) / Math.max(1e-9, nuaCaoDiem(a, b));
+  const r = Math.sqrt(u * u + v * v);
+  const trong = 1 - easeInOut((r - 0.85) / 0.15);
+  if (trong <= 0) return NEN_DIEM;
+  return NEN_DIEM + (matCatKhucXa(n, kq, kenh) - NEN_DIEM) * trong;
 }
 
 // ---------- Kính lưỡng sắc, đá đổi màu theo hướng nhìn ----------
@@ -382,3 +430,267 @@ export function lanQuangSau(tGiay: number, tau: number): number {
 
 /** Độ → rad (UI dùng thang độ, hàm thuần dùng rad). */
 export const doSangRad = (d: number) => (d * Math.PI) / 180;
+
+// =====================================================================================================================
+// Đợt "hình trong dụng cụ" (docs/3d/hinh-trong-dung-cu/ke-hoach.md), A2. Hàm thuần, không import three, có test node.
+// =====================================================================================================================
+
+// ---------- Màu: sRGB tuyến tính ↔ CIELAB (D65), ΔE76 ----------
+
+const XN = 0.95047, YN = 1, ZN = 1.08883;
+const E_LAB = 216 / 24389, K_LAB = 24389 / 27;
+const fLab = (t: number) => (t > E_LAB ? Math.cbrt(t) : (K_LAB * t + 16) / 116);
+const fLabNguoc = (f: number) => (f * f * f > E_LAB ? f * f * f : (116 * f - 16) / K_LAB);
+
+/** RGB tuyến tính (0–1) → Lab D65, ghi out[o..o+2] = L, a, b. */
+export function tuyenTinhSangLab(r: number, g: number, b: number, out: Float32Array | number[], o = 0): void {
+  const X = 0.4124564 * r + 0.3575761 * g + 0.1804375 * b;
+  const Y = 0.2126729 * r + 0.7151522 * g + 0.072175 * b;
+  const Z = 0.0193339 * r + 0.119192 * g + 0.9503041 * b;
+  const fx = fLab(X / XN), fy = fLab(Y / YN), fz = fLab(Z / ZN);
+  out[o] = 116 * fy - 16;
+  out[o + 1] = 500 * (fx - fy);
+  out[o + 2] = 200 * (fy - fz);
+}
+
+/** Lab D65 → RGB tuyến tính, KHÔNG kẹp (bên gọi tự xử lý ngoài gam). Ghi out[o..o+2]. */
+export function labSangTuyenTinh(L: number, a: number, b: number, out: Float32Array | number[], o = 0): void {
+  const fy = (L + 16) / 116, fx = fy + a / 500, fz = fy - b / 200;
+  const X = XN * fLabNguoc(fx), Y = YN * fLabNguoc(fy), Z = ZN * fLabNguoc(fz);
+  out[o] = 3.2404542 * X - 1.5371385 * Y - 0.4985314 * Z;
+  out[o + 1] = -0.969266 * X + 1.8760108 * Y + 0.041556 * Z;
+  out[o + 2] = 0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z;
+}
+
+/** ΔE76 (khoảng cách Lab) giữa hai màu sRGB hex. */
+export function deltaE76Hex(h1: string, h2: string): number {
+  const c = [0, 0, 0, 0, 0, 0];
+  hexSangTuyenTinh(h1, c, 0); hexSangTuyenTinh(h2, c, 3);
+  const l = [0, 0, 0, 0, 0, 0];
+  tuyenTinhSangLab(c[0]!, c[1]!, c[2]!, l, 0); tuyenTinhSangLab(c[3]!, c[4]!, c[5]!, l, 3);
+  return Math.hypot(l[0]! - l[3]!, l[1]! - l[4]!, l[2]! - l[5]!);
+}
+
+// ---------- #7 Kính lưỡng sắc: ΔE đích theo mức chữ bài ----------
+
+/**
+ * ΔE76 đích giữa hai ô kính lưỡng sắc (ở góc chênh lớn nhất) theo mức chữ bài. QUY ƯỚC TRÌNH BÀY (cùng loại quyết định
+ * 8), không phải số đo, không ghi sổ: để "yếu" luôn ít khác màu hơn "mạnh", bất kể hai tên màu trong bài xa hay gần.
+ */
+export const DE_DICH = { 'rat-yeu': 5, yeu: 8, vua: 16, manh: 28, 'rat-manh': 40 } as const;
+/** Sai số chấp nhận quanh đích (tiêu chí kế hoạch mục 4). */
+export const DE_SAI_SO = 0.15;
+/** Đẩy các màu ra xa nhau tối đa bấy nhiêu lần (màu bài ghi gần nhau): tránh biến "không màu" thành màu gắt. */
+export const DE_DAY_TOI_DA = 3;
+
+const MUC_TANG: readonly MucCuongDo[] = ['rat-yeu', 'yeu', 'vua', 'manh', 'rat-manh'];
+
+/**
+ * ΔE đích theo cường độ (số 0–1 của CUONG_DO_CHU / cuongTheoChu; "yếu đến vừa" = trung bình hai mức) hoặc tên mức.
+ * Nội suy tuyến tính giữa (0,18 → 5), (0,3 → 8), (0,55 → 16), (0,8 → 28), (1 → 40); ngoài khoảng thì kẹp.
+ */
+export function deltaEDich(cuong: number | MucCuongDo): number {
+  if (typeof cuong === 'string') return DE_DICH[cuong];
+  if (cuong <= CUONG_DO_CHU[MUC_TANG[0]!]) return DE_DICH[MUC_TANG[0]!];
+  for (let i = 1; i < MUC_TANG.length; i++) {
+    const m0 = MUC_TANG[i - 1]!, m1 = MUC_TANG[i]!;
+    const c0 = CUONG_DO_CHU[m0], c1 = CUONG_DO_CHU[m1];
+    if (cuong <= c1) return DE_DICH[m0] + ((cuong - c0) / (c1 - c0)) * (DE_DICH[m1] - DE_DICH[m0]);
+  }
+  return DE_DICH['rat-manh'];
+}
+
+/**
+ * Kéo (hoặc đẩy) các màu trục (2 hoặc 3, sRGB hex) quanh màu trung bình của chúng trong Lab, để ΔE76 lớn nhất giữa
+ * hai màu bất kỳ bằng `dich` (trong ±DE_SAI_SO, thường sát hơn nhiều). Giữ màu trung bình (sắc độ chung của đá), chỉ
+ * đổi độ xa nhau. Ra ngoài gam sRGB thì kẹp rồi tìm nhị phân lại hệ số. Màu trùng nhau (ΔE ≈ 0) → trả nguyên. Đẩy tối
+ * đa DE_DAY_TOI_DA lần (khi đó có thể chưa tới đích). Một lần mỗi ca (≤ 32 lượt thử), không gọi trong vòng vẽ.
+ * Kết quả dùng với tuongPhan = 1.
+ */
+export function keoMauTheoDeltaE(mau: readonly string[], dich: number): string[] {
+  const n = mau.length;
+  if (n < 2 || !(dich > 0)) return [...mau];
+  const lab: number[] = new Array(n * 3).fill(0);
+  const rgb = [0, 0, 0];
+  for (let i = 0; i < n; i++) { hexSangTuyenTinh(mau[i]!, rgb); tuyenTinhSangLab(rgb[0]!, rgb[1]!, rgb[2]!, lab, 3 * i); }
+  const tb = [0, 0, 0];
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) tb[k] = tb[k]! + lab[3 * i + k]! / n;
+  const ra: number[] = new Array(n * 3).fill(0);
+  const l2: number[] = new Array(n * 3).fill(0);
+  // màu ở hệ số k (đã kẹp gam) ghi vào `ra` (RGB tuyến tính); trả ΔE lớn nhất giữa các cặp
+  const thu = (k: number): number => {
+    for (let i = 0; i < n; i++) {
+      labSangTuyenTinh(tb[0]! + (lab[3 * i]! - tb[0]!) * k, tb[1]! + (lab[3 * i + 1]! - tb[1]!) * k,
+        tb[2]! + (lab[3 * i + 2]! - tb[2]!) * k, ra, 3 * i);
+      for (let c = 0; c < 3; c++) ra[3 * i + c] = kep(ra[3 * i + c]!);
+      tuyenTinhSangLab(ra[3 * i]!, ra[3 * i + 1]!, ra[3 * i + 2]!, l2, 3 * i);
+    }
+    let m = 0;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      m = Math.max(m, Math.hypot(l2[3 * i]! - l2[3 * j]!, l2[3 * i + 1]! - l2[3 * j + 1]!, l2[3 * i + 2]! - l2[3 * j + 2]!));
+    }
+    return m;
+  };
+  const goc = thu(1);
+  if (goc < 1e-6) return [...mau];
+  let k = Math.min(dich / goc, DE_DAY_TOI_DA);
+  let d = thu(k);
+  if (Math.abs(d - dich) > 0.01 * dich) {
+    // kẹp gam làm lệch: ΔE tăng theo k, tìm nhị phân trên [0, DE_DAY_TOI_DA]
+    let lo = 0, hi = DE_DAY_TOI_DA;
+    if (thu(hi) <= dich) lo = hi;
+    else for (let it = 0; it < 30 && hi - lo > 1e-5; it++) {
+      const m = (lo + hi) / 2;
+      if (thu(m) < dich) lo = m; else hi = m;
+    }
+    k = (lo + hi) / 2;
+    d = thu(k);
+  }
+  const kq: string[] = [];
+  for (let i = 0; i < n; i++) kq.push(tuyenTinhSangHex(ra[3 * i]!, ra[3 * i + 1]!, ra[3 * i + 2]!));
+  return kq;
+}
+
+/**
+ * Màu trục kính lưỡng sắc theo mức chữ bài. `cuong` null (bài không ghi mức) → giữ nguyên màu bài. Dùng thay cho
+ * tuongPhanDaSac: màu trả về đi với tuongPhan = 1 (oLuongSac, mauTheoHuongNhin, DaSac3D.tuongPhan).
+ */
+export function mauDaSacTheoMuc(mau: readonly string[], cuong: number | MucCuongDo | null | undefined): string[] {
+  return cuong == null ? [...mau] : keoMauTheoDeltaE(mau, deltaEDich(cuong));
+}
+
+// ---------- #11 Kính lưỡng sắc: hệ số theo hướng nhìn ----------
+
+/** Ba góc (độ) giữa hướng nhìn và trục c của đá đơn trục ở ba hướng "Đổi hướng": vuông góc, 45°, dọc trục. */
+export const GOC_HUONG_DON_TRUC = [90, 45, 0] as const;
+/**
+ * Đá lưỡng trục: ba hướng cho ba mức chênh khác nhau, không hướng nào bằng 0. QUY ƯỚC TRÌNH BÀY (hướng ngẫu nhiên
+ * hiếm khi trùng trục quang); số không phải đo.
+ */
+export const HE_SO_LUONG_TRUC = [1, 0.8, 0.6] as const;
+
+const HOAN_VI_3: readonly (readonly [number, number, number])[] = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+const viTri = (huong: number, hat: number) =>
+  HOAN_VI_3[((Math.floor(hat) % 6) + 6) % 6]![((Math.floor(huong) % 3) + 3) % 3]!;
+
+/**
+ * Góc (rad) giữa hướng nhìn và trục c ở hướng `huong` (0, 1, 2) của đá đơn trục; thứ tự ba góc xáo theo `hat`
+ * (hạt giống ca, số nguyên). Dùng cho #11 và độ tách nhân đôi (#14). Đá khác: π/2.
+ */
+export function gocTrucCHuong(qt: QuangTinh | null | undefined, huong: number, hat = 0): number {
+  if (qt?.loai !== 'don-truc') return Math.PI / 2;
+  return doSangRad(GOC_HUONG_DON_TRUC[viTri(huong, hat)]!);
+}
+
+/**
+ * Hệ số nhân vào chênh màu hai ô kính lưỡng sắc ở hướng `huong` (0, 1, 2), xáo theo `hat` (hạt giống ca).
+ * - Đơn trục (bài ghi): sin²(góc với trục c): vuông góc 1, 45° 0,5, dọc trục c 0 (hai ô bằng nhau, chỉ có tia thường).
+ * - Lưỡng trục (bài ghi): HE_SO_LUONG_TRUC xáo theo hạt, ba mức khác nhau, đều > 0.
+ * - Đẳng hướng: 0.
+ * - Quang tính suy từ hệ tinh thể (`suy`) hoặc không có: 1 ở cả ba hướng (không thêm hiện tượng bài không ghi).
+ * Nhân vào tuongPhan (oLuongSac) sau khi đã kéo màu theo mauDaSacTheoMuc.
+ */
+export function heSoHuong(qt: QuangTinh | null | undefined, huong: number, hat = 0): number {
+  if (!qt || qt.suy) return 1;
+  if (qt.loai === 'dang-huong') return 0;
+  const h = viTri(huong, hat);
+  if (qt.loai === 'luong-truc') return HE_SO_LUONG_TRUC[h]!;
+  const s = Math.sin(doSangRad(GOC_HUONG_DON_TRUC[h]!));
+  const v = s * s;
+  return v < 1e-12 ? 0 : v;
+}
+
+// ---------- #14 Kính lúp: độ tách nhân đôi cạnh giác ----------
+
+/**
+ * Px CSS tách hai ảnh của cạnh giác đáy cho mỗi đơn vị lưỡng chiết, ở phóng 1×. QUY ƯỚC TRÌNH BÀY, chọn để zircon
+ * (0,059) tách ≈ 3,5 px và peridot (0,036) ≈ 2,2 px ở phóng 2,5× (kế hoạch #14); không phải số đo.
+ */
+export const HE_SO_NHAN_DOI = 24;
+
+/**
+ * Độ tách nhân đôi (px CSS) = HE_SO_NHAN_DOI · luongChiet · |sin(góc trục c, hướng nhìn)| · phóng.
+ * Chỉ khi bài ghi nhân đôi (`nhanDoi`) và có số lưỡng chiết; không thì 0 (kim cương, spinel). `gocTrucCV` rad.
+ */
+export function doTachNhanDoi(luongChiet: number | null | undefined, gocTrucCV: number, phong: number,
+  nhanDoi = true): number {
+  if (!nhanDoi || !luongChiet || luongChiet <= 0 || !(phong > 0)) return 0;
+  return HE_SO_NHAN_DOI * luongChiet * Math.abs(Math.sin(gocTrucCV)) * phong;
+}
+
+// ---------- #20 Kính phân cực: quả cầu hội tụ (hình giao thoa) ----------
+
+export type LoaiGiaoThoa = 'dang-huong' | 'don-truc' | 'luong-truc' | 'mat-bo';
+
+/** Tham số hình giao thoa. QUY ƯỚC TRÌNH BÀY: số vòng, khoảng cách hai mắt trục, độ quay tâm không lấy từ bài. */
+export type ThamSoGiaoThoa = {
+  /** Số vòng tối từ tâm ra mép đĩa. Mặc định 3. */
+  vong?: number;
+  /** Góc bàn xoay (rad). Đơn trục: chữ thập không đổi; lưỡng trục: hai nhánh hyperbol quay theo và mở ra. */
+  xoay?: number;
+  /** Lưỡng trục: nửa khoảng cách hai mắt trục theo bán kính đĩa, 0–1. Mặc định 0,45. */
+  tachTruc?: number;
+  /** Mắt bò (thạch anh, quay mặt phẳng phân cực): góc quay ở tâm (rad). Mặc định 1,1. */
+  quayTam?: number;
+};
+
+/**
+ * Cường độ giữa hai kính bắt chéo tại (x, y) trong đĩa thị trường (bán kính 1, tâm 0), 0–1. Ngoài đĩa: 0.
+ *   I = sin²(2ψ) · sin²(δ/2), ψ = hướng rung so với kính dưới.
+ * - Đơn trục (nhìn dọc trục c): ψ = góc phương vị, δ = 2π·vong·r² → chữ thập tối + vòng tối đồng tâm.
+ * - Lưỡng trục (nhìn theo đường phân giác nhọn): hai mắt trục ở ±tachTruc trên trục đã xoay; ψ = trung bình hai góc
+ *   tới hai mắt trục (quy tắc Biot–Fresnel), δ ∝ r₁·r₂ → hai nhánh tối qua hai mắt trục (thẳng chữ thập ở xoay 0,
+ *   tách thành hai hyperbol khi xoay), vòng dạng số 8 quanh mắt trục.
+ * - Mắt bò: như đơn trục nhưng tâm không có chữ thập: trong vòng thứ nhất sáng sin²(quayTam), chữ thập bắt đầu từ
+ *   ngoài vòng đó (hoà trộn mềm, quy ước trình bày).
+ * - Đẳng hướng: 0.
+ * Shader của A6 dùng đúng công thức này (test so với hàm này).
+ */
+export function cuongDoGiaoThoa(x: number, y: number, loai: LoaiGiaoThoa, ts: ThamSoGiaoThoa = {}): number {
+  const r2 = x * x + y * y;
+  if (r2 > 1 || loai === 'dang-huong') return 0;
+  const N = ts.vong ?? 3;
+  const xoay = ts.xoay ?? 0;
+  if (loai === 'luong-truc') {
+    const d = ts.tachTruc ?? 0.45;
+    const cx = Math.cos(xoay) * d, cy = Math.sin(xoay) * d;
+    const x1 = x - cx, y1 = y - cy, x2 = x + cx, y2 = y + cy;
+    const psi = (Math.atan2(y1, x1) + Math.atan2(y2, x2)) / 2;
+    const tich = Math.sqrt(x1 * x1 + y1 * y1) * Math.sqrt(x2 * x2 + y2 * y2);
+    const sd = Math.sin((Math.PI * N * tich) / (1 + d * d));
+    const s2 = Math.sin(2 * psi);
+    return s2 * s2 * sd * sd;
+  }
+  const s2 = Math.sin(2 * Math.atan2(y, x));
+  const sd = Math.sin(Math.PI * N * r2);
+  const uni = s2 * s2 * sd * sd;
+  if (loai === 'don-truc') return uni;
+  // mắt bò: vòng tối thứ nhất ở r² = 1/N
+  const t = r2 * N;
+  const w = Math.exp(-2.5 * t * t);
+  const q = Math.sin(ts.quayTam ?? 1.1);
+  return (1 - w) * uni + w * q * q;
+}
+
+// ---------- #17 Kính phân cực: nhiễu kéo dãn cho ADR (bản CPU, cho 2D/Xưởng) ----------
+
+const bam2 = (i: number, j: number, hat: number) => {
+  let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(hat | 0, 1274126177)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+
+/**
+ * Nhiễu giá trị 2D (0–1) kéo dãn dọc trục góc `gocTruc` (rad) `keo` lần: vệt căng dài kiểu lưỡng chiết dị thường.
+ * `tanSo` = số ô nhiễu trên một đơn vị theo chiều ngang trục. Cùng `hat` → cùng hình. Không cấp phát.
+ */
+export function nhieuKeoDan(x: number, y: number, gocTruc: number, keo: number, hat = 0, tanSo = 6): number {
+  const c = Math.cos(gocTruc), s = Math.sin(gocTruc);
+  const u = ((x * c + y * s) * tanSo) / Math.max(1, keo);
+  const v = (-x * s + y * c) * tanSo;
+  const i = Math.floor(u), j = Math.floor(v);
+  const fu = u - i, fv = v - j;
+  const su = fu * fu * (3 - 2 * fu), sv = fv * fv * (3 - 2 * fv);
+  const a = bam2(i, j, hat), b = bam2(i + 1, j, hat), e = bam2(i, j + 1, hat), d = bam2(i + 1, j + 1, hat);
+  return a + (b - a) * su + (e - a) * sv + (a - b - e + d) * su * sv;
+}

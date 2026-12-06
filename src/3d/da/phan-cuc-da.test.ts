@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { buPhoi, cheDoPhanCuc, deltaAdrDiem, doSangDiem, thetaTuMaTran, DELTA_ADR } from './phan-cuc-da.ts';
+import { buPhoi, cheDoPhanCuc, damTheta, deltaAdrDiem, doSangDiem, hatDuPhong, thetaTuMaTran, trucAdr, DELTA_ADR, HE_SANG_ADR } from './phan-cuc-da.ts';
 import { doSangPhanCucDu, mauTheoHuongNhin } from '../hieu-ung/cong-thuc.ts';
 import { mauHapTheoHuong, mauHapThu, trongSoPho } from './khuc-xa-gia.ts';
 import { BUOC_SONG_6 } from './tan-sac.ts';
@@ -108,4 +108,56 @@ test('δ của mẫu (π/2): khớp thị kính 2D ±0,01; bù phơi sáng đưa
   assert.equal(buPhoi(1, 0.1), 2);
   assert.equal(buPhoi(3, 0.4), 1);
   assert.equal(buPhoi(2, Math.PI / 2), 1);
+});
+
+test('thể tập hợp (#21): tapHop → chế độ 4; trung bình nhiều hạt gần như không đổi khi xoay (< 10%), song song vẫn sáng', () => {
+  assert.equal(cheDoPhanCuc({ tapHop: true, phanCuc: { diHuong: null } }), 4);
+  assert.equal(cheDoPhanCuc({ tapHop: true, phanCuc: { diHuong: true } }), 4);
+  let s = 3;
+  const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  const hat = Array.from({ length: 600 }, () => r() * Math.PI);
+  const tb = (th: number, beta: number) => hat.reduce((a, phi) => a + doSangDiem(4, th, beta, { phi })!, 0) / hat.length;
+  const ds: number[] = [];
+  for (let d = 0; d < 360; d += 10) ds.push(tb(R(d), R(90)));
+  const lo = Math.min(...ds), hi = Math.max(...ds), giua = ds.reduce((a, b) => a + b, 0) / ds.length;
+  assert.ok((hi - lo) / giua < 0.1, `dao động ${(hi - lo) / giua}`);
+  assert.ok(giua > 0.2 && giua < 0.3, `trung bình bắt chéo ${giua}`); // 0,5 · sin²(π/4) = 0,25
+  assert.ok(tb(0, 0) > giua);
+});
+
+test('ADR (#17): HE_SANG_ADR đưa vệt bắt chéo lên thấy được nhưng vẫn ≤ 1; dị hướng không bị nhân', () => {
+  const thuong = doSangPhanCucDu(R(45), R(90), true, 0.64)!;
+  assert.ok(Math.abs(doSangDiem(3, R(45), R(90), { phi: 0, deltaDiem: 0.64 })! - Math.min(1, HE_SANG_ADR * thuong)) < 1e-9);
+  assert.ok(doSangDiem(3, R(45), R(90), { phi: 0, deltaDiem: 0.64 })! >= 0.3);
+  assert.equal(doSangDiem(3, 0, 0, { phi: 0, deltaDiem: 0.64 }), 1);
+  assert.equal(doSangDiem(1, R(45), R(90), { delta: Math.PI }), doSangPhanCucDu(R(45), R(90), true, Math.PI));
+});
+
+test('trục vệt căng: đơn vị, vuông góc, cùng hạt cùng trục, khác hạt khác trục', () => {
+  for (const h of [0, 1, 42, 123456789, 2 ** 32 - 1]) {
+    const { a, b } = trucAdr(h);
+    assert.ok(Math.abs(Math.hypot(...a) - 1) < 1e-9 && Math.abs(Math.hypot(...b) - 1) < 1e-9);
+    assert.ok(Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) < 1e-9);
+    assert.deepEqual(trucAdr(h), { a, b });
+  }
+  assert.notDeepEqual(trucAdr(1).a, trucAdr(2).a);
+  assert.ok(trucAdr(NaN).a.every(Number.isFinite));
+  assert.equal(hatDuPhong('#b3203a', 1.76), hatDuPhong('#b3203a', 1.76));
+});
+
+test('làm mượt θ (#17): quay chậm hoặc giảm chuyển động thì gán thẳng; quay nhanh thì trễ rồi đuổi kịp; không NaN', () => {
+  // Chậm: 1°/khung ở 60 Hz = 60°/s < 90°/s.
+  assert.equal(damTheta(0, R(1), 0, 1 / 60), R(1));
+  // Nhanh: 5°/khung = 300°/s → trễ, nằm giữa cũ và mới.
+  const h = damTheta(0, R(5), 0, 1 / 60);
+  assert.ok(h > 0 && h < R(5));
+  assert.equal(damTheta(0, R(5), 0, 1 / 60, true), R(5));
+  // Đá dừng (θ thật không đổi): khung sau gán thẳng, hết trễ.
+  assert.equal(damTheta(h, R(5), R(5), 1 / 60), R(5));
+  // Khoảng nghỉ dài (vòng vẽ đứng yên) → gán thẳng.
+  assert.equal(damTheta(0, R(5), 0, 2), R(5));
+  // Qua mốc ±π không quay vòng ngược.
+  const q = damTheta(Math.PI - 0.01, -Math.PI + 0.05, Math.PI - 0.01, 1 / 60);
+  assert.ok(Math.abs(Math.sin(q - (-Math.PI + 0.05))) < 0.06);
+  for (const v of [damTheta(NaN, 1, 0, 0.016), damTheta(0, NaN, 0, 0.016), damTheta(0, 1, NaN, NaN)]) assert.ok(Number.isFinite(v));
 });

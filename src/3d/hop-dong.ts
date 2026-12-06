@@ -3,7 +3,18 @@
 // Thêm trường tuỳ chọn ("?") vào kiểu của chính mình thì không cần hỏi.
 // File này chỉ import kiểu của three (bị xoá khi build), nên import nó không kéo three vào chunk tải sẵn.
 import type * as THREE from 'three';
-import type { HinhThuc, KetQuaNoi, KieuBaoThe, MaDungCu, MaTuChoi, SongUV } from '../game/ban';
+import type { HinhThuc, KetQuaNoi, KieuBaoThe as KieuBaoTheBan, MaDungCu, MaTuChoi, SongUV } from '../game/ban';
+
+/**
+ * Kiểu bao thể mới của đợt "hình trong dụng cụ" (docs/3d/hinh-trong-dung-cu/ke-hoach.md #5). Gộp vào union của
+ * game/ban.ts ở đây để mã 3D nhận được ngay; A1 thêm cùng tên vào ban.ts thì union tự trùng, không đổi gì.
+ * dai-mau-thang: dải màu thẳng song song (corundum tự nhiên), khác van-cong (vân cong Verneuil); la-sen: đĩa căng
+ * "lá sen" quanh tinh thể (peridot); ba-pha / hai-pha: khoang lỏng có bọt (ba pha thêm tinh thể); ong: ống tăng
+ * trưởng song song trục c; tinh-the-am: hốc âm hình tinh thể; vanh-sao-tho: vành "sao Thổ" quanh tinh thể (spinel).
+ * Bảng hình vẽ: docs/3d/hinh-trong-dung-cu/kinh-lup.md Đ1, Đ2.
+ */
+export type KieuBaoTheMoi = 'dai-mau-thang' | 'la-sen' | 'ba-pha' | 'hai-pha' | 'ong' | 'tinh-the-am' | 'vanh-sao-tho';
+export type KieuBaoThe = KieuBaoTheBan | KieuBaoTheMoi;
 
 export type Bac = 'cao' | 'vua' | 'thap';
 
@@ -110,6 +121,15 @@ export interface ThongSoQuang {
   nhanDoi?: boolean;
   daSac?: DaSac3D | null;
   phanCuc?: ThamSoPhanCuc;
+  // ---- Đợt "hình trong dụng cụ" (docs/3d/hinh-trong-dung-cu/ke-hoach.md), A2. Mọi trường tuỳ chọn, thiếu = như cũ.
+  /** nβ của đá lưỡng trục khi bài ghi (trường chietSuatBeta có nguồn, #2); thiếu = hai vạch đứng yên. */
+  nBeta?: number | null;
+  /** Bao thể kim xếp ba hướng 60°/120° (tơ rutile của corundum, #5); thiếu/false = kim một hướng như cũ. */
+  kim3Huong?: boolean;
+  /** Kim song song một hướng (bài ghi "song song", "mắt mèo"); thiếu/false = như cũ. */
+  kimSongSong?: boolean;
+  /** Thể tập hợp vi tinh (mã não, ngọc bích, #21): giữa hai kính bắt chéo luôn sáng lốm đốm, không tắt khi xoay. */
+  tapHop?: boolean;
 }
 
 /**
@@ -160,7 +180,7 @@ export interface DungCu3D extends PhanCanh {
 
 export interface DiemMay { pos: THREE.Vector3; nhin: THREE.Vector3; fov: number; }
 export type HopBao = { x: number; y: number; w: number; h: number }; // px CSS trong khung sân khấu
-export type { HinhThuc, KetQuaNoi, KieuBaoThe, MaDungCu, MaTuChoi, SongUV };
+export type { HinhThuc, KetQuaNoi, MaDungCu, MaTuChoi, SongUV };
 
 /** Số ngẫu nhiên có hạt giống: cùng mẫu thì bao thể và khối thô vẽ giống nhau mỗi lần (dùng chung, không phụ thuộc three). */
 export const hatGiong = (s: number) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);

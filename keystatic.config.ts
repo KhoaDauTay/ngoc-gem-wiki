@@ -240,8 +240,12 @@ export default config({
               description: 'Chỉ điền khi để trống ô Hệ tinh thể, ví dụ đá gồm nhiều khoáng vật hay vật liệu hữu cơ',
             }),
             anh: fields.text({ label: 'Ánh', description: 'Ví dụ: ánh thuỷ tinh' }),
+            chietSuatBeta: fields.text({
+              label: 'Chiết suất nβ (chỉ đá lưỡng trục, tuỳ chọn)',
+              description: 'Chiết suất trung gian nβ, viết như ô Chiết suất (một số hoặc một khoảng). Chỉ điền khi sách nguồn ghi rõ nβ và nguồn đã có trong danh sách nguồn cuối bài; không có thì để trống',
+            }),
           },
-          { label: 'Thông số ngọc học (có nguồn)', layout: [6, 6, 4, 4, 4, 12, 12] }
+          { label: 'Thông số ngọc học (có nguồn)', layout: [6, 6, 4, 4, 4, 12, 12, 12] }
         ),
         mo: fields.multiRelationship({
           label: 'Mỏ ở Việt Nam',

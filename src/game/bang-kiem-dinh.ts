@@ -125,9 +125,34 @@ export function lopDaSac(chu: string): LopDaSac[] | null {
   if (/^không( có)?$/u.test(t)) return ['khong'];
   // Cụm tả màu/cách nhìn, không phải lời rào đón: "gần như không màu", "mắt thường", "tia thường".
   const u = t.replace(/(gần như |gần )?không màu|mắt thường|tia thường/gu, '');
-  if (RAO_DON.test(u) || /không/u.test(u)) return null;
-  if (/^(rất mạnh|mạnh|rõ|vừa|trung bình|yếu|ba màu|hai màu)/u.test(u)) return ['co'];
-  return null;
+  if (!RAO_DON.test(u) && !/không/u.test(u) && /^(rất mạnh|mạnh|rõ|vừa|trung bình|yếu|ba màu|hai màu)/u.test(u)) return ['co'];
+  return lopDaSacMenh(t);
+}
+
+// D1 (docs/3d/hinh-trong-dung-cu/nhan-dien.md): câu đa sắc bài ghi theo từng mệnh đề, có tiền tố loại mẫu ("Đá lam: …").
+const TU_CUONG_DS = /^(rất mạnh|khá mạnh|mạnh|rõ|vừa|trung bình|rất yếu|yếu|ba màu|hai màu|hai sắc|ba sắc)(?!\p{L})/u;
+/** Hai tên màu trở lên nối bằng "và", "/" hay dấu phẩy: "lam ánh tím và lam ánh lục", "vàng / lục". */
+const HAI_MAU = new RegExp(String.raw`${MAU.source}[^;.]*?(?:\s+và\s+|\s*\/\s*|,\s*)[^;.]*?${MAU.source}`, 'u');
+/** Mệnh đề nói có mẫu không đa sắc: "yếu hoặc không có", "gần như không", "phần lớn không có", "chưa thấy đa sắc". */
+const KHONG_DS = /(?<!\p{L})(?:không có|gần như không|phần lớn không|hoặc không|chưa thấy)(?!\p{L})|(?<!\p{L})không$/u;
+/**
+ * Luật bổ sung khi câu không mở đầu bằng mức độ: tách mệnh đề (";", "."), bỏ tiền tố loại mẫu "X:" (X không có từ mức độ).
+ * Mệnh đề mở đầu bằng mức độ (cả khoảng "Yếu đến mạnh tuỳ màu") hoặc nêu hai tên màu → có đa sắc. Có thêm mệnh đề
+ * "không có / gần như không" → ['co','khong'] (tuỳ mẫu, vẫn đúng bài). Không có mệnh đề "có" → null như cũ.
+ */
+function lopDaSacMenh(t: string): LopDaSac[] | null {
+  const sach = t.replace(/(gần như |gần )?không màu|mắt thường|tia (bất )?thường/gu, ' ');
+  const menh = sach.split(/;|\.\s+/u).map((m) => m.replace(/[.,\s]+$/u, '').trim()).filter(Boolean);
+  let co = false;
+  let khong = false;
+  for (const m0 of menh) {
+    const m = m0.replace(/^[^:]{1,40}:\s*/u, (tien) => (TU_CUONG_DS.test(tien) ? tien : ''));
+    if (KHONG_DS.test(m)) khong = true;
+    const dau = m.replace(/\s+(?:hoặc|và)\s+không( có)?$/u, '');
+    if (TU_CUONG_DS.test(dau) || HAI_MAU.test(dau)) co = true;
+  }
+  if (!co) return null;
+  return khong ? ['co', 'khong'] : ['co'];
 }
 /** Đèn UV: chỉ giữ mệnh đề nói về UV (bỏ mệnh đề chỉ nói tia X). */
 export function chuUV(chu: string): string {
@@ -696,13 +721,27 @@ export function quangTinhTuChu(chu: string): QuangTinhBai | null {
 export function docQuangTinh(than: string | undefined): QuangTinhBai | null {
   const muc = mucNhanBiet(than);
   if (!muc) return null;
-  const h = docHang(muc).find((x) => /^quang tính/iu.test(x.nhan) && x.o.length);
-  if (h) return quangTinhTuChu(h.o.map((x) => x.chu).join('; '));
+  const hang = docHang(muc);
+  const h = hang.find((x) => /^quang tính/iu.test(x.nhan) && x.o.length);
+  const qt = h ? quangTinhTuChu(h.o.map((x) => x.chu).join('; ')) : null;
+  if (qt) return qt;
   for (const dong of muc.split('\n')) {
     const m = lamSach(dong).match(/^[-*]\s*Quang tính\s*:\s*(.+)$/iu);
     if (m) return quangTinhTuChu(m[1]);
   }
-  return null;
+  return quangTinhTuLuongChiet(hang);
+}
+
+/**
+ * D2: bài không có hàng "Quang tính" nhưng ghi "đơn trục âm", "lưỡng trục âm", "hai trục dương" ở hàng Lưỡng chiết
+ * (sapphire, andalusite, diopside). Chỉ nhận đơn / lưỡng trục: chữ "đẳng hướng" ở hàng này thường nằm trong ngoặc
+ * giải thích "Không", không phải lời ghi quang tính.
+ */
+function quangTinhTuLuongChiet(hang: Hang[]): QuangTinhBai | null {
+  const h = hang.find((x) => /^lưỡng chiết/iu.test(x.nhan) && x.o.length);
+  if (!h) return null;
+  const qt = quangTinhTuChu(h.o.map((x) => x.chu).join('; '));
+  return qt && qt.loai !== 'dang-huong' ? qt : null;
 }
 
 /** Câu phủ định nhân đôi: "không nhân đôi", "không bao giờ nhân đôi", "không thấy nhân đôi". */

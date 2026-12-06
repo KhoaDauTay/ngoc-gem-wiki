@@ -3,10 +3,13 @@
 // st.net / ca.netDung của ban-tham-dinh.ts). Lớp giữa nét đúng ở netDung (như V14); lớp nông và lớp sâu lệch
 // ±LECH. Kính lúp ghi được khi BẤT KỲ lớp nào vừa nét vừa đúng cửa sổ góc (review A-6): dùng lopNet().
 
-/** Độ lệch tiêu cự của ba lớp so với netDung: nông (gần mặt bàn đá), giữa, sâu (gần chóp đáy). */
-export const LECH_LOP = [-14, 0, 14] as const;
-/** Lệch không quá chừng này: lớp rõ hẳn (bằng NET_DU của ban-tham-dinh.ts). */
-export const NET_DU_LOP = 4;
+/**
+ * Độ lệch tiêu cự của ba lớp so với netDung: nông (gần mặt bàn đá), giữa, sâu (gần chóp đáy). Đợt "hình trong dụng
+ * cụ" #18 (kinh-lup.md Đ4): ±14 → ±20 để mỗi lớp "chạm nét" riêng (quy ước trình bày).
+ */
+export const LECH_LOP = [-20, 0, 20] as const;
+/** Lệch không quá chừng này: lớp rõ hẳn (#18: 4 → 3). */
+export const NET_DU_LOP = 3;
 /** Lệch thêm chừng này nữa thì lớp mờ gần hết. */
 export const NET_MO_LOP = 24;
 
@@ -108,4 +111,124 @@ export const TOI_TRUONG_SANG = 0.2;
 function chuan(v: [number, number, number]): readonly [number, number, number] {
   const l = Math.hypot(v[0], v[1], v[2]);
   return [v[0] / l, v[1] / l, v[2] / l];
+}
+
+// ---------- Đợt "hình trong dụng cụ" (docs/3d/hinh-trong-dung-cu/ke-hoach.md #6, #14, #15, #18), A4 ----------
+// Mọi hằng dưới đây là quy ước trình bày (quyết định 8), không phải số đo ngọc học.
+
+/**
+ * Lớp bề mặt (#18, kinh-lup.md Đ4): bụi, vết xước đánh bóng nằm đúng mặt bàn. Nét khi núm lệch chừng này so với lớp
+ * giữa (trước cả lớp nông): mốc "đã chạm mặt đá" người chơi tự định vị.
+ */
+export const LECH_BE_MAT = -38;
+/** Vị trí núm làm lớp bề mặt nét (kẹp 2–98 như tamLop). */
+export const tamBeMat = (netDung: number) => Math.min(98, Math.max(2, netDung + LECH_BE_MAT));
+
+/** Ngưỡng y cục bộ chia ba lớp (trên = nông). */
+export const NGUONG_LOP_Y = 0.07;
+/** Chỉ số lớp (0 nông, 1 giữa, 2 sâu) của một vật có tâm ở y cục bộ. */
+export const lopCuaY = (y: number) => (y > NGUONG_LOP_Y ? 0 : y < -NGUONG_LOP_Y ? 2 : 1);
+
+/** Số kim tơ theo bậc (#15: 150–300 ở Cao, ít ở Thấp). */
+export const SO_KIM: Readonly<Record<BacVe, number>> = { cao: 240, vua: 120, thap: 50 };
+/** Số instance dùng ở bậc b khi dựng tối đa `toiDa` (dựng ở Cao, hạ count khi đổi bậc). */
+export const soTheoBac = (toiDa: number, b: BacVe) => Math.max(toiDa > 0 ? 1 : 0, Math.round((toiDa * SO_KIM[b]) / SO_KIM.cao));
+
+/**
+ * Góc của một kim trong đám (rad quanh trục c = trục y khối, kim nằm trong mặt phẳng song song mặt bàn).
+ * kim3Huong: một trong ba hướng goc0 + 0/60/120° (tơ rutile của corundum). Không cờ: cả đám một hướng goc0
+ * (kimSongSong thì nơi gọi truyền cùng goc0 cho mọi đám). r: số ngẫu nhiên 0–1 của kim.
+ */
+export function gocKim(goc0: number, kim3Huong: boolean, r: number): number {
+  if (!kim3Huong) return goc0;
+  return goc0 + Math.min(2, Math.floor(r * 3)) * (Math.PI / 3);
+}
+
+/** Bề rộng kim trên màn: [tối thiểu, tối đa] px (#15: kim ≤ 3 px). */
+export const KIM_PX = [1.5, 3] as const;
+/**
+ * Hệ số nhân bán kính kim (uniform uDay) để bề rộng trên màn nằm trong KIM_PX. bkPx = bán kính gốc tính ra px
+ * (của đích đang vẽ). Không đo được (≤ 0) thì 1.
+ */
+export function heSoDayKim(bkPx: number): number {
+  if (!(bkPx > 0)) return 1;
+  return Math.min(Math.max(1, KIM_PX[0] / 2 / bkPx), KIM_PX[1] / 2 / bkPx);
+}
+
+/** Mũ của độ loé mặt phản xạ phẳng (#6: vết nứt, vết lành, cát khai): pow(max(0, dot(reflect(−L, N), V)), MU_PHAN_XA). */
+export const MU_PHAN_XA = 8;
+/**
+ * Mũ loé của kim trụ: trụ có pháp tuyến quanh trục nên với mũ 8 cửa sổ loé rộng ≈ 64° mỗi 180° (ba hướng 60° phủ
+ * kín, loé ở mọi góc). Mũ 24 (= MU_VET_SANG) cho ≈ 40°: tơ ba hướng loé ở 2–3 trong 4 góc 0/45/90/135°.
+ */
+export const MU_PHAN_XA_KIM = 24;
+/**
+ * Độ hiện nền (khi không loé) của từng loại mặt phản xạ; phần còn lại do loé. Bao thể khối (tinh thể, bọt, lá sen,
+ * khoang, ống) không theo góc: luôn hiện khi nét.
+ */
+export const NEN_PHAN_XA = { kim: 0.3, 'vet-nut': 0.08, 'van-tay': 0.25, 'loe-mau': 0.15, 'cat-khai': 0.1, xuoc: 0.2 } as const;
+
+type V3 = readonly [number, number, number];
+const cham = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/**
+ * Độ loé của một mặt phản xạ (bản CPU của shader, để test): pháp tuyến N quay về phía mắt, L hướng tới đèn,
+ * V hướng tới mắt (đều đã chuẩn hoá, cùng hệ toạ độ).
+ */
+export function phanXaMat(L: V3, N: V3, V: V3, mu = MU_PHAN_XA): number {
+  const s = cham(N, V) < 0 ? -1 : 1;
+  const nl = cham(N, L) * s;
+  // reflect(−L, N) = −L + 2·(N·L)·N
+  const d = -cham(L, V) + 2 * nl * cham(N, V) * s;
+  return Math.pow(Math.max(0, d), mu);
+}
+
+/**
+ * Độ loé lớn nhất trên một kim trụ có trục `a` (mọi pháp tuyến quanh trục): pháp tuyến tốt nhất là hình chiếu của
+ * nửa vectơ H = L + V lên mặt phẳng vuông góc trục. Dùng để kiểm "tơ loé ở 2–3 trong 4 góc".
+ */
+export function loeKim(a: V3, L: V3, V: V3, mu = MU_PHAN_XA): number {
+  const h: [number, number, number] = [L[0] + V[0], L[1] + V[1], L[2] + V[2]];
+  const k = cham(h, a);
+  const n: [number, number, number] = [h[0] - a[0] * k, h[1] - a[1] * k, h[2] - a[2] * k];
+  const l = Math.hypot(n[0], n[1], n[2]);
+  if (l < 1e-9) return 0;
+  return phanXaMat(L, [n[0] / l, n[1] / l, n[2] / l], V, mu);
+}
+
+/** Trường sáng: dải màu thẳng, vân cong hiện mạnh hơn hệ số này (kinh-lup.md Đ6). */
+export const TRUONG_SANG_DAI = 1.6;
+
+/**
+ * Thị sai khi rê chuột (#18): độ dời (đơn vị khối, theo hướng rê trên màn) của lớp có tâm ở yLop, quay quanh lớp
+ * giữa yTam. x: vị trí con trỏ −1…1 so với tâm khung. Lớp nông dời cùng chiều, lớp sâu ngược chiều.
+ */
+export const THI_SAI = 0.25;
+export const thiSaiLop = (yLop: number, yTam: number, x: number) => Math.max(-1, Math.min(1, x)) * THI_SAI * (yLop - yTam);
+
+/**
+ * Trục c (trục quang của đá đơn trục; đá lưỡng trục dùng như phân giác nhọn) của mẫu trong hệ khối: lệch khỏi
+ * pháp tuyến mặt bàn (trục y) 60–88° theo hạt giống, để nhìn qua mặt bàn thấy được nhân đôi (#14). Quy ước trình bày:
+ * bài không ghi hướng cắt.
+ */
+export function trucCMau(hat: number): [number, number, number] {
+  let s = (hat >>> 0) || 1;
+  const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  const lech = ((60 + r() * 28) * Math.PI) / 180;
+  const phuong = r() * Math.PI * 2;
+  return [Math.sin(lech) * Math.cos(phuong), Math.cos(lech), Math.sin(lech) * Math.sin(phuong)];
+}
+
+/**
+ * Hướng tách ảnh thứ hai của cạnh giác (#14): thành phần của trục c vuông góc hướng nhìn V, chuẩn hoá, ghi vào out
+ * (0 khi nhìn dọc trục c). Trả góc (rad) giữa trục c và V, đưa vào doTachNhanDoi (cong-thuc.ts).
+ */
+export function huongTachNhanDoi(c: V3, v: V3, out: number[] = []): number {
+  const k = cham(c, v);
+  const x = c[0] - v[0] * k, y = c[1] - v[1] * k, z = c[2] - v[2] * k;
+  const l = Math.hypot(x, y, z);
+  out.length = 3;
+  if (l < 1e-9) { out[0] = out[1] = out[2] = 0; return 0; }
+  out[0] = x / l; out[1] = y / l; out[2] = z / l;
+  return Math.atan2(l, k);
 }

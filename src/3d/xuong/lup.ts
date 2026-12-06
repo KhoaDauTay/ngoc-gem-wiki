@@ -27,7 +27,8 @@ export function dungLup3D(cha: HTMLElement, o: { khiXoay(gocDo: number): void; n
     keo: 'da',
     san: false,
     quyDao: { nhin: [0, 0.6, 0], ngang: 0, cao: 0.95, cach: 3.6 },
-    gioiHan: { caoMin: 0.2, caoMax: 1.45, cachMin: 1.1, cachMax: 6 },
+    // cachMin 1,8: phóng gần nhất vẫn ở ngoài khối đá (bán kính ~1), không cắt vào đá (kế hoạch #16).
+    gioiHan: { caoMin: 0.2, caoMax: 1.45, cachMin: 1.8, cachMax: 6 },
     nhan: o.nhan ?? 'Đá nhìn qua kính lúp. Kéo ngang hoặc dùng phím mũi tên để xoay đá, phím cộng trừ để phóng.',
   });
   let da: DaTrenSan | null = null;
@@ -45,6 +46,7 @@ export function dungLup3D(cha: HTMLElement, o: { khiXoay(gocDo: number): void; n
         o.khiXoay(((((y * 180) / Math.PI) % 360) + 360) % 360);
       }
       if (bt) {
+        // Không cửa sổ góc: bao thể khối luôn hiện, chỉ nhoè theo nét; mặt phản xạ tự loé theo góc trong bao-the.ts.
         bt.datHien(1);
         bt.capNhatV14(y);
         return bt.capNhat?.(dt, t) ?? false;

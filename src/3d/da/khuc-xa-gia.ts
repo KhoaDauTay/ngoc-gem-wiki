@@ -12,6 +12,8 @@
 //   4. Hấp thụ Beer–Lambert theo quãng tia trong đá (bậc Thấp: bỏ quãng, nhuộm một mức cố định).
 //   Khối không lồi hay mặt cong (khối thô, cabochon trong mờ): tia đi thẳng qua một bản dày đều (kiểu chung).
 // Mọi uniform khai báo sẵn: bật/tắt (chế độ phân cực, UV), đổi bậc Vừa ↔ Thấp không biên dịch lại.
+// Soi kính lúp (#18, docs/3d/hinh-trong-dung-cu/kinh-lup.md Đ4, Đ6): uKxgTruong đổi nền sau đá (trường tối: ánh sáng
+// xuyên qua còn TRUONG_TOI; trường sáng: tia ló xuống thấy đĩa đèn sáng đều), uKxgMo nhoè môi trường (lệch nét, bậc Vừa).
 import * as THREE from 'three';
 import type { DaSac3D } from '../hop-dong';
 import { mauTheoHuongNhin } from '../hieu-ung/cong-thuc.ts';
@@ -43,6 +45,14 @@ const HE_SANG = 2.2;
 /** Quãng tối thiểu (tia sát gờ vẫn nhuốm màu) và cự ly hấp thụ (đơn vị cục bộ, đường kính đá ≈ 2), như BVH. */
 const QUANG_MIN = 0.6;
 export const CU_LY_KXG = 2.4;
+/** Trường tối khi soi lúp: phần ánh sáng xuyên đá còn lại (nền sau đá gần đen). Quy ước trình bày. */
+export const TRUONG_TOI = 0.15;
+/** Trường sáng: độ sáng đĩa đèn sau đá (tia ló xuống thấy). Quy ước trình bày. */
+export const TRUONG_SANG = 0.9;
+/** Mã trường cho uniform: 0 không soi lúp, 1 trường tối, 2 trường sáng. */
+export const maTruong = (t: 'sang' | 'toi' | null | undefined) => (t === 'toi' ? 1 : t === 'sang' ? 2 : 0);
+/** Nhoè môi trường lớn nhất (roughness của textureCubeUV) khi lệch nét hẳn (uMoDa = 1). Quy ước trình bày. */
+export const MO_MT_TOI_DA = 0.6;
 /** Bản dày quy ước cho kiểu chung (khối thô, cabochon trong mờ). */
 const DAY_CHUNG = 1.2;
 /** Kênh lớn nhất của màu hấp thụ sau khi kéo sáng, và phần giữ lại của màu gốc (xem mauHapThu). */
@@ -242,6 +252,8 @@ uniform float uKxgSacSai;
 uniform vec3 uKxgHapThu;
 uniform float uKxgCuLy;
 uniform float uKxgNay;
+uniform float uKxgTruong;
+uniform float uKxgMo;
 uniform vec3 uKxgSo;
 uniform sampler2D uKxgMat;
 uniform mat3 uKxgMa;
@@ -251,18 +263,26 @@ ${GLSL_DA_SAC}
 vec3 kxgHapHien;
 
 vec3 kxgNen( vec3 c, float k ) { return c / ( 1.0 + max( max( c.r, c.g ), c.b ) / k ); }
+// Nền sau đá khi soi lúp (d: hướng thế giới của tia ló). 1 = trường tối, 2 = trường sáng (đèn sau đá, phía dưới).
+vec3 kxgTruong( vec3 c, vec3 d ) {
+  if ( uKxgTruong > 1.5 ) return mix( c, vec3( ${TRUONG_SANG.toFixed(2)} ), smoothstep( -0.2, 0.6, - d.y ) );
+  if ( uKxgTruong > 0.5 ) return c * ${TRUONG_TOI.toFixed(2)};
+  return c;
+}
 // Ánh sáng theo hướng d (cục bộ của đá): lều sáng + môi trường PMREM nén đỉnh (như lePhong của khúc xạ BVH).
 vec3 kxgMT( vec3 dVat ) {
   vec3 d = normalize( uKxgMa * dVat );
   float tren = smoothstep( -0.25, 0.75, d.y );
   vec3 leu = mix( vec3( 0.045, 0.042, 0.04 ), vec3( 0.92, 0.89, 0.85 ), tren );
+  vec3 c;
   #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
     float k = envMapIntensity;
-    vec3 mt = textureCubeUV( envMap, envMapRotation * d, 0.0 ).rgb;
-    return leu * ( k / ${MT_CHUAN.toFixed(2)} ) + kxgNen( mt * k * ${HE_SANG.toFixed(2)}, 2.5 );
+    vec3 mt = textureCubeUV( envMap, envMapRotation * d, clamp( uKxgMo, 0.0, 1.0 ) ).rgb;
+    c = leu * ( k / ${MT_CHUAN.toFixed(2)} ) + kxgNen( mt * k * ${HE_SANG.toFixed(2)}, 2.5 );
   #else
-    return leu;
+    c = leu;
   #endif
+  return kxgTruong( c, d );
 }
 vec3 kxgHap( float q ) {
   float e = uKxgCuLy > 0.0 ? max( q, ${QUANG_MIN.toFixed(2)} ) / uKxgCuLy : 1.1;
@@ -336,6 +356,7 @@ if ( uKxg > 0.0 ) {
   if ( dot( kxgN, kxgD ) > 0.0 ) kxgN = - kxgN;
   kxgHapHien = daSacHap( kxgD, uKxgHapThu );
   vec3 kxgL = kxgDi( vKxgP, kxgD, kxgN );
+  if ( any( isnan( kxgL ) ) || any( isinf( kxgL ) ) ) kxgL = vec3( 0.0 ); // NaN qua bloom từng làm màn đen
   float kxgEta = max( uKxgIor, 1.0 );
   float kxgF0 = pow( ( kxgEta - 1.0 ) / ( kxgEta + 1.0 ), 2.0 );
   float kxgFo = kxgF0 + ( 1.0 - kxgF0 ) * pow( 1.0 - saturate( - dot( kxgN, kxgD ) ), 5.0 );
@@ -357,6 +378,10 @@ export type KhucXaGia = {
   capNhat(obj: THREE.Object3D, may: THREE.Camera): void;
   /** Đổi bậc: Vừa đủ hấp thụ và 3 lượt nảy; Thấp bỏ quãng hấp thụ, 2 lượt. */
   datBac(thap: boolean): void;
+  /** Nền sau đá khi soi lúp (#18): 0 không soi, 1 trường tối, 2 trường sáng (maTruong). Chỉ đổi uniform. */
+  datTruong(ma: number): void;
+  /** Nhoè môi trường đọc qua đá, 0–1 (lệch nét; 1 = MO_MT_TOI_DA). Chỉ đổi uniform. */
+  datMo(m: number): void;
   huy(): void;
 };
 
@@ -384,6 +409,8 @@ export function taoKhucXaGia(o: { ior: number; tanSac: number; mau: string; hinh
     uKxgHapThu: { value: mauHapThu(o.mau) },
     uKxgCuLy: { value: CU_LY_KXG },
     uKxgNay: { value: 3 },
+    uKxgTruong: { value: 0 },
+    uKxgMo: { value: 0 },
     uKxgSo: { value: mp ? new THREE.Vector3(mp.soDay, mp.soDay + mp.soGo, mp.soTong) : new THREE.Vector3() },
     uKxgMat: { value: tex },
     uKxgMa: { value: new THREE.Matrix3() },
@@ -422,6 +449,12 @@ export function taoKhucXaGia(o: { ior: number; tanSac: number; mau: string; hinh
       u.uKxgCuLy.value = t ? 0 : CU_LY_KXG;
       u.uKxgNay.value = t ? 2 : 3;
       napDaSac(uDaSac, daSac, !t);
+    },
+    datTruong(ma) {
+      u.uKxgTruong.value = ma === 1 || ma === 2 ? ma : 0;
+    },
+    datMo(m) {
+      u.uKxgMo.value = Number.isFinite(m) ? Math.min(1, Math.max(0, m)) * MO_MT_TOI_DA : 0;
     },
     huy() {
       tex.dispose();

@@ -53,7 +53,7 @@ const { mau } = Astro.props;
   };
 
   const giam = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const coVT = () => 'startViewTransition' in document && !giam();
+  const coVT = () => 'startViewTransition' in document && !giam() && !document.hidden;
   const kep = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
   const cho = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
   const soVi = (v: number) => v.toLocaleString('vi', { maximumFractionDigits: 1 });
@@ -269,8 +269,23 @@ const { mau } = Astro.props;
 
     const doiTen = (el: HTMLElement, ten: string) => { el.style.viewTransitionName = ten; };
 
+    // Một view transition một lúc: bấm nhanh trong lúc hiệu ứng chạy thì bỏ lệnh mở, dời lệnh đóng tới khi xong.
+    let dangChuyen = false;
+    let dongSau = false;
+    const chayVT = (capNhat: () => unknown, xong: () => void) => {
+      dangChuyen = true;
+      const vt = document.startViewTransition(capNhat as () => Promise<void>);
+      vt.ready.catch(() => {});
+      vt.finished.catch(() => {}).finally(() => {
+        dangChuyen = false;
+        xong();
+        if (dongSau) { dongSau = false; dong(); }
+      });
+    };
+
     // Mở: ảnh nhỏ và ảnh lớn chung một view-transition-name để trình duyệt nội suy vị trí/kích thước.
     const mo = (k: number, a: HTMLAnchorElement) => {
+      if (dangChuyen || dialog.open) return;
       linkMo = a;
       dungDai();
       lon.removeAttribute('src'); lon.removeAttribute('srcset');
@@ -284,17 +299,18 @@ const { mau } = Astro.props;
       const tenCu = nho.style.viewTransitionName;
       doiTen(nho, 'anh-mo');
       dialog.classList.add('vt');
-      document.startViewTransition(async () => {
+      chayVT(async () => {
         doiTen(nho, tenCu);
-        dialog.showModal();
+        if (!dialog.open) dialog.showModal();
         await hien(k, 600, false);
         doiTen(lon, 'anh-mo');
-      }).finished.finally(() => doiTen(lon, ''));
+      }, () => doiTen(lon, ''));
     };
 
     // Đóng: trả focus về link của ảnh đang xem (có thể khác ảnh đã bấm mở), cuộn nó vào tầm nhìn.
     const linkDangXem = () => (linkMo && bo[i].links.includes(linkMo) ? linkMo : bo[i].links[0]);
-    const dong = () => {
+    function dong() {
+      if (dangChuyen) { dongSau = true; return; }
       if (!dialog.open) return;
       thongBao.textContent = '';
       const a = linkDangXem();
@@ -307,12 +323,12 @@ const { mau } = Astro.props;
       if (!coVT() || !nho || tiLe > 1.001) { dialog.classList.remove('vt'); xong(); return; }
       const tenCu = nho.style.viewTransitionName;
       doiTen(lon, 'anh-mo');
-      document.startViewTransition(() => {
+      chayVT(() => {
         doiTen(lon, '');
         doiTen(nho, 'anh-mo');
         xong();
-      }).finished.finally(() => { doiTen(nho, tenCu); dialog.classList.remove('vt'); });
-    };
+      }, () => { doiTen(nho, tenCu); dialog.classList.remove('vt'); });
+    }
 
     bo.forEach((m, k) => m.links.forEach((a) => a.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // giữ mở thẻ mới

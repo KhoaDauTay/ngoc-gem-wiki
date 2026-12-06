@@ -13,6 +13,8 @@
 .tk-o svg { display: block; width: 100%; height: 100%; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .tk[data-mo] .tk-o { opacity: 1; transform: none; }
 .tk[data-giam='1'] .tk-o { transform: none; transition: opacity 150ms linear; }
+/* L14: hoạt cảnh mở xong (transitionend hoặc 300 ms, kể cả khi tab ẩn không chạy hoạt cảnh): chốt đủ sáng. */
+.tk[data-mo][data-xong] .tk-o { opacity: 1; transform: none; transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .tk-o { transform: none; transition: opacity 150ms linear; }
 }

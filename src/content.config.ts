@@ -34,6 +34,8 @@ const da = defineCollection({
         congThuc: z.string().optional(),
         doCung: z.string().optional(),
         chietSuat: z.string().optional(),
+        // nβ của đá lưỡng trục (khúc xạ kế: cả hai vạch cùng dịch). Tuỳ chọn, chỉ khi sách nguồn ghi.
+        chietSuatBeta: z.string().optional(),
         tyTrong: z.string().optional(),
         heTinhThe: enumTu(HE_TINH_THE).optional(),
         heTinhTheGhiChu: z.string().optional(),

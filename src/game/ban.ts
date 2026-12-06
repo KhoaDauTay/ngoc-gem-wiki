@@ -9,7 +9,7 @@
 // V14: đèn UV hai sóng, bước hai "tự nhiên / tổng hợp / đã xử lý" (chỉ mở sau khi đúng loài), con dấu gửi lab.
 import { doanViet, soViet } from './doc-thong-so.ts';
 import {
-  cacPhepDo, taoCa, coDuLieuSong, lopTheoSong, bienTheChoiDuoc, daDeNham, coTheLamDapAn,
+  cacPhepDo, taoCa, coDuLieuSong, lopTheoSong, bienTheChoiDuoc, daDeNham, coTheLamDapAn, quangTinhCua,
   type BienThe, type Ca, type DaGame, type DauHieuNguonGoc, type DuLieuGame, type DungCu, type MaPhepDo, type SongUV,
 } from './kiem-dinh.ts';
 import type { Doan, GiaTriSo } from './doc-thong-so.ts';
@@ -285,6 +285,8 @@ export function khopQuanSat(d: DaGame, ma: MaPhepDo, qs: QuanSat, dc: DungCu): b
 const TEN_BAO_THE: Partial<Record<KieuBaoThe, string>> = {
   kim: 'kim', 'kim-uon': 'kim uốn', bot: 'bọt khí', 'tinh-the': 'tinh thể', 'van-tay': 'vân tay', 'van-cong': 'vân cong',
   'vet-nut': 'vết nứt', 'dom-den': 'đốm đen',
+  'dai-mau-thang': 'dải màu thẳng', 'la-sen': 'lá sen', 'ba-pha': 'ba pha', 'hai-pha': 'hai pha', ong: 'ống',
+  'tinh-the-am': 'tinh thể âm', 'vanh-sao-tho': 'vành sao Thổ',
 };
 /**
  * Một dòng sổ ghi cho phép đo ma. '' = dụng cụ không ghi được gì (bài không có dữ liệu loại này): không ghi, không tính
@@ -310,7 +312,8 @@ export function cauSoNgan(da: DaGame, ma: MaPhepDo, qs: QuanSat, dc: DungCu): st
     return `Chất lỏng ${soViet(cl.tyTrong)}: ${TEN_NOI[noiChim(qs.tyTrong, cl.tyTrong, dc.chatLong.dungSai)]}`;
   }
   if (ma === 'phanCuc') {
-    if (!qs.dangHuong) return '';
+    // #21: thể tập hợp bán trong luôn sáng (chỉ ghi kết quả, không dùng để loại: dangHuong null).
+    if (!qs.dangHuong) return da.tapHop ? 'Phân cực: sáng suốt vòng' : '';
     return qs.dangHuong === 'dang-huong' ? 'Phân cực: tối suốt vòng' : 'Phân cực: sáng tối 4 lần mỗi vòng';
   }
   if (ma === 'daSac') {
@@ -464,26 +467,65 @@ export function giaTriMau(cot: string, thuTu: MaPhepDo[], qs: QuanSat, dc: DungC
   return '–';
 }
 
+// ---------- Khúc xạ kế: nβ của đá lưỡng trục (D2) ----------
+/**
+ * nβ của mẫu cho khúc xạ kế (DauVaoKhucXa.nBeta), chỉ khi đá lưỡng trục và bài điền ô "Chiết suất nβ".
+ * Bài ghi nβ cho cả loài, mẫu thì có nα (ri.gt) và lưỡng chiết riêng: đặt nβ cùng tỉ lệ trong [nα, nγ] như giữa khoảng
+ * nβ bài ghi nằm trong khoảng chiết suất bài ghi (quy ước trình bày, decision.md 2026-12-06). null = không có số,
+ * vượt thang, một mép, hay không phải lưỡng trục: khúc xạ kế giữ hai vạch đứng yên như cũ, không bịa.
+ */
+export function nBetaCa(ca: Pick<CaBan, 'dapAn' | 'quanSat'>): number | null {
+  const d = ca.dapAn;
+  const nb = d.thongSo.chietSuatBeta;
+  const cs = d.thongSo.chietSuat;
+  const ri = ca.quanSat.ri;
+  const b = ca.quanSat.luongChiet;
+  if (!nb || !cs || !ri || 'otl' in ri || !b) return null;
+  if (quangTinhCua(d)?.loai !== 'luong-truc') return null;
+  const rong = cs.max - cs.min;
+  if (rong <= 0) return null;
+  const p = Math.min(1, Math.max(0, ((nb.min + nb.max) / 2 - cs.min) / rong));
+  return Math.round((ri.gt + p * b) * 1e4) / 1e4;
+}
+
 // ---------- Hình ảnh bao thể (chỉ để vẽ, suy từ chữ của bài) ----------
 export type KieuBaoThe = 'kim' | 'bot' | 'tinh-the' | 'van-tay' | 'van-cong' | 'vet-nut'
-  | 'loe-mau' | 'mau-tu' | 'dom-den' | 'lop-ghep' | 'luoi' | 'tan-du' | 'kim-uon';
+  | 'loe-mau' | 'mau-tu' | 'dom-den' | 'lop-ghep' | 'luoi' | 'tan-du' | 'kim-uon'
+  // #5 (docs/3d/hinh-trong-dung-cu/kinh-lup.md Đ1): kiểu chi tiết hơn, đều là bao thể tự nhiên.
+  | 'dai-mau-thang' | 'la-sen' | 'ba-pha' | 'hai-pha' | 'ong' | 'tinh-the-am' | 'vanh-sao-tho';
+/** Dải/vân màu cong (dấu hiệu Verneuil), phân biệt với dải màu thẳng góc cạnh của đá tự nhiên. */
+const RE_VAN_CONG = /vân cong|đường cong|(?:dải|vân|đường)(?: màu| tăng trưởng)? cong/u;
+const RE_DAI_THANG = /dải màu|vân màu|dải thẳng|vân tăng trưởng|đường tăng trưởng/u;
 /**
  * Từ khoá trong mục bao thể của bài (và dấu vết của biến thể) → loại hình vẽ. Hình chỉ minh hoạ; dữ kiện là câu chữ ghi vào sổ.
  * dauVet = false (bao thể tự nhiên): chỉ các kiểu tự nhiên; kiểu chỉ có ở đá tổng hợp / xử lý (loé màu, màu tụ, lớp ghép,
  * tàn dư, lưới, kim uốn lượn) chỉ suy từ dấu vết, để chữ "nhuộm", "phủ" trong bao thể tự nhiên không vẽ thành đá nhuộm, đá ghép.
+ * Dải màu: chỉ vẽ cung cong (van-cong) khi chữ có "cong"; "dải màu", "vân màu góc cạnh" của đá tự nhiên là dai-mau-thang.
  */
 export function kieuBaoThe(chu: string[], dauVet = false): KieuBaoThe[] {
   const s = chu.join(' ').toLocaleLowerCase('vi');
   const ds: KieuBaoThe[] = [];
+  const co = (re: RegExp) => re.test(s);
   const kimUon = dauVet && /kim uốn lượn/u.test(s);
   if (kimUon) ds.push('kim-uon');
-  else if (/kim(?! loại)|tơ|sợi|rutil|đầu đinh/u.test(s)) ds.push('kim');
-  if (/bọt|bong bóng|khí/u.test(s)) ds.push('bot');
-  if (/tinh thể|khoáng vật|hạt/u.test(s)) ds.push('tinh-the');
-  if (/vân tay|lông vũ|vết lành|màng/u.test(s)) ds.push('van-tay');
-  if (/vân cong|đường cong|vân tăng trưởng|dải màu/u.test(s)) ds.push('van-cong');
+  else if (/kim(?! loại| cương)|tơ|sợi|rutil|đầu đinh/u.test(s)) ds.push('kim');
+  const baPha = co(/ba pha/u);
+  const haiPha = co(/hai pha/u);
+  // Bọt trong khoang hai/ba pha là một phần của khoang, không vẽ thêm bọt rời.
+  if (!baPha && !haiPha && co(/bọt|bong bóng|khí/u)) ds.push('bot');
+  if (baPha) ds.push('ba-pha');
+  if (haiPha) ds.push('hai-pha');
+  // "tinh thể âm" là hốc rỗng, không phải tinh thể khoáng vật: bỏ cụm này trước khi dò tinh thể.
+  if (co(/tinh thể âm/u)) ds.push('tinh-the-am');
+  if (/tinh thể|khoáng vật|hạt/u.test(s.replace(/tinh thể âm/gu, ''))) ds.push('tinh-the');
+  if (/vân tay|lông vũ|vết lành|màng|vằn hổ/u.test(s)) ds.push('van-tay');
+  if (co(RE_VAN_CONG)) ds.push('van-cong');
+  if (RE_DAI_THANG.test(s.replace(new RegExp(RE_VAN_CONG.source, 'gu'), ''))) ds.push('dai-mau-thang');
   if (/nứt|khe|rạn|mạng nhện|quầng nứt/u.test(s)) ds.push('vet-nut');
   if (/đốm đen/u.test(s)) ds.push('dom-den');
+  if (co(/lá sen/u)) ds.push('la-sen');
+  if (co(/(?<!\p{L})ống(?!\p{L})/u)) ds.push('ong');
+  if (co(/sao thổ/u)) ds.push('vanh-sao-tho');
   if (!dauVet) return ds;
   if (/lo[eé] màu|ánh loé/u.test(s)) ds.push('loe-mau');
   if (/màu (tụ|dồn|đọng|tập trung)|tụ (màu|lại|dày)|nhuộm/u.test(s)) ds.push('mau-tu');
@@ -491,6 +533,18 @@ export function kieuBaoThe(chu: string[], dauVet = false): KieuBaoThe[] {
   if (/lưới gà|da rắn|cấu trúc (dạng )?cột/u.test(s)) ds.push('luoi');
   if (/tàn dư|trợ dung|flux/u.test(s)) ds.push('tan-du');
   return ds;
+}
+
+/**
+ * Kim (tơ rutil) xếp theo ba hướng cách 60° trong mặt phẳng vuông góc trục c: bài ghi "đan chéo", "đan nhau",
+ * "ba hướng", "60°" (sapphire, hồng ngọc). Không cờ = mỗi đám một hướng ngẫu nhiên (zircon "tơ"). Chỉ có nghĩa khi
+ * kieuBaoThe ra 'kim'.
+ */
+export function kim3Huong(chu: string[]): boolean {
+  const s = chu.join(' ').toLocaleLowerCase('vi');
+  // "hai hệ cắt nhau khoảng 57–60°" (enstatite) là hai hướng: không tính.
+  return kieuBaoThe(chu).includes('kim') && !/hai (?:hệ|hướng)/u.test(s)
+    && /đan chéo|đan nhau|ba hướng|(?<![\d–-])60\s*(?:°|độ)/u.test(s);
 }
 
 /**
@@ -672,6 +726,8 @@ export function baoTheHienThi(ca: CaBan): string[] {
  * Kiểu hình bao thể để vẽ. Bước loài: chỉ bao thể tự nhiên (khớp với sổ). Bước nguồn gốc: thêm dấu vết của biến thể
  * (UI dựng lại lớp bao thể khi mở bước hai).
  */
+/** Cờ kim ba hướng của mẫu (theo bao thể tự nhiên của mẫu, như kieuHienThi): truyền vào MauVat / BaoThe3D. */
+export const kim3HuongCa = (ca: CaBan): boolean => kim3Huong(baoTheHienThi(ca));
 export function kieuHienThi(ca: CaBan, buocHai = false): KieuBaoThe[] {
   const ds = kieuBaoThe(baoTheHienThi(ca));
   const ng = ca.quanSat.nguonGoc;

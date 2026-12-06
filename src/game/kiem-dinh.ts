@@ -52,8 +52,15 @@ export type DaGame = {
     chietSuat: GiaTriSo | null;
     tyTrong: GiaTriSo | null;
     heTinhThe?: string;
+    /** nβ của đá lưỡng trục, chỉ khi bài điền ô "Chiết suất nβ" (có nguồn ở bài). Thiếu = bài không ghi, không suy. */
+    chietSuatBeta?: GiaTriSo | null;
   };
   dangHuong: DangHuong | null;
+  /**
+   * Thể tập hợp vi tinh thể bán trong (mã não, ngọc bích…): dưới kính phân cực bắt chéo "luôn sáng" ở mọi góc xoay
+   * (bài Kiểm định 3). dangHuong của các đá này là null (không dùng để loại nghi vấn); trường này chỉ để vẽ.
+   */
+  tapHop?: boolean;
   /** Trích từ bảng "Nhận biết & kiểm định" của thân bài; chữ đã che tên mọi loại đá. Thêm ở bản đầy đủ. */
   kiemDinh?: {
     luongChiet: GiaTriSo | null;
@@ -104,7 +111,8 @@ export type DungCu = {
   /** chatLongTiepXuc: các mức chất lỏng tiếp xúc đọc từ bài Kiểm định 2 ("chiết suất 1,79 hoặc 1,81"), tăng dần. */
   khucXaKe: { gioiHan: number; bai: string; chatLongTiepXuc?: number[] };
   chatLong: { danhSach: ChatLong[]; dungSai: number; bai: string };
-  phanCuc: { khongDung: string[]; bai: string };
+  /** khongDung: không dùng kính phân cực để loại nghi vấn (đục + tập hợp). tapHop: phần trong đó là thể tập hợp bán trong, vẽ "luôn sáng". */
+  phanCuc: { khongDung: string[]; tapHop?: string[]; bai: string };
 };
 export type DuLieuGame = {
   phienBan: number;

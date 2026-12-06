@@ -328,7 +328,10 @@ const mucThem = [
   }
   .bai { display: grid; gap: 3rem; grid-template-columns: minmax(0, 1fr); padding-top: 2.5rem; }
   @media (max-width: 40rem) { .bai { gap: 2rem; padding-top: 1.5rem; } }
-  @media (min-width: 60rem) { .bai { grid-template-columns: 17rem minmax(0, 42rem); } .thong-so { position: sticky; top: 1.5rem; align-self: start; max-height: calc(100dvh - 3rem); overflow-y: auto; overscroll-behavior: contain; } }
+  @media (min-width: 60rem) { .bai { grid-template-columns: 17rem minmax(0, 42rem); } .thong-so { align-self: start; } }
+  /* L18: cửa sổ thấp thì cột cuộn theo trang (không cuộn trong cuộn); chỉ dính khi màn đủ cao.
+     Trần max-height giữ làm lưới an toàn cho cột quá dài trên màn cao, ít khi chạm. */
+  @media (min-width: 60rem) and (min-height: 56rem) { .thong-so { position: sticky; top: 1.5rem; max-height: calc(100dvh - 3rem); overflow-y: auto; overscroll-behavior: contain; } }
   /* Mục lục: bản gập trước Thông số trên điện thoại, bản mở trong cột bên trên màn rộng */
   .bai > :global(.ml-hep) { padding: 0.5rem 0.9rem; margin-bottom: -1rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
   @media (min-width: 60rem) { .bai > :global(.ml-hep) { display: none; } }

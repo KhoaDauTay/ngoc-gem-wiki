@@ -27,9 +27,11 @@ const sizes =
 const anh = thongTinAnh(src, sizes);
 // Có chú thích thì ảnh để alt rỗng (chú thích đã đọc trong figcaption); hộp xem ảnh lấy chữ ở data-chu-thich.
 const chuThich = title || alt;
+// Bề rộng khung ảnh xác định trước khi ảnh tải (ảnh lười 0×0 thì không bao giờ tải): --r = tỉ lệ, --w-goc = trần theo cỡ gốc (ảnh < 720px không phóng to).
+const kieuKhung = `--r:${Math.round(r * 1000) / 1000}${rong > 0 && rong < 720 ? `;--w-goc:${rong}px` : ''}`;
 ---
 {!daKeoLen && (
-<figure class:list={['anh-bai', kieu, { info, nho }]}>
+<figure class:list={['anh-bai', kieu, { info, nho }]} style={kieuKhung}>
   <a
     href={src}
     data-i
@@ -39,7 +41,7 @@ const chuThich = title || alt;
     data-nguon={ghiCong ? nguonAnh : undefined}
     aria-label={chuThich ? `Phóng to: ${chuThich}` : 'Phóng to ảnh'}
   >
-    <img {...anh} alt={chuThich ? '' : alt} loading="lazy" decoding="async" style={anh.width && anh.width < 720 ? `max-width:min(100%,${anh.width}px)` : undefined} />
+    <img {...anh} alt={chuThich ? '' : alt} loading="lazy" decoding="async" />
     <span class="kinh-lup" aria-hidden="true">
       <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5M10.5 8v5M8 10.5h5" /></svg>
     </span>
@@ -54,30 +56,26 @@ const chuThich = title || alt;
 )}
 
 <style>
-  .anh-bai { margin: 1.75rem 0; }
+  /* --tran = trần bề rộng theo kiểu; khung luôn có bề rộng xác định, ảnh lấp đầy khung */
+  .anh-bai { margin: 1.75rem 0; --tran: 100%; }
   .anh-bai a[data-i] {
-    position: relative; display: block; width: fit-content; max-width: 100%;
+    position: relative; display: block; width: min(100%, var(--tran), var(--w-goc, 100%));
     cursor: zoom-in; border-radius: 6px; background: none;
   }
   .anh-bai a[data-i]:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 3px; }
   .anh-bai img {
-    display: block; width: auto; height: auto; max-width: 100%; max-height: none;
+    display: block; width: 100%; height: auto; max-width: none; max-height: none;
     border-radius: 6px; background: var(--nhan);
   }
 
-  /* Ngang: cả cột, cao tự nhiên */
-  .ngang:not(.info) a[data-i] { width: 100%; }
-  .ngang:not(.info) img { width: 100%; }
-  .ngang.nho a[data-i], .ngang.nho img { width: auto; }
-  /* Vuông */
-  .vuong a[data-i] { max-width: min(100%, 30rem); }
-  /* Dọc: hẹp, trần cao theo màn */
-  .doc a[data-i] { max-width: min(100%, 22rem); }
-  .doc img { max-height: min(70vh, 34rem); }
+  /* Ngang: cả cột. Vuông */
+  .vuong { --tran: 30rem; }
+  /* Dọc: hẹp, trần cao theo màn (đổi ra bề rộng qua tỉ lệ) */
+  .doc { --tran: min(22rem, calc(min(70vh, 34rem) * var(--r, 1))); }
   /* Infographic: tấm thiết kế có chữ, viền mảnh để phân biệt với ảnh chụp */
   .info img { border: 1px solid var(--ke); }
-  .info.doc a[data-i] { max-width: min(100%, 24rem); }
-  .info.vuong a[data-i], .info.ngang a[data-i] { max-width: min(100%, 32rem); }
+  .info.doc { --tran: min(24rem, calc(min(70vh, 34rem) * var(--r, 1))); }
+  .info.vuong, .info.ngang { --tran: 32rem; }
 
   figcaption { margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.5; color: var(--phu); max-width: 60ch; }
   .chu { display: block; }
@@ -88,7 +86,7 @@ const chuThich = title || alt;
   /* Ảnh dọc trên màn rộng: chú thích bên phải ảnh, sát đáy */
   @media (min-width: 48rem) {
     .doc:has(figcaption) {
-      display: grid; grid-template-columns: auto minmax(12rem, 1fr); align-items: end; column-gap: 1.25rem;
+      display: grid; grid-template-columns: min(100% - 13.25rem, var(--tran), var(--w-goc, 100%)) minmax(12rem, 1fr); align-items: end; column-gap: 1.25rem;
     }
     .doc figcaption { margin-top: 0; }
   }

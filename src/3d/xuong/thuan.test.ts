@@ -1,7 +1,8 @@
 // Thử phần thuần của sân khấu Xưởng: node --test src/3d/xuong/thuan.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cachVuaKhung, chietSuatVe, daSac3D, kepQuyDao, phanCuc3D, quangTinh3D, thongSoTuDa, tienToi, viTriMay, type DaSanKhau } from './thuan.ts';
+import { buocThang, cuaSoToanThang, gocTrucLuongSac, LECH_BANG_MAU, cachVuaKhung, chietSuatVe, daSac3D, kepQuyDao, phanCuc3D, quangTinh3D, thongSoTuDa, tienToi, viTriMay, type DaSanKhau } from './thuan.ts';
+import { DE_DICH, deltaE76Hex } from '../hieu-ung/cong-thuc.ts';
 
 const so = (min: number, max = min) => ({ goc: `${min}`, min, max, doan: [{ min, max }], co: [], ghiChu: [] });
 const da = (them: Partial<DaSanKhau> = {}): DaSanKhau => ({
@@ -31,6 +32,16 @@ test('đa sắc chỉ khi bài tách được màu', () => {
   assert.equal(ds?.phi, 0.5);
 });
 
+test('đa sắc: mức bài ghi quyết định độ khác màu (ΔE đích), không phải khoảng cách hai tên màu', () => {
+  const kd = (cuong: number | null) => ({ kiemDinh: { luongChiet: null, daSac: null, phatQuang: null, catKhai: null, baoThe: [],
+    daSacMau: { mau: [{ chu: 'lục', ten: 'lục', hex: '#3f8f3a' }, { chu: 'không màu', ten: 'không màu', hex: '#eeeeea' }], baMau: false, cuong, tuBai: true } } }) as Partial<DaSanKhau>;
+  const yeu = daSac3D(da(kd(0.3)))!, manh = daSac3D(da(kd(0.8)))!;
+  const dE = (m: readonly string[]) => deltaE76Hex(m[0]!, m[1]!);
+  assert.ok(Math.abs(dE(yeu.mau) - DE_DICH.yeu) <= DE_DICH.yeu * 0.15, `yếu ${dE(yeu.mau)}`);
+  assert.ok(Math.abs(dE(manh.mau) - DE_DICH.manh) <= DE_DICH.manh * 0.15, `mạnh ${dE(manh.mau)}`);
+  assert.equal(yeu.tuongPhan, 1);
+});
+
 test('phân cực theo dangHuong', () => {
   assert.deepEqual(phanCuc3D(da({ dangHuong: 'di-huong' })), { diHuong: true });
   assert.deepEqual(phanCuc3D(da({ dangHuong: 'dang-huong' })), { diHuong: false });
@@ -58,4 +69,21 @@ test('máy quay quỹ đạo', () => {
   assert.ok(cachVuaKhung(1, 32, 0.5) > cachVuaKhung(1, 32, 1.5)); // khung hẹp lùi xa hơn
   assert.equal(tienToi(0, 1, 0), 0);
   assert.ok(Math.abs(tienToi(0, 1, 10) - 1) < 1e-9);
+});
+
+test('lưỡng sắc: góc mở đầu không rơi vào điểm bằng màu, cố định theo đá', () => {
+  for (const slug of ['andalusite', 'iolite', 'hong-ngoc', 'tanzanite', 'peridot', 'ngoc-luc-bao', 'a', '']) {
+    const g = gocTrucLuongSac(slug);
+    assert.equal(g, gocTrucLuongSac(slug));
+    assert.ok(g >= 0 && g < 180 && g % 5 === 0);
+    assert.ok(Math.abs((g % 90) - 45) >= LECH_BANG_MAU, `${slug} ${g}`);
+  }
+});
+
+test('khúc xạ kế: toàn thang 1,35 → giới hạn, bước số đọc được', () => {
+  assert.deepEqual(cuaSoToanThang(1.79).map((x) => Math.round(x * 1000) / 1000), [1.35, 1.81]);
+  assert.deepEqual(buocThang(1.35, 1.81, 300), { so: 0.05, vach: 0.01 });
+  assert.deepEqual(buocThang(1.68, 1.75, 300), { so: 0.01, vach: 0.005 });
+  const r = buocThang(1.35, 1.81, 120); // điện thoại: thị kính nhỏ
+  assert.ok(r.so * (120 / 0.46) >= 18 && r.vach <= r.so);
 });

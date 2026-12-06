@@ -41,7 +41,8 @@
 .xg-nhan-nho { font-size: 0.8rem; color: var(--phu); }
 .xg-the[data-sap] { background: var(--nen); }
 .xg-the[data-sap] img { opacity: 0.55; }
-.xg-the[data-mo] { opacity: 0.5; }
+.xg-the[data-mo] { background: var(--nen); }
+.xg-the[data-mo] > :not(.xg-thieu) { opacity: 0.5; }
 .xg-the[data-mo] h3 a::after { display: none; }
 .xg-the .xg-thieu { display: none; }
 .xg-the[data-mo] .xg-thieu { display: block; }
@@ -88,7 +89,8 @@
 .xg-trong { margin: 0; font-size: 0.9rem; color: var(--phu); }
 @media (max-width: 40rem) {
   /* Di động: một hàng chip cuộn ngang trong khung, trang không cuộn ngang. */
-  .xg-chip-ds { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; max-height: none; scroll-snap-type: x proximity; }
+  /* Thanh cuộn ẩn: chip cuối bị cắt ở mép đã cho biết hàng còn tiếp. */
+  .xg-chip-ds { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; max-height: none; scroll-snap-type: x proximity; scrollbar-width: none; }
   .xg-chip-ds li { scroll-snap-align: start; }
 }
 
@@ -115,6 +117,8 @@
 .xg-nhin-cho img { display: block; width: 72px; height: 72px; margin: 0 auto 0.75rem; filter: invert(1) opacity(0.75); }
 .xg-thay { margin: 0; min-height: 1.6em; font-size: 0.95rem; line-height: 1.6; }
 .xg-thay:empty { display: none; }
+/* Di động: núm nằm dưới dòng này, giữ sẵn chỗ hai dòng để kéo thanh không đẩy núm khỏi ngón tay. */
+@media (max-width: 63.99rem) { .xg-thay { min-height: calc(1.6em * 2); } }
 
 /* B. Núm; C. Vì sao */
 .xg-num, .xg-visao, .xg-nen-thu, .xg-chon-vung {
@@ -148,3 +152,6 @@
 @media (prefers-reduced-motion: reduce) {
   .xg *, .xg *::before, .xg *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* Số trên thanh trượt không đổi bề rộng khi kéo */
+.xg-num output { display: inline-block; min-width: 4ch; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }

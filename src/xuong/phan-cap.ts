@@ -237,9 +237,10 @@ export function ganDoSach(vung: VungTram, ghi: (tom: string) => void): PhienDung
     nenDa.replaceChildren(matTren(CX, CY, R, '#aab7bc', '#e8edef'));
     for (const f of mau.dd) { const o = hienMat(f); if (o > 0) nenDa.append(veDacDiem(f, CX, CY, R, o, null)); }
     nhanMau.replaceChildren(
-      s('rect', { x: 12, y: 12, width: 176, height: 42, rx: 4, fill: '#fff', stroke: '#13212a', 'stroke-width': 1 }),
-      s('text', { x: 22, y: 30, 'font-size': 13, fill: '#13212a' }, `Mẫu ${mau.ma}: ${mau.cap}`),
-      s('text', { x: 22, y: 46, 'font-size': 11, fill: '#52646b' }, 'cấp tham khảo, minh hoạ'),
+      s('rect', { x: 12, y: 12, width: daLat.has(mau.ma) ? 196 : 92, height: 50, rx: 4, fill: '#fff', stroke: '#13212a', 'stroke-width': 1 }),
+      // Cấp chỉ hiện khi đã lật sơ đồ mẫu: soi và chấm trước, so sau.
+      s('text', { x: 22, y: 33, 'font-size': 16, fill: '#13212a' }, daLat.has(mau.ma) ? `Mẫu ${mau.ma}: ${mau.cap}` : `Mẫu ${mau.ma}`),
+      s('text', { x: 22, y: 52, 'font-size': 13, fill: '#52646b' }, daLat.has(mau.ma) ? 'cấp tham khảo, minh hoạ' : 'minh hoạ'),
     );
   }
   function veKinh() {
@@ -268,7 +269,11 @@ export function ganDoSach(vung: VungTram, ghi: (tom: string) => void): PhienDung
     else {
       const trong = mau.dd.filter((f) => Math.hypot(CX + f.u * R - lx, CY + f.v * R - ly) < RL / Z + f.co * R);
       if (!trong.length) chu = 'Trong kính chưa thấy gì ở chỗ này.';
-      else chu = 'Trong kính: ' + trong.map((f) => `${TEN_DD[f.loai]} ${f.sau === net ? 'rõ nét' : 'mờ, chỉnh lấy nét'}`).join('; ') + '.';
+      else {
+        // Không gọi tên loại đặc điểm: người chơi tự nhận ra rồi chọn ký hiệu.
+        const ro = trong.filter((f) => f.sau === net).length, mo = trong.length - ro;
+        chu = `Trong kính: ${trong.length} đặc điểm` + (ro ? `, ${ro} rõ nét` : '') + (mo ? `, ${mo} mờ, chỉnh lấy nét` : '') + '.';
+      }
     }
     if (chu !== thayCu) { thayCu = chu; baoThay(vung.nhin, chu); }
   }
@@ -297,7 +302,7 @@ export function ganDoSach(vung: VungTram, ghi: (tom: string) => void): PhienDung
   // ----- B. Núm -----
   const id = `pc${Math.random().toString(36).slice(2, 7)}`;
   const nutMau = MAU_SACH.map((m) => {
-    const b = nut(`Mẫu ${m.ma}: ${m.cap}`, () => { mau = m; capNhat(); }, sig);
+    const b = nut(`Mẫu ${m.ma}`, () => { mau = m; capNhat(); }, sig);
     return b;
   });
   const nutLup = nut('Cầm kính lúp 10×', () => { lup = !lup; capNhat(); }, sig);
@@ -336,8 +341,8 @@ export function ganDoSach(vung: VungTram, ghi: (tom: string) => void): PhienDung
       for (const f of mau.dd) g.append(kyHieu(f.loai, C0 + f.u * CR, C0 + f.v * CR));
       soDoMau.setAttribute('aria-label', `Sơ đồ mẫu ${mau.ma}: ${mau.dd.map((f) => TEN_DD[f.loai]).join(', ')}`);
     } else {
-      g.append(s('text', { x: 100, y: 96, 'text-anchor': 'middle', 'font-size': 12, fill: '#52646b' }, 'Sơ đồ mẫu đang úp'),
-        s('text', { x: 100, y: 114, 'text-anchor': 'middle', 'font-size': 11, fill: '#52646b' }, 'chấm xong thì lật ra so'));
+      g.append(s('text', { x: 100, y: 94, 'text-anchor': 'middle', 'font-size': 18, fill: '#52646b' }, 'Đang úp'),
+        s('text', { x: 100, y: 118, 'text-anchor': 'middle', 'font-size': 15, fill: '#52646b' }, 'chấm xong thì lật ra so'));
       soDoMau.setAttribute('aria-label', 'Sơ đồ mẫu đang úp');
     }
     soDoMau.replaceChildren(g);
@@ -415,7 +420,7 @@ export function ganDoSach(vung: VungTram, ghi: (tom: string) => void): PhienDung
     chuDuoi.textContent = lup ? 'Kéo kính lúp trên viên đá. Bao thể nằm ở độ sâu khác nhau: chỉnh lấy nét.' : 'Mắt thường, không kính.';
     const n = dsMinh().length;
     chuMau.textContent = daLat.has(mau.ma)
-      ? `Bạn chấm ${n} ký hiệu. Sơ đồ mẫu ${mau.ma} có: ${mau.dd.map((f) => TEN_DD[f.loai]).join(', ')}.`
+      ? `Bạn chấm ${n} ký hiệu. Sơ đồ mẫu ${mau.ma} (${mau.cap}) có: ${mau.dd.map((f) => TEN_DD[f.loai]).join(', ')}.`
       : `Bạn đã chấm ${n} ký hiệu cho mẫu ${mau.ma}.`;
     veDa(); veKinh(); veSoDoMinh(); veSoDoMau(); bao();
   }
@@ -510,7 +515,7 @@ export function ganNgocTrai(vung: VungTram, ghi: (tom: string) => void): PhienDu
     // Đèn trên cao (minh hoạ).
     const dx = CX + den * 120;
     g.append(s('rect', { x: dx - 34, y: 22, width: 68, height: 16, rx: 3, fill: '#f6f3df' }),
-      s('text', { x: dx, y: 56, 'text-anchor': 'middle', 'font-size': 11, fill: '#aebcc2' }, 'đèn'));
+      s('text', { x: dx, y: 58, 'text-anchor': 'middle', 'font-size': 14, fill: '#aebcc2' }, 'đèn'));
     g.append(s('ellipse', { cx: CX, cy: CY + R + 18, rx: R * 0.8, ry: 10, fill: 'rgba(0,0,0,0.3)' }));
     g.append(s('circle', { cx: CX, cy: CY, r: R, fill: 'url(#pc-ng)' }));
     const trong = s('g', { 'clip-path': 'url(#pc-ng-cat)' });
@@ -613,7 +618,7 @@ export function ganNgocTrai(vung: VungTram, ghi: (tom: string) => void): PhienDu
       const hh = KHAY[k];
       g.append(s('defs', {}, gradNgoc(`${id}-s${i}`, hh.than, hh.sac, false)), s('circle', { cx: x, cy: y, r: hh.r * 1.15, fill: `url(#${id}-s${i})` }));
     });
-    if (!n) g.append(s('text', { x: 200, y: 52, 'text-anchor': 'middle', 'font-size': 12, fill: nenToi ? '#d9e2e6' : '#52646b' }, 'Chưa có hạt nào'));
+    if (!n) g.append(s('text', { x: 200, y: 52, 'text-anchor': 'middle', 'font-size': 19, fill: nenToi ? '#d9e2e6' : '#52646b' }, 'Chưa có hạt nào'));
     svgChuoi.replaceChildren(g);
   }
   function veKhay() {

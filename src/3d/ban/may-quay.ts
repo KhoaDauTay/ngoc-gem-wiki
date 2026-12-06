@@ -5,10 +5,14 @@
 // Không xoay lệch rồi tự về (review D-5): máy quay chỉ đứng ở điểm đặt sẵn.
 // Đợt hiệu ứng 3D (A8, Đợt 2): diToi nhận độ trễ (kính lúp bay tới chắn đường trước rồi máy quay mới chui qua);
 // ghé mắt vào thị kính khúc xạ kế (TrangThaiDat.gheMat) là một điểm đặt nữa, cùng nhịp 450 ms.
+// Đợt "hình trong dụng cụ" (#16): kính lúp phóng = hẹp góc nhìn theo cạnh ngắn (bo-cuc.ts fovLup), máy quay đứng yên;
+// tỉ lệ đá theo bán kính thật của mẫu (tiLeLup, TrangThaiDat.banKinh) để 2,5× đá vẫn nằm trọn trong vòng thị kính.
 import * as THREE from 'three';
 import type { DiemMay, HopBao, MaDungCu, NguCanh, PhanCanh } from '../hop-dong';
 import { easeOutCubic } from '../nen/hoat-canh';
-import { GHE_MAT, LUP_DOI_NET, LUP_FOV, LUP_LECH, MS_CHUYEN, RONG_CAN, TI_LE_PHAN_CUC, VI_TRI_CAMERA, rongChatLong } from './bo-cuc';
+import {
+  GHE_MAT, LUP_DOI_NET, LUP_LECH, MS_CHUYEN, RONG_CAN, TI_LE_PHAN_CUC, VI_TRI_CAMERA, fovLup, khopRong, rongChatLong, tiLeLup,
+} from './bo-cuc';
 import { MAT_LANG_KINH } from './dung-cu/khuc-xa-ke';
 import { MAT_DIA_PC } from './dung-cu/phan-cuc';
 
@@ -31,6 +35,8 @@ export type TrangThaiDat = {
   dayVat?: number;
   /** Khúc xạ kế: đang ghé mắt vào thị kính (máy quay ở chén mắt, nhìn dọc trục ống). */
   gheMat?: boolean;
+  /** Bán kính bao của mẫu (toạ độ khối: lớn nhất của bán kính ngang, đỉnh, đáy; gồm ổ nhẫn). Kính lúp chọn tỉ lệ theo. */
+  banKinh?: number;
 };
 
 export type MayQuay = PhanCanh & {
@@ -47,8 +53,10 @@ export type MayQuay = PhanCanh & {
   hopTheGioi(o: THREE.Object3D, ra: THREE.Box3): THREE.Box3;
   /** Tính đích của máy quay và của viên đá theo chế độ (đổi s.daDich, s.tiLeDich; ghi vào ra). */
   tinhDich(s: TrangThaiDat, ra: DiemMay): DiemMay;
-  /** Đổi fov ngay (thao tác tay: độ phóng kính lúp). */
+  /** Đổi fov ngay (thao tác tay). */
   datFov(fov: number): void;
+  /** Kính lúp: độ phóng (1–2,5) thành góc nhìn theo cạnh ngắn của khung hiện tại (fovLup). Máy quay không tiến. */
+  datPhong(phong: number): void;
   dangChuyen(): boolean;
   /** Số ms còn lại của lần chuyển đang chạy. */
   conLai(): number;
@@ -118,16 +126,7 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
   }
 
   /** Lùi máy quay theo hướng nhìn nếu khung không đủ rộng để thấy rongCan (nửa bề ngang tại điểm nhìn). */
-  function khop(pos: THREE.Vector3, diemNhin: THREE.Vector3, fov: number, rongCan: number) {
-    if (rongCan <= 0) return;
-    const tanNua = Math.tan((fov * Math.PI) / 360);
-    const aspect = W / H;
-    const kc = pos.distanceTo(diemNhin);
-    const can = rongCan / (aspect * tanNua);
-    if (kc >= can || kc < 1e-6) return;
-    huongTam.subVectors(pos, diemNhin).multiplyScalar(can / kc);
-    pos.copy(diemNhin).add(huongTam);
-  }
+  const khop = (pos: THREE.Vector3, diemNhin: THREE.Vector3, fov: number, rongCan: number) => khopRong(pos, diemNhin, fov, W / H, rongCan);
 
   const mq: MayQuay = {
     diToi(d, t = MS_CHUYEN, tre = 0) {
@@ -217,10 +216,11 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
         // Núm lấy nét dời đá dọc trục nhìn (máy quay đứng yên): mặt phẳng nét đi xuyên viên đá.
         nhinTam.set(0, 1.05 + nang, 0);
         ra.nhin.copy(nhinTam);
+        // Phóng chỉ đổi góc nhìn (#16): máy quay đứng yên, đá nhỏ đủ để ở 2,5× vẫn nằm trọn trong vòng thị kính.
         ra.pos.copy(nhinTam).add(LUP_LECH);
-        ra.fov = LUP_FOV / Math.max(1, s.phong);
-        daDich.copy(nhinTam).addScaledVector(lechLup, ((s.tieuCu - 50) / 50) * LUP_DOI_NET);
-        s.tiLeDich = 0.72;
+        ra.fov = fovLup(s.phong, W / H);
+        s.tiLeDich = tiLeLup(s.banKinh ?? 1);
+        daDich.copy(nhinTam).addScaledVector(lechLup, ((s.tieuCu - 50) / 50) * LUP_DOI_NET * (s.tiLeDich / 0.72));
         rong = 0;
       } else if (ma === 'khuc-xa-ke') {
         s.tiLeDich = 0.36;
@@ -276,6 +276,9 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
         pb++;
       }
       nc.yeuCauVe();
+    },
+    datPhong(p) {
+      mq.datFov(fovLup(p, W / H));
     },
     dangChuyen: () => chuyen || lechChay,
     conLai: () => (chuyen ? Math.max(0, bd + treMs + ms - performance.now()) : 0),

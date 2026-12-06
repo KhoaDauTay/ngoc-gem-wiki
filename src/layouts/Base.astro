@@ -31,7 +31,7 @@ const menu = [
   { href: '/chu-de/', ten: 'Chủ đề', khop: ['/chu-de/', '/loat-bai'] },
   { href: '/mo/', ten: 'Mỏ', khop: ['/mo/'] },
   { href: '/thuat-ngu/', ten: 'Thuật ngữ', khop: ['/thuat-ngu/'] },
-  { href: '/phong-kiem-dinh/', ten: 'Phòng kiểm định', khop: ['/phong-kiem-dinh/'] },
+  { href: '/phong-kiem-dinh/', ten: 'Phòng kiểm định', khop: ['/phong-kiem-dinh/', '/lich-su/'] },
   { href: '/tim-kiem/', ten: 'Tìm kiếm', khop: ['/tim-kiem/'] },
 ];
 const chanTrang = [
@@ -209,7 +209,7 @@ const loaiTrang = (
   main:focus { outline: none; }
   .bo-qua { position: absolute; left: 1rem; top: -4rem; z-index: 10; padding: 0.6rem 1rem; background: var(--muc); color: #fff; border-radius: 6px; }
   .bo-qua:focus { top: 1rem; }
-  .site-header nav a { padding: 0.35rem 0.85rem; border-radius: 999px; color: var(--muc); font-weight: 500; }
+  .site-header nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0.35rem 0.85rem; border-radius: 999px; color: var(--muc); font-weight: 500; }
   .site-header nav a:hover { background: color-mix(in oklab, var(--lien-ket) 10%, transparent); color: var(--muc); }
   .site-header nav a[aria-current='page'] { background: var(--muc); color: #fff; }
   /* Thân bài Markdoc: bảng thông số (ảnh trong bài: kiểu nằm ở AnhBai.astro) */
@@ -254,7 +254,7 @@ const loaiTrang = (
   .logo { display: inline-flex; align-items: center; gap: 0.6rem; font: 600 1.6rem/1 var(--serif); color: var(--muc); text-decoration: none; }
   .site-header nav { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-inline: -0.85rem 0; }
   .an-chu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .tim-dau input {
+  .tim-dau input { min-height: 44px;
     width: 11rem; padding: 0.35rem 0.85rem; border: 1px solid #788883; border-radius: 999px;
     background: var(--nhan); color: var(--muc); font: 400 16px/1.4 var(--sans);
   }

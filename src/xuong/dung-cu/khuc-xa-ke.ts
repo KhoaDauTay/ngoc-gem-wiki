@@ -3,13 +3,16 @@
 // (cong-thuc.ts) tính, cùng hàm với bàn thẩm định: đèn natri / trắng, xoay đá, kính phân cực ở thị kính, dầu tiếp xúc
 // 1,79 / 1,81 theo bài. Số chiết suất, lưỡng chiết, quang tính lấy từ dữ liệu game; bài không ghi thì không vẽ vạch.
 // "So với…": thị kính chia đôi, nửa trái đá đang đặt, nửa phải đá so.
+// Theo docs/3d/hinh-trong-dung-cu/khuc-xa-ke.md: mở ra thấy toàn thang 1,35 → giới hạn (vạch bóng hiện ngay, không cần
+// tìm); nút "Phóng quanh vạch" nội suy 200 ms sang cửa sổ hẹp để đọc số lẻ. Số thang chữ sáng viền tối, đọc được trên
+// cả vùng sáng lẫn vùng tối. Kết quả âm (kim cương, zircon): matCatKhucXa cho cả thang tối, chỉ vệt mờ của dầu.
 import type { DaGame } from '../../game/kiem-dinh.ts';
 import type { DungCuXuong, PhienDungCu } from '../hop-dong.ts';
 import { baoThay } from '../khung.ts';
-import { chonMot, congTac, h, napCss, phong, soViet, taoCanvas, thanhTruot } from '../quang-2d.ts';
+import { chonMot, congTac, giam, h, napCss, phong, soViet, taoCanvas, thanhTruot } from '../quang-2d.ts';
 import { coWebGL, datMo, taoBoCuc, taoGhi } from '../x1.ts';
 import { matCatKhucXa, taoKetQuaKhucXa, vachKhucXa, type DauVaoKhucXa, type KetQuaKhucXa } from '../../3d/hieu-ung/cong-thuc.ts';
-import { quangTinh3D } from '../../3d/xuong/thuan.ts';
+import { buocThang, cuaSoToanThang, quangTinh3D } from '../../3d/xuong/thuan.ts';
 import type { Kxk3D } from '../../3d/xuong/kxk.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -80,8 +83,8 @@ const dungCu: DungCuXuong = {
     const nhanTK = h('p', { class: 'x1-nhan', text: 'Thị kính' });
     bc.mat.append(nhanTK);
 
-    /** Cửa sổ thang: gom mép của mọi đá đang xem (cố định khi xoay, để thấy vạch nào chạy). */
-    function cuaSo(): [number, number] {
+    /** Cửa sổ phóng: gom mép của mọi đá đang xem (cố định khi xoay, để thấy vạch nào chạy). */
+    function cuaSoPhong(): [number, number] {
       const ds: number[] = [];
       for (const d of so ? [da, so] : [da]) {
         const v = vaoKx(d, d === da ? hang : 0, L, false);
@@ -94,12 +97,33 @@ const dungCu: DungCuXuong = {
       const giua = (lo + hi) / 2;
       return [giua - nua, giua + nua];
     }
+    /** Phóng quanh vạch hay toàn thang (mặc định: toàn thang, như nhìn vào khúc xạ kế thật). */
+    let phong_ = false;
+    const dichCuaSo = (): [number, number] => (phong_ ? cuaSoPhong() : cuaSoToanThang(L));
+    /** Cửa sổ đang vẽ; đổi tầng thì nội suy 200 ms (giảm chuyển động: nhảy ngay). */
+    let cs: [number, number] = dichCuaSo();
+    let dichCu: [number, number] = cs;
+    let raf = 0;
+    function chuyenCuaSo() {
+      const d = dichCuaSo();
+      dichCu = d;
+      cancelAnimationFrame(raf);
+      if (giam()) { cs = d; cv.ve(); return; }
+      const tu: [number, number] = [cs[0], cs[1]], t0 = performance.now();
+      const buoc = (t: number) => {
+        const p = Math.min(1, (t - t0) / 200), e = p * p * (3 - 2 * p);
+        cs = [tu[0] + (d[0] - tu[0]) * e, tu[1] + (d[1] - tu[1]) * e];
+        cv.ve();
+        if (p < 1) raf = requestAnimationFrame(buoc);
+      };
+      raf = requestAnimationFrame(buoc);
+    }
 
     const cv = taoCanvas(bc.mat, (g, w, hh) => {
       const duoi = so ? 20 : 4;
       const R = Math.max(20, Math.min(w * 0.88, hh - duoi - 8) / 2);
       const cx = w / 2, cy = (hh - duoi) / 2;
-      const [a, b] = cuaSo();
+      const [a, b] = cs;
       const nDong = (y: number) => a + ((y - (cy - R)) / (2 * R)) * (b - a);
       const ds: [DaGame, KetQuaKhucXa][] = so ? [[da, kqDa], [so, kqSo]] : [[da, kqDa]];
       const mau = MAU_DEN[den];
@@ -127,26 +151,35 @@ const dungCu: DungCuXuong = {
           g.fillRect(x0, y, rong, buoc + 0.75);
         }
       });
-      // Thang: vạch mỗi 0,005, số mỗi 0,01 (hoặc 0,02 khi cửa sổ rộng).
-      const pxMoi = (2 * R) / (b - a); // điểm ảnh mỗi đơn vị chiết suất
-      const buocSo = [0.01, 0.02, 0.05, 0.1].find((x) => x * pxMoi >= 18) ?? 0.1;
-      const buocVach = 0.005 * pxMoi >= 5 ? 0.005 : buocSo / 2;
+      // Thang: bước vạch và bước số theo độ rộng cửa sổ (buocThang). Chữ sáng viền tối: đọc được trên cả hai vùng.
+      const { so: buocSo, vach: buocVach } = buocThang(a, b, 2 * R);
       g.font = phong(Math.max(10, Math.min(13, R / 9)), 500);
       g.textAlign = 'right';
       g.textBaseline = 'middle';
+      g.lineJoin = 'round';
       const xT = cx + R * 0.42;
-      for (let n = Math.ceil(a / buocVach) * buocVach; n <= b + 1e-9; n += buocVach) {
+      const k0 = Math.ceil(a / buocVach - 1e-6), k1 = Math.floor(b / buocVach + 1e-6);
+      for (let k = k0; k <= k1; k++) {
+        const n = k * buocVach;
         const y = cy - R + ((n - a) / (b - a)) * 2 * R;
         const lon = Math.abs(n / buocSo - Math.round(n / buocSo)) < 1e-6;
-        const coSo_ = Math.abs(n / buocSo - Math.round(n / buocSo)) < 1e-6;
-        const sang = dau && coSo(ds[ds.length - 1]![0]) ? matCatKhucXa(n, ds[ds.length - 1]![1]) : 0.85;
-        const mauChu = sang > 0.5 ? '#1d2226' : '#e8eef0';
-        g.strokeStyle = mauChu;
-        g.lineWidth = 1;
+        const dai = lon ? 12 : 6;
         g.beginPath();
-        g.moveTo(xT, y); g.lineTo(xT + (lon ? 12 : 6), y);
+        g.moveTo(xT, y); g.lineTo(xT + dai, y);
+        g.strokeStyle = 'rgba(0,0,0,.85)';
+        g.lineWidth = 3;
         g.stroke();
-        if (coSo_) { g.fillStyle = mauChu; g.fillText(soViet(n, 2), xT - 4, y); }
+        g.strokeStyle = '#f3ece2';
+        g.lineWidth = 1;
+        g.stroke();
+        if (lon) {
+          const chu = soViet(n, 2);
+          g.strokeStyle = 'rgba(0,0,0,.9)';
+          g.lineWidth = 3;
+          g.strokeText(chu, xT - 4, y);
+          g.fillStyle = '#f3ece2';
+          g.fillText(chu, xT - 4, y);
+        }
       }
       if (so) {
         g.strokeStyle = 'rgba(0,0,0,.6)';
@@ -209,6 +242,7 @@ const dungCu: DungCuXuong = {
       kx3?.datKinhPhanCuc(pc);
       thaoTac();
     });
+    const nutPhong = congTac('Phóng quanh vạch', false, (v) => { phong_ = v; chuyenCuaSo(); });
     const chonCach = chonMot<CachDo>('Cách đo', [{ gt: 'giac', chu: 'Đá giác' }, { gt: 'diem', chu: 'Đo điểm' }], cach, (v) => {
       cach = v;
       thaoTac();
@@ -225,7 +259,7 @@ const dungCu: DungCuXuong = {
     }
     const thieu = h('p', { class: 'x1-thieu', hidden: true });
     const numNoi = h('div', { class: 'xq-num' },
-      h('div', { class: 'xq-hang' }, nutDau.el), chonDau?.el, chonDen.el,
+      h('div', { class: 'xq-hang' }, nutDau.el, nutPhong.el), chonDau?.el, chonDen.el,
       truotGoc.el, h('div', { class: 'x1-xoay' }, nut45),
       h('div', { class: 'xq-hang' }, nutPC.el), truotPC.el, chonCach.el, oHang);
     vung.num.append(h('div', { class: 'xq-num' }, thieu, numNoi));
@@ -313,7 +347,10 @@ const dungCu: DungCuXuong = {
       const chi = kqDa.am ? L : kqDa.so ? kqDa.n[0] : 1.5;
       kx3?.datChi(chi);
       veC(kqDa.khongDuLieu ? null : kqDa.am ? L : kqDa.n[0]);
-      cv.ve();
+      // Đổi dầu, đá, hàng bài: cửa sổ đích đổi theo. Xoay đá giữ cửa sổ (cuaSoPhong gom cả hai mép).
+      const d = dichCuaSo();
+      if (Math.abs(d[0] - dichCu[0]) > 1e-6 || Math.abs(d[1] - dichCu[1]) > 1e-6) chuyenCuaSo();
+      else cv.ve();
       let cau: string;
       if (!coDa) cau = thieu.textContent ?? '';
       else if (!dau) cau = 'Chưa nhỏ dầu tiếp xúc: không có vạch bóng của đá.';
@@ -343,6 +380,7 @@ const dungCu: DungCuXuong = {
       doiDa,
       huy() {
         daHuy = true;
+        cancelAnimationFrame(raf);
         ghi.huy();
         cv.huy();
         kx3?.huy();
