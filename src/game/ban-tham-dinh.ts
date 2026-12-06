@@ -13,6 +13,7 @@
 // cực xoay tấm trên (nấc bắt chéo / song song, phép thử 90°); kính lưỡng sắc đổi hướng nhìn (đá ba màu); kính lúp trường
 // sáng / tối, thang độ sâu, hai ngón. Mỗi số trên màn do một hàm thuần ở src/3d/hieu-ung/cong-thuc.ts tính.
 // Logic ở ban.ts, cảnh 3D ở src/3d/ban (tải lười), cảnh 2D ở ban-ui/canh-2d.ts, màn kết ở ban-ui/man-ket.ts.
+import { dangThoCua } from '../3d/da/dang-tho.ts';
 import { $, tao, taiDuLieu, veBangDiem, ganPhimSo } from './do-vui';
 import {
   docTienDo, ghiTienDo, luuCa, docCa, xoaCa, ghiSoMau, docLichSu, ghiMau, trongSoChon, docCo, ghiCo,
@@ -351,6 +352,7 @@ export async function khoiDongBan(goc: HTMLElement) {
    */
   const mauVat = (ca: CaBan, buocHai = false, huong = 0): MauVat => ({
     mau: ca.dapAn.mau, kieu: ca.dapAn.kieu, hinhThuc: ca.hinhThuc,
+    dangTho: dangThoCua({ slug: ca.dapAn.slug, nhom: ca.dapAn.nhom, heTinhThe: ca.dapAn.thongSo.heTinhThe }),
     baoThe: kieuHienThi(ca, buocHai), catKhaiRo: ca.quanSat.catKhai === 'ro',
     ri: ca.dapAn.thongSo.chietSuat?.doan[0]?.min ?? null,
     tanSac: ca.dapAn.tanSac ?? null,

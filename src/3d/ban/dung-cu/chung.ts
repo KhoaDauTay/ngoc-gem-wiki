@@ -60,7 +60,13 @@ export function gop(ds: THREE.BufferGeometry[]): THREE.BufferGeometry {
     if (h !== g) g.dispose();
     // Chỉ giữ position, normal, uv (Extrude, Lathe, RoundedBox đều có) để gộp được.
     for (const ten of Object.keys(h.attributes)) if (ten !== 'position' && ten !== 'normal' && ten !== 'uv') h.deleteAttribute(ten);
-    if (!h.attributes.uv) h.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(h.attributes.position.count * 2), 2));
+    if (!h.attributes.uv) {
+      // uv chiếu phẳng (x, z + y) thay cho toàn 0: vật liệu có normalMap/anisotropy lấy khung tiếp tuyến từ đạo hàm uv,
+      // uv hằng thì đạo hàm 0, normalize(0) ra NaN và bloom bậc Cao loang thành màn hình đen (xem nhip.ts).
+      const p = h.attributes.position, uv = new Float32Array(p.count * 2);
+      for (let i = 0; i < p.count; i++) { uv[2 * i] = p.getX(i); uv[2 * i + 1] = p.getZ(i) + p.getY(i); }
+      h.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    }
     h.clearGroups();
     return h;
   });

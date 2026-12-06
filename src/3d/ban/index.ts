@@ -59,7 +59,10 @@ export type { HaiNgon } from './tuong-tac';
  * bài không ghi → hiệu ứng tắt. ban-tham-dinh.ts điền từ DaGame (A1: quangTinhCua, nhanDoi, kiemDinh.daSacMau...).
  */
 export type MauVat = ThongSoQuang & {
-  mau: string; kieu: string; hinhThuc: HinhThuc; baoThe: KieuBaoThe[]; catKhaiRo: boolean;
+  mau: string; kieu: string; hinhThuc: HinhThuc;
+  /** Dạng tinh thể khi hinhThuc 'tho' (src/3d/da/hinh-tho.ts); thiếu = cục vỡ chung. */
+  dangTho?: string;
+  baoThe: KieuBaoThe[]; catKhaiRo: boolean;
   /** Chiết suất (mép thấp trong bài) để vật liệu khúc xạ đúng độ "lửa"; null = dùng 1,55. */
   ri: number | null;
   /** Tán sắc B–G đọc từ bảng bài (V15); null = không có số, tán sắc 0. */
@@ -358,7 +361,7 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
 
   /** Mẫu đang bày (để datBaoThe dựng lại lớp bao thể mà không dựng lại viên đá). */
   let mauHien: MauVat | null = null;
-  const hatCua = (m: MauVat) => hatGiong([...m.mau, ...m.kieu].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0);
+  const hatCua = (m: MauVat) => hatGiong([...m.mau, ...m.kieu, ...(m.dangTho ?? '')].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0);
   let khoiHien: ReturnType<typeof khoiDa> | null = null;
   function datMauVat(m: MauVat) {
     huyHoat();
@@ -377,7 +380,7 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: { khiMatContext?: () => 
     const rand = hatCua(m);
     S.laTho = m.hinhThuc === 'tho';
     const ts: ThongSoDa = {
-      mau: m.mau, kieu: m.kieu, tho: S.laTho, ior: m.ri, tanSac: m.tanSac, catKhaiRo: m.catKhaiRo,
+      mau: m.mau, kieu: m.kieu, tho: S.laTho, ...(m.dangTho ? { dangTho: m.dangTho } : {}), ior: m.ri, tanSac: m.tanSac, catKhaiRo: m.catKhaiRo,
       quangTinh: m.quangTinh ?? null, luongChiet: m.luongChiet ?? null, nhanDoi: m.nhanDoi ?? false,
       daSac: m.daSac ?? null, ...(m.phanCuc ? { phanCuc: m.phanCuc } : {}),
     };

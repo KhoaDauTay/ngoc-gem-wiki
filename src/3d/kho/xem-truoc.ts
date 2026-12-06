@@ -21,7 +21,8 @@ import { khoiDa } from '../da/hinh';
 import { taoVatLieuDa } from '../da/vat-lieu-da';
 import { chuanBiCanh } from '../hieu-nang';
 
-export type DaXemTruoc = { mau: string; kieu: string; ior: number | null; tanSac: number | null };
+/** tho: hiện dạng đá thô (dangTho theo src/3d/da/dang-tho.ts) thay cho hình đã mài. */
+export type DaXemTruoc = { mau: string; kieu: string; ior: number | null; tanSac: number | null; tho?: boolean; dangTho?: string };
 
 export type XemTruoc = {
   hien(t: DaXemTruoc): void;
@@ -33,6 +34,13 @@ const NEN_TOI = '#13212a'; // --muc: cùng màu nền tối của khung .san tro
 const TOC_XOAY = 0.4; // rad/giây khi để yên
 const GIAM_CHAN = 3.2; // quán tính tắt dần theo e^(-k·t)
 const NGHIENG_MIN = -0.35, NGHIENG_MAX = 0.7;
+/**
+ * Phơi sáng riêng cho xem trước (chỉ Kho): đá sẫm (almandine, sapphire, ruby, alexandrite) có thân màu nằm ở hấp thụ
+ * Beer–Lambert của khúc xạ giả, quãng tia qua nhiều mặt giác nên thân gần đen trên sân khấu tối. Nâng phơi sáng theo
+ * độ chói (tuyến tính) của màu nhận diện: Y = Y_SANG thì giữ 1, sẫm hơn thì tăng theo luỹ thừa PS_MU, trần PS_MAX.
+ * Nền canvas sRGB không qua tone mapping nên không đổi; Neutral tone mapping nén phần loé giác.
+ */
+const Y_SANG = 0.35, PS_MU = 0.3, PS_MAX = 1.6;
 const DEBUG = typeof location !== 'undefined' && new URLSearchParams(location.search).get('debug') === 'hieu-nang';
 
 /** Kho dùng bậc Vừa trên máy bàn (không khúc xạ BVH), Thấp trên máy yếu. */
@@ -42,6 +50,12 @@ function bacKho(): Bac {
   } catch {
     return 'vua';
   }
+}
+
+function phoiSang(mau: string): number {
+  const c = new THREE.Color(mau); // tuyến tính
+  const y = Math.max(1e-3, 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b);
+  return Math.min(PS_MAX, Math.max(1, (Y_SANG / y) ** PS_MU));
 }
 
 /** Nền sân khấu: tối, quầng màu đá ở giữa hơi thấp (chỗ đèn rọi xuống), thêm nhiễu 1/255 chống dải màu. */
@@ -214,8 +228,11 @@ export function taoXemTruoc(khung: HTMLElement): XemTruoc {
     texNen.needsUpdate = true;
     den.datMau(t.mau);
     nc.yeuCauVe();
+    const ps = phoiSang(t.mau);
 
-    const ts: ThongSoDa = { mau: t.mau, kieu: t.kieu, tho: false, ior: t.ior, tanSac: t.tanSac };
+    const ts: ThongSoDa = {
+      mau: t.mau, kieu: t.kieu, tho: !!t.tho, ...(t.tho && t.dangTho ? { dangTho: t.dangTho } : {}), ior: t.ior, tanSac: t.tanSac,
+    };
     const k = khoiDa(ts, hatGiong(7));
     let v: VatLieuDa;
     try {
@@ -235,6 +252,7 @@ export function taoXemTruoc(khung: HTMLElement): XemTruoc {
     await bienDich;
     if (so !== luot || nc.daDung()) { donVat(m, v, k); return; }
     donVat(vat, vl, khoi);
+    renderer.toneMappingExposure = ps; // cùng lúc đá mới hiện (đá cũ không đổi sáng trong lúc chờ biên dịch)
     m.visible = true;
     vat = m; vl = v; khoi = k;
 

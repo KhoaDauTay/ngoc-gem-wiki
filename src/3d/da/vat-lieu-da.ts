@@ -141,6 +141,9 @@ export function hopKhucXa(ts: ThongSoDa, khoi: KhoiDa): boolean {
 export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): VatLieuDaV14 {
   const { mai } = khoi;
   const laTho = ts.tho;
+  // Đá thô có dạng tinh thể: mặt tinh thể tự nhiên bóng như thuỷ tinh, trong hơn; cuội mòn và cục vỡ thì mờ.
+  const matTinhThe = laTho && !!ts.dangTho && ts.dangTho !== 'cuoi' && ts.dangTho !== 'khoi';
+  const laCuoi = laTho && ts.dangTho === 'cuoi';
   let bac: Bac = nc?.bac ?? 'vua';
   const coNen = nc ? nc.canh.background != null : true; // Kho: nền trong suốt
   const mauGoc = new THREE.Color(ts.mau);
@@ -152,7 +155,7 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
   const thau = !mai && !toiDen;
   const laAnhTrang = ts.kieu === 'anh-trang';
   const laOpal = ts.kieu === 'opal';
-  const truyenQuaDay = laTho ? (thau ? 0.35 : 0) : thau ? 1 : laAnhTrang ? 0.3 : laOpal ? 0.35 : 0;
+  const truyenQuaDay = laTho ? (thau ? (matTinhThe ? 0.7 : 0.35) : 0) : thau ? 1 : laAnhTrang ? 0.3 : laOpal ? 0.35 : 0;
   // Transmission thật chỉ ở bậc Cao (chưa hạ mức 3); Vừa, Thấp dùng khúc xạ giả (không render target).
   let mucHa = 0;
   const caoThat = (b: Bac) => b === 'cao' && mucHa < 3;
@@ -167,14 +170,14 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
 
   const vatLieu = new THREE.MeshPhysicalMaterial({
     // Màu của đá trong suốt nằm ở độ hấp thụ (attenuation), bề mặt gần trắng để giác phản chiếu sạch.
-    color: truyenQuaDay > 0.5 ? mauBeMat : mauGoc,
+    color: truyenQuaDay > 0.5 && !laTho ? mauBeMat : mauGoc,
     transmission: truyenQuaGoc,
     ior,
     thickness: 1.4,
     attenuationColor: mauGoc,
     attenuationDistance: CU_LY_GOC * 0.62,
     dispersion: tanSac,
-    roughness: laTho ? 0.7 : mai ? (laAnhTrang ? 0.5 : 0.4) : 0.0,
+    roughness: laTho ? (matTinhThe ? 0.14 : laCuoi ? 0.45 : 0.7) : mai ? (laAnhTrang ? 0.5 : 0.4) : 0.0,
     metalness: toiDen && !mai ? 0.25 : 0,
     clearcoat: mai ? 1 : 0,
     clearcoatRoughness: 0.03,
@@ -184,10 +187,10 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     iridescence: ts.kieu === 'ngoc-trai' ? 0.6 : laOpal ? 1 : 0,
     specularIntensity: 1,
     envMapIntensity: thau ? 2.4 : 1.4, // envGoc
-    flatShading: !mai,
+    flatShading: !mai && !laCuoi,
     emissive: '#000000',
     normalMap: nhieu,
-    normalScale: new THREE.Vector2(0.6, 0.6),
+    normalScale: matTinhThe ? new THREE.Vector2(0.18, 0.18) : new THREE.Vector2(0.6, 0.6),
   });
 
   // ---- Bản vá shader: wrap lighting cho cabochon, dải mắt mèo / sao, khúc xạ giả, phát quang có chiều sâu ----

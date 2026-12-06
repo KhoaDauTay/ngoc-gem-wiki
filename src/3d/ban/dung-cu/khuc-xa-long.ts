@@ -104,6 +104,11 @@ uniform float uKxlEta;
 uniform float uKxlBanKinh;
 uniform float uKxlSauMat;
 uniform vec3 uKxlHapThu;
+// NaN/Inf ở một điểm ảnh bị bloom (bậc Cao) lan ra cả khung thành màn hình đen: lọc trước khi trộn.
+vec4 kxSach( vec4 c ) {
+  bvec4 hong = bvec4( isnan( c.x ) || isinf( c.x ), isnan( c.y ) || isinf( c.y ), isnan( c.z ) || isinf( c.z ), isnan( c.w ) || isinf( c.w ) );
+  return any( hong ) ? vec4( 0.0 ) : clamp( c, vec4( 0.0 ), vec4( 64.0, 64.0, 64.0, 1.0 ) );
+}
 `;
 
 const glslKhucXa = (mat: boolean) => /* glsl */ `
@@ -113,16 +118,17 @@ if ( uKxlBat > 0.5 ) {
   vec3 kxN = normalize( normal );
   vec3 kxR = refract( kxI, kxN, uKxlEta );
   if ( dot( kxR, kxR ) < 1e-6 ) kxR = kxI;
-  float kxS = ${mat ? 'uKxlSauMat' : 'uKxlBanKinh * max( dot( kxN, kxV ), 0.0 )'};
+  float kxS = ${mat ? 'uKxlSauMat' : 'uKxlBanKinh * clamp( dot( kxN, kxV ), 0.0, 1.0 )'};
   vec2 kxUv = gl_FragCoord.xy * uKxlNghich + 0.5 * uKxlChieu * ( kxR.xy - kxI.xy ) * kxS / max( vViewPosition.z, 1e-3 );
-  vec4 kxA = texture2D( uKxl, clamp( kxUv, vec2( 0.001 ), vec2( 0.999 ) ) );
+  vec4 kxA = kxSach( texture2D( uKxl, clamp( kxUv, vec2( 0.001 ), vec2( 0.999 ) ) ) );
   vec3 kxT = exp( - uKxlHapThu * 2.0 * kxS );
   float kxM = clamp( kxA.a, 0.0, 1.0 );
   // Phần đi vào chất lỏng = 1 − Fresnel (Schlick, F0 0,04): nhìn xiên mặt thoáng thì phản chiếu môi trường trội hơn.
-  float kxF = 0.04 + 0.96 * pow( 1.0 - max( dot( kxN, kxV ), 0.0 ), 5.0 );
+  float kxF = 0.04 + 0.96 * pow( clamp( 1.0 - dot( kxN, kxV ), 0.0, 1.0 ), 5.0 );
   vec3 kxSau = outgoingLight * diffuseColor.a + kxA.rgb * kxT * ( 1.0 - diffuseColor.a ) * ( 1.0 - kxF );
-  outgoingLight = mix( outgoingLight, kxSau, kxM );
-  diffuseColor.a = mix( diffuseColor.a, 1.0, kxM );
+  vec4 kxKq = kxSach( vec4( mix( outgoingLight, kxSau, kxM ), mix( diffuseColor.a, 1.0, kxM ) ) );
+  outgoingLight = kxKq.rgb;
+  diffuseColor.a = kxKq.a;
 }
 #include <opaque_fragment>`;
 

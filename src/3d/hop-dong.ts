@@ -40,6 +40,8 @@ export interface ThongSoDa extends ThongSoQuang {
   mau: string;                    // màu nhận diện
   kieu: string;                   // KIEU_CAT của src/lua-chon.ts
   tho: boolean;
+  /** Dạng tinh thể khi tho (src/3d/da/hinh-tho.ts DANG_THO); thiếu = cục vỡ chung. */
+  dangTho?: string;
   ior: number | null;             // mép thấp của chiết suất trong bài; null → 1,55
   tanSac: number | null;          // B–G đọc từ bảng bài; null → 0
   catKhaiRo?: boolean;

@@ -227,7 +227,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
         </div>
 
         <aside class="xem-truoc" id="xem-truoc" aria-label="Xem trước">
-          <div class="san" id="san"><img id="san-icon" alt="" width="120" height="120" hidden /></div>
+          <div class="san" id="san"><img id="san-icon" alt="" width="120" height="120" hidden /><button type="button" class="san-tho" id="san-tho" aria-pressed="false" hidden>Đá thô</button><p class="san-dang" id="san-dang" hidden></p></div>
           <div id="xt-noi-dung">
             <p class="goi-y">Chọn một viên để xem nhanh. Bấm đúp hoặc nhấn Enter để mở trang đá.</p>
           </div>
@@ -240,6 +240,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
 
 <script>
   import { coWebGL2 } from '../3d/nen/kha-nang';
+  import { dangThoCua, TEN_DANG_THO } from '../3d/da/dang-tho.ts';
   type Du = {
     id: string; en: string; nhom: string; mauSac: string[]; mo: string[]; mucCung: string; heId: string;
     cungSo: number | ''; csSo: number | ''; ttSo: number | ''; mau: string; kieu: string; tanSac: number | null; thu: string;
@@ -425,10 +426,20 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   const dung3D = coWebGL2() && !tietKiem;
   const coXemTruoc = () => !moNgay.matches && !kho.classList.contains('khong-xem-truoc');
 
+  // Nút "Đá thô": xem dạng tinh thể thường gặp của loài trước khi chế tác (minh hoạ, src/3d/da/hinh-tho.ts).
+  const nutTho = $<HTMLButtonElement>('san-tho'), chuDang = $('san-dang');
+  let xemTho = false;
   function veSan() {
     const t = theoId.get(st.chon);
-    if (t && san) san.hien({ mau: t.mau, kieu: t.kieu, ior: t.csSo === '' ? null : t.csSo, tanSac: t.tanSac });
+    if (!t || !san) return;
+    const dangTho = dangThoCua({ slug: t.id, nhom: t.nhom, heTinhThe: chuO(t.li, 'c-he') });
+    san.hien({ mau: t.mau, kieu: t.kieu, ior: t.csSo === '' ? null : t.csSo, tanSac: t.tanSac, tho: xemTho, dangTho });
+    nutTho.hidden = false;
+    nutTho.setAttribute('aria-pressed', String(xemTho));
+    chuDang.hidden = !xemTho;
+    chuDang.textContent = xemTho ? `Minh hoạ dạng thô: ${TEN_DANG_THO[dangTho]}` : '';
   }
+  nutTho.addEventListener('click', () => { xemTho = !xemTho; veSan(); });
   // Không tải three.js trên màn hẹp/cảm ứng (không có khung xem trước) hay khi bật tiết kiệm dữ liệu.
   async function tai3D() {
     if (!dung3D || san || dangTaiSan || !coXemTruoc()) return;
@@ -752,6 +763,17 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   }
   .san :global(canvas) { position: absolute; inset: 0; }
   .san img { width: 7.5rem; height: auto; }
+  .san-tho {
+    position: absolute; right: 0.5rem; bottom: 0.5rem; z-index: 1; height: 1.9rem; padding: 0 0.75rem; border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 0.35); background: rgb(19 33 42 / 0.6); color: #fff; font: inherit; font-size: 0.8rem; cursor: pointer;
+  }
+  .san-tho:hover { border-color: rgb(255 255 255 / 0.7); }
+  .san-tho[aria-pressed='true'] { background: #fff; color: var(--muc); border-color: #fff; }
+  .san-tho:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }
+  .san-dang {
+    position: absolute; left: 0.6rem; bottom: 0.55rem; z-index: 1; max-width: calc(100% - 7rem); margin: 0;
+    color: rgb(255 255 255 / 0.85); font-size: 0.75rem; line-height: 1.3;
+  }
   .goi-y { color: var(--phu); font-size: 0.875rem; }
   .xem-truoc :global(.xt-ten) { margin: 0 0 0.75rem; font-size: 1.35rem; }
   .xem-truoc :global(.xt-en) { margin: -0.65rem 0 0.75rem; color: var(--phu); }

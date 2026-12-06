@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { mergeGeometries as mergeGeometriesCoChiSo } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { KhoiDa, ThongSoDa } from '../hop-dong';
+import { khoiThoTheoDang } from './hinh-tho.ts';
+import { DANG_THO, type DangTho } from './dang-tho.ts';
 
 // ---------- Khối đá mài giác (bao lồi của các đỉnh, mỗi mặt là một giác phẳng) ----------
 export const vong = (n: number, r: number, y: number, lech = 0, sx = 1, sz = 1) =>
@@ -156,7 +158,9 @@ export function khoiDa(ts: ThongSoDa, rand: () => number): KhoiDa {
   let hinh: THREE.BufferGeometry;
   let mai = false;
   if (ts.tho) {
-    hinh = khoiTho(rand);
+    hinh = ts.dangTho && (DANG_THO as readonly string[]).includes(ts.dangTho)
+      ? khoiThoTheoDang(ts.dangTho as DangTho, rand)
+      : khoiTho(rand);
   } else if (ts.kieu === 'tron' || ts.kieu === 'nhin-ngang') {
     hinh = giacBrilliant();
   } else if (ts.kieu === 'chu-nhat') {

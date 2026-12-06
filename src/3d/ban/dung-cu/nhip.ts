@@ -44,12 +44,14 @@ function hinhCang(dau: 1 | -1, coKhop: boolean): THREE.BufferGeometry {
   khop.translate(0, 0.01, 0);
   const a = h.toNonIndexed(), b = khop.toNonIndexed();
   const g = new THREE.BufferGeometry();
-  for (const ten of ['position', 'normal'] as const) {
+  // Giữ cả uv: thép sáng ở Vừa/Cao có normalMap + anisotropy, khung tiếp tuyến lấy từ đạo hàm uv. Thiếu uv thì đạo hàm
+  // bằng 0, normalize(0) ra NaN, bloom ở bậc Cao loang NaN ra cả khung (màn hình đen lúc thả đá vào chất lỏng).
+  for (const ten of ['position', 'normal', 'uv'] as const) {
     const x = a.attributes[ten].array as Float32Array, y = b.attributes[ten].array as Float32Array;
     const z = new Float32Array(x.length + y.length);
     z.set(x);
     z.set(y, x.length);
-    g.setAttribute(ten, new THREE.BufferAttribute(z, 3));
+    g.setAttribute(ten, new THREE.BufferAttribute(z, a.attributes[ten].itemSize));
   }
   for (const x of [h, khop, a, b]) x.dispose();
   return g;
