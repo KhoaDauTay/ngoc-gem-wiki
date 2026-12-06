@@ -34,6 +34,7 @@ export default defineMarkdocConfig({
     theDa: { render: component('./src/components/TheDa.astro'), selfClosing: true, attributes: { da: { type: String, required: true } } },
     soSanh: { render: component('./src/components/SoSanh.astro'), selfClosing: true, attributes: { da: { type: Array } } },
     tu: { render: component('./src/components/Tu.astro'), inline: true, attributes: { muc: { type: String, required: true } } },
+    thuDungCu: { render: component('./src/components/ThuDungCu.astro'), selfClosing: true, attributes: { ma: { type: String, required: true }, da: { type: String } } },
   },
   nodes: {
     heading: {

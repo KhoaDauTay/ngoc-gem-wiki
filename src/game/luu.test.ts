@@ -1,0 +1,142 @@
+// Thử sổ lịch sử chung: node --test src/game/luu.test.ts (Node ≥ 23.6 bỏ kiểu sẵn; Node 22: thêm --experimental-strip-types)
+// localStorage giả trong bộ nhớ. luu.ts import không đuôi ('./lien-ket-url') như Vite cho phép, nên móc resolve
+// thêm '.ts' rồi mới nạp luu.ts (import động, sau khi đăng ký móc).
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+
+registerHooks({
+  resolve(spec, ctx, next) {
+    try {
+      return next(spec, ctx);
+    } catch (e) {
+      if (spec.startsWith('.') && !/\.[cm]?[jt]s$/.test(spec)) return next(`${spec}.ts`, ctx);
+      throw e;
+    }
+  },
+});
+
+class KhoGia {
+  m = new Map<string, string>();
+  /** Đặt số để setItem ném lỗi khi chuỗi dài hơn (giả bộ nhớ đầy). */
+  han = Infinity;
+  getItem(k: string) { return this.m.has(k) ? this.m.get(k)! : null; }
+  setItem(k: string, v: string) {
+    if (v.length > this.han) throw new Error('QuotaExceededError');
+    this.m.set(k, String(v));
+  }
+  removeItem(k: string) { this.m.delete(k); }
+  clear() { this.m.clear(); }
+}
+const kho = new KhoGia();
+const phien = new KhoGia();
+Object.assign(globalThis, { localStorage: kho, sessionStorage: phien });
+
+const L = await import('./luu.ts');
+type MauDaQua = import('./luu.ts').MauDaQua;
+
+const HINH = ['roi', 'tho', 'gan-lo', 'gan-che'] as const;
+const KQ = ['dung', 'sai', 'tra'] as const;
+const GOC = Date.UTC(2026, 10, 1);
+function mau(i: number): MauDaQua {
+  return {
+    slug: `da-${i % 37}`, ngay: GOC + i * 60_000, ketQua: KQ[i % 3], soDo: 3 + (i % 5), toiThieu: 3, diem: (i % 3) * 50,
+    khachKhai: `da-${(i + 1) % 37}`, hinhThuc: HINH[i % 4], hatGiong: (i * 2654435761) >>> 0,
+    ...(i % 7 === 0 ? { kho: true } : {}), ...(i % 11 === 0 ? { nguonGoc: 'tong-hop' as never, nguonEp: 'tong-hop' } : {}),
+  };
+}
+const datCu = (ds: unknown[]) => kho.setItem('ngoc-pkd-lich-su', JSON.stringify({ phienBan: 1, ds }));
+const docSoTho = () => JSON.parse(kho.getItem('ngoc-lich-su') ?? 'null');
+
+beforeEach(() => {
+  kho.clear();
+  kho.han = Infinity;
+  phien.clear();
+  L.xoaLichSu();
+});
+
+test('chuyển 500 dòng cũ không mất, docLichSu trả đúng MauDaQua', () => {
+  const cu = Array.from({ length: 500 }, (_, i) => mau(i));
+  datCu(cu);
+  const ls = L.docLichSu();
+  assert.equal(ls.length, 500);
+  assert.deepEqual(ls, cu);
+  assert.equal(L.docSo().length, 500);
+  assert.ok(kho.getItem('ngoc-pkd-lich-su'), 'không xoá khoá cũ ở bản này');
+  const so = docSoTho();
+  assert.equal(so.ds.length, 500);
+  assert.deepEqual(so.daChuyen, ['ngoc-pkd-lich-su']);
+});
+
+test('chuyển hai lần không trùng', () => {
+  const cu = Array.from({ length: 500 }, (_, i) => mau(i));
+  datCu(cu);
+  L.docSo();
+  // Lần hai: bỏ cờ daChuyen như khi lần đầu ghi hỏng giữa chừng, khoá cũ vẫn còn.
+  const so = docSoTho();
+  kho.setItem('ngoc-lich-su', JSON.stringify({ ...so, daChuyen: [] }));
+  assert.equal(L.docSo().length, 500);
+  assert.equal(new Set(L.docSo().map((b) => b.id)).size, 500);
+  // Ghi lại một mẫu đã chuyển (ghiMau cùng ngay + hatGiong) cũng không thêm dòng.
+  L.ghiMau(cu[10]);
+  assert.equal(L.docSo().length, 500);
+  assert.deepEqual(L.docLichSu(), cu);
+});
+
+test('dòng cũ hỏng bị bỏ, dòng hợp lệ giữ', () => {
+  datCu([mau(1), { slug: '', ngay: 1 }, null, mau(2), { ...mau(3), hinhThuc: 'la' }]);
+  assert.deepEqual(L.docLichSu(), [mau(1), mau(2)]);
+});
+
+test('cắt còn 1000 dòng mới nhất', () => {
+  datCu(Array.from({ length: 1200 }, (_, i) => mau(i)));
+  const ls = L.docLichSu();
+  assert.equal(ls.length, 1000);
+  assert.equal(ls[0].ngay, mau(200).ngay);
+});
+
+test('ghi không vừa bộ nhớ thì cắt nửa cũ', () => {
+  datCu(Array.from({ length: 400 }, (_, i) => mau(i)));
+  kho.han = 60_000;
+  L.docSo();
+  const so = docSoTho();
+  assert.ok(so && so.ds.length > 0 && so.ds.length < 400);
+  assert.equal(so.ds.at(-1).cuoi, mau(399).ngay, 'giữ dòng mới nhất');
+});
+
+test('ghiBanGhi cùng id cập nhật, không thêm dòng', () => {
+  const id = L.ghiBanGhi({ tro: 'that-gia', ket: 'do', tom: 'Dừng ở câu 0/10' });
+  L.ghiBanGhi({ id, tro: 'that-gia', ket: 'xong', tom: '7/10 đúng', diem: 70 });
+  const so = L.docSo();
+  assert.equal(so.length, 1);
+  assert.equal(so[0].tom, '7/10 đúng');
+  assert.equal(so[0].ket, 'xong');
+});
+
+test('mã trò xuong, phan-loai, phan-cap ghi được; ca, lượt, lần đo cùng một sổ', () => {
+  L.ghiMau(mau(1));
+  L.ghiBanGhi({ tro: 'thuat-ngu', ket: 'xong', tom: '5/10 đúng' });
+  for (const tro of ['xuong', 'phan-loai', 'phan-cap'] as const) L.ghiDoXuong({ tro, dungCu: tro === 'xuong' ? 'khuc-xa-ke' : tro, da: 'hong-ngoc', tom: 'n 1,762–1,770' });
+  assert.deepEqual(L.docSo().map((b) => b.tro).sort(), ['ca-kiem-dinh', 'phan-cap', 'phan-loai', 'thuat-ngu', 'xuong']);
+  assert.equal(L.TEN_TRO['phan-loai'], 'Bàn phân loại');
+  assert.equal(L.locSo({ da: 'hong-ngoc' }).length, 3);
+});
+
+test('ghiDoXuong gộp cùng dụng cụ + cùng đá trong 30 phút', (t) => {
+  let bay = GOC;
+  t.mock.method(Date, 'now', () => bay);
+  L.ghiDoXuong({ tro: 'xuong', dungCu: 'khuc-xa-ke', da: 'hong-ngoc', tom: 'n 1,762' });
+  bay += 10 * 60_000;
+  L.ghiDoXuong({ tro: 'xuong', dungCu: 'khuc-xa-ke', da: 'hong-ngoc', tom: 'n 1,762–1,770' });
+  let so = L.docSo();
+  assert.equal(so.length, 1);
+  assert.equal(so[0].tom, 'n 1,762–1,770');
+  assert.equal(so[0].rieng?.soLan, 2);
+  assert.equal(so[0].luc, GOC);
+  L.ghiDoXuong({ tro: 'xuong', dungCu: 'khuc-xa-ke', da: 'lam-ngoc', tom: 'n 1,760' });
+  bay += 31 * 60_000;
+  L.ghiDoXuong({ tro: 'xuong', dungCu: 'khuc-xa-ke', da: 'hong-ngoc', tom: 'n 1,770' });
+  so = L.docSo();
+  assert.equal(so.length, 3);
+  assert.equal(so.at(-1)?.rieng?.soLan, 1);
+});

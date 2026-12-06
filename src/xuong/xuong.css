@@ -1,0 +1,150 @@
+/* Xưởng dụng cụ: trang mục /phong-kiem-dinh/xuong/ và trang một dụng cụ /phong-kiem-dinh/xuong/<ma>/.
+   Token của Base.astro (--nen, --nhan, --muc, --phu, --ke, --lien-ket, --vang). Bố cục: docs/lab/ux-xuong.md mục 3–4. */
+.xg { padding-bottom: 3rem; }
+.xg-an { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.xg-dau { max-width: 46rem; margin-bottom: 1.5rem; }
+.xg-ve { margin: 1rem 0 0; font-size: 0.95rem; }
+.xg-ve a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+.xg-dau h1 { font-size: clamp(2rem, 6vw, 3rem); margin: 0.25rem 0 0.5rem; }
+.xg-mo-dau { margin: 0; line-height: 1.65; max-width: 60ch; }
+.xg-mo-dau a, .xg-dan a { font-weight: 500; box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--lien-ket) 18%, transparent); }
+.xg h2 { font-size: 1.25rem; margin: 0 0 0.75rem; }
+.xg :focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+
+/* ---------- Nút chung ---------- */
+.xg-nut {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  min-height: 44px; min-width: 44px; padding: 0.4rem 0.9rem; box-sizing: border-box;
+  border: 1px solid var(--muc); border-radius: 8px; background: var(--nhan); color: var(--muc);
+  font: 500 0.95rem/1.3 var(--sans); cursor: pointer; text-align: left;
+}
+.xg-nut:hover { background: color-mix(in oklab, var(--lien-ket) 10%, var(--nhan)); }
+.xg-nut[aria-pressed='true'] { background: var(--muc); color: #fff; }
+.xg-nut-nho { min-height: 44px; padding-block: 0.25rem; font-size: 0.875rem; }
+
+/* ---------- Trang mục: nhóm theo câu hỏi ---------- */
+.xg-nhom { margin: 0 0 2rem; }
+.xg-the-ds { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); }
+.xg-the {
+  position: relative; display: grid; grid-template-rows: auto auto 1fr; gap: 0.3rem; height: 100%; box-sizing: border-box;
+  padding: 0.9rem 1rem 1rem; background: var(--nhan); color: var(--muc); border: 1px solid var(--ke); border-radius: 4px;
+}
+.xg-the img { display: block; width: 64px; height: 64px; }
+.xg-the h3 { margin: 0.2rem 0 0; font: 500 1.05rem/1.3 var(--serif); }
+.xg-the h3 a { color: inherit; }
+.xg-the h3 a::after { content: ''; position: absolute; inset: 0; border-radius: 4px; }
+.xg-the h3 a:focus-visible { outline: none; }
+.xg-the:has(h3 a:focus-visible) { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+.xg-the:has(h3 a):hover { background: color-mix(in oklab, var(--lien-ket) 6%, var(--nhan)); border-color: color-mix(in oklab, var(--lien-ket) 45%, var(--ke)); }
+.xg-the p { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--phu); }
+.xg-buoc { position: absolute; top: 0.6rem; right: 0.75rem; font-size: 0.78rem; color: var(--phu); font-variant-numeric: tabular-nums; }
+.xg-nhan-nho { font-size: 0.8rem; color: var(--phu); }
+.xg-the[data-sap] { background: var(--nen); }
+.xg-the[data-sap] img { opacity: 0.55; }
+.xg-the[data-mo] { opacity: 0.5; }
+.xg-the[data-mo] h3 a::after { display: none; }
+.xg-the .xg-thieu { display: none; }
+.xg-the[data-mo] .xg-thieu { display: block; }
+@media (max-width: 40rem) {
+  .xg-the-ds { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .xg-the { grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: auto; column-gap: 0.85rem; row-gap: 0.15rem; align-items: center; padding: 0.7rem 0.85rem; }
+  .xg-the img { width: 48px; height: 48px; grid-row: 1 / span 3; }
+  .xg-the h3 { margin: 0; padding-right: 3.5rem; }
+  .xg-the > :not(img):not(.xg-buoc) { grid-column: 2; }
+}
+
+/* Ô "Thử theo đá" và dòng "Gần đây" */
+.xg-theo-da { margin: 0 0 2rem; padding: 1rem 1.1rem 1.1rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 10px; }
+.xg-theo-da h2 { margin-bottom: 0.25rem; }
+.xg-theo-da > p { margin: 0 0 0.6rem; font-size: 0.92rem; color: var(--phu); line-height: 1.55; }
+.xg-dang-loc { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0 0 0.5rem; }
+.xg-dang-loc[hidden] { display: none; }
+.xg-gan-day { margin: 0 0 2rem; font-size: 0.95rem; }
+.xg-gan-day ul { list-style: none; margin: 0; padding: 0; }
+.xg-gan-day li { display: flex; flex-wrap: wrap; gap: 0 0.75rem; align-items: baseline; }
+.xg-gan-day a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+.xg-gan-day time { color: var(--phu); font-size: 0.875rem; }
+
+/* ---------- Ô chọn đá (khung.ts ganOChonDa) ---------- */
+.xg-chon { display: grid; gap: 0.5rem; min-width: 0; }
+.xg-tim {
+  width: min(100%, 22rem); min-height: 44px; box-sizing: border-box; padding: 0.4rem 0.75rem;
+  border: 1px solid var(--ke); border-radius: 8px; background: var(--nhan); color: var(--muc); font: 400 1rem/1.3 var(--sans);
+}
+.xg-tim:focus-visible { border-color: var(--lien-ket); }
+.xg-chip-ds {
+  list-style: none; margin: 0; padding: 0.15rem 0.15rem 0.35rem; display: flex; flex-wrap: wrap; gap: 0.4rem;
+  max-height: 10.5rem; overflow-y: auto; overscroll-behavior: contain;
+}
+.xg-chip {
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0.25rem 0.75rem 0.25rem 0.45rem;
+  border: 1px solid var(--ke); border-left: 4px solid var(--gem, var(--ke)); border-radius: 22px;
+  background: var(--nhan); color: var(--muc); font: 400 0.92rem/1.2 var(--sans); cursor: pointer; white-space: nowrap;
+}
+.xg-chip img { width: 24px; height: 24px; flex: none; }
+.xg-chip:hover { background: color-mix(in oklab, var(--lien-ket) 8%, var(--nhan)); }
+.xg-chip[aria-pressed='true'] { background: var(--muc); color: #fff; border-color: var(--muc); border-left-color: var(--gem, var(--muc)); }
+.xg-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.xg-trong { margin: 0; font-size: 0.9rem; color: var(--phu); }
+@media (max-width: 40rem) {
+  /* Di động: một hàng chip cuộn ngang trong khung, trang không cuộn ngang. */
+  .xg-chip-ds { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; max-height: none; scroll-snap-type: x proximity; }
+  .xg-chip-ds li { scroll-snap-align: start; }
+}
+
+/* ---------- Trang một dụng cụ: năm vùng ---------- */
+.xg-bai { margin: 0; font-size: 0.95rem; line-height: 1.6; }
+.xg-san { display: grid; gap: 1rem; margin-bottom: 1rem; }
+@media (min-width: 64rem) {
+  .xg-san { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); align-items: start; }
+  .xg-cot-phai { display: grid; gap: 1rem; }
+}
+.xg-cot-trai { display: grid; gap: 0.5rem; min-width: 0; }
+
+/* A. Vùng nhìn: nền tối như sân khấu Kho, viền màu đá. */
+.xg-nhin {
+  position: relative; box-sizing: border-box; min-width: 0; aspect-ratio: 1; overflow: hidden;
+  background: #2b3a46; color: #fff; border: 2px solid var(--gem, #52646b); border-radius: 12px;
+  touch-action: none; display: grid;
+}
+.xg-nhin:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }
+.xg-nhin :focus-visible { outline-color: var(--vang); }
+@media (min-width: 64rem) { .xg-nhin { aspect-ratio: auto; min-height: 30rem; } }
+.xg-nhin-cho { margin: auto; padding: 1.5rem; max-width: 30ch; text-align: center; line-height: 1.6; color: #d9e2e6; }
+.xg-nhin-cho strong { display: block; font: 500 1.25rem/1.3 var(--serif); color: #fff; margin-bottom: 0.35rem; }
+.xg-nhin-cho img { display: block; width: 72px; height: 72px; margin: 0 auto 0.75rem; filter: invert(1) opacity(0.75); }
+.xg-thay { margin: 0; min-height: 1.6em; font-size: 0.95rem; line-height: 1.6; }
+.xg-thay:empty { display: none; }
+
+/* B. Núm; C. Vì sao */
+.xg-num, .xg-visao, .xg-nen-thu, .xg-chon-vung {
+  min-width: 0; box-sizing: border-box; background: var(--nhan); border: 1px solid var(--ke); border-radius: 10px; padding: 0.9rem 1rem 1rem;
+}
+.xg-num h2, .xg-chon-vung h2 { font-size: 1.05rem; margin: 0 0 0.5rem; }
+.xg-num:empty { display: none; }
+.xg-visao summary, .xg-nen-thu summary {
+  display: flex; align-items: center; min-height: 44px; margin: -0.5rem 0; cursor: pointer; font: 500 1.05rem/1.3 var(--serif);
+}
+.xg-visao[open] summary, .xg-nen-thu[open] summary { margin-bottom: 0.4rem; }
+.xg-visao-noi { min-height: 2rem; }
+.xg-visao-noi:empty::before { content: 'Sơ đồ hiện khi dụng cụ sẵn sàng.'; color: var(--phu); font-size: 0.9rem; }
+
+/* D. Chọn đá */
+.xg-chon-vung { margin-bottom: 1rem; display: grid; gap: 0.6rem; }
+.xg-dang-dat { margin: 0; font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: center; }
+.xg-dang-dat a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+.xg-so-vung { display: grid; gap: 0.5rem; padding-top: 0.6rem; border-top: 1px dashed var(--ke); }
+.xg-so-vung[hidden] { display: none; }
+.xg-so-vung h3 { margin: 0; font: 500 1rem/1.3 var(--serif); }
+
+/* E. Điều nên thử */
+.xg-nen-thu { margin-bottom: 1rem; }
+.xg-nen-thu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.xg-nen-thu li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.75rem; padding: 0.3rem 0; border-top: 1px solid color-mix(in oklab, var(--ke) 60%, transparent); line-height: 1.55; }
+.xg-nen-thu li:first-child { border-top: 0; }
+.xg-cuoi { margin: 1.5rem 0 0; font-size: 0.95rem; }
+.xg-cuoi a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xg *, .xg *::before, .xg *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

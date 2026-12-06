@@ -1,0 +1,146 @@
+---
+// Mục Xưởng dụng cụ (docs/lab/ux-xuong.md mục 3, ke-hoach.md mục 1.2). Nhóm theo câu hỏi, không theo số bước.
+// Độ phủ dữ liệu tính lúc build từ cùng dữ liệu game (taoDuLieuGame), nhúng gọn để ô "Thử theo đá" làm mờ thẻ.
+import Base from '../../../layouts/Base.astro';
+import { taoDuLieuGame } from '../../../game/xuat-du-lieu';
+import { DANH_MUC, TEN_NHOM, coTrenMuc, type NhomXuong } from '../../../xuong/hop-dong';
+import { URL_LICH_SU } from '../../../game/lien-ket-url';
+import '../../../xuong/xuong.css';
+
+const dl = await taoDuLieuGame();
+const da = [...dl.da].sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
+const viTri = new Map(da.map((d, i) => [d.slug, i]));
+
+const NHOM: NhomXuong[] = ['nhin', 'anh-sang', 'nang-nhe', 'mau-phat-quang', 'ban'];
+const the = DANH_MUC.map((t) => ({
+  ...t,
+  coLink: coTrenMuc(t, da),
+  co: da.filter((d) => t.canDuLieu(d)).map((d) => viTri.get(d.slug)!),
+}));
+const theoNhom = NHOM.map((n) => ({ nhom: n, ten: TEN_NHOM[n], ds: the.filter((t) => t.nhom === n) })).filter((g) => g.ds.length);
+
+// Dữ liệu cho script: danh sách đá gọn + chỉ số đá có dữ liệu theo từng dụng cụ.
+const nhung = {
+  da: da.map((d) => ({ slug: d.slug, ten: d.ten, mau: d.mau })),
+  co: Object.fromEntries(the.map((t) => [t.ma, t.co])),
+  ten: Object.fromEntries(the.map((t) => [t.ma, t.ten])),
+};
+---
+<Base title="Xưởng dụng cụ — Phòng kiểm định — Ngọc" description="Từng dụng cụ của phòng kiểm định đá quý, tự tay thử với đá mẫu: kính lúp, khúc xạ kế, kính phân cực, chất lỏng nặng, đèn UV và nhiều dụng cụ khác.">
+  <div class="wrap xg">
+    <header class="xg-dau">
+      <p class="xg-ve"><a href="/phong-kiem-dinh/">Phòng kiểm định</a></p>
+      <h1>Xưởng dụng cụ</h1>
+      <p class="xg-mo-dau">
+        Từng dụng cụ trong phòng lab, thử với đá mẫu. Đọc kèm loạt bài{' '}
+        <a href="/chu-de/kiem-dinh-da-quy/">Kiểm định đá quý</a>.
+      </p>
+    </header>
+
+    <section class="xg-theo-da" aria-labelledby="xg-theo-da-tieu-de">
+      <h2 id="xg-theo-da-tieu-de">Thử theo đá</h2>
+      <p>Chọn một đá: dụng cụ nào bài chưa có số đo cho đá đó sẽ mờ đi.</p>
+      <p class="xg-dang-loc" data-dang-loc hidden>
+        <span data-dang-loc-chu aria-live="polite"></span>
+        <button type="button" class="xg-nut xg-nut-nho" data-bo-loc>Bỏ chọn</button>
+      </p>
+      <div data-o-chon></div>
+    </section>
+
+    {theoNhom.map((g) => (
+      <section class="xg-nhom" aria-labelledby={`xg-nhom-${g.nhom}`}>
+        <h2 id={`xg-nhom-${g.nhom}`}>{g.ten}</h2>
+        <ul class="xg-the-ds">
+          {g.ds.map((t) => (
+            <li>
+              <article class="xg-the" data-ma={t.ma} data-sap={t.coLink ? undefined : ''}>
+                <img src={`/xuong/${t.ma}.svg`} alt="" width="64" height="64" loading="lazy" decoding="async" />
+                <h3>
+                  {t.coLink
+                    ? <a href={`/phong-kiem-dinh/xuong/${t.ma}/`} data-href={`/phong-kiem-dinh/xuong/${t.ma}/`}>{t.ten}</a>
+                    : t.ten}
+                </h3>
+                <p>{t.choBiet}</p>
+                {!t.coLink && <p class="xg-nhan-nho">Sắp có</p>}
+                <p class="xg-nhan-nho xg-thieu">Bài chưa có số đo cho đá này</p>
+                {t.buoc && <span class="xg-buoc">Bước {t.buoc}</span>}
+              </article>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    <section class="xg-gan-day" aria-labelledby="xg-gan-day-tieu-de" data-gan-day hidden>
+      <h2 id="xg-gan-day-tieu-de">Gần đây</h2>
+      <ul data-gan-day-ds></ul>
+      <p><a href={URL_LICH_SU}>Mở Lịch sử</a></p>
+    </section>
+
+    <p class="xg-cuoi">
+      <a href="/phong-kiem-dinh/ca-kiem-dinh/">Dùng nhiều dụng cụ trong một ca kiểm định</a>
+    </p>
+  </div>
+  <script type="application/json" id="xg-du-lieu" set:html={JSON.stringify(nhung)} />
+</Base>
+
+<script>
+  import { docUrl, ghiUrl, ganOChonDa, ganDayXuong, luc, type DaChon } from '../../../xuong/khung';
+
+  const nd = JSON.parse(document.getElementById('xg-du-lieu')!.textContent!) as { da: DaChon[]; co: Record<string, number[]>; ten: Record<string, string> };
+  const theoSlug = new Map(nd.da.map((d, i) => [d.slug, i]));
+  const coSet = new Map(Object.entries(nd.co).map(([ma, ds]) => [ma, new Set(ds)]));
+  const dongLoc = document.querySelector<HTMLElement>('[data-dang-loc]')!;
+  const chuLoc = document.querySelector<HTMLElement>('[data-dang-loc-chu]')!;
+
+  function loc(slug: string | null) {
+    const i = slug != null ? theoSlug.get(slug) : undefined;
+    const d = i != null ? nd.da[i] : null;
+    for (const el of document.querySelectorAll<HTMLElement>('.xg-the[data-ma]')) {
+      const coDl = !d || !!coSet.get(el.dataset.ma!)?.has(i!);
+      el.toggleAttribute('data-mo', !coDl);
+      const a = el.querySelector<HTMLAnchorElement>('h3 a');
+      if (!a) continue;
+      a.href = d && coDl ? `${a.dataset.href}?da=${encodeURIComponent(d.slug)}` : a.dataset.href!;
+      if (coDl) a.removeAttribute('tabindex'); else a.tabIndex = -1;
+      if (coDl) a.removeAttribute('aria-disabled'); else a.setAttribute('aria-disabled', 'true');
+    }
+    dongLoc.hidden = !d;
+    chuLoc.textContent = d ? `Đang thử theo ${d.ten}.` : '';
+    ghiUrl(d?.slug ?? null, null);
+  }
+
+  const dau = docUrl().da;
+  const o = ganOChonDa(document.querySelector<HTMLElement>('[data-o-chon]')!, nd.da, {
+    nhan: 'Tìm đá để thử theo',
+    dangChon: dau && theoSlug.has(dau) ? dau : null,
+    khiChon: (s) => loc(s),
+  });
+  if (dau && theoSlug.has(dau)) loc(dau);
+  document.querySelector('[data-bo-loc]')!.addEventListener('click', () => {
+    o.chon(null);
+    loc(null);
+    o.focus();
+  });
+
+  // Gần đây: đọc từ Lịch sử chung, không có lịch sử riêng của Xưởng.
+  const gd = ganDayXuong(3);
+  if (gd.length) {
+    const ds = document.querySelector<HTMLElement>('[data-gan-day-ds]')!;
+    for (const b of gd) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = b.moLai ?? '/phong-kiem-dinh/xuong/';
+      const ma = b.rieng?.dungCu as string | undefined;
+      const tenDa = b.da && theoSlug.has(b.da) ? nd.da[theoSlug.get(b.da)!].ten : b.da;
+      const tenDc = (ma && nd.ten[ma]) || 'Xưởng';
+      a.textContent = tenDa ? `${tenDc}, ${tenDa}` : tenDc;
+      const t = document.createElement('time');
+      t.dateTime = new Date(b.cuoi).toISOString();
+      t.textContent = luc(b.cuoi);
+      li.append(a, t);
+      ds.append(li);
+    }
+    document.querySelector<HTMLElement>('[data-gan-day]')!.hidden = false;
+  }
+</script>

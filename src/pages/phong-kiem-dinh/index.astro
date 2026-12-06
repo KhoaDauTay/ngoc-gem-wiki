@@ -3,17 +3,19 @@
 // Thiết kế: docs/game/thiet-ke-game.md mục 0. Chữ theo docs/phien-ban/van-phong-lab.md mục 1 và 2.1.
 import Base from '../../layouts/Base.astro';
 import { slugChoiDuoc, URL_SO_MAU } from '../../game/lien-ket-game';
+import { taoDuLieuGame } from '../../game/xuat-du-lieu';
+import { DANH_MUC, coTrenMuc } from '../../xuong/hop-dong';
 import '../../game/phong-kiem-dinh.css';
 
 const choiDuoc = [...(await slugChoiDuoc())];
 const CA = '/phong-kiem-dinh/ca-kiem-dinh/';
+const XUONG = '/phong-kiem-dinh/xuong/';
+// Số dụng cụ đã lên mục Xưởng (không tính hai bàn), và vài icon cho dải dụng cụ.
+const daGame = (await taoDuLieuGame()).da;
+const dungCuXuong = DANH_MUC.filter((t) => t.nhom !== 'ban' && coTrenMuc(t, daGame));
+const iconXuong = ['kinh-lup', 'khuc-xa-ke', 'phan-cuc', 'chat-long', 'uv'];
 
 const cheDo = [
-  {
-    ma: 'kiemDinh', href: CA, ten: 'Ca kiểm định',
-    moTa: 'Khách đưa một viên đá và nói tên. Đo bằng dụng cụ trên bàn, rồi kết luận khách đúng hay nhầm.',
-
-  },
   {
     ma: 'thatGia', href: '/phong-kiem-dinh/that-hay-gia/', ten: 'Tự nhiên, tổng hợp, giả hay xử lý?',
     moTa: 'Đọc đoạn mô tả một mẫu đá, chọn: tự nhiên, tổng hợp, giả hay đã xử lý.',
@@ -35,19 +37,39 @@ const cheDo = [
   <div class="wrap pkd">
     <header class="pkd-dau">
       <h1>Phòng kiểm định</h1>
-      <p class="pkd-mo-dau">
-        Bạn là thực tập sinh phòng giám định. Mọi câu hỏi lấy từ các bài viết, đọc kèm loạt bài{' '}
-        <a href="/chu-de/kiem-dinh-da-quy/">Kiểm định đá quý</a>.
-      </p>
-      <p class="pkd-bat-dau">
-        <a class="pkd-nut pkd-chinh" href={CA} data-nut-chinh>Chơi ca tập</a>
-      </p>
-      <p class="pkd-so-mau-dong" data-choi-duoc={choiDuoc.join(' ')}>
-        <span data-da-tham-dinh>Đã thẩm định 0/{choiDuoc.length} loại đá.</span>{' '}
-        <a href={URL_SO_MAU}>Lịch sử</a>
-      </p>
+      <p class="pkd-mo-dau">Phòng lab ảo. Thử từng dụng cụ, rồi kiểm định một viên đá.</p>
     </header>
 
+    <div class="pkd-loi">
+      <article class="pkd-loi-o">
+        <p class="pkd-loi-hinh" aria-hidden="true">
+          {iconXuong.map((m) => <img src={`/xuong/${m}.svg`} alt="" width="48" height="48" />)}
+        </p>
+        <h2><a href={XUONG}>Xưởng dụng cụ</a></h2>
+        <p>{dungCuXuong.length} dụng cụ, thử với đá mẫu. Mỗi dụng cụ một trang, tự chỉnh và tự xem.</p>
+        <p class="pkd-loi-nut"><a class="pkd-nut" href={XUONG}>Vào Xưởng</a></p>
+      </article>
+      <article class="pkd-loi-o">
+        <p class="pkd-loi-hinh pkd-loi-ban" aria-hidden="true">
+          <img src="/xuong/kinh-lup.svg" alt="" width="48" height="48" />
+          <img src="/xuong/phan-loai.svg" alt="" width="48" height="48" />
+        </p>
+        <h2><a href={CA}>Ca kiểm định</a></h2>
+        <p>Khách đưa một viên đá và nói tên. Đo bằng dụng cụ trên bàn, rồi kết luận khách đúng hay nhầm.</p>
+        <p class="pkd-loi-nut"><a class="pkd-nut pkd-chinh" href={CA} data-nut-chinh>Chơi ca tập</a></p>
+        <p class="pkd-tien-do" data-tien-do="kiemDinh">Chưa chơi</p>
+        <p class="pkd-so-mau-dong" data-choi-duoc={choiDuoc.join(' ')}>
+          <span data-da-tham-dinh>Đã thẩm định 0/{choiDuoc.length} loại đá.</span>
+        </p>
+      </article>
+    </div>
+
+    <p class="pkd-duoi">
+      <span>Đọc trước: loạt bài <a href="/chu-de/kiem-dinh-da-quy/">Kiểm định đá quý</a></span>
+      <a href={URL_SO_MAU}>Lịch sử</a>
+    </p>
+
+    <h2 class="pkd-tro-khac">Trò ôn tập</h2>
     <ul class="pkd-phieu-ds">
       {cheDo.map((c) => (
         <li>
@@ -69,10 +91,23 @@ const cheDo = [
 </Base>
 
 <style>
-  .pkd-bat-dau { margin: 1rem 0 0; }
-  .pkd-bat-dau .pkd-nut { font-size: 1.05rem; padding-inline: 1.25rem; text-decoration: none; }
-  .pkd-so-mau-dong { margin: 0.75rem 0 0; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
-  .pkd-so-mau-dong a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+  .pkd-loi { display: grid; gap: 1rem; margin-bottom: 1rem; }
+  @media (min-width: 44rem) { .pkd-loi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .pkd-loi-o {
+    display: grid; align-content: start; gap: 0.5rem; padding: 1.1rem 1.2rem 1.2rem; background: var(--nhan);
+    border: 2px solid var(--muc); outline: 1px solid var(--muc); outline-offset: -6px; border-radius: 4px; min-width: 0;
+  }
+  .pkd-loi-o h2 { margin: 0; font-size: 1.45rem; }
+  .pkd-loi-o h2 a { color: inherit; }
+  .pkd-loi-o p { margin: 0; line-height: 1.6; }
+  .pkd-loi-hinh { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.6rem 0.75rem; background: var(--nen); border-radius: 6px; }
+  .pkd-loi-hinh img { display: block; width: 48px; height: 48px; }
+  .pkd-loi-nut { margin-top: 0.4rem !important; }
+  .pkd-loi-nut .pkd-nut { font-size: 1.05rem; padding-inline: 1.25rem; }
+  .pkd-loi-o .pkd-tien-do, .pkd-so-mau-dong { color: var(--phu); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  .pkd-duoi { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; margin: 0 0 2rem; font-size: 0.95rem; }
+  .pkd-duoi a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+  .pkd-tro-khac { font-size: 1.15rem; margin: 0 0 0.75rem; }
 </style>
 
 <script>

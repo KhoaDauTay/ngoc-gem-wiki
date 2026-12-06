@@ -1,0 +1,542 @@
+---
+// Bàn phân loại của Xưởng (docs/lab/ke-hoach.md mục 2.1). Khung năm vùng như trang dụng cụ:
+// A bàn có khay nhãn (tự nhiên, tổng hợp, mô phỏng, ghép, đã xử lý), B giá dụng cụ, C "Vì sao", D chọn đá, E "Điều nên thử".
+// Bảng "dụng cụ × nhóm" chỉ điền ô người dùng đã thử. Không chấm, không đáp án, không gợi ý ô nên thử.
+// Khay dựng phía trình duyệt từ du-lieu.json (src/xuong/phan-loai.ts); lúc build chỉ tính danh sách đá có ≥ 2 khay.
+import Base from '../../../layouts/Base.astro';
+import { taoDuLieuGame } from '../../../game/xuat-du-lieu';
+import { DOI_CHIEU_NGUON_GOC } from '../../../game/bang-kiem-dinh';
+import { THEO_MA } from '../../../xuong/hop-dong';
+import { dungBan, HANG, KHAY, THU_TU_KHAY } from '../../../xuong/phan-loai';
+import '../../../xuong/xuong.css';
+
+const t = THEO_MA.get('phan-loai')!;
+const dl = await taoDuLieuGame();
+const theoSlug = new Map(dl.da.map((d) => [d.slug, d]));
+const khongDung = dl.dungCu.phanCuc.khongDung;
+const coBan = dl.da
+  .map((d) => ({ d, n: dungBan(d, theoSlug, khongDung).length }))
+  .filter((x) => x.n >= 2)
+  .sort((a, b) => a.d.ten.localeCompare(b.d.ten, 'vi'));
+const coSlug = new Set(coBan.map((x) => x.d.slug));
+
+// Gợi ý đầu ô chọn: bốn đá của mục "Xong khi" (ke-hoach.md 2.1) rồi các đá bàn thẩm định có biến thể nguồn gốc.
+const goiY = [...new Set(['hong-ngoc', 'sapphire', 'ngoc-luc-bao', 'kim-cuong', ...DOI_CHIEU_NGUON_GOC])].filter((s) => coSlug.has(s));
+const macDinh = goiY[0] ?? coBan[0]?.d.slug ?? null;
+
+// Điều nên thử: chỉ nói thử gì, không nói sẽ thấy gì.
+const NEN_THU = [
+  { chu: 'Đặt khúc xạ kế lên từng khay của hồng ngọc.', da: 'hong-ngoc', dc: 'khuc-xa-ke' },
+  { chu: 'Soi kính lúp lần lượt các mẫu tổng hợp của sapphire.', da: 'sapphire', dc: 'kinh-lup' },
+  { chu: 'Thả kim cương và các đá mô phỏng vào chất lỏng nặng.', da: 'kim-cuong', dc: 'chat-long' },
+  { chu: 'Ngọc lục bảo: đặt cùng một dụng cụ lên khay tự nhiên và khay đã xử lý.', da: 'ngoc-luc-bao', dc: 'kinh-lup' },
+].filter((g) => coSlug.has(g.da));
+
+const nhung = {
+  macDinh,
+  goiY,
+  da: coBan.map(({ d }) => ({ slug: d.slug, ten: d.ten, mau: d.mau })),
+};
+---
+<Base title={`${t.ten} — Xưởng dụng cụ — Ngọc`} description="Bàn phân loại: đặt dụng cụ lên các khay tự nhiên, tổng hợp, mô phỏng, ghép, đã xử lý của một loại đá và tự xem mỗi dụng cụ thấy gì.">
+  <div class="wrap xg pl" data-ma="phan-loai">
+    <header class="xg-dau">
+      <p class="xg-ve"><a href="/phong-kiem-dinh/xuong/">Xưởng dụng cụ</a></p>
+      <h1>{t.ten}</h1>
+      <p class="xg-bai xg-dan">Đọc bài <a href={t.bai.href}>{t.bai.ten}</a></p>
+    </header>
+
+    <div class="xg-san">
+      <div class="xg-cot-trai">
+        <div class="xg-nhin pl-nhin" data-vung-nhin role="group" aria-label="Bàn phân loại">
+          <p class="xg-nhin-cho" data-nhin-cho>
+            <img src="/xuong/phan-loai.svg" alt="" width="72" height="72" />
+            <strong>Đang tải</strong><span>Các khay đang được bày lên bàn.</span>
+          </p>
+        </div>
+        <p class="xg-thay" data-ban-dang-thay aria-live="polite"></p>
+      </div>
+
+      <div class="xg-cot-phai">
+        <section class="xg-num" aria-labelledby="pl-gia">
+          <h2 id="pl-gia">Dụng cụ</h2>
+          <ul class="pl-gia" role="list">
+            {HANG.map((h) => (
+              <li>
+                <button type="button" class="xg-nut pl-dc" data-dc={h.ma} aria-pressed="false" draggable="true">
+                  <img src={`/xuong/${h.ma}.svg`} alt="" width="28" height="28" />
+                  <span>{h.ten}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <details class="xg-visao" data-visao-gap>
+          <summary>Vì sao</summary>
+          <div class="xg-visao-noi pl-visao xg-dan">
+            <p>Ba câu hỏi tách năm nhóm: có đúng khoáng vật được gọi tên không, sinh ra trong lòng đất hay phòng thí nghiệm, có bị can thiệp ngoài cắt mài không.</p>
+            <ul>
+              {THU_TU_KHAY.map((k) => (
+                <li><strong>{KHAY[k].ten}</strong>: {KHAY[k].laGi.toLocaleLowerCase('vi')}. <a href={KHAY[k].bai.href}>{KHAY[k].bai.ten}</a></li>
+              ))}
+            </ul>
+            <p>Ô ghi “Cần phòng lab”: bài ghi phát hiện được nhưng cần máy phân tích. “Chưa phát hiện được”: không thấy dấu hiệu không có nghĩa là chưa xử lý. “Bài không ghi”: bài chưa có câu nào cho dụng cụ đó.</p>
+            <p><a href="/chu-de/phan-loai-da-quy/#moi-dung-cu-thay-duoc-gi">Mỗi dụng cụ thấy được gì</a></p>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <section class="xg-chon-vung" aria-labelledby="pl-da">
+      <h2 id="pl-da">Đá</h2>
+      {coBan.length === 0
+        ? <p class="xg-dang-dat">Chưa có đá nào đủ hai khay.</p>
+        : <>
+            <p class="xg-dang-dat"><span>Đang bày: <a data-link-da href="#">…</a></span></p>
+            <div data-chon-da></div>
+          </>}
+    </section>
+
+    <section class="pl-bang" aria-labelledby="pl-bang-tieu-de">
+      <div class="pl-bang-dau">
+        <h2 id="pl-bang-tieu-de">Bảng của bạn</h2>
+        <button type="button" class="xg-nut xg-nut-nho" data-xoa-bang hidden>Xoá bảng</button>
+      </div>
+      <p class="pl-bang-ghi">Ô điền dần khi bạn đặt dụng cụ lên mẫu.</p>
+      <div class="pl-bang-cuon" data-bang tabindex="0" role="region" aria-labelledby="pl-bang-tieu-de"></div>
+    </section>
+
+    {NEN_THU.length > 0 && (
+      <details class="xg-nen-thu">
+        <summary>Điều nên thử</summary>
+        <ul>
+          {NEN_THU.map((g) => (
+            <li>
+              <span>{g.chu}</span>
+              <button type="button" class="xg-nut xg-nut-nho" data-dat-da={g.da} data-dat-dc={g.dc}>Đặt sẵn</button>
+            </li>
+          ))}
+        </ul>
+      </details>
+    )}
+
+    <p class="xg-cuoi"><a href="/phong-kiem-dinh/ca-kiem-dinh/">Dùng nhiều dụng cụ trong một ca kiểm định</a></p>
+  </div>
+  <script type="application/json" id="pl-du-lieu" set:html={JSON.stringify(nhung)} />
+</Base>
+
+<style is:global>
+  /* A: bàn có khay. Nội dung cao hơn khung vuông của trang dụng cụ nên bỏ aspect-ratio, cho cuộn dọc bình thường. */
+  .pl .pl-nhin { aspect-ratio: auto; min-height: 22rem; display: block; padding: 1rem; touch-action: auto; }
+  .pl .pl-nhin > .xg-nhin-cho { min-height: 20rem; display: grid; align-content: center; }
+  .pl-goi-y { margin: 0 0 0.85rem; color: #d9e2e6; font-size: 0.95rem; line-height: 1.6; }
+  .pl-khay-ds { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
+  .pl-khay { margin: 0; padding: 0.7rem 0.75rem 0.8rem; border: 1px dashed rgb(255 255 255 / 0.32); border-radius: 8px; background: rgb(0 0 0 / 0.14); min-width: 0; }
+  .pl-khay h3 { margin: 0; font: 500 1.05rem/1.3 var(--serif); color: #fff; }
+  .pl-khay > p { margin: 0.1rem 0 0.5rem; font-size: 0.85rem; line-height: 1.45; color: #b9c7cd; }
+  .pl-mau-ds { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+  .pl-mau {
+    display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 44px; box-sizing: border-box;
+    padding: 0.3rem 0.6rem 0.3rem 0.45rem; text-align: left; cursor: pointer;
+    background: #22303a; color: #fff; border: 1px solid rgb(255 255 255 / 0.22); border-left: 4px solid var(--gem, #9fb0b8); border-radius: 6px;
+    font: 400 0.92rem/1.3 var(--sans);
+  }
+  .pl-mau img { width: 24px; height: 24px; flex: none; }
+  .pl-mau span { min-width: 0; overflow-wrap: anywhere; }
+  .pl-mau:hover { background: #31424f; }
+  .pl-mau[aria-pressed='true'] { background: #fff; color: var(--muc); border-color: #fff; border-left-color: var(--gem, var(--muc)); }
+  .pl-mau[data-da-thu]::after { content: ''; flex: none; margin-left: auto; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; opacity: 0.55; }
+  .pl-mau.pl-tha { outline: 2px dashed var(--vang); outline-offset: 2px; }
+
+  .pl-ket { margin-top: 1rem; padding: 0.85rem 0.95rem 0.95rem; border-radius: 8px; background: rgb(255 255 255 / 0.07); border: 1px solid rgb(255 255 255 / 0.18); }
+  .pl-ket[hidden] { display: none; }
+  .pl-ket h3 { margin: 0 0 0.4rem; font: 500 1.05rem/1.35 var(--serif); color: #fff; display: flex; gap: 0.6rem; align-items: center; }
+  .pl-ket h3 img { width: 32px; height: 32px; flex: none; filter: invert(1) opacity(0.85); }
+  .pl-ket ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; line-height: 1.6; color: #e8eef0; }
+  .pl-ket-kieu { margin: 0 0 0.35rem; color: #fff; font-weight: 500; }
+  .pl-ket-lab { margin: 0.5rem 0 0; font-size: 0.88rem; line-height: 1.55; color: #c3d0d5; }
+  .pl-ket-link { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0.5rem 0 0; }
+  .pl-ket-link a { display: inline-flex; align-items: center; min-height: 44px; color: #9fe3d2; font-weight: 500; }
+  .pl-ket-link a:hover { color: #fff; }
+
+  /* B: giá dụng cụ */
+  .pl-gia { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); }
+  .pl-dc { width: 100%; justify-content: flex-start; }
+  .pl-dc img { width: 28px; height: 28px; flex: none; }
+  .pl-dc[aria-pressed='true'] img { filter: invert(1); }
+
+  .pl-visao ul { margin: 0.25rem 0 0.6rem; padding-left: 1.1rem; display: grid; gap: 0.3rem; }
+  .pl-visao p, .pl-visao li { font-size: 0.92rem; line-height: 1.6; }
+  .pl-visao p { margin: 0 0 0.6rem; }
+  .pl-visao strong { font-weight: 500; }
+
+  /* Bảng dụng cụ × nhóm */
+  .pl-bang { margin: 0 0 1rem; padding: 0.9rem 1rem 1rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 10px; min-width: 0; }
+  .pl-bang-dau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .pl-bang-dau h2 { margin: 0; font-size: 1.05rem; }
+  .pl-bang-dau [hidden] { display: none; }
+  .pl-bang-ghi { margin: 0.25rem 0 0.6rem; font-size: 0.9rem; color: var(--phu); }
+  .pl-bang-cuon { overflow-x: auto; overscroll-behavior-x: contain; }
+  .pl-bang table { border-collapse: collapse; width: 100%; min-width: 40rem; font-size: 0.88rem; line-height: 1.5; }
+  .pl-bang th, .pl-bang td { border: 1px solid var(--ke); padding: 0.4rem 0.5rem; vertical-align: top; text-align: left; }
+  .pl-bang thead th { font: 500 0.92rem/1.3 var(--serif); background: var(--nen); }
+  .pl-bang tbody th { font-weight: 500; background: var(--nen); white-space: nowrap; }
+  .pl-bang td ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+  .pl-o { display: block; width: 100%; padding: 0.15rem 0.2rem; min-height: 44px; box-sizing: border-box; text-align: left; background: none; border: 0; border-radius: 4px; color: inherit; font: inherit; cursor: pointer; }
+  .pl-o:hover { background: color-mix(in oklab, var(--lien-ket) 8%, var(--nhan)); }
+  .pl-o-mau { display: block; color: var(--phu); font-size: 0.82rem; }
+  .pl-o[data-kieu='lab'], .pl-o[data-kieu='chua-phat-hien'] { font-style: italic; }
+  .pl-o[data-kieu='khong-ghi'], .pl-o[data-kieu='khong-dung'] { color: var(--phu); }
+  .pl-o-bai { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; font-size: 0.82rem; font-weight: 500; }
+  @media (max-width: 40rem) { .pl .pl-nhin { padding: 0.75rem; } }
+</style>
+
+<script>
+  import { docUrl, ghiUrl, ganOChonDa, urlXuong, type DaChon } from '../../../xuong/khung';
+  import { napDuLieu } from '../../../xuong/nap';
+  import { THEO_MA } from '../../../xuong/hop-dong';
+  import { ghiDoXuong } from '../../../game/luu';
+  import { dungBan, tomO, laHang, CHU_KIEU, TEN_HANG, type HangDungCu, type KhayBan, type MauKhay } from '../../../xuong/phan-loai';
+  import type { DaGame } from '../../../game/kiem-dinh';
+  import type { DuLieuXuong } from '../../../xuong/hop-dong';
+
+  const nd = JSON.parse(document.getElementById('pl-du-lieu')!.textContent!) as { macDinh: string | null; goiY: string[]; da: DaChon[] };
+  const dsDa = new Map(nd.da.map((d) => [d.slug, d]));
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s);
+  const nhin = $<HTMLElement>('[data-vung-nhin]')!;
+  const thay = $<HTMLElement>('[data-ban-dang-thay]')!;
+  const bangEl = $<HTMLElement>('[data-bang]')!;
+  const nutXoa = $<HTMLButtonElement>('[data-xoa-bang]')!;
+  const linkDa = $<HTMLAnchorElement>('[data-link-da]');
+  const nutDc = [...document.querySelectorAll<HTMLButtonElement>('[data-dc]')];
+
+  const gapVs = $<HTMLDetailsElement>('[data-visao-gap]')!;
+  if (matchMedia('(min-width: 64rem)').matches) gapVs.open = true;
+
+  // ---------- Trạng thái ----------
+  const url = docUrl();
+  let da: string | null = url.da && dsDa.has(url.da) ? url.da : nd.macDinh;
+  const dcUrl = new URLSearchParams(location.search).get('dc');
+  let dc: HangDungCu | null = dcUrl && laHang(dcUrl) ? dcUrl : null;
+  let mauChon: string | null = null;
+  let duLieu: DuLieuXuong | null = null;
+  let ban: KhayBan[] = [];
+  let theoId = new Map<string, MauKhay>();
+
+  // Ô đã thử, theo đá: "hang|idMau". Chỉ là bảng của người dùng, không phải điểm.
+  const KHOA = 'xuong-phan-loai';
+  function docThu(slug: string): Set<string> {
+    try {
+      const v = JSON.parse(localStorage.getItem(KHOA) ?? '{}') as Record<string, string[]>;
+      return new Set(Array.isArray(v[slug]) ? v[slug] : []);
+    } catch { return new Set(); }
+  }
+  function luuThu(slug: string, s: Set<string>) {
+    try {
+      const v = JSON.parse(localStorage.getItem(KHOA) ?? '{}') as Record<string, string[]>;
+      if (s.size) v[slug] = [...s]; else delete v[slug];
+      localStorage.setItem(KHOA, JSON.stringify(v));
+    } catch { /* bộ nhớ đầy hoặc bị chặn: bảng chỉ sống trong phiên */ }
+  }
+  let daThu = new Set<string>();
+
+  // ---------- Dựng DOM ----------
+  const tao = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, chu?: string) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (chu != null) e.textContent = chu;
+    return e;
+  };
+  const link = (href: string, chu: string, cls?: string) => {
+    const a = tao('a', cls, chu);
+    a.href = href;
+    return a;
+  };
+
+  function choChu(tieuDe: string, chu: string) {
+    const p = tao('p', 'xg-nhin-cho');
+    p.append(tao('strong', undefined, tieuDe), tao('span', undefined, chu));
+    nhin.replaceChildren(p);
+  }
+
+  let ketEl: HTMLElement;
+  function veBan() {
+    const goiY = tao('p', 'pl-goi-y', 'Chọn một dụng cụ, rồi chạm một mẫu trên khay. Kéo dụng cụ thả lên mẫu cũng được.');
+    const ds = tao('ul', 'pl-khay-ds');
+    ds.setAttribute('role', 'list');
+    for (const k of ban) {
+      const li = tao('li', 'pl-khay');
+      li.dataset.khay = k.ma;
+      const id = `pl-khay-${k.ma}`;
+      const h = tao('h3', undefined, k.ten);
+      h.id = id;
+      const mds = tao('ul', 'pl-mau-ds');
+      mds.setAttribute('role', 'list');
+      mds.setAttribute('aria-labelledby', id);
+      for (const m of k.mau) {
+        const b = tao('button', 'pl-mau');
+        b.type = 'button';
+        b.dataset.mau = m.id;
+        b.setAttribute('aria-pressed', String(m.id === mauChon));
+        const d = duLieu?.theoSlug.get(m.slugDa);
+        if (d) b.style.setProperty('--gem', d.mau);
+        const img = tao('img');
+        img.src = `/icon-da/${m.slugDa}-nho.svg`;
+        img.alt = '';
+        img.width = 24;
+        img.height = 24;
+        b.append(img, tao('span', undefined, m.ten));
+        const mli = tao('li');
+        mli.append(b);
+        mds.append(mli);
+      }
+      li.append(h, tao('p', undefined, k.laGi), mds);
+      ds.append(li);
+    }
+    ketEl = tao('div', 'pl-ket');
+    ketEl.hidden = true;
+    nhin.replaceChildren(goiY, ds, ketEl);
+    danhDauThu();
+  }
+
+  function danhDauThu() {
+    for (const b of nhin.querySelectorAll<HTMLButtonElement>('[data-mau]')) {
+      const id = b.dataset.mau!;
+      b.toggleAttribute('data-da-thu', [...daThu].some((x) => x.endsWith(`|${id}`)));
+      b.setAttribute('aria-pressed', String(id === mauChon));
+    }
+  }
+
+  /** Link "Mở <dụng cụ> trong Xưởng": chỉ với mẫu là một đá có trang (khay tự nhiên, đá mô phỏng có trang). */
+  function urlMo(h: HangDungCu, m: MauKhay): string | null {
+    if (m.khay !== 'tu-nhien' && !m.laDaKhac) return null;
+    const t = THEO_MA.get(h);
+    const d = duLieu?.theoSlug.get(m.slugDa);
+    if (!t || t.sapCo || !d || !t.canDuLieu(d)) return null;
+    const chinh = da ? duLieu?.theoSlug.get(da) : null;
+    const so = m.laDaKhac && chinh && t.canDuLieu(chinh) ? chinh.slug : null;
+    return urlXuong(h, d.slug, so);
+  }
+
+  function veKet(h: HangDungCu, m: MauKhay) {
+    const kq = m.ketQua[h];
+    const khay = ban.find((k) => k.ma === m.khay)!;
+    const h3 = tao('h3');
+    const img = tao('img');
+    img.src = `/xuong/${h}.svg`;
+    img.alt = '';
+    img.width = 32;
+    img.height = 32;
+    h3.append(img, tao('span', undefined, `${TEN_HANG.get(h)} trên mẫu: ${m.ten}`));
+    const nodes: HTMLElement[] = [h3];
+    if (kq.kieu !== 'thay') nodes.push(tao('p', 'pl-ket-kieu', CHU_KIEU[kq.kieu]));
+    if (kq.cau.length) {
+      const ul = tao('ul');
+      for (const c of kq.cau) ul.append(tao('li', undefined, c));
+      nodes.push(ul);
+    }
+    if (kq.kemLab?.length) nodes.push(tao('p', 'pl-ket-lab', `Bài ghi kèm: ${kq.kemLab.join(' ')}`));
+    const lk = tao('p', 'pl-ket-link');
+    lk.append(link(m.href, 'Đọc đoạn bài'));
+    const mo = urlMo(h, m);
+    if (mo) {
+      const dTen = duLieu?.theoSlug.get(m.slugDa)?.ten ?? '';
+      lk.append(link(mo, `Mở ${TEN_HANG.get(h)!.toLocaleLowerCase('vi')} với ${dTen.toLocaleLowerCase('vi')}`));
+    }
+    lk.append(link(khay.bai.href, `Đọc bài ${khay.bai.ten}`));
+    nodes.push(lk);
+    ketEl.replaceChildren(...nodes);
+    ketEl.hidden = false;
+    thay.textContent = `${TEN_HANG.get(h)}, khay ${khay.ten.toLocaleLowerCase('vi')}, ${m.ten}: ${tomO(kq, 160)}`;
+  }
+
+  // ---------- Bảng ----------
+  function veBang() {
+    nutXoa.hidden = daThu.size === 0;
+    if (!ban.length) { bangEl.replaceChildren(); return; }
+    const tb = tao('table');
+    const cap = tao('caption', 'xg-an', `Dụng cụ theo hàng, nhóm theo cột${da ? `, ${dsDa.get(da)?.ten ?? ''}` : ''}`);
+    const th = tao('thead');
+    const tr = tao('tr');
+    const g = tao('th', undefined, 'Dụng cụ');
+    g.scope = 'col';
+    tr.append(g);
+    for (const k of ban) { const c = tao('th', undefined, k.ten); c.scope = 'col'; tr.append(c); }
+    th.append(tr);
+    const tbody = tao('tbody');
+    for (const [h, ten] of TEN_HANG) {
+      const r = tao('tr');
+      const rh = tao('th', undefined, ten);
+      rh.scope = 'row';
+      r.append(rh);
+      for (const k of ban) {
+        const td = tao('td');
+        const thu = k.mau.filter((m) => daThu.has(`${h}|${m.id}`));
+        if (thu.length) {
+          const ul = tao('ul');
+          for (const m of thu) {
+            const li = tao('li');
+            const kq = m.ketQua[h];
+            const b = tao('button', 'pl-o');
+            b.type = 'button';
+            b.dataset.kieu = kq.kieu;
+            b.dataset.oDc = h;
+            b.dataset.oMau = m.id;
+            if (k.mau.length > 1) b.append(tao('span', 'pl-o-mau', m.ten));
+            b.append(tao('span', undefined, tomO(kq, 90)));
+            const a = link(m.href, 'Bài', 'pl-o-bai');
+            a.setAttribute('aria-label', `Đọc đoạn bài: ${m.ten}`);
+            li.append(b, a);
+            ul.append(li);
+          }
+          td.append(ul);
+        }
+        r.append(td);
+      }
+      tbody.append(r);
+    }
+    tb.append(cap, th, tbody);
+    bangEl.replaceChildren(tb);
+  }
+
+  bangEl.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-o-dc]');
+    if (!b) return;
+    const h = b.dataset.oDc!;
+    if (!laHang(h)) return;
+    chonDc(h);
+    mauChon = b.dataset.oMau!;
+    danhDauThu();
+    const m = theoId.get(mauChon);
+    if (m) veKet(h, m);
+    ketEl?.scrollIntoView({ block: 'nearest' });
+  });
+  nutXoa.addEventListener('click', () => {
+    if (!da) return;
+    daThu = new Set();
+    luuThu(da, daThu);
+    danhDauThu();
+    veBang();
+    thay.textContent = 'Đã xoá bảng.';
+  });
+
+  // ---------- Đặt dụng cụ lên mẫu ----------
+  function chonDc(h: HangDungCu | null) {
+    dc = h;
+    for (const b of nutDc) b.setAttribute('aria-pressed', String(b.dataset.dc === h));
+  }
+
+  function dat() {
+    if (!dc || !mauChon || !da) return;
+    const m = theoId.get(mauChon);
+    if (!m) return;
+    const khoa = `${dc}|${m.id}`;
+    if (!daThu.has(khoa)) { daThu.add(khoa); luuThu(da, daThu); }
+    danhDauThu();
+    veKet(dc, m);
+    veBang();
+    const khay = ban.find((k) => k.ma === m.khay)!;
+    ghiDoXuong({
+      tro: 'phan-loai', dungCu: dc, da,
+      tom: `${TEN_HANG.get(dc)}, ${khay.ten.toLocaleLowerCase('vi')}, ${m.ten}: ${tomO(m.ketQua[dc], 120)}`.slice(0, 200),
+      moLai: `/phong-kiem-dinh/xuong/phan-loai/?da=${da}`,
+    });
+  }
+
+  for (const b of nutDc) {
+    b.addEventListener('click', () => {
+      const h = b.dataset.dc!;
+      if (!laHang(h)) return;
+      const bat = dc !== h;
+      chonDc(bat ? h : null);
+      if (bat && mauChon) dat();
+      else if (bat) thay.textContent = `Đang cầm ${TEN_HANG.get(h)!.toLocaleLowerCase('vi')}. Chạm một mẫu trên khay.`;
+    });
+    b.addEventListener('dragstart', (e) => {
+      e.dataTransfer?.setData('text/plain', b.dataset.dc!);
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
+    });
+  }
+
+  nhin.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-mau]');
+    if (!b) return;
+    mauChon = b.dataset.mau!;
+    danhDauThu();
+    if (dc) dat();
+    else thay.textContent = `Đã chọn mẫu ${theoId.get(mauChon)?.ten ?? ''}. Chọn một dụng cụ để đặt lên.`;
+  });
+  // Kéo thả bằng chuột (bàn phím và cảm ứng dùng chạm: chọn dụng cụ rồi chọn mẫu).
+  let thaTren: HTMLElement | null = null;
+  nhin.addEventListener('dragover', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-mau]');
+    if (!b) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    if (thaTren !== b) { thaTren?.classList.remove('pl-tha'); thaTren = b; b.classList.add('pl-tha'); }
+  });
+  nhin.addEventListener('dragleave', (e) => {
+    if (thaTren && !thaTren.contains(e.relatedTarget as Node)) { thaTren.classList.remove('pl-tha'); thaTren = null; }
+  });
+  nhin.addEventListener('drop', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-mau]');
+    thaTren?.classList.remove('pl-tha');
+    thaTren = null;
+    const h = e.dataTransfer?.getData('text/plain') ?? '';
+    if (!b || !laHang(h)) return;
+    e.preventDefault();
+    chonDc(h);
+    mauChon = b.dataset.mau!;
+    dat();
+  });
+
+  // ---------- Đá ----------
+  async function bayDa() {
+    if (!da) return;
+    const lan = da;
+    if (linkDa) {
+      const d = dsDa.get(da);
+      if (d) { linkDa.href = `/da/${d.slug}/`; linkDa.textContent = d.ten; nhin.style.setProperty('--gem', d.mau); }
+    }
+    try {
+      duLieu ??= await napDuLieu('day-du');
+      if (lan !== da) return;
+      const d = duLieu.theoSlug.get(da) as DaGame | undefined;
+      if (!d) { choChu('Chưa có dữ liệu', 'Không tìm thấy đá này trong dữ liệu.'); return; }
+      ban = dungBan(d, duLieu.theoSlug, duLieu.dungCu.phanCuc.khongDung);
+      theoId = new Map(ban.flatMap((k) => k.mau.map((m): [string, MauKhay] => [m.id, m])));
+      daThu = new Set([...docThu(da)].filter((x) => theoId.has(x.split('|')[1])));
+      mauChon = null;
+      thay.textContent = '';
+      veBan();
+      veBang();
+    } catch (err) {
+      console.error(err);
+      if (lan === da) choChu('Không tải được', 'Kiểm tra mạng rồi tải lại trang.');
+    }
+  }
+
+  const goc = $<HTMLElement>('[data-chon-da]');
+  const oDa = goc ? ganOChonDa(goc, nd.da, { nhan: 'Tìm đá để bày lên bàn', dangChon: da, khiChon: (s) => datDa(s) }) : null;
+  oDa?.goiY(nd.goiY);
+
+  function datDa(s: string) {
+    if (!dsDa.has(s)) return;
+    da = s;
+    ghiUrl(da, null);
+    oDa?.chon(da);
+    bayDa();
+  }
+
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-dat-da]')) {
+    b.addEventListener('click', () => {
+      const h = b.dataset.datDc ?? '';
+      chonDc(laHang(h) ? h : null);
+      datDa(b.dataset.datDa!);
+      nhin.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  chonDc(dc);
+  if (da) { ghiUrl(da, null); bayDa(); }
+</script>

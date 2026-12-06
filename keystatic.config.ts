@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { config, fields, collection, singleton } from '@keystatic/core';
 import { wrapper, block, mark } from '@keystatic/core/content-components';
+import { DANH_MUC as XUONG } from './src/xuong/hop-dong';
 import { KIEU_CAT, LOAI_CHU_DE, LOAI_ANH, HE_TINH_THE, MAU_SAC, LOAI_CHU_THICH, LOAI_BAI, NHOM_THUAT_NGU, KIEU_MO } from './src/lua-chon';
 
 // Đổi trường ở đây thì sửa cả src/content.config.ts (Zod) và markdoc.config.mjs (khối chèn).
@@ -22,6 +23,8 @@ const thuVien = fields.multiRelationship({
 });
 
 const opts = (ds: readonly { label: string; value: string }[]) => ds.map(({ label, value }) => ({ label, value }));
+// Dụng cụ Xưởng chọn được trong khối "Thử dụng cụ": bỏ dụng cụ còn "Sắp có".
+const DUNG_CU_XUONG = XUONG.filter((t) => !t.sapCo).map((t) => ({ label: t.ten, value: t.ma }));
 const bieuTuong = (chu: string) => createElement('span', { style: { fontWeight: 700, fontSize: 12 } }, chu);
 
 // Khối chèn trong thân bài: bấm nút "+" hoặc "/" trong trình soạn để thêm.
@@ -40,6 +43,14 @@ const khoiChen = {
     label: 'So sánh đá',
     description: 'Bảng so sánh thông số 2–3 loại đá, tự lấy từ trang đá',
     schema: { da: fields.multiRelationship({ label: 'Các đá cần so sánh', collection: 'da' }) },
+  }),
+  thuDungCu: block({
+    label: 'Thử dụng cụ',
+    description: 'Nút mở một dụng cụ trong Xưởng, đặt sẵn đá (vd. "Thử kính lúp với sapphire")',
+    schema: {
+      ma: fields.select({ label: 'Dụng cụ', options: opts(DUNG_CU_XUONG), defaultValue: 'kinh-lup' }),
+      da: fields.relationship({ label: 'Đá', collection: 'da', description: 'Bỏ trống thì mở dụng cụ với đá mặc định' }),
+    },
   }),
   tu: mark({
     label: 'Thuật ngữ',

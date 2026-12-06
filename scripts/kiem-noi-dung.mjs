@@ -99,6 +99,19 @@ const LOAT = new Set(dsFile('loat-bai', '.yaml').map(tenSlug));
 const TAP = { da: DA, nhom: NHOM, mo: MO, 'chu-de': CHU_DE, chuDe: CHU_DE, 'loat-bai': LOAT };
 const TEN_TAP = { da: 'đá', nhom: 'nhóm', mo: 'mỏ', 'chu-de': 'chủ đề', chuDe: 'chủ đề', 'loat-bai': 'loạt bài' };
 
+// Mã dụng cụ Xưởng (DANH_MUC của src/xuong/hop-dong.ts), đọc thẳng chữ nguồn để khỏi cần bỏ kiểu TypeScript.
+// Giá trị: true = còn "Sắp có" (thẻ thuDungCu không hiện nút).
+const XUONG = new Map();
+try {
+  const hd = readFileSync(join(GOC, 'src', 'xuong', 'hop-dong.ts'), 'utf8');
+  const dm = hd.slice(hd.indexOf('export const DANH_MUC'));
+  const khuc = dm.split(/\{\s*ma:\s*'/).slice(1);
+  for (const k of khuc) {
+    const ma = k.match(/^([a-z0-9-]+)'/)?.[1];
+    if (ma) XUONG.set(ma, /\bsapCo:\s*true\b/.test(k));
+  }
+} catch {}
+
 // URL cũ còn chuyển hướng (src/pages/[...cu].astro): link tới đây vẫn hợp lệ.
 const CHUYEN_HUONG = new Set();
 try {
@@ -198,6 +211,14 @@ function kiemThanBai(file, than, lechDong) {
     for (const s of m[1].matchAll(/["']([^"']+)["']/g)) {
       if (!DA.has(s[1])) baoLoi(file, dongCua(m.index), `{% soSanh %}: không có đá "${s[1]}".`);
     }
+  }
+  for (const m of than.matchAll(/\{%\s*thuDungCu\b([^%]*)%\}/g)) {
+    const ma = m[1].match(/\bma=["']([^"']*)["']/)?.[1];
+    const da = m[1].match(/\bda=["']([^"']*)["']/)?.[1];
+    if (!ma) baoLoi(file, dongCua(m.index), '{% thuDungCu %}: thiếu ma (mã dụng cụ).');
+    else if (XUONG.size && !XUONG.has(ma)) baoLoi(file, dongCua(m.index), `{% thuDungCu ma="${ma}" %}: không có dụng cụ này (src/xuong/hop-dong.ts).`);
+    else if (XUONG.get(ma)) baoCanhBao(file, dongCua(m.index), `{% thuDungCu ma="${ma}" %}: dụng cụ còn "Sắp có", nút chưa hiện.`, 'thuDungCu sắp có');
+    if (da !== undefined && !DA.has(da)) baoLoi(file, dongCua(m.index), `{% thuDungCu da="${da}" %}: không có đá này.`);
   }
   kiemLink(file, than, than, lechDong, 'Link trong thân bài');
   for (const m of than.matchAll(/(?:\]\(|=["'])(\/images\/[^)\s"']+)/g)) {

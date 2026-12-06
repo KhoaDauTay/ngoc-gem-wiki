@@ -15,6 +15,9 @@ import {
 import { kieuBaoThe, moTaDauVet } from './ban';
 import { layDiem } from '../noi-xuat-hien';
 import { taoTimNuoc } from './cat-du-lieu';
+import {
+  quangPhoTuBai, chelseaTuBai, goc2VTuBai, docBaiCarat, docBaiThuKimCuong, thuKimCuongCua, type ThemXuongDa, type ThemXuongDungCu,
+} from './doc-xuong';
 
 // Đá tập hợp vi tinh thể hoặc đục: kính phân cực không cho kết quả tin cậy (bài Kiểm định 3: thể tập hợp
 // "luôn sáng", vật đục "giữ tối mà không đẳng hướng"). Tạm liệt kê ở đây cho tới khi có trường
@@ -33,6 +36,9 @@ const DANG_HUONG: Record<string, DangHuong> = {
 const BAI_TY_TRONG = 'kiem-dinh-4-ty-trong';
 const BAI_KHUC_XA = 'kiem-dinh-2-chiet-suat-khuc-xa-ke';
 const BAI_PHAN_CUC = 'kiem-dinh-3-kinh-phan-cuc-va-luong-sac';
+// Bảng cho Xưởng dụng cụ (doc-xuong.ts): cân carat, thước kẹp, bút thử kim cương.
+const BAI_CARAT = 'carat-kich-thuoc-va-can-nang';
+const BAI_THU_KIM_CUONG = 'may-thu-kim-cuong';
 
 /**
  * Đọc bảng chất lỏng nặng trong mục "Cách 2" của bài tỷ trọng. Bài đổi/không có bảng → danh sách rỗng, dụng cụ tự tắt.
@@ -114,6 +120,11 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
   // N15: nước bài đá có nhắc thì không lấy làm phương án nhiễu ở "Đá này từ đâu?".
   const timNuoc = taoTimNuoc(diemBanDo.filter((p) => p.da.length));
   if (!chatLong.length) canhBao.push(`không đọc được bảng chất lỏng nặng trong /chu-de/${BAI_TY_TRONG}/: tắt dụng cụ chất lỏng`);
+  // Xưởng: bảng của bài carat và bài máy thử kim cương. Không đọc được thì Xưởng ghi "chưa có dữ liệu".
+  const carat = docBaiCarat(chuDe.find((c) => c.id === BAI_CARAT)?.body);
+  if (!carat.heSo.length || !carat.motCarat.length) canhBao.push(`Xưởng: không đọc được bảng hệ số / cỡ 1 carat trong /chu-de/${BAI_CARAT}/`);
+  const thuKC = docBaiThuKimCuong(chuDe.find((c) => c.id === BAI_THU_KIM_CUONG)?.body);
+  if (!thuKC.length) canhBao.push(`Xưởng: không đọc được bảng bút nhiệt / bút điện trong /chu-de/${BAI_THU_KIM_CUONG}/`);
 
   const dsDa: DaGame[] = da
     .map((e) => {
@@ -163,7 +174,18 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
       kiemDinh.lanQuang = lq && { ...lq, chu: cheMau(lq.chu) };
       // Tán sắc B–G từ hàng "Tán sắc" trong bảng của bài (đã có nguồn ở bài); không có số → null, cảnh 3D đặt 0.
       const tanSac = tanSacTuBai(e.body);
-      return {
+      // Xưởng dụng cụ (doc-xuong.ts): bàn thẩm định không đọc các trường này. Không có = bài không ghi.
+      const quangPho = quangPhoTuBai(e.body);
+      const chelsea = chelseaTuBai(e.body);
+      const goc2V = goc2VTuBai(e.body);
+      const thuKimCuong = thuKimCuongCua(d.ten, thuKC);
+      const themXuong: ThemXuongDa = {
+        ...(quangPho ? { quangPho } : {}),
+        ...(chelsea ? { chelsea } : {}),
+        ...(goc2V ? { goc2V } : {}),
+        ...(thuKimCuong.length ? { thuKimCuong } : {}),
+      };
+      const daGame = {
         slug: e.id,
         ten: d.ten,
         tenEn: d.tenEn,
@@ -199,6 +221,8 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
         noiXuatHien: noi.filter((n) => n.data.da.includes(e.id)).map((n) => n.id),
         nuocNhac: timNuoc([e.body ?? '', d.moTa ?? '', d.xuLy ?? '', ...d.deNham.map((n) => `${n.ten} ${n.cachPhanBiet ?? ''}`)].join('\n')),
       } satisfies DaGame;
+      // Trải sau `satisfies`: DaGame (kiem-dinh.ts) chưa khai báo các trường Xưởng.
+      return { ...daGame, ...themXuong };
     })
     .sort((a, b) => a.slug.localeCompare(b.slug));
 
@@ -247,6 +271,14 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
     + `${dem((d) => d.kiemDinh?.daSac?.lop?.includes('co'))} đá có đa sắc, lân quang ${dem((d) => d.kiemDinh?.lanQuang)}, `
     + `chất lỏng nặng có chiết suất ${chatLong.filter((c) => c.chietSuat != null).length}/${chatLong.length}`,
   );
+  // Thông tin Xưởng (không phải lỗi): độ phủ các trường đọc thêm cho Xưởng dụng cụ.
+  const xd = dsDa as (DaGame & ThemXuongDa)[];
+  const demX = (f: (d: DaGame & ThemXuongDa) => unknown) => xd.filter(f).length;
+  canhBao.push(
+    `Xưởng: quang phổ ${demX((d) => d.quangPho)}/${dsDa.length} đá (có số nm ${demX((d) => d.quangPho?.hang.some((h) => h.kieu === 'co-so'))}), `
+    + `Chelsea ${demX((d) => d.chelsea)}, góc 2V ${demX((d) => d.goc2V)}, bút thử kim cương ${demX((d) => d.thuKimCuong)}, `
+    + `hệ số hình ${carat.heSo.length}, cỡ 1 carat ${carat.motCarat.length}`,
+  );
   for (const c of canhBao) console.warn(`[phong-kiem-dinh] ${c}`);
 
   return {
@@ -259,6 +291,11 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
       // để thạch anh 2,66 "lơ lửng trong 2,65" như bài viết mô tả.
       chatLong: { danhSach: chatLong, dungSai: 0.01, bai: `/chu-de/${BAI_TY_TRONG}/` },
       phanCuc: { khongDung: KHONG_DUNG_PHAN_CUC, bai: `/chu-de/${BAI_PHAN_CUC}/` },
+      // Xưởng dụng cụ (DungCu trong kiem-dinh.ts chưa khai báo; trải để khỏi bị kiểm thuộc tính thừa).
+      ...({
+        ...(carat.heSo.length || carat.motCarat.length ? { carat: { bai: `/chu-de/${BAI_CARAT}/`, ...carat } } : {}),
+        ...(thuKC.length ? { thuKimCuong: { bai: `/chu-de/${BAI_THU_KIM_CUONG}/`, hang: thuKC } } : {}),
+      } satisfies ThemXuongDungCu),
     },
     da: dsDa,
     nhom: nhom.map((n) => ({ slug: n.id, ten: n.data.ten, tenEn: n.data.tenEn, congThuc: n.data.congThuc })),

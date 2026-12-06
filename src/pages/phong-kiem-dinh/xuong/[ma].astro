@@ -1,0 +1,267 @@
+---
+// Trang một dụng cụ của Xưởng (docs/lab/ux-xuong.md mục 4, hợp đồng docs/lab/xuong-hop-dong.md).
+// Năm vùng: A vùng nhìn, B núm, C "vì sao" (dụng cụ vẽ), D chọn đá + "So với…", E "Điều nên thử" (trang dựng).
+// Hai bàn phan-loai, phan-cap có route riêng nên bị loại khỏi getStaticPaths.
+import type { GetStaticPaths } from 'astro';
+import Base from '../../../layouts/Base.astro';
+import { taoDuLieuGame } from '../../../game/xuat-du-lieu';
+import { DANH_MUC, THEO_MA, type MaXuong } from '../../../xuong/hop-dong';
+import { coDungCu } from '../../../xuong/nap';
+import { NEN_THU } from '../../../xuong/nen-thu';
+import { URL_CA } from '../../../game/lien-ket-url';
+import '../../../xuong/xuong.css';
+
+// getStaticPaths chạy tách khỏi phần còn lại của frontmatter: không dùng biến khai báo ngoài nó.
+export const getStaticPaths = (() =>
+  DANH_MUC.filter((t) => t.ma !== 'phan-loai' && t.ma !== 'phan-cap').map((t) => ({ params: { ma: t.ma } }))) satisfies GetStaticPaths;
+
+const ma = Astro.params.ma as MaXuong;
+const t = THEO_MA.get(ma)!;
+const dl = await taoDuLieuGame();
+const coDl = dl.da.filter((d) => t.canDuLieu(d)).sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
+const coSlug = new Set(coDl.map((d) => d.slug));
+
+// Đá mở sẵn: đá phổ biến có dữ liệu chắc trong bài (ux-xuong.md mục 4.4), không có thì đá đầu danh sách.
+const UU_TIEN = ['thach-anh-tim', 'spinel', 'hong-ngoc', 'sapphire', 'peridot', 'kim-cuong'];
+const macDinh = UU_TIEN.find((s) => coSlug.has(s)) ?? coDl[0]?.slug ?? null;
+
+// "Đặt sẵn" chỉ khi mọi đá của gợi ý có dữ liệu cho dụng cụ này.
+const nenThu = (NEN_THU[ma] ?? []).map((g) => ({
+  ...g,
+  datSan: !!g.da && coSlug.has(g.da) && (!g.so || coSlug.has(g.so)),
+}));
+
+// Trên bàn thẩm định 3D có sẵn 6 dụng cụ X1: link ca mở sẵn đúng dụng cụ đó.
+const TREN_BAN = new Set(['kinh-lup', 'khuc-xa-ke', 'phan-cuc', 'luong-sac', 'chat-long', 'uv']);
+const urlCa = TREN_BAN.has(ma) ? `${URL_CA}?dc=${ma}` : URL_CA;
+const coModule = coDungCu(ma);
+
+const nhung = {
+  ma,
+  ten: t.ten,
+  macDinh,
+  coModule,
+  da: coDl.map((d) => ({
+    slug: d.slug, ten: d.ten, mau: d.mau,
+    deNham: [...new Set(d.deNham.flatMap((n) => n.daKhop))].filter((s) => s !== d.slug && coSlug.has(s)),
+  })),
+};
+---
+<Base title={`${t.ten} — Xưởng dụng cụ — Ngọc`} description={`${t.ten}: ${t.choBiet.toLowerCase()}. Tự tay thử với đá mẫu trong Xưởng dụng cụ của Phòng kiểm định.`}>
+  <div class="wrap xg" data-ma={ma}>
+    <header class="xg-dau">
+      <p class="xg-ve"><a href="/phong-kiem-dinh/xuong/">Xưởng dụng cụ</a></p>
+      <h1>{t.ten}</h1>
+      <p class="xg-bai xg-dan">Đọc bài <a href={t.bai.href}>{t.bai.ten}</a></p>
+    </header>
+
+    <div class="xg-san">
+      <div class="xg-cot-trai">
+        <div class="xg-nhin" data-vung-nhin role="group" aria-label={`Vùng nhìn của ${t.ten.toLowerCase()}`}>
+          <p class="xg-nhin-cho" data-nhin-cho>
+            <img src={`/xuong/${ma}.svg`} alt="" width="72" height="72" />
+            {coModule
+              ? <><strong>Đang tải</strong><span>Dụng cụ đang được đặt lên bàn.</span></>
+              : <><strong>Đang làm</strong><span>Dụng cụ này chưa xong. Trong lúc chờ, đọc bài hoặc thử dụng cụ khác.</span></>}
+          </p>
+        </div>
+        <p class="xg-thay" data-ban-dang-thay aria-live="polite"></p>
+      </div>
+
+      <div class="xg-cot-phai">
+        <section class="xg-num" data-vung-num aria-label="Núm chỉnh"></section>
+        <details class="xg-visao" data-visao-gap>
+          <summary>Vì sao</summary>
+          <div class="xg-visao-noi" data-vung-visao></div>
+        </details>
+      </div>
+    </div>
+
+    <section class="xg-chon-vung" aria-labelledby="xg-da-mau">
+      <h2 id="xg-da-mau">Đá mẫu</h2>
+      {coDl.length === 0
+        ? <p class="xg-dang-dat">Bài chưa có số đo cho dụng cụ này ở đá nào.</p>
+        : <>
+            <p class="xg-dang-dat">
+              <span>Đang đặt: <a data-link-da href="#">…</a></span>
+              <span data-dang-so hidden>So với: <a data-link-so href="#">…</a></span>
+              <button type="button" class="xg-nut xg-nut-nho" data-nut-so aria-expanded="false" aria-controls="xg-so-vung">So với…</button>
+            </p>
+            <div data-chon-da></div>
+            <div class="xg-so-vung" id="xg-so-vung" data-so-vung hidden>
+              <h3>So với đá</h3>
+              <div data-chon-so></div>
+              <p><button type="button" class="xg-nut xg-nut-nho" data-bo-so>Bỏ so sánh</button></p>
+            </div>
+          </>}
+    </section>
+
+    {nenThu.length > 0 && (
+      <details class="xg-nen-thu">
+        <summary>Điều nên thử</summary>
+        <ul>
+          {nenThu.map((g) => (
+            <li>
+              <span>{g.chu}</span>
+              {g.datSan && <button type="button" class="xg-nut xg-nut-nho" data-dat-da={g.da} data-dat-so={g.so ?? ''}>Đặt sẵn</button>}
+            </li>
+          ))}
+        </ul>
+      </details>
+    )}
+
+    <p class="xg-cuoi"><a href={urlCa}>Dùng cùng các dụng cụ khác trong một ca</a></p>
+  </div>
+  <script type="application/json" id="xg-du-lieu" set:html={JSON.stringify(nhung)} />
+</Base>
+
+<script>
+  import { docUrl, ghiUrl, ganOChonDa, ghiLichSuXuong, SU_KIEN_THAY, type DaChon } from '../../../xuong/khung';
+  import { napDuLieu, napDungCu } from '../../../xuong/nap';
+  import type { DaGame } from '../../../game/kiem-dinh';
+  import type { MaXuong, PhienDungCu, VungXuong } from '../../../xuong/hop-dong';
+
+  type DaTrang = DaChon & { deNham: string[] };
+  const nd = JSON.parse(document.getElementById('xg-du-lieu')!.textContent!) as {
+    ma: MaXuong; ten: string; macDinh: string | null; coModule: boolean; da: DaTrang[];
+  };
+  const theoSlug = new Map(nd.da.map((d) => [d.slug, d]));
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s);
+
+  const nhin = $<HTMLElement>('[data-vung-nhin]')!;
+  const vung: VungXuong = { nhin, num: $<HTMLElement>('[data-vung-num]')!, viSao: $<HTMLElement>('[data-vung-visao]')! };
+  const thay = $<HTMLElement>('[data-ban-dang-thay]')!;
+
+  // C mở sẵn trên desktop, gập trên di động.
+  const gapVs = $<HTMLDetailsElement>('[data-visao-gap]')!;
+  if (matchMedia('(min-width: 64rem)').matches) gapVs.open = true;
+
+  // ---------- Trạng thái đá ----------
+  const url = docUrl();
+  let da: string | null = url.da && theoSlug.has(url.da) ? url.da : nd.macDinh;
+  let so: string | null = url.so && theoSlug.has(url.so) && url.so !== da ? url.so : null;
+
+  const linkDa = $<HTMLAnchorElement>('[data-link-da]');
+  const linkSo = $<HTMLAnchorElement>('[data-link-so]');
+  const dongSo = $<HTMLElement>('[data-dang-so]');
+  const nutSo = $<HTMLButtonElement>('[data-nut-so]');
+  const vungSo = $<HTMLElement>('[data-so-vung]');
+
+  function veNhan() {
+    const d = da ? theoSlug.get(da) : null;
+    const s = so ? theoSlug.get(so) : null;
+    if (linkDa && d) { linkDa.href = `/da/${d.slug}/`; linkDa.textContent = d.ten; }
+    if (dongSo && linkSo) {
+      dongSo.hidden = !s;
+      if (s) { linkSo.href = `/da/${s.slug}/`; linkSo.textContent = s.ten; }
+    }
+    if (d) nhin.style.setProperty('--gem', d.mau);
+  }
+
+  const goc = $<HTMLElement>('[data-chon-da]');
+  const gocSo = $<HTMLElement>('[data-chon-so]');
+  const oDa = goc ? ganOChonDa(goc, nd.da, { nhan: 'Tìm đá mẫu', dangChon: da, khiChon: (s) => datDa(s, so === s ? null : so) }) : null;
+  const oSo = gocSo ? ganOChonDa(gocSo, nd.da, { nhan: 'Tìm đá để so', dangChon: so, khiChon: (s) => datDa(da, s) }) : null;
+
+  function capNhatSo() {
+    if (!oSo) return;
+    oSo.khoa(da ? [da] : []);
+    oSo.goiY(da ? theoSlug.get(da)?.deNham ?? [] : []);
+    oSo.chon(so);
+  }
+  function moSo(mo: boolean) {
+    if (!vungSo || !nutSo) return;
+    vungSo.hidden = !mo;
+    nutSo.setAttribute('aria-expanded', String(mo));
+  }
+  nutSo?.addEventListener('click', () => {
+    const mo = vungSo!.hidden;
+    moSo(mo);
+    if (mo) oSo?.focus();
+  });
+  $('[data-bo-so]')?.addEventListener('click', () => { moSo(false); datDa(da, null); nutSo?.focus(); });
+  if (so) moSo(true);
+
+  // ---------- Dụng cụ ----------
+  let phien: PhienDungCu | null = null;
+  let dangGan = 0;
+
+  thay.textContent = '';
+  nhin.addEventListener(SU_KIEN_THAY, (e) => {
+    const chu = (e as CustomEvent<string>).detail;
+    if (typeof chu === 'string' && thay.textContent !== chu) thay.textContent = chu;
+  });
+
+  function choChu(tieuDe: string, chu: string) {
+    const p = document.createElement('p');
+    p.className = 'xg-nhin-cho';
+    const b = document.createElement('strong');
+    b.textContent = tieuDe;
+    const s = document.createElement('span');
+    s.textContent = chu;
+    p.append(b, s);
+    nhin.replaceChildren(p);
+  }
+
+  async function gan() {
+    const lan = ++dangGan;
+    if (!da) return;
+    // Không dựa vào nd.coModule (tính ở frontmatter, dev server có thể giữ bản glob cũ): glob phía trình duyệt quyết định.
+    try {
+      const [dc, duLieu] = await Promise.all([napDungCu(nd.ma), napDuLieu()]);
+      if (lan !== dangGan) return;
+      const d = duLieu.theoSlug.get(da) as DaGame | undefined;
+      const s = so ? (duLieu.theoSlug.get(so) as DaGame | undefined) ?? null : null;
+      if (!dc) { choChu('Đang làm', 'Dụng cụ này chưa xong. Trong lúc chờ, đọc bài hoặc thử dụng cụ khác.'); return; }
+      if (!d) { choChu('Chưa có dữ liệu', 'Không tìm thấy đá này trong dữ liệu.'); return; }
+      if (phien?.doiDa) { phien.doiDa(d, s); return; }
+      phien?.huy();
+      phien = null;
+      nhin.replaceChildren();
+      vung.num.replaceChildren();
+      vung.viSao.replaceChildren();
+      thay.textContent = '';
+      phien = await dc.gan(vung, {
+        da: d,
+        so: s,
+        duLieu,
+        ghiDo: (tom) => { if (da) ghiLichSuXuong(nd.ma, da, so, tom); },
+        doiDa: (slug) => { if (theoSlug.has(slug)) datDa(slug, so === slug ? null : so); },
+      });
+    } catch (err) {
+      console.error(err);
+      if (lan === dangGan) choChu('Không tải được', 'Kiểm tra mạng rồi tải lại trang.');
+    }
+  }
+
+  function datDa(moiDa: string | null, moiSo: string | null) {
+    da = moiDa;
+    so = moiSo && moiSo !== moiDa ? moiSo : null;
+    ghiUrl(da, so);
+    oDa?.chon(da);
+    capNhatSo();
+    veNhan();
+    gan();
+  }
+
+  // E: "Đặt sẵn" chỉ đổi đá; núm do dụng cụ giữ.
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-dat-da]')) {
+    b.addEventListener('click', () => {
+      const s = b.dataset.datSo || null;
+      moSo(!!s);
+      datDa(b.dataset.datDa!, s);
+      nhin.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  ghiUrl(da, so);
+  capNhatSo();
+  veNhan();
+  gan();
+
+  addEventListener('pagehide', (e) => {
+    if ((e as PageTransitionEvent).persisted) return;
+    phien?.huy();
+    phien = null;
+  });
+</script>

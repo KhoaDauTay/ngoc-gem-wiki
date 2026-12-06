@@ -232,7 +232,7 @@ function hopLe(m: unknown): m is MauDaQua {
 }
 
 // ---------- Lịch sử chung: một sổ cho mọi trò và mọi ca (docs/lab/lich-su-chung.md) ----------
-export type LoaiTro = 'ca-kiem-dinh' | 'that-gia' | 'thuat-ngu' | 'nguon-goc' | 'xuong';
+export type LoaiTro = 'ca-kiem-dinh' | 'that-gia' | 'thuat-ngu' | 'nguon-goc' | 'xuong' | 'phan-loai' | 'phan-cap';
 /** dung/sai/tra: ca kiểm định; xong: hết lượt câu hỏi; do: lượt dừng giữa chừng hoặc một phiên đo ở Xưởng. */
 export type KetNgan = 'dung' | 'sai' | 'tra' | 'xong' | 'do';
 export type BanGhi = {
@@ -261,6 +261,8 @@ export const TEN_TRO: Record<LoaiTro, string> = {
   'thuat-ngu': 'Ôn thuật ngữ',
   'nguon-goc': 'Đá này từ đâu',
   xuong: 'Xưởng dụng cụ',
+  'phan-loai': 'Bàn phân loại',
+  'phan-cap': 'Bàn phân cấp',
 };
 const KHOA_SO = 'ngoc-lich-su';
 const TOI_DA_SO = 1000;
@@ -362,6 +364,26 @@ function ghiBanGhiDayDu(b: BanGhiVao, cuoi?: number): string {
 /** Ghi mới, hoặc cập nhật bản ghi cùng id (lượt câu hỏi đang chơi, phiên Xưởng đang mở). Trả id. */
 export function ghiBanGhi(b: BanGhiVao): string {
   return ghiBanGhiDayDu(b);
+}
+
+/** Hai lần đo cùng dụng cụ, cùng mẫu cách nhau dưới mức này thì gộp một dòng (lựa chọn thiết kế, lich-su-chung.md mục 6). */
+export const GOP_PHIEN_XUONG = 30 * 60 * 1000;
+/**
+ * Xưởng và hai bàn ghi một lần đo. Chỉ gọi khi dụng cụ đã hiện kết quả. Cùng `tro` + `dungCu` + `da`, lần ghi cuối
+ * dưới 30 phút trước: cập nhật dòng đó (`tom` mới, `soLan` + 1). Khác thì thêm dòng. Trả id.
+ */
+export function ghiDoXuong(d: { tro: 'xuong' | 'phan-loai' | 'phan-cap'; dungCu: string; da?: string; tom: string; moLai?: string }): string {
+  const bay = Date.now();
+  const cu = [...docSo()].reverse().find((b) => b.tro === d.tro && b.da === d.da && b.rieng?.dungCu === d.dungCu);
+  const mo = cu && bay - cu.cuoi < GOP_PHIEN_XUONG ? cu : undefined;
+  const soLan = mo && laSo(mo.rieng?.soLan) ? (mo.rieng!.soLan as number) + 1 : 1;
+  return ghiBanGhi({
+    ...(mo ? { id: mo.id } : {}),
+    tro: d.tro, ket: 'do', tom: d.tom,
+    ...(d.da ? { da: d.da } : {}),
+    ...(d.moLai ? { moLai: d.moLai } : {}),
+    rieng: { dungCu: d.dungCu, soLan },
+  });
 }
 
 /** Ca kiểm định trong sổ chung, cũ trước mới sau (chữ ký V15 giữ nguyên). */

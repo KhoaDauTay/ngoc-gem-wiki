@@ -108,6 +108,61 @@ if (chiTiet) {
   }
 }
 
+// ---------- 2c. Dữ liệu Xưởng dụng cụ (src/game/doc-xuong.ts, docs/lab/xuong-hop-dong.md mục Dữ liệu) ----------
+// Bàn thẩm định không đọc các trường này; chỉ kiểm mỗi số đều truy được về chữ bài.
+{
+  const soChu = (x) => String(x).replace('.', ',');
+  const dsQP = dl.da.filter((d) => d.quangPho);
+  const demKieu = {};
+  for (const d of dsQP) for (const h of d.quangPho.hang) demKieu[h.kieu] = (demKieu[h.kieu] ?? 0) + 1;
+  const coSo = dsQP.filter((d) => d.quangPho.hang.some((h) => h.kieu === 'co-so'));
+  console.log('\nDữ liệu Xưởng (từ chữ bài):');
+  console.log(`  Kính quang phổ: ${dsQP.length}/${n} đá có hàng, ${coSo.length} đá có số nm chắc chắn; hàng theo kiểu: ${Object.entries(demKieu).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+  const dsCh = dl.da.filter((d) => d.chelsea);
+  console.log(`  Kính lọc Chelsea: ${dsCh.length}/${n} đá (${dsCh.map((d) => d.slug).join(', ') || 'không'})`);
+  const ds2V = dl.da.filter((d) => d.goc2V);
+  console.log(`  Góc 2V (đá lưỡng trục): ${ds2V.length}/${dl.da.filter((d) => d.quangTinh?.loai === 'luong-truc').length} đá lưỡng trục theo bài`);
+  console.log(`  Bút thử kim cương: bảng ${dc.thuKimCuong?.hang.length ?? 0} hàng, khớp trang đá: ${dl.da.filter((d) => d.thuKimCuong).map((d) => d.slug).join(', ') || 'không'}`);
+  console.log(`  Bài carat: hệ số hình ${dc.carat?.heSo.length ?? 0}, cỡ 1 carat ${dc.carat?.motCarat.length ?? 0} hàng`);
+  if (chiTiet) {
+    for (const d of dsQP) for (const h of d.quangPho.hang) {
+      const net = h.net.map((x) => `${x.kieu} ${soChu(x.nm)}${x.den ? `–${soChu(x.den)}` : ''}${x.muc ? ` ${x.muc}` : ''}${x.rao ? ' (rào)' : ''}`).join(', ');
+      console.log(`    ${d.slug.padEnd(22)} ${h.kieu.padEnd(8)} ${(h.dieuKien ?? '—').padEnd(26)} ${net}`);
+    }
+    for (const d of dsCh) for (const h of d.chelsea.hang) console.log(`    ${d.slug.padEnd(22)} ${(h.dieuKien ?? '—').padEnd(26)} ${h.phanUng} ${h.mau.join('+')}${h.rao ? ' (rào)' : ''}${h.nhuom ? ' (nhuộm)' : ''}`);
+    for (const d of ds2V) console.log(`    ${d.slug.padEnd(22)} 2V ${d.goc2V.min}–${d.goc2V.max}°${d.goc2V.gan ? ' (khoảng)' : ''}`);
+  }
+  for (const d of dsQP) for (const h of d.quangPho.hang) {
+    for (const x of h.net) {
+      if (!h.chu.includes(soChu(x.nm))) baoLoi(`${d.slug}: quang phổ ${x.nm} nm không có trong chữ bài`);
+      if (x.den != null && !(x.den > x.nm)) baoLoi(`${d.slug}: quang phổ khoảng ${x.nm}–${x.den} ngược`);
+      if (x.nm < 380 || (x.den ?? x.nm) > 760) baoLoi(`${d.slug}: quang phổ ${x.nm} nm ngoài 380–760`);
+    }
+    if (h.kieu === 'co-so' && !h.net.some((x) => !x.rao)) baoLoi(`${d.slug}: hàng quang phổ co-so mà không có nét chắc chắn`);
+    if (h.kieu === 'khong' && h.net.some((x) => !x.rao)) baoLoi(`${d.slug}: hàng quang phổ "không" mà có nét chắc chắn`);
+    if (h.kieu === 'thieu-so' && h.net.length) baoLoi(`${d.slug}: hàng quang phổ thiếu số mà có nét`);
+  }
+  for (const d of dsCh) for (const h of d.chelsea.hang) {
+    if (h.phanUng === 'co' && !h.mau.length) baoLoi(`${d.slug}: Chelsea có phản ứng mà không có màu`);
+    for (const m of h.mau) if (!h.chu.toLocaleLowerCase('vi').includes(m)) baoLoi(`${d.slug}: Chelsea màu "${m}" không có trong chữ bài`);
+  }
+  for (const d of ds2V) {
+    if (d.quangTinh?.loai !== 'luong-truc') baoLoi(`${d.slug}: có góc 2V mà bài không ghi lưỡng trục`);
+    if (!(d.goc2V.min > 0 && d.goc2V.max >= d.goc2V.min && d.goc2V.max <= 180)) baoLoi(`${d.slug}: góc 2V sai ${d.goc2V.min}–${d.goc2V.max}`);
+  }
+  for (const c of dc.carat?.motCarat ?? []) {
+    for (const s of c.slug) {
+      const d = dl.da.find((x) => x.slug === s);
+      if (!d) baoLoi(`bài carat: link /da/${s}/ không có trang đá`);
+      // Bảng bài carat làm tròn tỷ trọng: chỉ nhắc khi lệch khỏi khoảng của trang đá.
+      else if (d.thongSo.tyTrong && (c.tyTrong < d.thongSo.tyTrong.min - 0.05 || c.tyTrong > d.thongSo.tyTrong.max + 0.05)) {
+        console.log(`  Lưu ý: bài carat ghi ${s} tỷ trọng ${soChu(c.tyTrong)}, trang đá ${soChu(d.thongSo.tyTrong.min)}–${soChu(d.thongSo.tyTrong.max)}`);
+      }
+    }
+  }
+  for (const h of dc.carat?.heSo ?? []) if (!(h.heSo > 0 && h.heSo < 0.01)) baoLoi(`bài carat: hệ số "${h.hinh}" ${h.heSo} bất thường`);
+}
+
 // ---------- 3. Không lộ tên ----------
 
 const tenNhom = (d) => {

@@ -17,7 +17,7 @@ export async function slugChoiDuoc(): Promise<Set<string>> {
   return choiDuoc;
 }
 
-export { urlThu, urlDungCu, urlLamLai, urlCaMoi, URL_CA, URL_SO_MAU } from './lien-ket-url';
+export { urlThu, urlDungCu, urlLamLai, urlCaMoi, URL_CA, URL_SO_MAU, URL_LICH_SU, urlXuong } from './lien-ket-url';
 
 /**
  * Bài loạt Kiểm định → chỗ thử trên bàn. Số bài theo loạt: 1 kính lúp, 2 khúc xạ kế, 3 phân cực (và lưỡng sắc),

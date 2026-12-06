@@ -14,6 +14,7 @@ import { layAnhThuVien } from '../../thu-vien';
 import { neo } from '../../noi-xuat-hien';
 import { chonAnhMoDau, khopDeNham, sapChuDe } from '../../trang-da';
 import { slugChoiDuoc, urlThu } from '../../game/lien-ket-game';
+import { dungCuCuaDa, urlXuong } from '../../xuong/lien-ket-bai';
 
 export async function getStaticPaths() {
   return (await getCollection('da')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
@@ -41,6 +42,10 @@ const CHIP_TOI_DA = 6;
 const deNham = await khopDeNham(entry);
 // V15: đá làm đáp án được ở Ca kiểm định thì có link đo thử ngay sau thân bài.
 const thuBan = (await slugChoiDuoc()).has(entry.id) ? urlThu(entry.id) : null;
+// Xưởng: dụng cụ có số đo cho đá này (đã lên trang mục, đã có file dụng cụ). Script dưới dời khối vào mục
+// "Nhận biết & kiểm định" (dưới bảng đầu tiên); không có JS hoặc bài không có mục đó thì khối nằm ngay sau thân bài.
+const thuXuong = await dungCuCuaDa(entry.id);
+const XUONG_TOI_DA = 6;
 
 const t = data.thongSo;
 const thongSo = [
@@ -164,6 +169,25 @@ const mucThem = [
 
     <article class="noi-dung" data-pagefind-body>
       <div data-bo-anh><Content /><HopAnh mau={data.mau} /></div>
+      {thuXuong.length > 0 && (
+        <nav class="thu-xuong" aria-labelledby="tx" data-pagefind-ignore>
+          <h3 id="tx">Thử trong Xưởng</h3>
+          <ul>
+            {thuXuong.slice(0, XUONG_TOI_DA).map((t) => <li><a href={urlXuong(t.ma, entry.id)}>{t.ten}</a></li>)}
+            <li><a class="moi" href={`/phong-kiem-dinh/xuong/?da=${entry.id}`}>{thuXuong.length > XUONG_TOI_DA ? 'Thêm dụng cụ' : 'Mọi dụng cụ'}</a></li>
+          </ul>
+        </nav>
+        <script is:inline>(() => {
+          const k = document.currentScript.previousElementSibling;
+          const h = document.getElementById('nhan-biet-kiem-dinh');
+          if (!h || !k.parentElement.contains(h.parentElement)) return;
+          // Ngay dưới bảng đầu tiên của mục; mục không có bảng thì cuối mục (trước h2 sau hoặc dòng "Bài gốc").
+          let n = h.nextElementSibling;
+          while (n && !/^H[12]$/.test(n.tagName) && !n.classList.contains('cuon-bang') && !/^Bài gốc:/.test(n.textContent.trim())) n = n.nextElementSibling;
+          if (n && n.classList.contains('cuon-bang')) n.after(k);
+          else if (n) n.before(k);
+        })();</script>
+      )}
       {thuBan && <p class="thu-ban" data-pagefind-ignore><a class="nut-thu" href={thuBan}>Thử kiểm định viên này</a></p>}
 
       {deNham.length > 0 && (
@@ -224,6 +248,20 @@ const mucThem = [
 <style>
   .dau { padding-top: 0.5rem; }
   .thu-ban { margin: 1.5rem 0 0; }
+  /* Thử trong Xưởng: hàng chip dụng cụ, vạch trái màu đá như nhãn phụ dưới bảng kiểm định */
+  .thu-xuong {
+    margin: 1.75rem 0; padding: 0.85rem 1rem 1rem; background: var(--nhan); border: 1px solid var(--ke);
+    border-left: 4px solid color-mix(in oklab, var(--gem) 70%, var(--muc)); border-radius: 4px;
+  }
+  .thu-xuong h3 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+  .thu-xuong ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+  .thu-xuong li { margin: 0; }
+  .thu-xuong a {
+    display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.3rem 0.95rem;
+    color: var(--muc); background: var(--nen); border: 1px solid var(--ke); border-radius: 999px; text-decoration: none;
+  }
+  .thu-xuong a:hover { background: color-mix(in oklab, var(--gem) 12%, var(--nhan)); border-color: color-mix(in oklab, var(--gem) 50%, var(--ke)); }
+  .thu-xuong a.moi { color: var(--lien-ket); background: var(--nhan); }
   .nut-thu {
     display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 1rem;
     border: 1px solid var(--ke); border-radius: 999px; background: var(--nhan); color: var(--lien-ket);

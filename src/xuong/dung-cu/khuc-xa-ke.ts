@@ -1,0 +1,354 @@
+// Xưởng: khúc xạ kế, đá giác và đo điểm (ke-hoach.md X1, dung-cu.md 3.3, ux-xuong.md 5.3).
+// Vùng A: cảnh 3D (src/3d/xuong/kxk.ts, nạp lười) + thị kính 2D luôn chạy. Vạch bóng do vachKhucXa và matCatKhucXa
+// (cong-thuc.ts) tính, cùng hàm với bàn thẩm định: đèn natri / trắng, xoay đá, kính phân cực ở thị kính, dầu tiếp xúc
+// 1,79 / 1,81 theo bài. Số chiết suất, lưỡng chiết, quang tính lấy từ dữ liệu game; bài không ghi thì không vẽ vạch.
+// "So với…": thị kính chia đôi, nửa trái đá đang đặt, nửa phải đá so.
+import type { DaGame } from '../../game/kiem-dinh.ts';
+import type { DungCuXuong, PhienDungCu } from '../hop-dong.ts';
+import { baoThay } from '../khung.ts';
+import { chonMot, congTac, h, napCss, phong, soViet, taoCanvas, thanhTruot } from '../quang-2d.ts';
+import { coWebGL, datMo, taoBoCuc, taoGhi } from '../x1.ts';
+import { matCatKhucXa, taoKetQuaKhucXa, vachKhucXa, type DauVaoKhucXa, type KetQuaKhucXa } from '../../3d/hieu-ung/cong-thuc.ts';
+import { quangTinh3D } from '../../3d/xuong/thuan.ts';
+import type { Kxk3D } from '../../3d/xuong/kxk.ts';
+
+const NS = 'http://www.w3.org/2000/svg';
+const rad = (d: number) => (d * Math.PI) / 180;
+/** Kiểu cắt mặt cong: đo điểm (cùng tập với bàn thẩm định). */
+const KIEU_DO_DIEM = new Set(['cabochon', 'mat-meo', 'opal', 'anh-trang', 'sao', 'cabochon-van', 'ngoc-trai']);
+const MAU_DEN = { natri: [255, 196, 92], trang: [246, 241, 230] } as const;
+const TOI = [22, 26, 30] as const;
+
+type Den = 'natri' | 'trang';
+type CachDo = 'giac' | 'diem';
+
+/** Đầu vào vạch bóng từ bài: mép thấp của hàng bài, lưỡng chiết bài ghi (không vượt khoảng chiết suất của hàng đó). */
+function vaoKx(d: DaGame, hang: number, gioiHan: number, diem: boolean): DauVaoKhucXa {
+  const doan = d.thongSo.chietSuat?.doan[hang] ?? d.thongSo.chietSuat?.doan[0] ?? null;
+  const b0 = d.kiemDinh?.luongChiet?.max ?? null;
+  let b = b0 != null && b0 > 0 ? b0 : null;
+  if (b != null && doan && doan.max > doan.min) b = Math.min(b, doan.max - doan.min);
+  const nThap = doan ? doan.min : null;
+  return {
+    nThap: nThap != null && nThap < gioiHan ? nThap : null,
+    vuotThang: nThap != null && nThap >= gioiHan,
+    luongChiet: b,
+    quangTinh: quangTinh3D(d),
+    tanSac: d.tanSac ?? null,
+    gioiHan,
+    diem,
+  };
+}
+
+const coSo = (d: DaGame) => !!d.thongSo.chietSuat?.doan.length;
+
+function moTaVach(kq: KetQuaKhucXa, diem: boolean, L: number): string {
+  if (kq.khongDuLieu) return 'bài chưa ghi chiết suất';
+  if (kq.am) return `không có vạch của đá, chỉ còn vạch mờ của dầu gần ${soViet(L, 2)}`;
+  const so = (n: number) => soViet(n, diem ? 2 : 3);
+  if (kq.so === 1) return diem ? `một vạch nhoè ở khoảng ${so(kq.n[0])}` : `một vạch ở ${so(kq.n[0])}`;
+  const dam = kq.dam[0] - kq.dam[1] > 0.4 ? ', vạch dưới mờ' : kq.dam[1] - kq.dam[0] > 0.4 ? ', vạch trên mờ' : '';
+  return `hai vạch ở ${so(kq.n[0])} và ${so(kq.n[1])}${dam}`;
+}
+
+const dungCu: DungCuXuong = {
+  async gan(vung, nc): Promise<PhienDungCu> {
+    napCss();
+    let da = nc.da;
+    let so = nc.so ?? null;
+    const dc = nc.duLieu.dungCu.khucXaKe;
+    const mucDau = dc.chatLongTiepXuc?.length ? dc.chatLongTiepXuc : [dc.gioiHan];
+    let L = mucDau[mucDau.length - 1]!;
+    let dau = false;
+    let den: Den = 'trang';
+    let goc = 0;
+    let pc: number | null = null;
+    let cach: CachDo = KIEU_DO_DIEM.has(da.kieu) ? 'diem' : 'giac';
+    let hang = 0;
+    let daThaoTac = false;
+    const kqDa = taoKetQuaKhucXa(), kqSo = taoKetQuaKhucXa();
+    const ghi = taoGhi(nc.ghiDo);
+
+    const tinh = () => {
+      const diem = cach === 'diem';
+      vachKhucXa(vaoKx(da, hang, L, diem), rad(goc), pc == null ? null : rad(pc), den, kqDa);
+      if (so) vachKhucXa(vaoKx(so, 0, L, diem), rad(goc), pc == null ? null : rad(pc), den, kqSo);
+    };
+
+    // ---------- A ----------
+    const bc = taoBoCuc(vung.nhin);
+    const nhanTK = h('p', { class: 'x1-nhan', text: 'Thị kính' });
+    bc.mat.append(nhanTK);
+
+    /** Cửa sổ thang: gom mép của mọi đá đang xem (cố định khi xoay, để thấy vạch nào chạy). */
+    function cuaSo(): [number, number] {
+      const ds: number[] = [];
+      for (const d of so ? [da, so] : [da]) {
+        const v = vaoKx(d, d === da ? hang : 0, L, false);
+        if (v.vuotThang) ds.push(L - 0.02, L + 0.01);
+        else if (v.nThap != null) { ds.push(v.nThap); ds.push(v.nThap + (v.luongChiet ?? 0)); if (v.nThap + (v.luongChiet ?? 0) >= L) ds.push(L + 0.01); }
+      }
+      if (!ds.length) return [1.5, 1.6];
+      const lo = Math.min(...ds), hi = Math.max(...ds);
+      const nua = Math.max(0.035, (hi - lo) / 2 + 0.022);
+      const giua = (lo + hi) / 2;
+      return [giua - nua, giua + nua];
+    }
+
+    const cv = taoCanvas(bc.mat, (g, w, hh) => {
+      const duoi = so ? 20 : 4;
+      const R = Math.max(20, Math.min(w * 0.88, hh - duoi - 8) / 2);
+      const cx = w / 2, cy = (hh - duoi) / 2;
+      const [a, b] = cuaSo();
+      const nDong = (y: number) => a + ((y - (cy - R)) / (2 * R)) * (b - a);
+      const ds: [DaGame, KetQuaKhucXa][] = so ? [[da, kqDa], [so, kqSo]] : [[da, kqDa]];
+      const mau = MAU_DEN[den];
+      g.save();
+      g.beginPath();
+      g.arc(cx, cy, R, 0, Math.PI * 2);
+      g.clip();
+      g.fillStyle = '#111518';
+      g.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+      const buoc = 1;
+      ds.forEach(([d, kq], i) => {
+        const x0 = so ? cx - R + i * R : cx - R, rong = so ? R : 2 * R;
+        for (let y = cy - R; y < cy + R; y += buoc) {
+          const n = nDong(y + 0.5);
+          let c0: number, c1: number, c2: number;
+          if (!dau || !coSo(d)) {
+            // Chưa có dầu: không có ranh giới của đá (cả thang một màu); bài không ghi: vẽ mờ.
+            const k = coSo(d) ? 0.85 : 0.25;
+            c0 = c1 = c2 = k;
+          } else if (den === 'trang' && kq.lechMau.some((x) => x !== 0)) {
+            c0 = matCatKhucXa(n, kq, 0); c1 = matCatKhucXa(n, kq, 1); c2 = matCatKhucXa(n, kq, 2);
+          } else c0 = c1 = c2 = matCatKhucXa(n, kq);
+          const r = TOI[0] + (mau[0] - TOI[0]) * c0, gg = TOI[1] + (mau[1] - TOI[1]) * c1, bb = TOI[2] + (mau[2] - TOI[2]) * c2;
+          g.fillStyle = `rgb(${r | 0},${gg | 0},${bb | 0})`;
+          g.fillRect(x0, y, rong, buoc + 0.75);
+        }
+      });
+      // Thang: vạch mỗi 0,005, số mỗi 0,01 (hoặc 0,02 khi cửa sổ rộng).
+      const pxMoi = (2 * R) / (b - a); // điểm ảnh mỗi đơn vị chiết suất
+      const buocSo = [0.01, 0.02, 0.05, 0.1].find((x) => x * pxMoi >= 18) ?? 0.1;
+      const buocVach = 0.005 * pxMoi >= 5 ? 0.005 : buocSo / 2;
+      g.font = phong(Math.max(10, Math.min(13, R / 9)), 500);
+      g.textAlign = 'right';
+      g.textBaseline = 'middle';
+      const xT = cx + R * 0.42;
+      for (let n = Math.ceil(a / buocVach) * buocVach; n <= b + 1e-9; n += buocVach) {
+        const y = cy - R + ((n - a) / (b - a)) * 2 * R;
+        const lon = Math.abs(n / buocSo - Math.round(n / buocSo)) < 1e-6;
+        const coSo_ = Math.abs(n / buocSo - Math.round(n / buocSo)) < 1e-6;
+        const sang = dau && coSo(ds[ds.length - 1]![0]) ? matCatKhucXa(n, ds[ds.length - 1]![1]) : 0.85;
+        const mauChu = sang > 0.5 ? '#1d2226' : '#e8eef0';
+        g.strokeStyle = mauChu;
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(xT, y); g.lineTo(xT + (lon ? 12 : 6), y);
+        g.stroke();
+        if (coSo_) { g.fillStyle = mauChu; g.fillText(soViet(n, 2), xT - 4, y); }
+      }
+      if (so) {
+        g.strokeStyle = 'rgba(0,0,0,.6)';
+        g.lineWidth = 2;
+        g.beginPath(); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.stroke();
+      }
+      g.restore();
+      g.beginPath();
+      g.arc(cx, cy, R, 0, Math.PI * 2);
+      g.strokeStyle = 'rgba(255,255,255,.6)';
+      g.lineWidth = 2;
+      g.stroke();
+      if (so) {
+        g.font = phong(12, 500);
+        g.fillStyle = '#e6edf0';
+        g.textAlign = 'center';
+        g.textBaseline = 'alphabetic';
+        g.fillText(da.ten, cx - R / 2, hh - 4);
+        g.fillText(so.ten, cx + R / 2, hh - 4);
+      }
+    });
+
+    // ---------- B ----------
+    const nutDau = congTac('Nhỏ dầu tiếp xúc', false, (v) => {
+      dau = v;
+      kx3?.datDau(v, v);
+      thaoTac();
+    });
+    const chonDau = mucDau.length > 1
+      ? chonMot('Dầu tiếp xúc', mucDau.map((m) => ({ gt: String(m), chu: soViet(m, 2) })), String(L), (v) => { L = Number(v); thaoTac(); })
+      : null;
+    const chonDen = chonMot<Den>('Đèn', [{ gt: 'trang', chu: 'Ánh trắng' }, { gt: 'natri', chu: 'Đèn natri' }], den, (v) => {
+      den = v;
+      kx3?.datDen(v);
+      thaoTac();
+    });
+    const truotGoc = thanhTruot({
+      nhan: 'Xoay đá', min: 0, max: 180, buoc: 5, gt: 0,
+      hien: (v) => `${Math.round(v)}°`, doc: (v) => `${Math.round(v)} độ`,
+      doi: (v) => { goc = v; kx3?.datGoc(v); thaoTac(false); },
+      xong: () => xong(),
+    });
+    const nut45 = h('button', { type: 'button', class: 'xq-nut', text: 'Xoay thêm 45°' });
+    nut45.addEventListener('click', () => {
+      goc = (Math.round(goc / 45) * 45 + 45) % 180;
+      truotGoc.dat(goc);
+      kx3?.datGoc(goc, false);
+      thaoTac();
+    });
+    const truotPC = thanhTruot({
+      nhan: 'Kính phân cực ở thị kính', min: 0, max: 180, buoc: 5, gt: 0,
+      hien: (v) => `${Math.round(v)}°`, doc: (v) => `${Math.round(v)} độ`,
+      doi: (v) => { pc = v; kx3?.datKinhPhanCuc(v); thaoTac(false); },
+      xong: () => xong(),
+    });
+    truotPC.inp.disabled = true;
+    const nutPC = congTac('Lắp kính phân cực', false, (v) => {
+      pc = v ? Number(truotPC.inp.value) : null;
+      truotPC.inp.disabled = !v;
+      kx3?.datKinhPhanCuc(pc);
+      thaoTac();
+    });
+    const chonCach = chonMot<CachDo>('Cách đo', [{ gt: 'giac', chu: 'Đá giác' }, { gt: 'diem', chu: 'Đo điểm' }], cach, (v) => {
+      cach = v;
+      thaoTac();
+    });
+    const oHang = h('div');
+    let chonHang: ReturnType<typeof chonMot> | null = null;
+    function dungHang() {
+      oHang.replaceChildren();
+      const ds = da.thongSo.chietSuat?.doan ?? [];
+      chonHang = null;
+      if (ds.length < 2) return;
+      chonHang = chonMot('Hàng bài', ds.map((x, i) => ({ gt: String(i), chu: x.min === x.max ? soViet(x.min, 3) : `${soViet(x.min, 3)}–${soViet(x.max, 3)}` })), String(hang), (v) => { hang = Number(v); thaoTac(); });
+      oHang.append(chonHang.el);
+    }
+    const thieu = h('p', { class: 'x1-thieu', hidden: true });
+    const numNoi = h('div', { class: 'xq-num' },
+      h('div', { class: 'xq-hang' }, nutDau.el), chonDau?.el, chonDen.el,
+      truotGoc.el, h('div', { class: 'x1-xoay' }, nut45),
+      h('div', { class: 'xq-hang' }, nutPC.el), truotPC.el, chonCach.el, oHang);
+    vung.num.append(h('div', { class: 'xq-num' }, thieu, numNoi));
+
+    // ---------- C: mặt cắt bán trụ, góc tới hạn (minh hoạ) ----------
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 300 190');
+    svg.setAttribute('role', 'img');
+    const chuC = h('p', { class: 'xq-chu', text: 'Tia tới dốc hơn góc tới hạn thì phản xạ hết về thang: phần thang đó sáng. Tia thoải hơn đi vào đá: phần thang đó tối. Ranh giới sáng tối ứng với chiết suất của đá, nên đá chiết suất càng cao thì ranh giới càng xuống thấp trên thang.' });
+    vung.viSao.append(h('div', { class: 'xq-visao' }, svg, h('p', { class: 'xq-minh-hoa', text: 'Góc vẽ là minh hoạ.' }), chuC));
+    function veC(n: number | null) {
+      const O = [150, 70];
+      // Góc tới hạn minh hoạ: tăng theo chiết suất đá trong khoảng thang (không phải số đo).
+      const tc = n == null ? 55 : 38 + Math.min(1, Math.max(0, (n - 1.3) / (L - 1.3))) * 44;
+      const tia = (goc_: number, phan: boolean) => {
+        const x0 = O[0]! - Math.sin(rad(goc_)) * 105, y0 = O[1]! + Math.cos(rad(goc_)) * 105;
+        const vao = `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${O[0]}" y2="${O[1]}" stroke="#f3ecd9" stroke-width="1.6"/>`;
+        if (phan) {
+          const x1 = O[0]! + Math.sin(rad(goc_)) * 105, y1 = O[1]! + Math.cos(rad(goc_)) * 105;
+          return `${vao}<line x1="${O[0]}" y1="${O[1]}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#f3ecd9" stroke-width="1.6" marker-end="url(#x1kx-mt)"/>`;
+        }
+        // Đi vào đá: khúc xạ lên trên, tia không tới thang (gạch chặn ở cuối).
+        const x1 = O[0]! + Math.sin(rad(goc_ + 10)) * 46, y1 = O[1]! - Math.cos(rad(goc_ + 10)) * 46;
+        return `${vao}<line x1="${O[0]}" y1="${O[1]}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#9fb0b8" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+      };
+      svg.innerHTML = `
+        <defs><marker id="x1kx-mt" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" fill="#f3ecd9"/></marker></defs>
+        <path d="M40,70 A110,110 0 0 0 260,70 Z" fill="#3a4a56" stroke="#9fb0b8"/>
+        <rect x="112" y="${dau ? 66 : 64}" width="76" height="${dau ? 4 : 0}" fill="#d9c27a" opacity=".8"/>
+        <polygon points="118,64 182,64 172,40 128,40" fill="${da.mau}" stroke="#fff" stroke-opacity=".6"/>
+        ${dau && n != null ? tia(tc - 14, false) + tia(tc + 12, true) : ''}
+        <text x="20" y="182" fill="#c9d4d9" font-size="12">${dau ? 'đèn' : 'chưa có dầu: đá không tiếp xúc quang học'}</text>
+        <text x="236" y="182" fill="#c9d4d9" font-size="12">thang</text>
+        <text x="196" y="52" fill="#c9d4d9" font-size="12">đá</text>`;
+    }
+
+    // ---------- 3D ----------
+    let kx3: Kxk3D | null = null;
+    let daHuy = false;
+    if (coWebGL()) {
+      import('../../3d/xuong/kxk.ts').then(({ dungKxk3D }) => {
+        if (daHuy) return;
+        kx3 = dungKxk3D(bc.san, {
+          khiXoay(d) {
+            const g180 = Math.round((d % 180) / 5) * 5 % 180;
+            if (g180 === goc) return;
+            goc = g180;
+            truotGoc.dat(goc);
+            thaoTac(false);
+          },
+        });
+        kx3.datDen(den);
+        kx3.datDau(dau);
+        kx3.datKinhPhanCuc(pc);
+        kx3.datGoc(goc);
+        kx3.khung.addEventListener('pointerup', xong);
+        kx3.khung.addEventListener('keyup', xong);
+        void kx3.datDa(da);
+        capNhat();
+      }).catch((e) => { console.info('[xuong] khúc xạ kế 3D không chạy', e); bc.khong3D(); });
+    } else bc.khong3D();
+
+    // ---------- Trạng thái ----------
+    function thaoTac(xongNgay = true) {
+      daThaoTac = true;
+      capNhat();
+      if (xongNgay) xong();
+    }
+    function xong() {
+      if (!daThaoTac || !dau || !coSo(da)) return;
+      tinh();
+      const diem = cach === 'diem';
+      const s = kqDa.am ? `Kết quả âm (trên ${soViet(L, 2)})`
+        : kqDa.so === 1 ? `${diem ? 'Đo điểm' : 'Một vạch'}: ${soViet(kqDa.n[0], diem ? 2 : 3)}`
+          : kqDa.so === 2 ? `Hai vạch: ${soViet(kqDa.n[0], 3)} và ${soViet(kqDa.n[1], 3)}` : null;
+      ghi.ghi(s && `${s} (${den === 'natri' ? 'đèn natri' : 'ánh trắng'}, xoay ${goc}°)`);
+    }
+
+    function capNhat() {
+      tinh();
+      const coDa = coSo(da);
+      thieu.hidden = coDa;
+      if (!coDa) thieu.textContent = `Bài chưa ghi chiết suất cho ${da.ten.toLocaleLowerCase('vi')}.`;
+      datMo(numNoi, !coDa);
+      const chi = kqDa.am ? L : kqDa.so ? kqDa.n[0] : 1.5;
+      kx3?.datChi(chi);
+      veC(kqDa.khongDuLieu ? null : kqDa.am ? L : kqDa.n[0]);
+      cv.ve();
+      let cau: string;
+      if (!coDa) cau = thieu.textContent ?? '';
+      else if (!dau) cau = 'Chưa nhỏ dầu tiếp xúc: không có vạch bóng của đá.';
+      else {
+        const diem = cach === 'diem';
+        cau = so
+          ? `${da.ten}: ${moTaVach(kqDa, diem, L)}. ${so.ten}: ${moTaVach(kqSo, diem, L)}.`
+          : `${moTaVach(kqDa, diem, L).replace(/^./u, (c) => c.toLocaleUpperCase('vi'))}.`;
+        if (den === 'trang' && !diem && !kqDa.am) cau += ' Ánh trắng: mép vạch nhoè, viền màu.';
+      }
+      baoThay(vung.nhin, cau);
+    }
+
+    function doiDa(d: DaGame, s?: DaGame | null) {
+      const doiKieu = d.kieu !== da.kieu;
+      da = d; so = s ?? null;
+      hang = 0;
+      dungHang();
+      if (doiKieu) { cach = KIEU_DO_DIEM.has(da.kieu) ? 'diem' : 'giac'; chonCach.dat(cach); }
+      if (kx3) void kx3.datDa(da);
+      capNhat();
+    }
+
+    dungHang();
+    capNhat();
+    return {
+      doiDa,
+      huy() {
+        daHuy = true;
+        ghi.huy();
+        cv.huy();
+        kx3?.huy();
+        bc.huy();
+      },
+    };
+  },
+};
+export default dungCu;
