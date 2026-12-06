@@ -42,6 +42,21 @@ export const RONG_CAN: Record<CheDoMay, number> = {
 };
 
 /**
+ * Khung dọc (tỉ lệ < KHUNG_DOC.tiLe, 3D-Đ4): bề ngang cần thấy ở toàn bàn. 2,4 cắt mất khoảng 40% khúc xạ kế và khay
+ * chất lỏng ở hai cánh; 2,75 cho mọi dụng cụ nghỉ hiện ≥ 70% bề ngang (hộp bao) mà đá vẫn rộng ≥ 22% khung
+ * (bo-cuc.test.ts). Cao hơn nữa thì đá nhỏ lại. Khung ngang giữ RONG_CAN.
+ */
+export const RONG_CAN_DOC: Partial<Record<CheDoMay, number>> = {
+  nghi: 2.75,
+};
+
+/** Bề ngang cần thấy của chế độ ma ở khung tỉ lệ aspect. */
+export function rongCan(ma: CheDoMay, aspect: number) {
+  const doc = aspect < KHUNG_DOC.tiLe ? RONG_CAN_DOC[ma] : undefined;
+  return doc ?? RONG_CAN[ma] ?? RONG_CAN.nghi;
+}
+
+/**
  * Lùi pos theo hướng nhìn (ghi đè pos) nếu khung tỉ lệ aspect (rộng/cao), góc nhìn dọc fov (độ) không đủ rộng để thấy
  * nửa bề ngang rongCan tại diemNhin. Hàm thuần, dùng chung cho may-quay.ts và test.
  */
@@ -52,6 +67,98 @@ export function khopRong(pos: THREE.Vector3, diemNhin: THREE.Vector3, fov: numbe
   const can = rongCan / (aspect * tanNua);
   if (kc >= can || kc < 1e-6) return pos;
   return pos.sub(diemNhin).multiplyScalar(can / kc).add(diemNhin);
+}
+
+/** Mép sau của mặt bàn (z): ban-go.ts MEP_TRUOC − SAU (5 − 18). Đường này là chân trời của bàn trên khung hình. */
+export const MEP_SAU_BAN = -13;
+
+/**
+ * Khung dọc (3D-Đ4, v2): ở điện thoại dọc, khopRong lùi máy quay xa nên khoảng 1/3 trên của khung là tường tối sau mép
+ * bàn. Dưới tỉ lệ `tiLe`: nâng máy quay quanh điểm nhìn (nhìn xuống dốc hơn `haMin`–`haMax` độ, dốc nhất từ tỉ lệ
+ * `tiLeHaMax` trở xuống), rồi phần chân trời còn thấp hơn `chanTroi` (phần chiều cao tính từ mép trên) thì may-quay.ts
+ * dời ảnh lên bằng setViewOffset. Khung ngang (≥ tiLe) không đổi gì.
+ */
+export const KHUNG_DOC = {
+  tiLe: 0.9,
+  haMin: 6,
+  haMax: 10,
+  tiLeHaMax: 0.6,
+  /** Chân trời bàn đặt ở phần này tính từ mép trên (đích 12–15%). */
+  chanTroi: 0.135,
+  /** Góc ngẩng (độ, nhìn xuống) không vượt: chế độ đã nhìn từ trên (kính phân cực) thì giữ nguyên. */
+  ngangMax: 60,
+} as const;
+
+/** Số độ hạ góc ngẩng ở khung tỉ lệ aspect (0 ở khung ngang). */
+export function haDoc(aspect: number) {
+  const { tiLe, haMin, haMax, tiLeHaMax } = KHUNG_DOC;
+  if (!(aspect < tiLe)) return 0;
+  const t = Math.min(1, Math.max(0, (tiLe - aspect) / (tiLe - tiLeHaMax)));
+  return haMin + (haMax - haMin) * t;
+}
+
+/**
+ * Phần chiều cao khung (tính từ mép trên, 0–1) mà mép sau bàn hiện ra, với máy quay ở pos nhìn nhin, góc nhìn dọc fov
+ * (độ), chưa dời tâm. Âm: chân trời ở trên mép khung (không thấy tường). null: mép sau ở sau máy quay.
+ */
+export function chanTroiBan(pos: THREE.Vector3, nhin: THREE.Vector3, fov: number): number | null {
+  const fx = nhin.x - pos.x, fy = nhin.y - pos.y, fz = nhin.z - pos.z;
+  const fl = Math.hypot(fx, fy, fz);
+  if (fl < 1e-6 || Math.abs(fz) < 1e-6) return null;
+  // Điểm trên mép sau nằm trong mặt phẳng đứng chứa hướng nhìn (cột giữa khung).
+  const k = (MEP_SAU_BAN - pos.z) / fz;
+  if (!(k > 0)) return null;
+  const px = fx * k, py = -pos.y, pz = MEP_SAU_BAN - pos.z;
+  const sau = (px * fx + py * fy + pz * fz) / fl;
+  if (sau <= 1e-6) return null;
+  // Trục lên của máy quay (không nghiêng): u = (r × f) với r = f × (0, 1, 0).
+  const rx = -fz, rz = fx; // f × y (bỏ hệ số, chỉ cần hướng)
+  const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy; // r × f, r = (rx, 0, rz)
+  const ul = Math.hypot(ux, uy, uz);
+  if (ul < 1e-9) return null;
+  const len = (px * ux + py * uy + pz * uz) / ul;
+  const y = len / sau / Math.tan((fov * Math.PI) / 360);
+  return (1 - y) / 2;
+}
+
+/**
+ * Khung dọc: nâng pos quanh nhin (ghi đè pos; giữ khoảng cách nên bề ngang thấy được không đổi) tới khi chân trời bàn
+ * về KHUNG_DOC.chanTroi, nhiều nhất haDoc(aspect) độ; trả phần chiều cao còn phải dời ảnh lên (≥ 0; 0 ở khung ngang
+ * hay khi chân trời đã đủ cao). Gọi sau khopRong.
+ */
+export function khungDoc(pos: THREE.Vector3, nhin: THREE.Vector3, fov: number, aspect: number): number {
+  const ha = haDoc(aspect);
+  if (ha <= 0) return 0;
+  const dich = KHUNG_DOC.chanTroi;
+  const f0 = chanTroiBan(pos, nhin, fov);
+  if (f0 == null || f0 <= dich) return 0;
+  const vx = pos.x - nhin.x, vy = pos.y - nhin.y, vz = pos.z - nhin.z;
+  const ngang = Math.hypot(vx, vz), kc = Math.hypot(vx, vy, vz);
+  if (ngang < 1e-6 || kc < 1e-6) return 0;
+  const e = Math.atan2(vy, ngang);
+  const eMax = Math.max(e, (KHUNG_DOC.ngangMax * Math.PI) / 180);
+  const dat = (g: number) => {
+    const n2 = Math.cos(g) * kc;
+    pos.set(nhin.x + (vx / ngang) * n2, nhin.y + Math.sin(g) * kc, nhin.z + (vz / ngang) * n2);
+    return chanTroiBan(pos, nhin, fov);
+  };
+  // Nâng hết mức mà chân trời vẫn thấp hơn đích: giữ góc đó, phần còn lại dời ảnh. Không thì tìm góc vừa đủ.
+  const e2 = Math.min(eMax, e + (ha * Math.PI) / 180);
+  const f2 = dat(e2);
+  if (f2 == null) {
+    dat(e);
+    return Math.max(0, f0 - dich);
+  }
+  if (f2 >= dich) return f2 - dich;
+  let a = e, b = e2;
+  for (let i = 0; i < 24; i++) {
+    const g = (a + b) / 2;
+    const f = dat(g);
+    if (f != null && f > dich) a = g;
+    else b = g;
+  }
+  dat(b);
+  return 0;
 }
 
 export const rongChatLong = (soCoc: number) => (Math.max(1, soCoc) - 1) * 0.575 + 0.65;

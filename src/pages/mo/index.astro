@@ -2,7 +2,7 @@
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import BanDoTheGioi from '../../components/BanDoTheGioi.astro';
-import { layDiem, theoQuocGia, neo } from '../../noi-xuat-hien';
+import { layDiem, theoQuocGia, neo, VIET_NAM } from '../../noi-xuat-hien';
 
 const diem = await layDiem();
 const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
@@ -69,7 +69,7 @@ const cssLoc = daCoNoi
     <section class="mo-vn" aria-labelledby="mo-vn">
       <h2 id="mo-vn">{moVN.length} mỏ ở Việt Nam</h2>
       <div class="dan dan-mo-vn"><p>Lịch sử và địa chất các vùng mỏ: loạt bài <a href="/loat-bai/#da-quy-viet-nam">Đá quý Việt Nam</a>.</p></div>
-      <ul class="the-mo">
+      <ul class="ds-mo-vn">
         {moVN.map((m) => (
           <li><a href={`/mo/${m.id}/`}>
             <span class="ten-mo">{m.ten}</span>
@@ -121,8 +121,8 @@ const cssLoc = daCoNoi
         <h2 id="theo-nuoc">Theo quốc gia</h2>
         <p class="goi-y">Chọn một loại đá ở trên để đọc mô tả và nguồn của từng nơi.</p>
         {nuoc.map(({ quocGia, diem: ds }) => (
-          <section class="nuoc" data-da={[...new Set(ds.flatMap((p) => p.da))].join(' ')}>
-            <h3>{quocGia}</h3>
+          <details class="nuoc" data-da={[...new Set(ds.flatMap((p) => p.da))].join(' ')} data-mac={quocGia === VIET_NAM ? '' : undefined} open={quocGia === VIET_NAM}>
+            <summary><h3>{quocGia}</h3> <span class="so" data-so>{ds.length} nơi</span></summary>
             <ul>
               {ds.map((p) => {
                 const so = soNguon.get(p.id) ?? [];
@@ -135,7 +135,7 @@ const cssLoc = daCoNoi
                 );
               })}
             </ul>
-          </section>
+          </details>
         ))}
         <details class="nguon">
           <summary>Nguồn của danh sách ({dsTaiLieu.length} tài liệu)</summary>
@@ -147,31 +147,53 @@ const cssLoc = daCoNoi
   </div>
 </Base>
 <script>
-  // Tăng cường: đọc ?da=… từ trang đá, ghi lại vào địa chỉ khi đổi lựa chọn, đếm số nơi đang hiện.
+  // Tăng cường: đọc ?da=… từ trang đá, ghi lại vào địa chỉ khi đổi lựa chọn, đếm số nơi đang hiện, mở đúng
+  // quốc gia (mỗi nước một <details>, chỉ Việt Nam mở sẵn) theo đá đang lọc hoặc theo #noi-….
   const khung = document.querySelector<HTMLElement>('.loc-ban-do');
   const dem = document.querySelector<HTMLElement>('[data-dem]');
   if (khung && dem) {
-    const capNhat = () => {
-      const n = [...khung.querySelectorAll<HTMLElement>('.noi')].filter((el) => el.offsetParent !== null).length;
-      const chon = khung.querySelector<HTMLInputElement>('input[name="da"]:checked');
-      const ten = chon?.dataset.ten ?? '';
-      dem.textContent = ten ? `Đang hiện ${n} nơi có ${ten.toLocaleLowerCase('vi')}.` : `Đang hiện ${n} nơi.`;
-      // Danh sách nguồn: khi chọn một đá thì mở ra và chỉ giữ tài liệu mà các nơi đang hiện dẫn tới.
-      if (bib) {
-        const dung = new Set<number>();
-        if (ten)
-          khung.querySelectorAll<HTMLElement>('.noi small').forEach((s) => {
-            if (s.offsetParent) s.textContent!.replace(/[[\]]/g, '').split(', ').forEach((x) => dung.add(+x));
-          });
-        tl.forEach((li) => (li.hidden = !!ten && !dung.has(li.value)));
-        if (ten) { bib.open = true; moTuDong = true; } else if (moTuDong) { bib.open = false; moTuDong = false; }
-      }
-    };
+    const dsNuoc = [...khung.querySelectorAll<HTMLDetailsElement>('details.nuoc')];
+    const dsNoi = [...khung.querySelectorAll<HTMLElement>('.noi')];
     const bib = khung.querySelector<HTMLDetailsElement>('details.nguon');
     const tl = [...(bib?.querySelectorAll<HTMLLIElement>('ol > li') ?? [])];
     // Gắn số cố định: mục bị ẩn không làm số của các mục sau lùi lại.
     tl.forEach((li, i) => (li.value = i + 1));
     let moTuDong = false;
+    const dangChon = () => khung.querySelector<HTMLInputElement>('input[name="da"]:checked');
+    // Lọc theo data-da chứ không theo offsetParent: nơi trong nước đang gập cũng có offsetParent null.
+    const khop = (el: HTMLElement, ma: string) => !ma || (el.dataset.da ?? '').split(' ').includes(ma);
+    const capNhat = () => {
+      const chon = dangChon();
+      const ma = chon?.value ?? '', ten = chon?.dataset.ten ?? '';
+      const hien = dsNoi.filter((el) => khop(el, ma));
+      dem.textContent = ten ? `Đang hiện ${hien.length} nơi có ${ten.toLocaleLowerCase('vi')}.` : `Đang hiện ${hien.length} nơi.`;
+      for (const n of dsNuoc) {
+        const so = n.querySelector<HTMLElement>('[data-so]');
+        if (so) so.textContent = `${[...n.querySelectorAll<HTMLElement>('.noi')].filter((el) => khop(el, ma)).length} nơi`;
+      }
+      // Danh sách nguồn: khi chọn một đá thì mở ra và chỉ giữ tài liệu mà các nơi đang hiện dẫn tới.
+      if (bib) {
+        const dung = new Set<number>();
+        if (ma)
+          for (const el of hien)
+            el.querySelector('p > small')?.textContent?.replace(/[[\]]/g, '').split(', ').forEach((x) => dung.add(+x));
+        tl.forEach((li) => (li.hidden = !!ma && !dung.has(li.value)));
+        if (ma) { bib.open = true; moTuDong = true; } else if (moTuDong) { bib.open = false; moTuDong = false; }
+      }
+    };
+    // Chọn một đá: mở các nước có đá đó (nước khác đã bị CSS ẩn). Về "Tất cả": trở lại như lúc tải, chỉ Việt Nam mở.
+    const moTheoLoc = () => {
+      const ma = dangChon()?.value ?? '';
+      for (const n of dsNuoc) n.open = ma ? khop(n, ma) : n.dataset.mac !== undefined;
+    };
+    // Tới một nơi qua #noi-… (chấm trên bản đồ, link từ trang khác): mở nước chứa nơi đó rồi cuộn tới.
+    const moNeo = () => {
+      const dich = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+      const n = dich?.closest<HTMLDetailsElement>('details.nuoc');
+      if (!dich || !n) return;
+      n.open = true;
+      dich.scrollIntoView();
+    };
     const tuDiaChi = new URLSearchParams(location.search).get('da');
     const o = tuDiaChi ? document.getElementById(`loc-${tuDiaChi}`) : null;
     // Đá không có nơi nào trên bản đồ (không có nút lọc): nói rõ thay vì im lặng hiện tất cả.
@@ -184,6 +206,7 @@ const cssLoc = daCoNoi
       // Hàng nút cuộn ngang (điện thoại): đưa nút đang chọn vào tầm nhìn, không cuộn cả trang.
       const hang = o.closest<HTMLElement>('.chon'), nut = o.closest('label');
       if (hang && nut) hang.scrollLeft += nut.getBoundingClientRect().left - hang.getBoundingClientRect().left - 8;
+      moTheoLoc();
     }
     khung.addEventListener('change', (e) => {
       const t = e.target as HTMLInputElement;
@@ -192,12 +215,14 @@ const cssLoc = daCoNoi
       if (t.value) url.searchParams.set('da', t.value); else url.searchParams.delete('da');
       url.hash = '';
       history.replaceState(null, '', url);
+      moTheoLoc();
       capNhat();
     });
     capNhat();
     if (baoKhong) dem.textContent = baoKhong + dem.textContent;
-    // Sau khi chọn lọc từ địa chỉ, cuộn lại tới mục #noi-… nếu có.
-    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    // Sau khi chọn lọc từ địa chỉ, mở nước và cuộn lại tới mục #noi-… nếu có.
+    moNeo();
+    addEventListener('hashchange', moNeo);
   }
 </script>
 <style is:global>
@@ -207,23 +232,22 @@ const cssLoc = daCoNoi
   .trang-mo .dan { max-width: 42rem; color: var(--phu); font-size: 1.15rem; margin-bottom: 1.5rem; }
   .trang-mo h2 { font-size: 1.6rem; margin: 0 0 1rem; }
 
-  /* Mỏ ở Việt Nam: thẻ danh sách ngang */
+  /* Mỏ ở Việt Nam: danh sách gọn (tên, tỉnh, đá), hai cột từ 30rem để bản đồ không bị đẩy xuống quá sâu */
   .trang-mo .mo-vn { margin-bottom: 2.5rem; }
   .trang-mo .dan-mo-vn { font-size: 1rem; margin: -0.25rem 0 1rem; }
   .trang-mo .dan-mo-vn p { margin: 0; }
-  .trang-mo .the-mo { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
-  .trang-mo .the-mo a {
-    display: grid; gap: 0.15rem; height: 100%; box-sizing: border-box; padding: 0.8rem 1rem 0.9rem;
-    color: inherit; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px;
-  }
-  .trang-mo .the-mo a:hover { border-color: var(--lien-ket); }
-  .trang-mo .the-mo a:hover .ten-mo { color: var(--lien-ket); }
-  .trang-mo .the-mo a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
-  .trang-mo .ten-mo { font: 600 1.2rem/1.3 var(--serif); }
-  .trang-mo .tinh { color: var(--phu); font-size: 0.92rem; }
-  .trang-mo .da-mo { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; margin-top: 0.45rem; font-size: 0.92rem; }
-  .trang-mo .da-mo span { display: inline-flex; align-items: center; gap: 0.4rem; }
-  .trang-mo .da-mo i { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--gem); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); }
+  .trang-mo .ds-mo-vn { list-style: none; padding: 0; margin: 0; display: grid; column-gap: 2rem; border-bottom: 1px solid var(--ke); }
+  @media (min-width: 30rem) { .trang-mo .ds-mo-vn { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .trang-mo .ds-mo-vn li { border-top: 1px solid var(--ke); }
+  .trang-mo .ds-mo-vn a { display: block; height: 100%; box-sizing: border-box; padding: 0.55rem 0.4rem 0.6rem; color: inherit; border-radius: 4px; }
+  .trang-mo .ds-mo-vn a:hover { background: var(--nhan); }
+  .trang-mo .ds-mo-vn a:hover .ten-mo { color: var(--lien-ket); }
+  .trang-mo .ds-mo-vn a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: -2px; }
+  .trang-mo .ten-mo { font: 600 1.1rem/1.35 var(--serif); }
+  .trang-mo .tinh { margin-left: 0.5rem; color: var(--phu); font-size: 0.88rem; }
+  .trang-mo .da-mo { display: flex; flex-wrap: wrap; gap: 0.1rem 0.75rem; margin-top: 0.15rem; font-size: 0.88rem; line-height: 1.5; }
+  .trang-mo .da-mo span { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .trang-mo .da-mo i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--gem); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); }
 
   .trang-mo .loc { border: 0; padding: 0; margin: 0 0 0.5rem; min-width: 0; }
   .trang-mo legend { font-weight: 600; padding: 0; margin-bottom: 0.5rem; }
@@ -260,11 +284,17 @@ const cssLoc = daCoNoi
 
   .trang-mo .ds { margin-top: 2.5rem; }
   .trang-mo .goi-y { display: none; margin: -0.5rem 0 1rem; color: var(--phu); font-size: 0.95rem; }
-  .trang-mo .nuoc { padding: 1rem 0; border-top: 1px solid var(--ke); }
-  @media (min-width: 52rem) { .trang-mo .nuoc { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 1.5rem; } }
-  .trang-mo .nuoc h3 { font-size: 1.3rem; margin: 0 0 0.5rem; }
+  /* Mỗi quốc gia một <details>: chỉ Việt Nam mở sẵn; lọc theo đá hay tới #noi-… thì script mở đúng nước. */
+  .trang-mo .nuoc { border-top: 1px solid var(--ke); }
+  .trang-mo .nuoc summary { display: list-item; padding: 0.6rem 0; min-height: 2.75rem; box-sizing: border-box; cursor: pointer; }
+  .trang-mo .nuoc summary::marker { color: var(--phu); }
+  .trang-mo .nuoc summary:hover h3 { color: var(--lien-ket); }
+  .trang-mo .nuoc summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; border-radius: 4px; }
+  .trang-mo .nuoc h3 { display: inline; font-size: 1.25rem; margin: 0; }
+  .trang-mo .nuoc .so { margin-left: 0.4rem; color: var(--phu); font-size: 0.9rem; }
   .trang-mo .nuoc ul { list-style: none; padding: 0; margin: 0; }
-  .trang-mo .nuoc > ul { display: grid; gap: 1.1rem; }
+  .trang-mo .nuoc > ul { display: grid; gap: 1.1rem 2rem; padding: 0.25rem 0 1.25rem; }
+  @media (min-width: 52rem) { .trang-mo .nuoc > ul { grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); padding-left: 1.1rem; } }
   .trang-mo .noi { scroll-margin-top: 1rem; }
   .trang-mo .noi:target { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); border-radius: 6px; outline: 6px solid color-mix(in oklab, var(--lien-ket) 8%, transparent); }
   .trang-mo .noi h4 { margin: 0; font: 600 1.0625rem/1.6 var(--sans); }

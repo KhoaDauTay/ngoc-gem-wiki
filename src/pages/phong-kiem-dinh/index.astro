@@ -111,7 +111,7 @@ const cheDo = [
 </style>
 
 <script>
-  import { daThamDinh, docCo, docTienDo, xoaTienDo, type CheDo } from '../../game/luu';
+  import { demThamDinh, docCo, docTienDo, xoaTienDo, type CheDo } from '../../game/luu';
   const ds: CheDo[] = ['kiemDinh', 'thatGia', 'thuatNgu', 'nguonGoc'];
   const nutXoa = document.querySelector<HTMLButtonElement>('[data-xoa]')!;
 
@@ -119,13 +119,12 @@ const cheDo = [
   const nutChinh = document.querySelector<HTMLAnchorElement>('[data-nut-chinh]');
   if (nutChinh && docCo('pkd-da-tap').length) nutChinh.textContent = 'Vào ca kiểm định';
 
-  // Tiến độ Sổ mẫu: chỉ đếm đá còn chơi được (slug nhúng lúc build).
+  // Tiến độ Sổ mẫu: chỉ đếm đá làm đáp án được (slug nhúng lúc build), không tính trả mẫu.
   const dong = document.querySelector<HTMLElement>('[data-choi-duoc]');
   const soEl = document.querySelector<HTMLElement>('[data-da-tham-dinh]');
   if (dong && soEl) {
-    const choi = new Set((dong.dataset.choiDuoc ?? '').split(' ').filter(Boolean));
-    const n = [...daThamDinh()].filter((s) => choi.has(s)).length;
-    soEl.textContent = `Đã thẩm định ${n}/${choi.size} loại đá.`;
+    const { n, tong } = demThamDinh((dong.dataset.choiDuoc ?? '').split(' ').filter(Boolean));
+    soEl.textContent = `Đã thẩm định ${n}/${tong} loại đá.`;
   }
 
   function ve() {

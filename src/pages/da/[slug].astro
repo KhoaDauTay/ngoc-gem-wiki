@@ -7,6 +7,7 @@ import BoAnh from '../../components/BoAnh.astro';
 import HopAnh from '../../components/HopAnh.astro';
 import MucLuc from '../../components/MucLuc.astro';
 import LoatBai from '../../components/LoatBai.astro';
+import ChiMucTen from '../../components/ChiMucTen.astro';
 import { thongTinAnh } from '../../anh';
 import { getEntry } from 'astro:content';
 import { MAU_SAC } from '../../lua-chon';
@@ -42,8 +43,9 @@ const CHIP_TOI_DA = 6;
 const deNham = await khopDeNham(entry);
 // V15: đá làm đáp án được ở Ca kiểm định thì có link đo thử ngay sau thân bài.
 const thuBan = (await slugChoiDuoc()).has(entry.id) ? urlThu(entry.id) : null;
-// Xưởng: dụng cụ có số đo cho đá này (đã lên trang mục, đã có file dụng cụ). Script dưới dời khối vào mục
-// "Nhận biết & kiểm định" (dưới bảng đầu tiên); không có JS hoặc bài không có mục đó thì khối nằm ngay sau thân bài.
+// Xưởng: dụng cụ có số đo cho đá này (đã lên trang mục, đã có file dụng cụ). Script dưới dời cả khối thử (Xưởng +
+// "Thử kiểm định viên này") xuống cuối mục "Nhận biết & kiểm định" (trước h2 kế tiếp); không có JS hoặc bài không
+// có mục đó thì khối nằm ngay sau thân bài.
 const thuXuong = await dungCuCuaDa(entry.id);
 const XUONG_TOI_DA = 6;
 
@@ -64,6 +66,8 @@ const mucThem = [
   tinNguong.length > 0 && { slug: 'tn', text: 'Tín ngưỡng & phong thủy' },
   boAnh.length > 0 && { slug: 'bo-anh', text: 'Bộ ảnh' },
 ].filter(Boolean) as { slug: string; text: string }[];
+// Cùng ngưỡng với MucLuc (≥ 3 mục): ít hơn thì thanh điện thoại chỉ còn nút Thông số, không có hộp Mục lục.
+const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >= 3;
 ---
 <Base title={`${data.ten}${tenEn ? ` (${tenEn})` : ''} — Ngọc`} description={data.moTa}>
   <!-- Khung đầu trang nhận ô đá "bay" từ kho, chỉ khi vừa mở từ trang chủ hoặc /da/ (xem Base.astro, Kho.astro).
@@ -122,12 +126,18 @@ const mucThem = [
   </header>
 
   <div class="wrap bai">
-    <!-- Điện thoại: mục lục gập đặt trước Thông số để thân bài không bị đẩy xa; màn rộng dùng bản trong cột bên -->
+    <!-- Điện thoại (PD-4): một thanh hai nút Mục lục / Thông số. Không JS thì thanh ẩn, dùng mục lục gập
+         và hộp Thông số mở sẵn như cũ. Màn rộng dùng bản mục lục trong cột bên. -->
+    <div class="thanh-bai" hidden>
+      {coMucLuc && <button type="button" class="nut-bai" data-mo-ml aria-haspopup="dialog">Mục lục</button>}
+      <button type="button" class="nut-bai" data-mo-ts aria-controls="ts-gon" aria-expanded="false">Thông số</button>
+    </div>
+    <script is:inline>(() => { const b = document.currentScript.previousElementSibling; b.hidden = false; b.parentElement.classList.add('co-thanh'); })();</script>
     <MucLuc headings={headings} them={mucThem} mo={false} demSo class="ml-hep" />
     <aside class="thong-so" aria-labelledby="ts">
       <!-- Điện thoại: cả khối gập lại (nhãn đã có Nhóm, Độ cứng, Mỏ) để đoạn mở bài nằm trong hai màn hình đầu.
            Màn rộng: luôn mở, dòng tóm tắt bị ẩn. Không có JS thì mở sẵn ở mọi cỡ. -->
-      <details class="ts-gon" open>
+      <details class="ts-gon" id="ts-gon" open>
       <summary><span class="tom-tat">Thông số ngọc học, màu và nơi xuất hiện</span></summary>
       <h2 id="ts">Thông số</h2>
       {thongSo.length ? (
@@ -168,27 +178,33 @@ const mucThem = [
     </aside>
 
     <article class="noi-dung" data-pagefind-body>
+      <ChiMucTen ten={data.ten} tenEn={data.tenEn} />
       <div data-bo-anh><Content /><HopAnh mau={data.mau} /></div>
-      {thuXuong.length > 0 && (
-        <nav class="thu-xuong" aria-labelledby="tx" data-pagefind-ignore>
-          <h3 id="tx">Thử trong Xưởng</h3>
-          <ul>
-            {thuXuong.slice(0, XUONG_TOI_DA).map((t) => <li><a href={urlXuong(t.ma, entry.id)}>{t.ten}</a></li>)}
-            <li><a class="moi" href={`/phong-kiem-dinh/xuong/?da=${entry.id}`}>{thuXuong.length > XUONG_TOI_DA ? 'Thêm dụng cụ' : 'Mọi dụng cụ'}</a></li>
-          </ul>
-        </nav>
+      {(thuXuong.length > 0 || thuBan) && (
+        <div class="khoi-thu" data-pagefind-ignore>
+          {thuXuong.length > 0 && (
+            <nav class="thu-xuong" aria-labelledby="tx">
+              <h3 id="tx">Thử trong Xưởng</h3>
+              <ul>
+                {thuXuong.slice(0, XUONG_TOI_DA).map((t) => <li><a href={urlXuong(t.ma, entry.id)}>{t.ten}</a></li>)}
+                <li><a class="moi" href={`/phong-kiem-dinh/xuong/?da=${entry.id}`}>{thuXuong.length > XUONG_TOI_DA ? 'Thêm dụng cụ' : 'Mọi dụng cụ'}</a></li>
+              </ul>
+            </nav>
+          )}
+          {thuBan && <p class="thu-ban"><a class="nut-thu" href={thuBan}>Thử kiểm định viên này</a></p>}
+        </div>
+      )}
+      {(thuXuong.length > 0 || thuBan) && (
         <script is:inline>(() => {
           const k = document.currentScript.previousElementSibling;
           const h = document.getElementById('nhan-biet-kiem-dinh');
           if (!h || !k.parentElement.contains(h.parentElement)) return;
-          // Ngay dưới bảng đầu tiên của mục; mục không có bảng thì cuối mục (trước h2 sau hoặc dòng "Bài gốc").
-          let n = h.nextElementSibling;
-          while (n && !/^H[12]$/.test(n.tagName) && !n.classList.contains('cuon-bang') && !/^Bài gốc:/.test(n.textContent.trim())) n = n.nextElementSibling;
-          if (n && n.classList.contains('cuon-bang')) n.after(k);
-          else if (n) n.before(k);
+          // PD-9: cuối mục (trước h2 kế tiếp hoặc dòng "Bài gốc"), không cắt giữa bảng đầu và các mục con.
+          let cuoi = h, n = h.nextElementSibling;
+          while (n && !/^H[12]$/.test(n.tagName) && !/^Bài gốc:/.test(n.textContent.trim())) { cuoi = n; n = n.nextElementSibling; }
+          if (n) n.before(k); else cuoi.after(k);
         })();</script>
       )}
-      {thuBan && <p class="thu-ban" data-pagefind-ignore><a class="nut-thu" href={thuBan}>Thử kiểm định viên này</a></p>}
 
       {deNham.length > 0 && (
         <section aria-labelledby="dn">
@@ -243,11 +259,64 @@ const mucThem = [
       <div data-pagefind-ignore><NguonSach nguon={data.nguon} /></div>
     </article>
   </div>
+  {coMucLuc && (
+    <>
+      <!-- Điện thoại: đọc qua thanh thì nút Mục lục dính đáy; hai nút cùng mở một hộp thoại. Không hiệu ứng trượt. -->
+      <button type="button" class="nut-bai nut-ml-day" data-mo-ml aria-haspopup="dialog" hidden>Mục lục</button>
+      <dialog class="hop-ml" aria-labelledby="hop-ml-ten" style={`--gem:${data.mau}`}>
+        <div class="hop-ml-dau">
+          <h2 id="hop-ml-ten">Mục lục</h2>
+          <button type="button" class="dong-ml" data-dong-ml>Đóng</button>
+        </div>
+        <MucLuc headings={headings} them={mucThem} phang />
+      </dialog>
+    </>
+  )}
 </Base>
+
+<script>
+  // PD-4: thanh Mục lục / Thông số trên điện thoại (thanh chỉ hiện dưới 60rem, xem CSS).
+  const thanh = document.querySelector<HTMLElement>('.bai.co-thanh > .thanh-bai');
+  const ts = document.querySelector<HTMLDetailsElement>('#ts-gon');
+  const nutTs = thanh?.querySelector<HTMLButtonElement>('[data-mo-ts]');
+  if (ts && nutTs) {
+    const dongBo = () => nutTs.setAttribute('aria-expanded', String(ts.open));
+    nutTs.addEventListener('click', () => { ts.open = !ts.open; });
+    ts.addEventListener('toggle', dongBo);
+    dongBo();
+  }
+  const hop = document.querySelector<HTMLDialogElement>('dialog.hop-ml');
+  if (hop && thanh) {
+    for (const n of document.querySelectorAll<HTMLButtonElement>('[data-mo-ml]')) n.addEventListener('click', () => hop.showModal());
+    hop.querySelector('[data-dong-ml]')?.addEventListener('click', () => hop.close());
+    hop.addEventListener('click', (e) => {
+      // Bấm nền ngoài hộp thì đóng (Esc đã có sẵn ở <dialog>). Nền cũng trả target là dialog, nên so toạ độ.
+      if (e.target === hop) {
+        const r = hop.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) hop.close();
+        return;
+      }
+      // Bấm một mục: đóng hộp trước rồi mới nhảy, để việc trả focus về nút không kéo trang về chỗ cũ.
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+      if (!a) return;
+      e.preventDefault();
+      hop.close();
+      if (location.hash === a.hash) document.getElementById(decodeURIComponent(a.hash.slice(1)))?.scrollIntoView();
+      else location.hash = a.hash;
+    });
+    // Nút dính đáy chỉ hiện khi thanh đã cuộn lên khỏi màn hình.
+    const day = document.querySelector<HTMLButtonElement>('.nut-ml-day');
+    if (day) new IntersectionObserver(([e]) => { day.hidden = e.isIntersecting || e.boundingClientRect.top > 0; }).observe(thanh);
+  }
+</script>
 
 <style>
   .dau { padding-top: 0.5rem; }
-  .thu-ban { margin: 1.5rem 0 0; }
+  /* Khối thử: Xưởng và "Thử kiểm định viên này" đi cùng nhau ở cuối mục Nhận biết & kiểm định */
+  .khoi-thu { margin: 1.75rem 0; }
+  .khoi-thu .thu-xuong { margin: 0; }
+  .thu-ban { margin: 0; }
+  .thu-xuong + .thu-ban { margin-top: 0.75rem; }
   /* Thử trong Xưởng: hàng chip dụng cụ, vạch trái màu đá như nhãn phụ dưới bảng kiểm định */
   .thu-xuong {
     margin: 1.75rem 0; padding: 0.85rem 1rem 1rem; background: var(--nhan); border: 1px solid var(--ke);
@@ -328,14 +397,47 @@ const mucThem = [
   }
   .bai { display: grid; gap: 3rem; grid-template-columns: minmax(0, 1fr); padding-top: 2.5rem; }
   @media (max-width: 40rem) { .bai { gap: 2rem; padding-top: 1.5rem; } }
-  @media (min-width: 60rem) { .bai { grid-template-columns: 17rem minmax(0, 42rem); } .thong-so { align-self: start; } }
-  /* L18: cửa sổ thấp thì cột cuộn theo trang (không cuộn trong cuộn); chỉ dính khi màn đủ cao.
-     Trần max-height giữ làm lưới an toàn cho cột quá dài trên màn cao, ít khi chạm. */
-  @media (min-width: 60rem) and (min-height: 56rem) { .thong-so { position: sticky; top: 1.5rem; max-height: calc(100dvh - 3rem); overflow-y: auto; overscroll-behavior: contain; } }
-  /* Mục lục: bản gập trước Thông số trên điện thoại, bản mở trong cột bên trên màn rộng */
+  /* PD-3: cột bên cao bằng thân bài (không align-self: start), gồm hai khối: Thông số cuộn theo trang, rồi Mục lục
+     dính trên. Mục lục ngắn hơn cả cột cũ nên dính từ cửa sổ cao 40rem (màn 1280×800 vẫn dính); thấp hơn thì cuộn theo
+     trang, không cuộn trong cuộn (L18). max-height chỉ là lưới an toàn cho bài rất nhiều mục. */
+  @media (min-width: 60rem) { .bai { grid-template-columns: 17rem minmax(0, 42rem); } }
+  @media (min-width: 60rem) and (min-height: 40rem) {
+    .thong-so :global(.ml-rong) { position: sticky; top: 1.5rem; max-height: calc(100dvh - 3rem); overflow-y: auto; overscroll-behavior: contain; }
+  }
+  /* Mục lục: không JS thì bản gập đặt trước Thông số trên điện thoại; màn rộng dùng bản mở trong cột bên */
   .bai > :global(.ml-hep) { padding: 0.5rem 0.9rem; margin-bottom: -1rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
   @media (min-width: 60rem) { .bai > :global(.ml-hep) { display: none; } }
   @media (max-width: 59.99rem) { .thong-so :global(.ml-rong) { display: none; } }
+  /* PD-4: thanh hai nút trên điện thoại thay cho hai hộp gập chồng nhau */
+  .nut-bai {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.3rem 1.1rem;
+    font: 500 1rem/1.2 var(--sans); color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px; cursor: pointer;
+  }
+  .nut-bai:hover { border-color: color-mix(in oklab, var(--gem, var(--lien-ket)) 60%, var(--muc)); }
+  .nut-bai:focus-visible, .dong-ml:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .nut-bai[aria-expanded='true'] { color: #fff; background: var(--muc); border-color: var(--muc); }
+  .thanh-bai:not([hidden]) { display: flex; gap: 0.5rem; margin-bottom: -1rem; }
+  .thanh-bai > .nut-bai { flex: 1; }
+  .co-thanh > :global(.ml-hep) { display: none; }
+  @media (max-width: 59.99rem) {
+    .co-thanh .ts-gon > summary { display: none; }
+    .co-thanh .thong-so:has(.ts-gon:not([open])) { display: none; }
+  }
+  .nut-ml-day { position: fixed; z-index: 20; right: 1rem; bottom: max(1rem, env(safe-area-inset-bottom)); box-shadow: 0 4px 14px rgb(19 33 42 / 0.22); }
+  .nut-ml-day[hidden] { display: none; }
+  @media (min-width: 60rem) { .thanh-bai:not([hidden]), .nut-ml-day:not([hidden]) { display: none; } }
+  .hop-ml {
+    width: min(26rem, calc(100vw - 2rem)); max-height: min(80dvh, 40rem); padding: 1rem 1.25rem 1.25rem;
+    color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 8px; overscroll-behavior: contain;
+  }
+  .hop-ml::backdrop { background: rgb(19 33 42 / 0.45); }
+  .hop-ml-dau { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
+  .hop-ml-dau h2 { margin: 0; font-size: 1.25rem; }
+  .dong-ml {
+    min-height: 2.75rem; padding: 0.3rem 0.9rem; font: 500 0.95rem/1 var(--sans); color: var(--lien-ket);
+    background: none; border: 1px solid var(--ke); border-radius: 999px; cursor: pointer;
+  }
+  .hop-ml :global(.muc-luc a) { padding-block: 0.6rem; }
   .thong-so h3 { font: 600 0.95rem/1.4 var(--sans); color: var(--phu); margin: 1.25rem 0 0.4rem; }
   .mo a { font-weight: 500; }
   .noi-gon summary { cursor: pointer; width: fit-content; margin: 0 0 0.4rem; font-size: 0.95rem; color: var(--phu); border-radius: 2px; }
@@ -396,6 +498,4 @@ const mucThem = [
     box-shadow: inset -1px 0 0 var(--ke);
   }
   .noi-dung :global(.cuon-bang tbody tr:nth-child(even) > :first-child) { background: color-mix(in oklab, var(--ke) 22%, var(--nen)); }
-  /* Thuật ngữ ở cột đầu: hộp định nghĩa sẽ bị khung cuộn cắt và đè bảng trên điện thoại, nên chỉ giữ link */
-  @media (max-width: 40rem) { .noi-dung :global(.cuon-bang :is(td, th):first-child .giai) { display: none !important; } }
 </style>

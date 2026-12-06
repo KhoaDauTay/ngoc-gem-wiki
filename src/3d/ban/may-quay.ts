@@ -7,11 +7,14 @@
 // ghé mắt vào thị kính khúc xạ kế (TrangThaiDat.gheMat) là một điểm đặt nữa, cùng nhịp 450 ms.
 // Đợt "hình trong dụng cụ" (#16): kính lúp phóng = hẹp góc nhìn theo cạnh ngắn (bo-cuc.ts fovLup), máy quay đứng yên;
 // tỉ lệ đá theo bán kính thật của mẫu (tiLeLup, TrangThaiDat.banKinh) để 2,5× đá vẫn nằm trọn trong vòng thị kính.
+// v2 (3D-Đ4): khung dọc (tỉ lệ < 0,9) nâng máy quay nhìn dốc hơn và dời ảnh lên cho chân trời bàn về 13,5% trên cùng
+// (bo-cuc.ts khungDoc); phần dời này chạy cùng nhịp máy quay, cộng với lệch của datVungTrong (lấy phần lớn hơn).
 import * as THREE from 'three';
 import type { DiemMay, HopBao, MaDungCu, NguCanh, PhanCanh } from '../hop-dong';
 import { easeOutCubic } from '../nen/hoat-canh';
 import {
-  GHE_MAT, LUP_DOI_NET, LUP_LECH, MS_CHUYEN, RONG_CAN, TI_LE_PHAN_CUC, VI_TRI_CAMERA, fovLup, khopRong, rongChatLong, tiLeLup,
+  GHE_MAT, LUP_DOI_NET, LUP_LECH, MS_CHUYEN, TI_LE_PHAN_CUC, VI_TRI_CAMERA, fovLup, khopRong, khungDoc, rongCan, rongChatLong,
+  tiLeLup,
 } from './bo-cuc';
 import { MAT_LANG_KINH } from './dung-cu/khuc-xa-ke';
 import { MAT_DIA_PC } from './dung-cu/phan-cuc';
@@ -72,6 +75,8 @@ const goc = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new 
   new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
 const hopTam = new THREE.Box3();
 const lechLup = LUP_LECH.clone().normalize();
+/** Phần chiều cao dời ảnh lên của khung dọc, theo điểm đặt tinhDich đã tính (DiemMay không có trường này). */
+const docCua = new WeakMap<DiemMay, number>();
 
 export function taoMayQuay(nc: NguCanh): MayQuay {
   const { may, giam, canvas } = nc;
@@ -92,11 +97,15 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
   let lechDich = 0, lechHien = 0, lechTu = 0, lechBd = 0, lechChay = false;
   let le = { tren: 0, duoi: 0 };
   let pb = 0;
+  // Khung dọc: phần chiều cao dời ảnh lên (0–1), đi cùng lần chuyển máy quay.
+  let docTu = 0, docDich = 0, docHien = 0;
 
+  /** v: lệch của vùng trong (px). Lệch thật = phần lớn hơn của v và lệch khung dọc, không quá 30% chiều cao. */
   function apLech(v: number) {
     lechHien = v;
-    if (Math.abs(v) < 0.5) may.clearViewOffset();
-    else may.setViewOffset(W, H, 0, v, W, H);
+    const L = Math.min(0.3 * H, Math.max(v, docHien * H));
+    if (Math.abs(L) < 0.5) may.clearViewOffset();
+    else may.setViewOffset(W, H, 0, L, W, H);
     pb++;
   }
   function tinhLechDich() {
@@ -122,6 +131,10 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
     may.updateProjectionMatrix();
     may.lookAt(nhin);
     chuyen = false;
+    if (docHien !== docDich) {
+      docHien = docDich;
+      apLech(lechHien);
+    }
     pb++;
   }
 
@@ -130,10 +143,13 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
 
   const mq: MayQuay = {
     diToi(d, t = MS_CHUYEN, tre = 0) {
-      const giong = d.pos.distanceToSquared(dichPos) < 1e-8 && d.nhin.distanceToSquared(dichNhin) < 1e-8 && Math.abs(d.fov - dichFov) < 1e-4;
+      const doc = docCua.get(d) ?? 0;
+      const giong = d.pos.distanceToSquared(dichPos) < 1e-8 && d.nhin.distanceToSquared(dichNhin) < 1e-8 && Math.abs(d.fov - dichFov) < 1e-4
+        && Math.abs(doc - docDich) < 1e-6;
       dichPos.copy(d.pos);
       dichNhin.copy(d.nhin);
       dichFov = d.fov;
+      docDich = doc;
       if (t <= 0) {
         datNgay();
       } else if (giam.matches) {
@@ -143,6 +159,7 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
         tuPos.copy(may.position);
         tuNhin.copy(nhin);
         tuFov = may.fov;
+        docTu = docHien;
         bd = performance.now();
         ms = t;
         treMs = Math.max(0, tre);
@@ -210,7 +227,7 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
       s.tiLeDich = 0.62;
       const nang = s.coNhan ? 0.75 : 0;
       const { daDich } = s;
-      let rong = RONG_CAN[ma] ?? RONG_CAN.nghi;
+      let rong = rongCan(ma, W / H);
       if (ma === 'kinh-lup') {
         // Máy quay nhắm thẳng vào tâm viên đá (kể cả khi đá nằm trên ổ nhẫn), nhìn chếch từ trên.
         // Núm lấy nét dời đá dọc trục nhìn (máy quay đứng yên): mặt phẳng nét đi xuyên viên đá.
@@ -266,6 +283,9 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
         if (s.coNhan) ra.nhin.y = 1.1;
       }
       khop(ra.pos, ra.nhin, ra.fov, rong);
+      // Khung dọc: nhìn dốc hơn, dời ảnh lên. Không áp cho chất lỏng (cần nhìn ngang thành lọ) và chế độ không lùi máy
+      // quay (kính lúp, ghé mắt); kính phân cực đã nhìn từ trên nên khungDoc tự bỏ qua.
+      docCua.set(ra, rong > 0 && ma !== 'chat-long' ? khungDoc(ra.pos, ra.nhin, ra.fov, W / H) : 0);
       return ra;
     },
     datFov(fov) {
@@ -300,6 +320,10 @@ export function taoMayQuay(nc: NguCanh): MayQuay {
         may.position.lerpVectors(tuPos, dichPos, e);
         nhin.lerpVectors(tuNhin, dichNhin, e);
         may.fov = tuFov + (dichFov - tuFov) * e;
+        if (docTu !== docDich) {
+          docHien = docTu + (docDich - docTu) * e;
+          apLech(lechHien);
+        }
         may.updateProjectionMatrix();
         may.lookAt(nhin);
         pb++;

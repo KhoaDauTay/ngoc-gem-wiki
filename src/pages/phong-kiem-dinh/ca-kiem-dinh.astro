@@ -17,7 +17,7 @@ const tuSo = (await getCollection('thuatNgu'))
   .map((t) => ({ slug: t.id, ten: t.data.ten, dinhNghia: t.data.dinhNghia }));
 ---
 <Base title="Ca kiểm định — Phòng kiểm định — Ngọc" description="Bàn thẩm định ảo: đo một viên đá lạ bằng dụng cụ trên bàn, rồi gọi đúng tên.">
-  <!-- P3, P6: bàn chỉ tải phần dữ liệu của bàn, tải trước từ head; module 3D tải song song (ban-tham-dinh.ts). -->
+  <!-- P3, P6: bàn chỉ tải phần dữ liệu của bàn, tải trước từ head; module 3D chỉ tải khi bàn gần màn hình, lần chạm đầu hoặc lúc rảnh (3D-Đ5, choGanMan trong ban-tham-dinh.ts). -->
   <link slot="head" rel="preload" href="/phong-kiem-dinh/du-lieu-ban.json" as="fetch" crossorigin="anonymous" />
   <div class="wrap pkd bt" data-pkd data-du-lieu="/phong-kiem-dinh/du-lieu-ban.json">
     <header class="pkd-dau">

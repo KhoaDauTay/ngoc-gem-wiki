@@ -24,16 +24,18 @@ loiVao:
       - nhan: Thuật ngữ
         duongDan: /thuat-ngu/
   - ten: Học kiểm định
-    moTa: Đi theo lộ trình từ kính lúp tới phổ, rồi tự thử sức với từng ca trong phòng kiểm định.
+    moTa: Đi theo lộ trình từ kính lúp tới phổ, tự cầm từng dụng cụ ở Xưởng, rồi làm từng ca trong phòng kiểm định.
     lienKet:
       - nhan: Lộ trình học kiểm định
         duongDan: /chu-de/lo-trinh-hoc-kiem-dinh/
       - nhan: 'Kiểm định 1: kính lúp và quan sát'
         duongDan: /chu-de/kiem-dinh-1-kinh-lup-va-quan-sat/
-      - nhan: Phòng kiểm định (trò chơi)
-        duongDan: /phong-kiem-dinh/
       - nhan: Bao thể là gì
         duongDan: /chu-de/bao-the-la-gi/
+      - nhan: Xưởng dụng cụ
+        duongDan: /phong-kiem-dinh/xuong/
+      - nhan: Phòng kiểm định
+        duongDan: /phong-kiem-dinh/
   - ten: Mua trang sức
     moTa: Hỏi người bán những gì, đọc chứng thư ra sao, và đá đã xử lý khác đá tự nhiên ở đâu.
     lienKet:

@@ -56,7 +56,9 @@
   grid-area: san; position: relative; overflow: hidden; border-radius: 8px; background: var(--ban-san);
   height: clamp(240px, 50svh, 56dvh); touch-action: pan-y;
 }
-@media (min-width: 48rem) { .bt-san { height: auto; aspect-ratio: 16 / 10; max-height: 72vh; min-height: 22rem; } }
+/* GD-1: bề rộng theo cột (width 100%, min-width 0), không để min-height kéo bề rộng qua aspect-ratio làm sân khấu che giá. */
+@media (min-width: 48rem) { .bt-san { width: 100%; min-width: 0; height: auto; aspect-ratio: 16 / 10; max-height: 72vh; min-height: 15rem; } }
+@media (min-width: 48rem) and (max-width: 80rem) { .bt-san { max-height: 60vh; } }
 .bt-san > [data-canh] { position: absolute; inset: 0; z-index: var(--z-canh); touch-action: pan-y; }
 .bt-san > [data-canh]:focus-visible { outline: 2px solid var(--vang); outline-offset: -4px; }
 .bt-canh { position: absolute; inset: 0; }

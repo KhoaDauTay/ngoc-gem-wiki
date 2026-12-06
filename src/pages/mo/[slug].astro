@@ -5,6 +5,7 @@ import BanDoMo from '../../components/BanDoMo.astro';
 import LuoiDa from '../../components/LuoiDa.astro';
 import NguonSach from '../../components/NguonSach.astro';
 import HopAnh from '../../components/HopAnh.astro';
+import ChiMucTen from '../../components/ChiMucTen.astro';
 import { KIEU_MO } from '../../lua-chon';
 
 export async function getStaticPaths() {
@@ -55,7 +56,7 @@ const CHIP_TOI_DA = 6;
       {data.moTa && <p class="mo-ta">{data.moTa}</p>}
     </header>
     <div class="than">
-      <div class="noi-dung" data-bo-anh data-pagefind-body><Content /><HopAnh /></div>
+      <div class="noi-dung" data-bo-anh data-pagefind-body><ChiMucTen ten={data.ten} them={[data.tinh, data.tinhNay]} /><Content /><HopAnh /></div>
       <aside><BanDoMo mo={mo} dangXem={entry.id} /></aside>
     </div>
     {da.length > 0 && (

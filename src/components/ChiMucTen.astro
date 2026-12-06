@@ -1,0 +1,18 @@
+---
+// Tên bài cho Pagefind: h1 và tên tiếng Anh thường nằm ngoài vùng data-pagefind-body,
+// nên đặt khối này ở ĐẦU vùng đó. Pagefind vẫn chỉ mục phần tử `hidden` (đã thử với 1.6),
+// nên khối không hiện ra và trình đọc màn hình không đọc lặp tên bài. Thêm meta "ten": trọng số 10 chưa đủ đưa bài
+// "Hồng ngọc" lên đầu khi tìm "ruby" (bài chủ đề nhắc "ruby" nhiều lần); trường meta được Pagefind 1.6 chỉ mục và cộng điểm riêng.
+interface Props {
+  ten: string;
+  tenEn?: string | null;
+  /** Tên khác muốn tìm ra bài, vd. tỉnh của mỏ. */
+  them?: (string | null | undefined)[];
+}
+const { ten, tenEn, them = [] } = Astro.props;
+const ds = [ten, tenEn, ...them]
+  .map((s) => s?.trim())
+  .filter((s): s is string => !!s)
+  .filter((s, i, a) => a.findIndex((x) => x.toLocaleLowerCase('vi') === s.toLocaleLowerCase('vi')) === i);
+---
+<p hidden data-pagefind-weight="10" data-pagefind-meta="ten">{ds.join(', ')}</p>

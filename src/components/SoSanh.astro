@@ -23,4 +23,13 @@ const chuThich = chinh && khac.length ? `Thông số ${chinh.data.ten} đặt c�
   .khoi-so-sanh { margin: 1.75rem 0; }
   h3 { margin: 0; font-size: 1.15rem; }
   .khoi-so-sanh :global(.cuon) { margin-top: 0.6rem; }
+  /* PD-7: bảng hai–ba đá vừa cột chữ, không cuộn ngang. Bố cục cố định: cột nhãn 11ch, các cột đá chia đều,
+     chữ dài (công thức, dải chiết suất) xuống dòng trong ô. Từ bốn đá trở lên giữ bảng cuộn ngang như cũ.
+     Ba đá dưới 30rem cũng cuộn (mỗi cột đá còn quá hẹp). */
+  .khoi-so-sanh :global(.so-sanh:not(:has(thead th:nth-of-type(4)))) { table-layout: fixed; }
+  .khoi-so-sanh :global(.so-sanh:not(:has(thead th:nth-of-type(4))) :is(thead td, tbody th)) { width: 11ch; min-width: 0; white-space: normal; }
+  .khoi-so-sanh :global(.so-sanh:not(:has(thead th:nth-of-type(4))) :is(td, th)) { overflow-wrap: anywhere; }
+  @media (max-width: 29.99rem) {
+    .khoi-so-sanh :global(.so-sanh:has(thead th:nth-of-type(3)):not(:has(thead th:nth-of-type(4)))) { table-layout: auto; }
+  }
 </style>

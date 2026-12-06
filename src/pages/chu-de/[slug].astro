@@ -7,6 +7,7 @@ import BoAnh from '../../components/BoAnh.astro';
 import HopAnh from '../../components/HopAnh.astro';
 import MucLuc from '../../components/MucLuc.astro';
 import LoatBai from '../../components/LoatBai.astro';
+import ChiMucTen from '../../components/ChiMucTen.astro';
 import ThanhLoTrinh from '../../components/ThanhLoTrinh.astro';
 import TheChuDe from '../../components/TheChuDe.astro';
 import { layKhu, timViTri, baiDocTiep } from '../../trang-chu-de';
@@ -108,6 +109,7 @@ const docTiep = await baiDocTiep(dsKhu, entry.id);
       <div class="cot">
         <div class="noi-dung">
           <div class:list={[{ 'tin-nguong': tinNguong }]} data-pagefind-body>
+            <ChiMucTen ten={data.ten} />
             {tinNguong && (
               <div class="luu-y" data-pagefind-ignore>
                 <p class="ten-luu-y">Quan niệm dân gian</p>

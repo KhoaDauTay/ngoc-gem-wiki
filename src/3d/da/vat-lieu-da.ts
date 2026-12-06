@@ -19,6 +19,7 @@
 //   - hạ chất lượng (datMucHa, hieu-nang.ts gọi khi khung chậm): 1 tắt nhân đôi BVH, 2 soi lúp vẫn 3 bước sóng,
 //     3 bỏ BVH và transmission: bậc Cao vẽ đá bằng khúc xạ giả như Vừa (không RT khúc xạ).
 // Bậc Cao + đá giác trong suốt: thử khúc xạ BVH (khuc-xa-bvh.ts, import động, chunk riêng); lỗi thì giữ MeshPhysical.
+// Mesh chỉ đổi sang shader BVH sau khi shader đã biên dịch cho đúng cảnh (đèn, bóng, đích vẽ; v2 3D-Đ2).
 //
 // Thứ tự vẽ (chế độ tập trung, bao thể theo độ sâu): viên đá KHÔNG ghi độ sâu khi còn nhìn xuyên được
 // (đá trong suốt ở danh sách transmissive, đá đục và shader BVH ở danh sách trong suốt), nên bao thể bên trong
@@ -34,7 +35,7 @@ import { ganHieuUng, type HieuUngVatLieu } from './hieu-ung';
 import { IOR_VE_KHI_THIEU, maTruong, mauHapThu, taoKhucXaGia } from './khuc-xa-gia';
 import { taoLuotPhanCuc, type LuotPhanCuc } from './phan-cuc-da';
 import type { KhucXaBvh } from './khuc-xa-bvh';
-import { dangKyBienThe } from '../hieu-nang';
+import { bienDichTruoc, dangKyBienThe } from '../hieu-nang';
 
 const TRANG = new THREE.Color('#fff');
 /** Cự ly hấp thụ ở tỉ lệ 1 (đơn vị cục bộ của đá). 0,8 ở tỉ lệ 0,62 của V14 → giữ màu V14 ở góc toàn bàn. */
@@ -296,6 +297,8 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
   let nap: THREE.Mesh | null = null;
   const vlNap = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, transparent: true });
   let bvh: KhucXaBvh | null = null;
+  /** Chương trình BVH đã biên dịch cho mesh này với đèn của cảnh thật (3D-Đ2): chưa thì mesh giữ MeshPhysical. */
+  let bvhSan = false;
   let bvhHuy: (() => void) | null = null;
   let huaBvh: Promise<void> | null = null;
   let daHuy = false;
@@ -335,7 +338,24 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     // Bậc Cao: đá đang mang bvh.vl thì vatLieu (UV, phân cực đổi sang) không nằm trong cảnh lúc chuanBiCanh; khai báo
     // để biên dịch sẵn cả hai (A5), bật UV/phân cực lần đầu không giật.
     dangKyBienThe(m, vatLieu);
-    if (bvh) dangKyBienThe(m, bvh.vl);
+    if (bvh) {
+      if (!bvhSan) void bienDichBvh(m, bvh);
+      dangKyBienThe(m, bvh.vl);
+    }
+  }
+
+  /**
+   * 3D-Đ2: biên dịch shader BVH cho mesh (bản sao trong cảnh tạm, đèn và bóng của cảnh thật, đúng đích vẽ) rồi mới cho
+   * mesh đổi sang. Đổi ngay thì lần vẽ đầu biên dịch đồng bộ (giật). Trong lúc chờ, mesh giữ MeshPhysical.
+   */
+  function bienDichBvh(m: THREE.Mesh, sm: KhucXaBvh): Promise<void> {
+    if (!nc) return Promise.resolve();
+    return bienDichTruoc(nc.renderer, nc.canh, nc.may, m, [sm.vl]).then(() => {
+      if (bvh !== sm || daHuy) return;
+      bvhSan = true;
+      capVatLieuMesh();
+      nc.yeuCauVe();
+    });
   }
 
   const thuocTiLe = (o: THREE.Object3D) => {
@@ -355,7 +375,7 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
   const truocVeBvh = () => {
     if (mesh && bvh && mesh.material === bvh.vl) bvh.truocVe(mesh);
   };
-  const muonBvh = () => !!bvh && caoThat(bac) && cheDo === 'thuong';
+  const muonBvh = () => !!bvh && bvhSan && caoThat(bac) && cheDo === 'thuong';
   function capVatLieuMesh() {
     if (!mesh) return;
     const dich = muonBvh() ? bvh!.vl : vatLieu;
@@ -370,19 +390,24 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     if (!nc || !caoThat(bac) || !hopBvh || bvh || daHuy) return Promise.resolve();
     huaBvh = import('./khuc-xa-bvh')
       .then((m) => m.taoKhucXa(nc, khoi, ts))
-      .then((sm) => {
-        huaBvh = null;
-        if (!sm) return;
-        if (daHuy || !caoThat(bac)) { sm.dispose(); return; }
+      .then(async (sm) => {
+        if (!sm) { huaBvh = null; return; }
+        if (daHuy || !caoThat(bac)) { huaBvh = null; sm.dispose(); return; }
         bvh = sm;
+        bvhSan = false;
         bvhHuy = () => sm.dispose();
-        if (mesh) dangKyBienThe(mesh, sm.vl);
         sm.datMucHa(mucHa);
         sm.datLup(lup);
         sm.datDaSac(daSac);
         sm.datTruong(maTruong(truongLup));
-        capVatLieuMesh();
-        nc.yeuCauVe();
+        // Chưa có mesh: ganMesh biên dịch khi gắn. Có mesh: chờ biên dịch xong (bienDichBvh tự đổi vật liệu).
+        if (mesh) {
+          const m = mesh;
+          const xong = bienDichBvh(m, sm);
+          dangKyBienThe(m, sm.vl);
+          await xong;
+        }
+        huaBvh = null;
       })
       .catch((e) => {
         huaBvh = null;
@@ -447,13 +472,14 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     return luotPC.buocTheta(dt, !!nc?.giam.matches);
   }
 
-  /** Biên dịch trước lượt vẽ phân cực bằng cảnh tạm (ShaderMaterial không phụ thuộc đèn: chương trình dùng lại được). */
+  /**
+   * Biên dịch trước lượt vẽ phân cực. ShaderMaterial không dùng đèn nhưng khoá chương trình của three vẫn gồm số đèn,
+   * số bóng: biên dịch trong cảnh trống (như trước v2) ra khoá lệch, một chương trình thừa sinh sau chuanBiCanh (HUD
+   * Vừa: "da-phan-cuc"). Nay lấy đèn của cảnh thật qua bienDichTruoc (3D-Đ2b), khoá trùng bản chuanBiCanh đã có.
+   */
   function chuanBiPC(): Promise<void> {
     if (!nc || !luotPC) return Promise.resolve();
-    const thu = new THREE.Scene();
-    const m = new THREE.Mesh(luotPC.mesh.geometry, luotPC.vatLieu);
-    thu.add(m);
-    return nc.renderer.compileAsync(thu, nc.may).catch(() => {}).finally(() => { thu.remove(m); });
+    return bienDichTruoc(nc.renderer, nc.canh, nc.may, luotPC.mesh, [luotPC.vatLieu]);
   }
 
   /** Áp bậc b (đổi bậc hoặc mức hạ 3 đổi): khúc xạ giả / transmission / BVH theo caoThat. */
@@ -473,6 +499,7 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
       if (mesh && mesh.material === bvh.vl) mesh.material = vatLieu;
       bvhHuy?.();
       bvh = null;
+      bvhSan = false;
       bvhHuy = null;
     }
     void taiBvh();

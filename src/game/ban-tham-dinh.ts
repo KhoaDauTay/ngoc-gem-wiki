@@ -179,11 +179,7 @@ type CheDoCa = 'thuong' | 'thu' | 'lam-lai' | 'tap';
 export async function khoiDongBan(goc: HTMLElement) {
   const dangTai = $('[data-dang-tai]', goc);
   dangTai.textContent = 'Đang tải dữ liệu…';
-  // P6: tải module 3D (và three) song song với dữ liệu thay vì sau đó. Gần như cùng điều kiện với hinhMacDinh() bên dưới
-  // (không gọi chonBac ở đây; máy cảm ứng bậc Thấp có thể tải thừa). Lỗi tải để dung3D báo khi thật sự dựng.
-  if (new URLSearchParams(location.search).get('canh') !== '2d' && docHinh() === '3d' && coWebGL2()) {
-    import('../3d/ban').catch(() => undefined);
-  }
+  // 3D-Đ5: không tải module 3D (và three) lúc mở trang; dung3D chỉ chạy sau choGanMan (cuối hàm).
   const dlTai = await taiDuLieu(goc);
   if (!dlTai) {
     // Lỗi tải (mạng, trang vừa cập nhật): một nút thử lại, không bắt người chơi tìm nút tải lại của trình duyệt.
@@ -2697,6 +2693,40 @@ export async function khoiDongBan(goc: HTMLElement) {
   // ?dc=<ma>: cầm sẵn dụng cụ (từ bài Kiểm định).
   const dcUrl = q.get('dc');
   if (dcUrl && GIA_DUNG_CU.some((g) => g.ma === dcUrl) && s && !s.xong) chonDungCu(dcUrl as MaDungCu);
-  if (hinhMuon === '3d') void dung3D();
-  else dangTai.hidden = true;
+  // 3D-Đ5: chỉ import cảnh bàn khi sân khấu gần màn hình, lần chạm/phím đầu, hoặc lúc rảnh; trước đó hình 2D.
+  dangTai.hidden = true;
+  if (hinhMuon === '3d') choGanMan(sanKhau, () => { if (hinhMuon === '3d') void dung3D(); });
+}
+
+/**
+ * 3D-Đ5: gọi `lam` đúng một lần, khi điều kiện đầu tiên xảy ra: `khung` cách màn hình không quá một chiều cao
+ * (IntersectionObserver, rootMargin 100%), lần chạm hay phím đầu, hoặc lúc trình duyệt rảnh sau 4 s.
+ * `import()` trong dung3D để Vite (preload-helper) chèn modulepreload cho hai chunk three ngay lúc đó.
+ */
+export function choGanMan(khung: Element, lam: () => void) {
+  let xong = false;
+  const huy: (() => void)[] = [];
+  const chay = () => {
+    if (xong) return;
+    xong = true;
+    for (const h of huy) h();
+    lam();
+  };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((ds) => { if (ds.some((d) => d.isIntersecting)) chay(); }, { rootMargin: '100% 0px' });
+    io.observe(khung);
+    huy.push(() => io.disconnect());
+  }
+  const suKien = ['pointerdown', 'keydown'] as const;
+  for (const ten of suKien) window.addEventListener(ten, chay, { capture: true, passive: true });
+  huy.push(() => { for (const ten of suKien) window.removeEventListener(ten, chay, { capture: true }); });
+  let idRanh = 0;
+  const hen = window.setTimeout(() => {
+    if ('requestIdleCallback' in window) idRanh = window.requestIdleCallback(chay, { timeout: 1000 });
+    else chay();
+  }, 4000);
+  huy.push(() => {
+    window.clearTimeout(hen);
+    if (idRanh && 'cancelIdleCallback' in window) window.cancelIdleCallback(idRanh);
+  });
 }

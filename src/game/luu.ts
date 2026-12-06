@@ -285,7 +285,10 @@ function banGhiHopLe(b: unknown): b is BanGhi {
 }
 
 const TEN_KET_CA: Record<KetQuaLichSu, string> = { dung: 'Đúng', sai: 'Sai nguồn gốc', tra: 'Trả mẫu' };
-/** MauDaQua → BanGhi. id ổn định theo lúc xong và hạt giống, nên chuyển lại hay ghi lại không sinh dòng trùng. */
+/**
+ * MauDaQua → BanGhi. id ổn định theo lúc xong và hạt giống, nên chuyển lại hay ghi lại không sinh dòng trùng.
+ * Ca trả mẫu không có `moLai`: không mở lại ca hỏng, chỉ mở ca mới với đá đó (luật v2 GD-8).
+ */
 function mauThanhBanGhi(m: MauDaQua): BanGhi {
   return {
     id: `c-${m.ngay.toString(36)}-${(m.hatGiong >>> 0).toString(36)}`,
@@ -294,9 +297,16 @@ function mauThanhBanGhi(m: MauDaQua): BanGhi {
     ket: m.ketQua,
     tom: `${TEN_KET_CA[m.ketQua]}, ${m.soDo} phép đo (tối thiểu ${m.toiThieu})`,
     diem: m.diem,
-    moLai: urlLamLai(m.hatGiong, m.slug, m.nguonEp),
+    ...(m.ketQua === 'tra' ? {} : { moLai: urlLamLai(m.hatGiong, m.slug, m.nguonEp) }),
     rieng: { ...m },
   };
+}
+
+/** Bỏ `moLai` khỏi ca trả mẫu (dòng ghi trước v2 còn link `?ca=` tới ca hỏng). */
+function boMoLaiTra(b: BanGhi): BanGhi {
+  if (b.tro !== 'ca-kiem-dinh' || b.ket !== 'tra' || b.moLai === undefined) return b;
+  const { moLai: _m, ...con } = b;
+  return con;
 }
 
 /** Ghi sổ; đầy thì cắt dần nửa cũ rồi ghi lại. Trả false nếu không ghi được gì (bị chặn): chỉ nhớ trong phiên. */
@@ -321,7 +331,7 @@ function ghep(cu: BanGhi[], moi: BanGhi[]): BanGhi[] {
 function docSoDayDu(): SoChung {
   const v = docJson('local', KHOA_SO) as Partial<SoChung> | null;
   let so: SoChung = v && v.phienBan === 1 && Array.isArray(v.ds)
-    ? { phienBan: 1, ds: v.ds.filter(banGhiHopLe), daChuyen: Array.isArray(v.daChuyen) ? v.daChuyen.filter(laChuoi) : [] }
+    ? { phienBan: 1, ds: v.ds.filter(banGhiHopLe).map(boMoLaiTra), daChuyen: Array.isArray(v.daChuyen) ? v.daChuyen.filter(laChuoi) : [] }
     : soPhien ? { ...soPhien, ds: [...soPhien.ds], daChuyen: [...soPhien.daChuyen] } : { phienBan: 1, ds: [], daChuyen: [] };
   if (!so.daChuyen.includes(KHOA_LICH_SU_CU)) {
     // Lịch sử kiểm định V15 → sổ chung. Không xoá khoá cũ. Ghi không được thì lần sau chuyển lại (id ổn định, không trùng).
@@ -350,12 +360,12 @@ function ghiBanGhiDayDu(b: BanGhiVao, cuoi?: number): string {
   const bay = Date.now();
   const id = b.id || `${bay.toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const cu = so.ds.find((x) => x.id === id);
-  const moi: BanGhi = {
+  const moi: BanGhi = boMoLaiTra({
     ...cu, ...b, id,
     luc: cu?.luc ?? b.luc ?? bay,
     cuoi: cuoi ?? bay,
     ...(b.daKhac ? { daKhac: [...new Set(b.daKhac)].slice(0, 10) } : {}),
-  };
+  });
   if (!banGhiHopLe(moi)) return id;
   ghiSo({ ...so, ds: ghep(so.ds, [moi]) });
   return id;
@@ -429,9 +439,23 @@ export function ghiCo(ten: TenCo, gt: string): void {
   ghiJson('local', ten, ds);
 }
 
-/** Slug các đá đã thẩm định xong ít nhất một lần (có trong lịch sử, hoặc Sổ mẫu ghi đã nhận ra). Đo thử không tính. */
+/**
+ * Slug các đá đã thẩm định ít nhất một lần: ca `dung` hoặc `sai` (sai nguồn gốc vẫn gọi đúng loài), hoặc Sổ mẫu ghi
+ * đã nhận ra. Trả mẫu (`tra`) và đo thử không tính.
+ */
 export function daThamDinh(ls: MauDaQua[] = docLichSu(), so: Record<string, TrangThaiMau> = docSoMau()): Set<string> {
-  const kq = new Set(ls.map((m) => m.slug));
+  const kq = new Set(ls.filter((m) => m.ketQua !== 'tra').map((m) => m.slug));
   for (const [slug, t] of Object.entries(so)) if (t.nhanRa > 0) kq.add(slug);
   return kq;
+}
+
+/**
+ * "Đã thẩm định n/m loại đá" cho /phong-kiem-dinh/ và /lich-su/. `choiDuoc` = slug đá làm đáp án được
+ * (`coTheLamDapAn`, nhúng lúc build qua slugChoiDuoc); đá đã bỏ khỏi game không vào tử số.
+ */
+export function demThamDinh(choiDuoc: Iterable<string>, daQua: Set<string> = daThamDinh()): { n: number; tong: number } {
+  const choi = new Set(choiDuoc);
+  let n = 0;
+  for (const s of choi) if (daQua.has(s)) n++;
+  return { n, tong: choi.size };
 }

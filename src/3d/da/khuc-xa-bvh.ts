@@ -184,8 +184,8 @@ void main() {
   float F = f0 + ( 1.0 - f0 ) * pow( 1.0 - c, 5.0 );
   vec3 phanXa = nenDinh( moiTruong( reflect( rd, n ) ) * sangMT, 1.6 );
   vec3 ra = mau * ( 1.0 - F ) + phanXa * F;
-  // Chặn NaN/Inf (NaN qua bloom từng làm màn đen).
-  if ( any( isnan( ra ) ) || any( isinf( ra ) ) ) ra = vec3( 0.0 );
+  // Chặn NaN/Inf (NaN qua bloom từng làm màn đen). So bit mũ (toàn 1 = NaN/Inf): isnan có thể bị HLSL của ANGLE bỏ.
+  if ( any( equal( floatBitsToUint( ra ) & uvec3( 0x7f800000u ), uvec3( 0x7f800000u ) ) ) ) ra = vec3( 0.0 );
   gl_FragColor = vec4( clamp( ra, vec3( 0.0 ), vec3( 16.0 ) ), 1.0 );
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -438,12 +438,14 @@ export async function taoKhucXa(nc: NguCanh, khoi: KhoiDa, ts: ThongSoDa): Promi
   };
 
   // Biên dịch thử trước khi giao: lỗi (GPU không hỗ trợ usampler/vòng lặp) thì trả null để dùng MeshPhysical.
+  // Đèn, bóng lấy từ cảnh thật (v2 3D-Đ2): khoá chương trình của three gồm số đèn, số bóng kể cả với ShaderMaterial,
+  // biên dịch trong cảnh trống ra một chương trình không bao giờ dùng, còn lần vẽ thật lại biên dịch đồng bộ.
   const thu = new THREE.Scene();
   thu.environment = env;
   const m = new THREE.Mesh(khoi.hinh, vl);
   thu.add(m);
   try {
-    await nc.renderer.compileAsync(thu, nc.may);
+    await nc.renderer.compileAsync(thu, nc.may, nc.canh);
     const ct = (nc.renderer.properties.get(vl) as { currentProgram?: { diagnostics?: { runnable: boolean } } }).currentProgram;
     if (ct?.diagnostics && !ct.diagnostics.runnable) throw new Error('shader khúc xạ không biên dịch được');
   } catch (e) {

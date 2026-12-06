@@ -28,9 +28,12 @@ khu:
     docThem:
       - hieu-ung-khuc-xa
     lienKet:
+      - nhan: Xưởng dụng cụ
+        duongDan: /phong-kiem-dinh/xuong/
+        moTa: Tự cầm từng dụng cụ ở Xưởng, rồi làm một ca kiểm định.
       - nhan: Phòng kiểm định
         duongDan: /phong-kiem-dinh/
-        moTa: Học xong bốn chặng thì thử sức với từng ca, soi và đo một viên đá rồi kết luận nó là gì.
+        moTa: Soi và đo một viên đá lạ, rồi tự kết luận nó là gì.
   - ten: Mua và chăm sóc trang sức
     ma: mua-va-cham-soc
     tenLoiVao: Sắp mua đá

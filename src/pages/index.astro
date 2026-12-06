@@ -20,6 +20,11 @@ const soChuDe = (await getCollection('chuDe')).length;
   <section class="hero wrap">
     <h1>Sổ tay đá quý</h1>
     <p class="dan">Viên đá là khoáng vật gì, nhận biết ra sao, dễ nhầm với gì, khai thác ở đâu.</p>
+    {loiVao.length > 0 && (
+      <nav class="nhay" aria-label="Bắt đầu theo nhu cầu">
+        <ul>{loiVao.map((t, i) => <li><a href={`#nc-${i}`}>{t.ten}</a></li>)}</ul>
+      </nav>
+    )}
   </section>
 
   <h2 class="an-chu">Kho đá quý</h2>
@@ -67,6 +72,18 @@ const soChuDe = (await getCollection('chuDe')).length;
   .hero h1 { font-size: clamp(2.25rem, 5vw, 3.25rem); margin: 0 0 0.4rem; letter-spacing: -0.02em; }
   .dan { max-width: 40rem; font-size: 1.05rem; color: var(--phu); margin: 0; }
   @media (max-width: 48rem) { .hero { padding: 1rem 0 0.75rem; } .dan { font-size: 0.95rem; } }
+  /* Điện thoại: kho đá dài, ba thẻ "Bắt đầu theo nhu cầu" nằm rất sâu, nên có ba nút nhảy thẳng tới thẻ */
+  .nhay { display: none; }
+  @media (max-width: 48rem) {
+    .nhay { display: block; margin-top: 0.75rem; }
+    .nhay ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .nhay a {
+      display: inline-flex; align-items: center; min-height: 44px; padding: 0.3rem 1rem;
+      color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px; font-size: 0.95rem;
+    }
+    .nhay a:hover { border-color: var(--lien-ket); color: var(--muc); }
+    .nhay a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  }
 
   /* Bắt đầu theo nhu cầu: ba thẻ nhãn trắng (như thẻ danh sách), mỗi link là một hàng bấm được */
   .nhu-cau { margin: 1rem auto 3.5rem; }
@@ -74,7 +91,7 @@ const soChuDe = (await getCollection('chuDe')).length;
   .the-nhu-cau { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
   @media (min-width: 52rem) { .the-nhu-cau { grid-template-columns: repeat(3, 1fr); gap: 1rem; } }
   .the-nhu-cau > li { display: flex; flex-direction: column; padding: 1.1rem 1.25rem 0.6rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
-  .the-nhu-cau h3 { margin: 0; font-size: 1.3rem; }
+  .the-nhu-cau h3 { margin: 0; font-size: 1.3rem; scroll-margin-top: 1rem; }
   .the-nhu-cau p { margin: 0.35rem 0 0.9rem; color: var(--phu); font-size: 0.95rem; line-height: 1.55; }
   .the-nhu-cau .ds { margin-top: auto; }
   .the-nhu-cau .ds li:last-child { border-bottom: 0; }

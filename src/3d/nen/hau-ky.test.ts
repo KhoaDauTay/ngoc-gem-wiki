@@ -1,7 +1,10 @@
 // Thử hàm thuần của hậu kỳ kính lúp: node --experimental-strip-types --test src/3d/nen/hau-ky.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COC, KHUNG_KINH, banKinhCoC, heSoMeo, toiKhungKinh, tronMucCoC } from './hau-ky-thuan.ts';
+import { LuminosityHighPassShader } from 'three/addons/shaders/LuminosityHighPassShader.js';
+import {
+  COC, FS_HOAN_THIEN, KHUNG_KINH, TRAN_SANG, banKinhCoC, heSoMeo, locNanJs, toiKhungKinh, tronMucCoC, vaLocNan,
+} from './hau-ky-thuan.ts';
 
 test('mặt nạ khung kính khớp nền CSS .bt-kinh: trong tới 88%, 0,6 ở 92%, đen ở 100%', () => {
   assert.equal(toiKhungKinh(0), 0);
@@ -68,4 +71,46 @@ test('trộn mức: tổng 1, 0 px chỉ ảnh nét, trần chỉ mức ¼, liê
     for (let i = 0; i < 3; i++) assert.ok(Math.abs(w[i] - truoc[i]) < 0.02, `nhảy ở r=${r}`);
     truoc = w.slice();
   }
+});
+
+// ---- 3D-Đ1: chặn NaN/Inf ----
+const coLoc = (fs: string) => fs.includes('vec4 locNan(') && /floatBitsToUint\( c \) & uvec4\( 0x7f800000u \)/.test(fs);
+const conDocTho = (fs: string) => /texture2D\(\s*tDiffuse\s*,/.test(fs.replace(/vec4 docLoc[^\n]*/, ''));
+
+test('high-pass của bloom (three r181): vá được, mọi lần đọc ảnh cảnh đi qua locNan, khai báo hàm trước main', () => {
+  const { fs, soCho } = vaLocNan(LuminosityHighPassShader.fragmentShader);
+  assert.ok(soCho >= 1, 'tìm thấy chỗ đọc tDiffuse');
+  assert.ok(coLoc(fs));
+  assert.ok(!conDocTho(fs), 'không còn chỗ đọc tDiffuse chưa lọc');
+  assert.ok(fs.indexOf('vec4 locNan(') < fs.search(/void\s+main\s*\(/));
+  assert.ok(fs.includes(`vec4( ${TRAN_SANG.toFixed(1)} )`), 'kẹp trần sáng');
+});
+
+test('pass hoàn thiện: cả ba lần đọc (khung kính) và lần đọc thường đều đi qua locNan', () => {
+  assert.ok(coLoc(FS_HOAN_THIEN));
+  assert.ok(!conDocTho(FS_HOAN_THIEN));
+  assert.equal((FS_HOAN_THIEN.match(/docLoc\( tDiffuse,/g) ?? []).length, 4);
+});
+
+test('vaLocNan: hàm chèn sau khai báo tDiffuse (hàm phụ đọc ảnh trước main vẫn biên dịch được); vá hai lần không chồng', () => {
+  const goc = `uniform sampler2D tDiffuse;
+varying vec2 vUv;
+vec4 mau(vec2 uv) { return texture2D(tDiffuse, uv); }
+void main() { gl_FragColor = mau(vUv); }`;
+  const { fs, soCho } = vaLocNan(goc);
+  assert.equal(soCho, 1);
+  assert.ok(fs.indexOf('vec4 docLoc(') < fs.indexOf('vec4 mau('));
+  const lai = vaLocNan(fs);
+  assert.equal(lai.fs, fs);
+  assert.equal((lai.fs.match(/vec4 locNan\(/g) ?? []).length, 1);
+  // Không có chỗ đọc: giữ nguyên, báo 0.
+  assert.deepEqual(vaLocNan('void main() { gl_FragColor = vec4(1.0); }').soCho, 0);
+});
+
+test('locNanJs (bản JS của shader): NaN/Inf về 0 cả bốn kênh, sáng quá kẹp ở trần, số thường giữ nguyên', () => {
+  assert.deepEqual(locNanJs([NaN, 1, 1, 1]), [0, 0, 0, 0]);
+  assert.deepEqual(locNanJs([1, Infinity, 0, 1]), [0, 0, 0, 0]);
+  assert.deepEqual(locNanJs([1, 1, -Infinity, 1]), [0, 0, 0, 0]);
+  assert.deepEqual(locNanJs([200, 0.5, 0, 1]), [TRAN_SANG, 0.5, 0, 1]);
+  assert.deepEqual(locNanJs([0.2, 0.3, 0.4, 1]), [0.2, 0.3, 0.4, 1]);
 });

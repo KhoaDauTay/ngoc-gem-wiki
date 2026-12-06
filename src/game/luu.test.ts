@@ -140,3 +140,36 @@ test('ghiDoXuong gộp cùng dụng cụ + cùng đá trong 30 phút', (t) => {
   assert.equal(so.length, 3);
   assert.equal(so.at(-1)?.rieng?.soLan, 1);
 });
+
+test('trả mẫu không vào daThamDinh; dung và sai (sai nguồn gốc) có', () => {
+  const tra: MauDaQua = { ...mau(0), slug: 'tourmaline', ketQua: 'tra', diem: 0 };
+  L.ghiMau(tra);
+  assert.equal(L.daThamDinh(undefined, {}).size, 0, 'một lần trả mẫu tourmaline không tính là đã thẩm định');
+  assert.deepEqual(L.demThamDinh(['tourmaline', 'hong-ngoc'], L.daThamDinh(undefined, {})), { n: 0, tong: 2 });
+  L.ghiMau({ ...mau(1), slug: 'hong-ngoc', ketQua: 'sai' });
+  L.ghiMau({ ...mau(2), slug: 'spinel', ketQua: 'dung' });
+  assert.deepEqual([...L.daThamDinh(undefined, {})].sort(), ['hong-ngoc', 'spinel']);
+  // Đá không làm đáp án được (spinel không có trong danh sách) không vào tử số.
+  assert.deepEqual(L.demThamDinh(['tourmaline', 'hong-ngoc'], L.daThamDinh(undefined, {})), { n: 1, tong: 2 });
+  // Sổ mẫu đã nhận ra vẫn tính.
+  const so = { tourmaline: { gap: 1, nhanRa: 1, nguonGoc: 0, lanCuoi: 1 } };
+  assert.ok(L.daThamDinh(undefined, so).has('tourmaline'));
+});
+
+test('ca trả mẫu không có link mở lại ca (?ca=), kể cả dòng ghi trước v2', () => {
+  L.ghiMau({ ...mau(0), ketQua: 'tra' });
+  L.ghiMau({ ...mau(1), ketQua: 'dung' });
+  const [tra, dung] = L.docSo();
+  assert.equal(tra.ket, 'tra');
+  assert.equal(tra.moLai, undefined);
+  assert.match(dung.moLai ?? '', /\?ca=/);
+  // Dòng cũ trong sổ còn moLai: đọc lại thì bỏ.
+  const tho = docSoTho();
+  tho.ds[0].moLai = `/phong-kiem-dinh/ca-kiem-dinh/?ca=1&da=${tra.da}`;
+  kho.setItem('ngoc-lich-su', JSON.stringify(tho));
+  assert.equal(L.docSo()[0].moLai, undefined);
+  // Ghi lại cùng id (gộp với bản cũ) cũng không mang moLai về.
+  kho.setItem('ngoc-lich-su', JSON.stringify(tho));
+  L.ghiMau({ ...mau(0), ketQua: 'tra' });
+  assert.equal(docSoTho().ds.find((b: { id: string }) => b.id === tra.id).moLai, undefined);
+});

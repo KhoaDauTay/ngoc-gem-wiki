@@ -1,6 +1,8 @@
 ---
-// Thuật ngữ trong thân bài ({% tu muc="..." %}…{% /tu %}): rê chuột hoặc tab tới để xem định nghĩa,
-// bấm để sang trang Thuật ngữ. Màn cảm ứng: chạm lần đầu mở định nghĩa, chạm lần nữa mới sang trang.
+// Thuật ngữ trong thân bài ({% tu muc="..." %}…{% /tu %}). Chú giải là một popover (lớp trên cùng, không bị
+// khung cuộn của bảng cắt): rê chuột hoặc tab tới thì mở, Esc hay chạm ra ngoài thì đóng. Chạm vào từ chỉ mở
+// chú giải, không rời bài; muốn sang trang Thuật ngữ thì bấm "Xem trong Thuật ngữ" trong hộp.
+// Bấm chuột vào từ vẫn sang trang Thuật ngữ như link thường. Trình duyệt không có popover: link thường.
 import { getEntry } from 'astro:content';
 interface Props { muc: string }
 const { muc } = Astro.props;
@@ -12,54 +14,68 @@ dem.set(Astro.request, theoTrang);
 const lan = (theoTrang.get(muc) ?? 0) + 1;
 theoTrang.set(muc, lan);
 const id = lan === 1 ? `tu-${muc}` : `tu-${muc}-${lan}`;
+const href = `/thuat-ngu/#${muc}`;
 ---
 {t ? (
-  <span class="tu"><a href={`/thuat-ngu/#${muc}`} aria-describedby={id}><slot /></a><span class="giai" role="tooltip" id={id} data-pagefind-ignore><strong>{t.data.ten}</strong>{t.data.tenEn && <> ({t.data.tenEn})</>}: {t.data.dinhNghia}</span></span>
+  <span class="tu"><a href={href} aria-describedby={id}><slot /></a><span class="giai" popover="auto" id={`${id}-hop`} data-pagefind-ignore><span id={id}><strong>{t.data.ten}</strong>{t.data.tenEn && <> ({t.data.tenEn})</>}: {t.data.dinhNghia}</span><a class="xem" href={href}>Xem trong Thuật ngữ</a></span></span>
 ) : <slot />}
 <script>
-  // Esc ẩn định nghĩa đang mở (WCAG 1.4.13); rời chuột/tiêu điểm thì cho hiện lại.
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.tu:hover, .tu:focus-within, .tu.mo').forEach((t) => { t.classList.add('an'); t.classList.remove('mo'); }); });
-  for (const t of document.querySelectorAll<HTMLElement>('.tu')) {
-    for (const ev of ['mouseleave', 'focusout']) t.addEventListener(ev, () => t.classList.remove('an'));
-    // Thuật ngữ sát mép phải: dịch hộp định nghĩa sang trái để không tràn ra ngoài màn hình.
-    const canh = () => {
-      const g = t.querySelector<HTMLElement>('.giai')!;
-      g.style.translate = '';
-      const du = g.getBoundingClientRect().right - (document.documentElement.clientWidth - 16);
-      if (du > 0) g.style.translate = `${-du}px 0`;
+  const coPopover = 'popover' in HTMLElement.prototype;
+  if (coPopover) {
+    const LE = 16;
+    const dangMo = (g: HTMLElement) => g.matches(':popover-open');
+    // Đặt hộp ngay dưới từ (thiếu chỗ thì lên trên), không tràn mép màn hình. Lớp trên cùng + position: absolute
+    // tính theo cả trang, nên cuộn trang thì hộp đi theo từ.
+    const dat = (a: HTMLElement, g: HTMLElement) => {
+      const r = a.getBoundingClientRect();
+      const rong = document.documentElement.clientWidth;
+      const w = g.offsetWidth, h = g.offsetHeight;
+      const trai = Math.max(LE, Math.min(r.left, rong - LE - w));
+      const tren = r.bottom + 6 + h > innerHeight && r.top - 6 - h > 0 ? r.top - 6 - h : r.bottom + 6;
+      g.style.left = `${trai + scrollX}px`;
+      g.style.top = `${tren + scrollY}px`;
     };
-    t.addEventListener('mouseenter', canh);
-    t.addEventListener('focusin', canh);
-    // Không rê chuột được: chạm lần đầu chỉ mở định nghĩa (đóng các hộp khác), không rời bài.
-    t.querySelector('a')!.addEventListener('click', (e) => {
-      if (!matchMedia('(hover: none)').matches || t.classList.contains('mo')) return;
-      e.preventDefault();
-      document.querySelectorAll('.tu.mo').forEach((k) => k.classList.remove('mo'));
-      t.classList.remove('an');
-      t.classList.add('mo');
-      canh();
-    });
+    for (const t of document.querySelectorAll<HTMLElement>('.tu')) {
+      const a = t.querySelector<HTMLAnchorElement>(':scope > a');
+      const g = t.querySelector<HTMLElement>(':scope > .giai');
+      if (!a || !g) continue;
+      let hen = 0;
+      let cham = false;
+      const mo = () => {
+        clearTimeout(hen);
+        if (!dangMo(g)) g.showPopover();
+        dat(a, g);
+      };
+      const dong = (cho = 200) => {
+        clearTimeout(hen);
+        hen = window.setTimeout(() => { if (dangMo(g)) g.hidePopover(); }, cho);
+      };
+      t.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') mo(); });
+      t.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') dong(); });
+      a.addEventListener('pointerdown', (e) => { cham = e.pointerType !== 'mouse'; });
+      // Focus bằng bàn phím thì mở; focus do chạm thì để click xử lý.
+      a.addEventListener('focus', () => { if (a.matches(':focus-visible')) mo(); });
+      t.addEventListener('focusout', (e) => { if (!t.contains(e.relatedTarget as Node | null)) dong(0); });
+      a.addEventListener('click', (e) => {
+        if (!cham) return;
+        cham = false;
+        e.preventDefault();
+        mo();
+      });
+      addEventListener('resize', () => { if (dangMo(g)) dat(a, g); });
+    }
   }
-  // Chạm ra ngoài thì đóng hộp đang mở.
-  addEventListener('click', (e) => {
-    const trong = (e.target as Element).closest?.('.tu');
-    document.querySelectorAll('.tu.mo').forEach((k) => { if (k !== trong) k.classList.remove('mo'); });
-  });
 </script>
 <style>
-  .tu { position: relative; }
-  .tu a { color: inherit; box-shadow: none; font-weight: inherit; text-decoration: underline dotted color-mix(in oklab, var(--lien-ket) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+  .tu a:not(.xem) { color: inherit; box-shadow: none; font-weight: inherit; text-decoration: underline dotted color-mix(in oklab, var(--lien-ket) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
   .giai {
-    position: absolute; left: 0; top: calc(100% + 0.4rem); z-index: 5; width: min(20rem, 80vw);
-    padding: 0.6rem 0.8rem; font-size: 0.9rem; line-height: 1.55; font-weight: 400; font-style: normal;
+    position: absolute; inset: auto; margin: 0; border: 0; overflow: visible;
+    width: min(20rem, calc(100vw - 2rem)); padding: 0.6rem 0.8rem; font-size: 0.9rem; line-height: 1.55; font-weight: 400; font-style: normal;
     background: var(--muc); color: white; border-radius: 6px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
     display: none;
   }
-  /* Cầu nối phủ khe giữa từ và hộp: rê chuột từ chữ xuống hộp không làm hộp biến mất (WCAG 1.4.13). */
-  .giai::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 0.5rem; }
-  .tu:is(:hover, :focus-within):not(.an) .giai { display: block; }
-  @media (hover: none) {
-    .tu:is(:hover, :focus-within):not(.an) .giai { display: none; }
-    .tu.mo:not(.an) .giai { display: block; }
-  }
+  .giai:popover-open { display: block; }
+  .xem { display: inline-block; margin-top: 0.4rem; color: white; font-weight: 500; text-decoration: underline; text-underline-offset: 0.2em; box-shadow: none; }
+  .xem:hover { color: white; text-decoration-thickness: 2px; }
+  .xem:focus-visible { outline: 2px solid white; outline-offset: 2px; border-radius: 2px; }
 </style>

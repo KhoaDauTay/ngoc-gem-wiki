@@ -24,9 +24,45 @@ const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
   </div>
 </Base>
 <script is:inline>
-  // Pagefind tự sinh vào /pagefind/ sau khi build; giao diện tự dịch theo <html lang="vi">.
+  // Pagefind tự sinh vào /pagefind/ sau khi build. Chữ giao diện ghi đè bản dịch có sẵn của Pagefind
+  // cho đúng chính tả site (xoá, hoá…).
   // Bộ lọc "Loại trang" lấy từ <meta data-pagefind-filter="Loại trang[content]"> trong Base.astro.
   const goiY = document.querySelector('.goi-y');
+  const CHU = {
+    placeholder: 'Tên đá, thuật ngữ, mỏ…',
+    search_label: 'Tìm trong Ngọc',
+    clear_search: 'Xoá',
+    load_more: 'Xem thêm kết quả',
+    filters_label: 'Lọc kết quả',
+    results_label: 'Kết quả tìm',
+    zero_results: 'Không có kết quả cho “[SEARCH_TERM]”',
+    one_result: '[COUNT] kết quả cho “[SEARCH_TERM]”',
+    many_results: '[COUNT] kết quả cho “[SEARCH_TERM]”',
+    total_zero_results: 'Không có kết quả',
+    total_one_result: '[COUNT] kết quả',
+    total_many_results: '[COUNT] kết quả',
+    alt_search: 'Không có kết quả cho “[SEARCH_TERM]”. Đang hiện kết quả cho “[DIFFERENT_TERM]”',
+    search_suggestion: 'Không có kết quả cho “[SEARCH_TERM]”. Thử một trong các từ sau:',
+    searching: 'Đang tìm “[SEARCH_TERM]”…',
+    error_search: 'Không tìm được',
+    filter_selected_one: 'Đã chọn [COUNT]',
+    filter_selected_many: 'Đã chọn [COUNT]',
+    input_hint: 'Kết quả hiện ngay khi gõ',
+    loading: 'Đang tải',
+  };
+  // Mỗi bài tối đa 2 kết quả con (mục trong bài) có nhiều chỗ khớp nhất; Pagefind mặc định cho tới 3,
+  // cộng dòng chính là 4.
+  const TOI_DA_CON = 2;
+  const gonKetQua = (r) => {
+    const con = r.sub_results;
+    if (!Array.isArray(con)) return r;
+    const dau = con[0]?.url === (r.meta?.url || r.url) ? 1 : 0;
+    const muc = con.slice(dau);
+    if (muc.length <= TOI_DA_CON) return r;
+    const giu = new Set([...muc].sort((a, b) => b.locations.length - a.locations.length).slice(0, TOI_DA_CON).map((m) => m.url));
+    r.sub_results = [...con.slice(0, dau), ...muc.filter((m) => giu.has(m.url))];
+    return r;
+  };
   const s = document.createElement('script');
   s.src = '/pagefind/pagefind-ui.js';
   s.onload = () => {
@@ -34,12 +70,17 @@ const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
     const ui = new PagefindUI({
       element: '#tim', showSubResults: true, showImages: false, resetStyles: false, autofocus: !q,
       openFilters: ['Loại trang'],
-      translations: { filters_label: 'Lọc kết quả' },
+      translations: CHU,
+      processResult: gonKetQua,
     });
     // Dòng "Thử tìm" chỉ hiện khi ô tìm trống; bấm gợi ý thì tìm ngay, không tải lại trang.
     const o = document.querySelector('#tim input');
     const capNhat = () => { if (goiY) goiY.hidden = !!o?.value.trim(); };
     o?.addEventListener('input', capNhat);
+    // Nút "Xoá" của Pagefind không phát sự kiện input: chờ nó xoá ô rồi hiện lại gợi ý.
+    document.querySelector('#tim')?.addEventListener('click', (e) => {
+      if (e.target.closest('.pagefind-ui__search-clear')) setTimeout(capNhat);
+    });
     goiY?.addEventListener('click', (e) => {
       const a = e.target.closest('a[data-q]');
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;

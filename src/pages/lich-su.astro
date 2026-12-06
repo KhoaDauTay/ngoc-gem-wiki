@@ -180,7 +180,7 @@ const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
 
 <script>
   import {
-    daThamDinh, docLichSu, docSo, docSoMau, docTienDo, xoaLichSu, TEN_TRO,
+    daThamDinh, demThamDinh, docLichSu, docSo, docSoMau, docTienDo, xoaLichSu, TEN_TRO,
     type BanGhi, type CheDo, type LoaiTro,
   } from '../game/luu';
   import { urlCaMoi } from '../game/lien-ket-url';
@@ -308,7 +308,12 @@ const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
 
     const mo = tao('p', 'ls-mo');
     const tenDong = daChinh ? tenHoacSlug(daChinh) : TEN_TRO[b.tro];
-    if (b.tro === 'ca-kiem-dinh' && b.moLai) {
+    if (b.tro === 'ca-kiem-dinh' && b.ket === 'tra') {
+      // Trả mẫu: không mở lại ca hỏng, chỉ ca mới (hạt giống mới) với cùng đá.
+      const moi = link(b.da && b.da in tenDa ? urlCaMoi(b.da) : TRANG_TRO[b.tro], 'Ca mới với đá này', 'pkd-nut');
+      moi.append(anChu(`: ${tenDong}`));
+      mo.append(moi);
+    } else if (b.tro === 'ca-kiem-dinh' && b.moLai) {
       const lai = link(b.moLai, 'Mở lại ca này', 'pkd-nut');
       lai.append(anChu(`: ${tenDong}, ${gioFmt.format(b.cuoi)}`));
       mo.append(lai);
@@ -377,8 +382,8 @@ const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
 
     // Sổ mẫu
     const daQua = daThamDinh(ls, soMau);
-    const n = luoi.filter((li) => daQua.has(li.dataset.slug!)).length;
-    document.querySelector('[data-tien-do]')!.textContent = `Đã thẩm định ${n}/${luoi.length} loại đá.`;
+    const { n, tong } = demThamDinh(luoi.map((li) => li.dataset.slug!), daQua);
+    document.querySelector('[data-tien-do]')!.textContent = `Đã thẩm định ${n}/${tong} loại đá.`;
     for (const li of luoi) {
       const slug = li.dataset.slug!;
       const cua = ls.filter((m) => m.slug === slug);

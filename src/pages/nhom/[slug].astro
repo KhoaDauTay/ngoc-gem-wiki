@@ -3,6 +3,7 @@ import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import LuoiDa from '../../components/LuoiDa.astro';
 import HopAnh from '../../components/HopAnh.astro';
+import ChiMucTen from '../../components/ChiMucTen.astro';
 import MucLuc from '../../components/MucLuc.astro';
 import LoatBai from '../../components/LoatBai.astro';
 import BangSoSanh from '../../components/BangSoSanh.astro';
@@ -101,7 +102,7 @@ const moVN = tatCaMo
 
     <div class="than">
       <aside class="ben"><MucLuc headings={headings} /></aside>
-      <div class="noi-dung"><div data-bo-anh data-pagefind-body><Content /><HopAnh /></div><LoatBai loai="nhom" id={entry.id} /></div>
+      <div class="noi-dung"><div data-bo-anh data-pagefind-body><ChiMucTen ten={data.ten} tenEn={data.tenEn} /><Content /><HopAnh /></div><LoatBai loai="nhom" id={entry.id} /></div>
     </div>
 
   </article>

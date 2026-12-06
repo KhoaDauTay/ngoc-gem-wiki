@@ -210,7 +210,7 @@ const loc = (b: Bai) => `${b.ten} ${b.moTa ?? ''}`;
   .khong-khop a { font-weight: 500; box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--lien-ket) 18%, transparent); }
   @media (max-width: 40rem) { .loc input { width: 100%; } }
 
-  /* Lối vào: bốn thẻ lớn nhảy tới khu (thẻ lộ trình kiểm định nền tối, số bài màu vàng logo) + chip cho các khu còn lại. */
+  /* Lối vào: bốn thẻ lớn nhảy tới khu (thẻ lộ trình kiểm định viền đậm) + chip cho các khu còn lại. */
   .loi-vao ul { list-style: none; margin: 0; padding: 0; }
   .lon { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
   .lon a {
@@ -221,14 +221,14 @@ const loc = (b: Bai) => `${b.ten} ${b.moTa ?? ''}`;
   .lon strong { font: 600 1.25rem/1.25 var(--serif); }
   .lon .cho { font-size: 0.9rem; line-height: 1.45; color: var(--phu); }
   .lon .so { font-size: 0.9rem; color: var(--phu); margin-top: auto; padding-top: 0.25rem; }
-  .lon .toi a { background: var(--muc); border-color: var(--muc); color: #fff; }
-  .lon .toi a:hover { background: color-mix(in oklab, var(--muc) 88%, var(--lien-ket)); }
-  .lon .toi .so, .lon .toi .cho { color: #c9d3d6; }
-  .lon .toi b { color: var(--vang); font-weight: 600; }
-  .lon .toi a:focus-visible { outline-color: var(--muc); }
+  /* Thẻ lộ trình nổi bật bằng viền 2px trên nền trắng; nền tối dễ đọc thành "đang chọn" */
+  .lon .toi a { border: 2px solid var(--muc); padding: calc(1rem - 1px) calc(1.1rem - 1px); }
+  .lon .toi a:hover { border-color: var(--lien-ket); }
+  .lon .toi b { color: var(--muc); font-weight: 600; }
   @media (max-width: 40rem) {
     .lon { gap: 0.5rem; }
     .lon a { grid-template-columns: 1fr auto; align-items: center; padding: 0.7rem 0.9rem; }
+    .lon .toi a { padding: calc(0.7rem - 1px) calc(0.9rem - 1px); }
     .lon strong { font-size: 1.1rem; }
     .lon .cho { display: none; }
     .lon .so { margin: 0; padding: 0; white-space: nowrap; }

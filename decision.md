@@ -4,6 +4,52 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-06 — v2: số và nguồn (B9: NC-1…NC-8)
+- **Quyết định:**
+  - Alexandrite, chrysoberyl-mat-meo: mục "Stone-Sundberg, G&G 49(4) 2013" (trang web GIA tóm tắt, không số trang) thay bằng bài gốc Schmetzer, Bernhardt, Hainschwang, *The Journal of Gemmology* 33(5–6), 2013, trang 131–142 (đã đọc toàn văn, có đủ ý bài dùng). `src/content/nhom/chrysoberyl.mdoc` còn mục cũ, để đợt sau.
+  - Hổ phách: mã bài PLoS ONE (e73150) ghi trong tên nguồn, không ghi vào `trang`, vì `NguonSach.astro` in "tr." trước `trang`.
+  - Ngọc hồng lựu: `thongSo` chỉ giữ dải GIA (1,714–1,888; 3,47–4,15). Số mở rộng 1,895 (andradite, Stockton & Manson qua The Gemology Project) và 4,32 (almandine tinh khiết, Handbook of Mineralogy) chỉ ở hàng bảng, kèm nguồn riêng.
+  - Almandine: ghi cả hai hệ số (Stockton & Manson 1,785–1,830; GIA 1,760–1,820); giữ ranh giới 1,785 almandine/rhodolite.
+- **Đảo ngược:** dễ, sửa trong Keystatic.
+
+### 2026-12-06 — v2: 3D ổn định và khung dọc (B7: 3D-Đ1, 3D-Đ2; B8: 3D-Đ4)
+- **Quyết định:**
+  - Chặn NaN/Inf bằng so bit mũ (`floatBitsToUint(x) & 0x7f800000`), không dùng `isnan`/`isinf`: HLSL của ANGLE (Windows) báo X3577, phép thử `isnan` có thể bị bỏ khi tối ưu. Trần sáng 64 (`TRAN_SANG`) cho mọi lần đọc ảnh cảnh ở hậu kỳ (high-pass bloom, CoC lượt xuống đầu và lượt ghép, pass hoàn thiện).
+  - `?debug=nan` đếm bằng RT FloatType (không HalfFloat như `3d.md`): đọc RGBA/FLOAT chắc chắn được khi có `EXT_color_buffer_float`; máy không đọc được thì báo một lần rồi thôi đếm. `?debug=nan-thu` dựng NaN từ bit (`uintBitsToFloat(0x7fc00000u)`), vì 0.0/0.0 trên ANGLE không ra NaN; điểm 1 px thay quad (đo 3 điểm tối).
+  - Nguyên nhân chương trình sinh sau `chuanBiCanh`: biên dịch trong cảnh trống; khoá chương trình three r181 gồm số đèn, số bóng kể cả ShaderMaterial. Mọi biên dịch trước đi qua `bienDichTruoc` (đèn của cảnh thật); mesh chỉ đổi sang shader BVH khi biên dịch xong.
+  - Khung dọc là tỉ lệ < 0,9: hạ góc ngẩng 6° ngay dưới 0,9, tăng dần tới 10° ở 0,6; chỉ hạ vừa đủ để chân trời bàn về 13,5%, phần thiếu dời ảnh bằng `setViewOffset` (lấy phần lớn hơn của lệch `datVungTrong` và lệch khung dọc, trần 30%).
+  - `RONG_CAN` dọc ở toàn bàn 2,75 (ngang giữ 2,4): 2,4 cắt khúc xạ kế và khay lọ khoảng 40%; 3,5 thấy trọn nhưng đá còn khoảng 18% bề ngang. 2,75: mọi dụng cụ thấy ≥ 70% bề ngang hộp bao, đá khoảng 22,5%.
+  - Không áp khung dọc cho chất lỏng nặng (cần nhìn ngang thành lọ) và chế độ không lùi máy (kính lúp, ghé mắt). Hộp bao `HOP_DC` trong `bo-cuc.test.ts` đo từ mô hình `dung-cu/*.ts`; đổi mô hình thì đo lại.
+- **Đảo ngược:** hằng `KHUNG_DOC`, `RONG_CAN_DOC` (`bo-cuc.ts`), `TRAN_SANG`, `GLSL_LOC_NAN` (`hau-ky-thuan.ts`).
+
+### 2026-12-06 — v2: bàn và Lịch sử (B5: GD-1, 3D-Đ5; B6: GD-8)
+- **Quyết định:**
+  - GD-1: `.bt-san` từ 48rem có `width: 100%; min-width: 0`, giữ `min-height: 15rem` (không bỏ hẳn, để ở 1024 sân khấu không thấp còn 175px); khi bề rộng đã cố định thì `min-height` không kéo bề rộng.
+  - 3D-Đ5: `choGanMan` gọi `dung3D` một lần khi sân khấu cách màn hình ≤ 1 chiều cao, lần chạm/phím đầu ở bất kỳ đâu, hoặc rảnh sau 4 s (`setTimeout` 4000 rồi `requestIdleCallback` hạn 1 s; gọi rIC ngay thì máy thường rảnh dưới 1 s, gần như tải sớm như cũ). Không tự chèn `modulepreload` (tên chunk có mã băm; preload-helper của Vite tự chèn khi `import()` chạy).
+  - GD-8: dòng sổ `ca-kiem-dinh` có `ket: 'tra'` bị bỏ `moLai` ở mức dữ liệu, cả lúc đọc lẫn lúc ghi (`boMoLaiTra`), không chỉ ẩn trên giao diện; dữ liệu V15 trong `rieng` giữ nguyên. Dòng trả mẫu chỉ còn nút "Ca mới với đá này".
+  - "Đã thẩm định n/m" dùng chung `demThamDinh(choiDuoc)`; `choiDuoc` lấy từ `slugChoiDuoc()` (cùng hàm `coTheLamDapAn` mà `ban.ts` xuất lại) để script trình duyệt không kéo `ban.ts` vào.
+  - Sổ mẫu ở `/lich-su/`: trạng thái từng đá "n ca, đúng k" vẫn đếm cả ca trả mẫu; đây là đếm lần chơi, không phải dấu đã thẩm định.
+- **Đảo ngược:** dễ: `choGanMan` (`ban-tham-dinh.ts`), `daThamDinh`/`boMoLaiTra` (`luu.ts`).
+
+### 2026-12-06 — v2: lối vào và trang mỏ (B3: PD-5, PD-8; B4: PD-6)
+- **Quyết định:**
+  - "Ngọc collection" đổi tiêu đề thành "Thẻ giới thiệu tám loại đá (Ngọc collection)", giữ tên loạt fanpage trong ngoặc; slug giữ nguyên.
+  - Khu "Học kiểm định" ở `/chu-de/`: hai thẻ link (Xưởng dụng cụ, rồi Phòng kiểm định) thay cho một thẻ hai link, vì `TheLienKet` và schema `lienKet` mỗi mục một đường dẫn. Chip lộ trình nền trắng viền 2px `--muc`, số bài màu `--muc` (vàng chỉ trên nền tối); giữ tên class `.toi`.
+  - Trang chủ điện thoại (≤ 48rem): ba nút nhảy tới ba thẻ "Bắt đầu theo nhu cầu", chữ lấy từ `loiVao[].ten` (không thêm trường nhãn ngắn để khỏi đổi schema). Thẻ Học kiểm định: "Xưởng dụng cụ" rồi "Phòng kiểm định" ở cuối, theo thứ tự học.
+  - `/mo/`: mỗi nước một `<details>`, chỉ Việt Nam mở sẵn. Chọn một đá thì mở mọi nước có đá đó; về "Tất cả" thì về mặc định (nước người đọc tự mở cũng gập lại). Summary hiện số nơi khớp bộ lọc. Từ 52rem bỏ cột tên nước 12rem, nơi xếp lưới 22rem. 12 mỏ Việt Nam thành danh sách kẻ dòng, hai cột từ 30rem. Tắt JS: các nước khác gập sẵn, lọc CSS vẫn chạy.
+- **Đảo ngược:** dễ: `trang-chu.yaml`, `trang-chu-de.yaml` (Keystatic), CSS/script trong `src/pages/mo/index.astro`.
+
+### 2026-12-06 — v2: tìm kiếm và trang bài (B1: PD-1, PD-2; B2: PD-3, PD-4, PD-7, PD-9, PD-10)
+- **Quyết định:**
+  - `ChiMucTen` dùng `<p hidden data-pagefind-weight="10">` thay cho lớp sr-only: đã thử Pagefind 1.6 vẫn chỉ mục phần tử `hidden`, và trình đọc màn hình không đọc lặp tên bài. Trang mỏ đưa thêm `tinh`, `tinhNay`. Thuật ngữ không gắn trọng số 10 (cả danh sách chung một trang, sẽ lấn bài đá); `tenEn` đã nằm trong h3 của vùng chỉ mục. Trang chủ đề chỉ có `ten` (schema `chuDe` không có `tenEn`).
+  - (B10) Khối tên thêm `data-pagefind-meta="ten"`: chỉ trọng số 10 thì "ruby", "emerald" vẫn ra bài chủ đề ở kết quả 1; có trường meta (Pagefind 1.6 chỉ mục và cộng điểm riêng) thì cả "ruby", "emerald", "jade" ra bài đá ở kết quả 1. Không đổi `ranking` của Pagefind UI (thử `termSaturation`, `pageLength`, `termFrequency`, `metaWeights`: không cải thiện thêm).
+  - Kết quả con giới hạn 2 bằng `processResult` (Pagefind UI cố định 3, không có tuỳ chọn). Chữ giao diện Pagefind theo chính tả "xoá", ngoặc kép “ ” quanh từ tìm.
+  - PD-3: Mục lục ở cột bên dính từ cửa sổ cao 40rem, không phải 56rem: 1280×800 (800px < 56rem) sẽ trượt tiêu chí "cuộn tới Dễ nhầm với vẫn thấy Mục lục". Mục lục ngắn hơn cả cột cũ L18 đã chặn, vẫn giữ `max-height: calc(100dvh - 3rem)` kèm cuộn trong làm lưới an toàn.
+  - PD-4: không có JS thì thanh hai nút ẩn, dùng mục lục gập và hộp Thông số mở sẵn như trước. Thanh và nút dính đáy chỉ ở trang đá.
+  - PD-9: khối thử (Xưởng + "Thử kiểm định viên này") đặt ở cuối mục "Nhận biết & kiểm định", không ngay dưới bảng đầu.
+  - PD-10: chạm nhận theo `pointerType` của `pointerdown` thay cho `matchMedia('(hover: none)')` (một số máy cảm ứng báo có hover). Chạm lần hai vẫn chỉ giữ chú giải; sang trang Thuật ngữ qua link "Xem trong Thuật ngữ" trong hộp.
+- **Đảo ngược:** dễ: `ChiMucTen.astro`, `tim-kiem/index.astro`, CSS trong `da/[slug].astro`, `Tu.astro`.
+
 ### 2026-12-06 — Hình trong dụng cụ: quy ước của bàn (A9a đợt 2)
 - **Quyết định:**
   - Khúc xạ kế: thị kính mở ở toàn thang 1,35 → giới hạn; kéo sợi chỉ, bấm −/+ hay "Đọc vạch bóng" thì chuyển 200 ms sang cửa sổ 0,10, giữ tới khi đổi dụng cụ. Thanh "Hướng đá" 0–180°, phím bước 5°; nút "Xoay đá 45°" và "Xoay kính" tween 300 ms. Cảnh tự đậy nắp khi ghé mắt nên chưa có vạch nhoè.

@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { chuanBiCanh, dangKyBienThe, dangKyChuanBi, datBienDichHaiDich } from './hieu-nang.ts';
+import { bienDichTruoc, chuanBiCanh, dangKyBienThe, dangKyChuanBi, datBienDichHaiDich, khacKhoa, khoaGanNhat } from './hieu-nang.ts';
 
 type Lan = { canh: THREE.Scene; dich: 'man' | 'rt'; dichCanh: THREE.Scene | null; vl: { vl: THREE.Material; t: number | null; hien: boolean }[] };
 
@@ -218,4 +218,75 @@ test('chuanBiCanh không biên dịch trùng khi bọc hai đích đang bật: m
   assert.ok(man >= 1);
   assert.equal(man, rt);
   datBienDichHaiDich(R, false);
+});
+
+test('3D-Đ2: đăng ký biến thể muộn (cảnh đã chuẩn bị) thì biên dịch ngay đúng một lần, với đèn của cảnh thật', async () => {
+  const canh = new THREE.Scene();
+  const da = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+  da.castShadow = true;
+  canh.add(da);
+  const vlGoc = da.material;
+  const r = rendererGia();
+  const R = r as unknown as THREE.WebGLRenderer;
+  await chuanBiCanh(R, canh, may);
+  const truoc = r.lan.length;
+  const vlMuon = new THREE.ShaderMaterial({ name: 'bvh-muon' });
+  dangKyBienThe(da, vlMuon);
+  const coMuon = r.lan.slice(truoc).filter((l) => l.vl.some((x) => x.vl === vlMuon));
+  assert.equal(coMuon.length, 1, 'gọi compile ngay một lần (bản RT do bọc hai đích lo khi có composer)');
+  assert.equal(coMuon[0].dichCanh, canh, 'đèn, bóng, môi trường lấy từ cảnh thật');
+  assert.notEqual(coMuon[0].canh, canh, 'biên dịch trên cảnh tạm');
+  assert.equal((coMuon[0].canh.children[0] as THREE.Mesh).castShadow, true);
+  assert.equal(da.material, vlGoc, 'vật thật giữ vật liệu');
+  // Đăng ký lại cùng vật liệu, hay biên dịch trước tường minh: không biên dịch lần nữa.
+  dangKyBienThe(da, vlMuon);
+  await bienDichTruoc(R, canh, may, da, [vlMuon]);
+  assert.equal(r.lan.slice(truoc).filter((l) => l.vl.some((x) => x.vl === vlMuon)).length, 1);
+});
+
+test('3D-Đ2: vật chưa nằm trong cảnh đã chuẩn bị thì đăng ký không biên dịch (chờ chuanBiCanh)', async () => {
+  const canh = new THREE.Scene();
+  const r = rendererGia();
+  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may);
+  const truoc = r.lan.length;
+  const roi = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+  dangKyBienThe(roi, new THREE.ShaderMaterial());
+  const canhKhac = new THREE.Scene();
+  const vat = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+  canhKhac.add(vat);
+  dangKyBienThe(vat, new THREE.ShaderMaterial());
+  assert.equal(r.lan.length, truoc);
+});
+
+test('3D-Đ2: bienDichTruoc chờ biên dịch xong mới resolve, đích được trả nguyên', async () => {
+  const canh = new THREE.Scene();
+  const da = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+  canh.add(da);
+  let xong = false;
+  const rtCu = new THREE.WebGLRenderTarget(1, 1);
+  let rt: THREE.WebGLRenderTarget | null = rtCu;
+  let dichLucGoi: unknown = 'chua';
+  const r = {
+    getContext: () => ({ isContextLost: () => false }),
+    getRenderTarget: () => rt,
+    setRenderTarget: (x: THREE.WebGLRenderTarget | null) => { rt = x; },
+    compileAsync() {
+      dichLucGoi = rt;
+      return new Promise((res) => setTimeout(() => { xong = true; res(undefined); }, 20));
+    },
+  };
+  await bienDichTruoc(r as unknown as THREE.WebGLRenderer, canh, may, da, [new THREE.ShaderMaterial()]);
+  assert.ok(xong);
+  assert.equal(dichLucGoi, null, 'biên dịch với đích màn hình (bọc hai đích thêm bản RT)');
+  assert.equal(rt, rtCu);
+});
+
+test('khacKhoa, khoaGanNhat: tìm phần khoá lệch so với bản cùng tên gần nhất', () => {
+  assert.deepEqual(khacKhoa('a,b,c', 'a,x,c'), ['1: b → x']);
+  assert.deepEqual(khacKhoa('a,b', 'a,b,c'), ['2: ∅ → c']);
+  const da = new Map([['s1,1,0,7', 'da-phan-cuc'], ['s1,2,1,7', 'da-phan-cuc'], ['s2,1,0,7', 'khac']]);
+  const g = khoaGanNhat('s1,2,0,7', 'da-phan-cuc', da);
+  assert.ok(g);
+  assert.equal(g!.khac.length, 1);
+  assert.equal(khoaGanNhat('s1', 'khong-co', da), null);
 });

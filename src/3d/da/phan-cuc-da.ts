@@ -316,7 +316,8 @@ void main() {
   // #4: viền mép giác không phụ thuộc θ (góc tắt vẫn thấy hình viên đá).
   float vien = 1.0 - nv;
   mau += vec3( uVien * vien * vien * vien );
-  if ( any( isnan( mau ) ) || any( isinf( mau ) ) ) mau = vec3( 0.0 );
+  // So bit mũ (toàn 1 = NaN/Inf): isnan có thể bị HLSL của ANGLE (Windows) bỏ khi tối ưu.
+  if ( any( equal( floatBitsToUint( mau ) & uvec3( 0x7f800000u ), uvec3( 0x7f800000u ) ) ) ) mau = vec3( 0.0 );
   mau = clamp( mau, vec3( 0.0 ), vec3( 8.0 ) );
   gl_FragColor = vec4( mau, 1.0 );
   #include <tonemapping_fragment>

@@ -34,7 +34,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 import type { Bac, NguCanh } from '../hop-dong';
-import { COC, KHUNG_KINH } from './hau-ky-thuan';
+import { COC, FS_HOAN_THIEN, VIGNETTE, vaLocNan } from './hau-ky-thuan';
 import { datBienDichHaiDich } from '../hieu-nang';
 
 /** Khung tròn của thị kính kính lúp, điểm ảnh CSS tính từ góc trên-trái canvas; r = closest-side của hộp .bt-kinh. */
@@ -75,7 +75,7 @@ export type HauKy = {
 };
 
 export const BLOOM = { nguong: 1, manh: 0.35, manhUv: 0.8, banKinh: 0.4 } as const;
-export const VIGNETTE = { thuong: 0.25, dungCu: 0.4, banKinh: 0.8, rong: 0.75 } as const;
+export { VIGNETTE };
 const MSAA_CAO = 4;
 
 /** Bậc có composer (quyết định 1: chỉ Cao). */
@@ -85,8 +85,8 @@ const f = (x: number) => x.toFixed(4);
 
 /**
  * Vignette + dither + khung thị kính kính lúp, tính trên ảnh đã ra sRGB (sau OutputPass). Khung: uKhung = (x, y tính từ
- * góc dưới-trái, r) theo điểm ảnh thiết bị; uKhungBat 0/1 (uniform: bật/tắt không biên dịch lại). Hằng của khung lấy từ
- * hau-ky-thuan.ts (KHUNG_KINH; toiKhungKinh, heSoMeo là bản JS để test).
+ * góc dưới-trái, r) theo điểm ảnh thiết bị; uKhungBat 0/1 (uniform: bật/tắt không biên dịch lại). Shader mảnh ở
+ * hau-ky-thuan.ts (FS_HOAN_THIEN, đã chặn NaN; toiKhungKinh, heSoMeo là bản JS để test).
  */
 const HOAN_THIEN = {
   name: 'HoanThien',
@@ -102,46 +102,7 @@ const HOAN_THIEN = {
   vertexShader: /* glsl */ `
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse;
-    uniform float doToi;
-    uniform float banKinh;
-    uniform float tiLe;
-    uniform vec3 uKhung;
-    uniform float uKhungBat;
-    uniform vec2 uCo;
-    varying vec2 vUv;
-    // Nhiễu tĩnh theo toạ độ điểm ảnh (không đổi theo thời gian: không có hạt chuyển động).
-    float nhieu(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
-    // Mặt nạ khung kính (khớp toiKhungKinh và nền CSS .bt-kinh).
-    float toiKhung(float r) {
-      if (r <= ${f(KHUNG_KINH.moc[0])}) return 0.0;
-      if (r <= ${f(KHUNG_KINH.moc[1])}) return ${f(KHUNG_KINH.toiGiua)} * (r - ${f(KHUNG_KINH.moc[0])}) / ${f(KHUNG_KINH.moc[1] - KHUNG_KINH.moc[0])};
-      return min(1.0, ${f(KHUNG_KINH.toiGiua)} + ${f(1 - KHUNG_KINH.toiGiua)} * (r - ${f(KHUNG_KINH.moc[1])}) / ${f(KHUNG_KINH.moc[2] - KHUNG_KINH.moc[1])});
-    }
-    void main() {
-      vec4 c;
-      float toiK = 0.0;
-      if (uKhungBat > 0.5) {
-        vec2 p = (gl_FragCoord.xy - uKhung.xy) / uKhung.z; // đơn vị bán kính khung
-        float r2 = dot(p, p);
-        vec2 doiUv = uKhung.z / uCo;
-        vec2 tamUv = uKhung.xy / uCo;
-        vec2 uvG = tamUv + p * (1.0 + ${f(KHUNG_KINH.meo)} * r2) * doiUv; // méo thùng: mép nén lại
-        vec2 lech = p * ${f(KHUNG_KINH.sacSai)} * r2; // quang sai màu ngang (uv)
-        c = texture2D(tDiffuse, uvG);
-        c.r = texture2D(tDiffuse, uvG + lech).r;
-        c.b = texture2D(tDiffuse, uvG - lech).b;
-        toiK = toiKhung(sqrt(r2));
-      } else {
-        c = texture2D(tDiffuse, vUv);
-      }
-      vec2 d = (vUv - 0.5) * vec2(tiLe, 1.0) / max(tiLe, 1.0) * 2.0;
-      float v = smoothstep(banKinh, banKinh + ${VIGNETTE.rong.toFixed(2)}, length(d));
-      c.rgb *= (1.0 - doToi * v) * (1.0 - toiK);
-      c.rgb += (nhieu(gl_FragCoord.xy) - 0.5) / 255.0;
-      gl_FragColor = c;
-    }`,
+  fragmentShader: FS_HOAN_THIEN,
 };
 
 // ---- Độ sâu trường ảnh (CoC) ----
@@ -164,6 +125,13 @@ const GLSL_COC = /* glsl */ `
     return r;
   }`;
 
+/** Vá chặn NaN cho shader đọc ảnh cảnh (vaLocNan); không tìm thấy chỗ đọc thì báo một lần, giữ shader cũ. */
+function locNan(fs: string, ten = 'CoC'): string {
+  const { fs: moi, soCho } = vaLocNan(fs);
+  if (!soCho) console.warn(`[hau-ky] không vá chặn NaN được shader ${ten}`);
+  return moi;
+}
+
 const vlQuad = (name: string, uniforms: Record<string, THREE.IUniform>, fragmentShader: string) => new THREE.ShaderMaterial({
   name, uniforms, vertexShader: VS_QUAD, fragmentShader, depthTest: false, depthWrite: false,
 });
@@ -172,7 +140,7 @@ const vlQuad = (name: string, uniforms: Record<string, THREE.IUniform>, fragment
 const vlXuongDau = () => vlQuad('CocXuongDau', {
   tDiffuse: { value: null }, tDoSau: { value: null }, uGanXa: { value: new THREE.Vector2(0.05, 60) },
   uNet: { value: new THREE.Vector3(1, 1, 0) }, uNua: { value: new THREE.Vector2() },
-}, /* glsl */ `
+}, locNan(/* glsl */ `
   uniform sampler2D tDiffuse;
   uniform vec2 uNua;
   varying vec2 vUv;
@@ -188,7 +156,7 @@ const vlXuongDau = () => vlQuad('CocXuongDau', {
     s += mau(vUv + vec2(uNua.x, -uNua.y), 1.0);
     s += mau(vUv - vec2(uNua.x, -uNua.y), 1.0);
     gl_FragColor = s / 8.0;
-  }`);
+  }`));
 
 /** Lượt xuống (½ → ¼): dual-Kawase 5 mẫu trên màu đã nhân trọng số. */
 const vlXuong = () => vlQuad('CocXuong', { tDiffuse: { value: null }, uNua: { value: new THREE.Vector2() } }, /* glsl */ `
@@ -225,7 +193,7 @@ const vlLen = () => vlQuad('CocLen', { tDiffuse: { value: null }, uNua: { value:
 const vlGhep = () => vlQuad('CocGhep', {
   tDiffuse: { value: null }, tDoSau: { value: null }, tMucA: { value: null }, tMucB: { value: null },
   uGanXa: { value: new THREE.Vector2(0.05, 60) }, uNet: { value: new THREE.Vector3(1, 1, 0) },
-}, /* glsl */ `
+}, locNan(/* glsl */ `
   uniform sampler2D tDiffuse;
   uniform sampler2D tMucA;
   uniform sampler2D tMucB;
@@ -242,7 +210,7 @@ const vlGhep = () => vlQuad('CocGhep', {
       ? mix(net.rgb, a, r / ${f(COC.muc[0])})
       : mix(a, b, clamp((r - ${f(COC.muc[0])}) / ${f(COC.muc[1] - COC.muc[0])}, 0.0, 1.0));
     gl_FragColor = vec4(c, net.a);
-  }`);
+  }`));
 
 const _v = new THREE.Vector3();
 
@@ -339,6 +307,126 @@ class PassCoC extends Pass {
   }
 }
 
+// ---- Gỡ lỗi NaN (3D-Đ1): ?debug=nan đếm điểm NaN/Inf của ảnh cảnh mỗi 2 s; ?debug=nan-thu thêm một điểm 1 px xuất
+// NaN để thử bộ lọc (khung vẫn sáng, chỉ vài điểm ảnh đen). Ngoài hai chế độ này không có pass, chương trình nào thêm.
+const DEBUG_NAN: false | 'dem' | 'thu' = (() => {
+  try {
+    const d = new URLSearchParams(location.search).get('debug');
+    return d === 'nan' ? 'dem' : d === 'nan-thu' ? 'thu' : false;
+  } catch {
+    return false;
+  }
+})();
+/** Cỡ lưới đếm: mỗi texel của RT 32×32 đếm số điểm hỏng trong một ô của ảnh cảnh. */
+const O_DEM = 32;
+
+/** Đếm NaN/Inf theo ô: mỗi texel quét ô của nó (tối đa 128×128 điểm, đủ cho 4096 px mỗi chiều). */
+const vlDemNan = () => vlQuad('DemNan', { tDiffuse: { value: null }, uCo: { value: new THREE.Vector2(1, 1) } }, /* glsl */ `
+  uniform sampler2D tDiffuse;
+  uniform vec2 uCo;
+  varying vec2 vUv;
+  void main() {
+    ivec2 co = ivec2( uCo );
+    ivec2 o = ( co + ${O_DEM - 1} ) / ${O_DEM};
+    ivec2 goc = ivec2( gl_FragCoord.xy ) * o;
+    float n = 0.0;
+    for ( int y = 0; y < 128; y ++ ) {
+      if ( y >= o.y || goc.y + y >= co.y ) break;
+      for ( int x = 0; x < 128; x ++ ) {
+        if ( x >= o.x || goc.x + x >= co.x ) break;
+        vec4 c = texelFetch( tDiffuse, goc + ivec2( x, y ), 0 );
+        bvec4 hong = equal( floatBitsToUint( c ) & uvec4( 0x7f800000u ), uvec4( 0x7f800000u ) );
+        if ( any( hong ) ) n += 1.0;
+      }
+    }
+    gl_FragColor = vec4( n, 0.0, 0.0, 1.0 );
+  }`);
+
+/** Pass gỡ lỗi đặt ngay sau RenderPass: đọc ảnh cảnh (readBuffer), không vẽ gì vào chuỗi (needsSwap false). */
+class PassDemNan extends Pass {
+  private readonly quad = new FullScreenQuad(vlDemNan());
+  private readonly rt = new THREE.WebGLRenderTarget(O_DEM, O_DEM, { type: THREE.FloatType, depthBuffer: false });
+  private readonly dem = new Float32Array(O_DEM * O_DEM * 4);
+  private lan = -Infinity;
+  private hong = false;
+
+  constructor() {
+    super();
+    this.needsSwap = false;
+  }
+
+  render(renderer: THREE.WebGLRenderer, _w: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
+    const bayGio = performance.now();
+    if (this.hong || bayGio - this.lan < 2000) return;
+    this.lan = bayGio;
+    const vl = this.quad.material as THREE.ShaderMaterial;
+    vl.uniforms.tDiffuse.value = readBuffer.texture;
+    (vl.uniforms.uCo.value as THREE.Vector2).set(readBuffer.width, readBuffer.height);
+    const cu = renderer.getRenderTarget();
+    try {
+      renderer.setRenderTarget(this.rt);
+      this.quad.render(renderer);
+      this.dem[3] = -1; // shader ghi alpha 1: còn -1 là three không đọc được (đã tự báo lỗi), không in số 0 giả
+      renderer.readRenderTargetPixels(this.rt, 0, 0, O_DEM, O_DEM, this.dem);
+      if (this.dem[3] !== 1) throw new Error('không đọc được RT số thực');
+      let n = 0;
+      for (let i = 0; i < this.dem.length; i += 4) n += this.dem[i];
+      (globalThis as { __nan3d?: number }).__nan3d = n;
+      console.info(`[hau-ky] điểm NaN/Inf trong ảnh cảnh: ${n}`);
+    } catch (e) {
+      this.hong = true; // máy không đọc được RT số thực: thôi đếm
+      console.warn('[hau-ky] không đếm được NaN:', e);
+    } finally {
+      renderer.setRenderTarget(cu);
+    }
+  }
+
+  dispose() {
+    this.rt.dispose();
+    this.quad.material.dispose();
+    this.quad.dispose();
+  }
+}
+
+/**
+ * Điểm thử 1 px xuất NaN (dựng từ bit, có uniform để trình biên dịch không gập), cố định trong khung nhìn. Chỉ vẽ vào màn
+ * hình hay RT của composer: RT khác (khúc xạ transmission, CubeCamera) bỏ qua, vì mipmap của RT khúc xạ sẽ loang NaN lên
+ * đá, ngoài phạm vi bộ lọc hậu kỳ.
+ */
+function taoDiemNanThu(renderer: THREE.WebGLRenderer, layComposer: () => EffectComposer | null): THREE.Points {
+  const hinh = new THREE.BufferGeometry();
+  hinh.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
+  const vl = new THREE.ShaderMaterial({
+    name: 'DiemNanThu',
+    uniforms: { uKhong: { value: 0 }, uBat: { value: 0 } },
+    vertexShader: /* glsl */ `
+      void main() { gl_Position = vec4( 0.37 + position.x * 0.0, 0.21, 0.0, 1.0 ); gl_PointSize = 1.0; }`,
+    fragmentShader: /* glsl */ `
+      uniform float uKhong;
+      uniform float uBat;
+      void main() {
+        if ( uBat < 0.5 ) discard;
+        // 0/0 có thể bị gập thành 1 khi tối ưu (HLSL của ANGLE); dựng NaN từ bit (0x7fc00000), uKhong = 0.
+        gl_FragColor = vec4( uintBitsToFloat( 0x7fc00000u | uint( uKhong ) ) );
+      }`,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const p = new THREE.Points(hinh, vl);
+  p.name = 'diem-nan-thu';
+  p.frustumCulled = false;
+  p.renderOrder = 1e6;
+  p.raycast = () => {};
+  p.onBeforeRender = () => {
+    const rt = renderer.getRenderTarget();
+    const c = layComposer();
+    vl.uniforms.uBat.value = rt === null || (c !== null && (rt === c.renderTarget1 || rt === c.renderTarget2)) ? 1 : 0;
+    vl.uniformsNeedUpdate = true;
+  };
+  return p;
+}
+
 /**
  * Biên dịch sẵn các vật liệu quad, mỗi nhóm vào đích của nó (null = màn hình), song song. Không ném lỗi.
  * Đích RT nào cũng cho cùng khoá chương trình (không tone mapping, đầu ra tuyến tính), nên dùng một RT 1×1.
@@ -424,6 +512,9 @@ export function taoHauKy(nc: NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void 
   let hoanThien: ShaderPass | null = null;
   let composer: EffectComposer | null = null;
   let huaChuanBi: Promise<void> | null = null;
+  let passDem: PassDemNan | null = null;
+  const diemThu = DEBUG_NAN === 'thu' ? taoDiemNanThu(renderer, () => composer) : null;
+  if (diemThu) canh.add(diemThu);
 
   // Lớp phủ vignette CSS cho Vừa, Thấp (Cao: ẩn, shader làm). Không bắt chuột.
   let phu: HTMLDivElement | null = null;
@@ -499,7 +590,13 @@ export function taoHauKy(nc: NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void 
       return;
     }
     if (composer) return;
-    if (!bloom) bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), uv ? BLOOM.manhUv : BLOOM.manh, BLOOM.banKinh, BLOOM.nguong);
+    if (!bloom) {
+      bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), uv ? BLOOM.manhUv : BLOOM.manh, BLOOM.banKinh, BLOOM.nguong);
+      // 3D-Đ1: high-pass đọc ảnh cảnh qua locNan trước bước ngưỡng (vá trước lần biên dịch đầu ở chuanBi).
+      const hp = bloom.materialHighPassFilter;
+      hp.fragmentShader = locNan(hp.fragmentShader, 'high-pass của bloom');
+      hp.needsUpdate = true;
+    }
     passCanh ??= new RenderPass(canh, may);
     passCoC ??= new PassCoC(may);
     passRa ??= new OutputPass();
@@ -514,6 +611,10 @@ export function taoHauKy(nc: NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void 
     });
     composer = new EffectComposer(renderer, rt);
     composer.addPass(passCanh);
+    if (DEBUG_NAN) {
+      passDem ??= new PassDemNan();
+      composer.addPass(passDem);
+    }
     composer.addPass(passCoC);
     composer.addPass(bloom);
     composer.addPass(passRa);
@@ -597,6 +698,12 @@ export function taoHauKy(nc: NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void 
       bloom?.dispose();
       passRa?.dispose();
       hoanThien?.dispose();
+      passDem?.dispose();
+      if (diemThu) {
+        diemThu.removeFromParent();
+        diemThu.geometry.dispose();
+        (diemThu.material as THREE.Material).dispose();
+      }
       composer?.renderTarget1.depthTexture?.dispose();
       composer?.renderTarget2.depthTexture?.dispose();
       composer?.dispose();

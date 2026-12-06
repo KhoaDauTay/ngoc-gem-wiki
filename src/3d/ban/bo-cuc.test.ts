@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {
-  GHE_MAT, KHE_LS, LUP_FOV, LUP_LECH, LUP_MO, LUP_PHONG_MAX, RONG_CAN, TI_LE_PHAN_CUC, VI_TRI_CAMERA, fovLup, khopRong, pQuaKinh,
-  tiLeLup, tuTheKinhChan, tuTheLuongSac,
+  GHE_MAT, KHE_LS, KHUNG_DOC, LUP_FOV, LUP_LECH, LUP_MO, LUP_PHONG_MAX, MEP_SAU_BAN, O_NGHI, RONG_CAN, TI_LE_PHAN_CUC, VI_TRI_CAMERA,
+  chanTroiBan, fovLup, haDoc, khopRong, khungDoc, pQuaKinh, rongCan, tiLeLup, tuTheKinhChan, tuTheLuongSac,
 } from './bo-cuc.ts';
+import type { MaDungCu } from '../hop-dong.ts';
 
 // Khớp dung-cu/phan-cuc.ts (MAT_DIA_PC, TAM_TREN_PC, vành vân tấm trên 0,8) và brilliant da/hinh.ts (đỉnh 0,3255,
 // đáy 0,893, bán kính gờ 1). Chép số vì phan-cuc.ts không nạp được trong node (import không đuôi .ts).
@@ -150,4 +151,152 @@ test('kính lúp (#16): phóng chỉ hẹp góc nhìn; ở 2,5× đá nằm tr�
   const t1 = Math.tan((fovLup(1, 1.6) * Math.PI) / 360), t25 = Math.tan((fovLup(2.5, 1.6) * Math.PI) / 360);
   assert.ok(Math.abs(t1 / t25 - 2.5) < 1e-9);
   assert.equal(fovLup(1, 1.6), LUP_FOV);
+});
+
+// ---------- Khung dọc (3D-Đ4, v2) ----------
+
+/**
+ * Hộp bao cục bộ (tỉ lệ 1) của mô hình dụng cụ, đo từ dung-cu/*.ts lúc viết test (2026-12). Chất lỏng: khay 5 lọ
+ * (KHOANG_COC 1,15 × 5 + 0,2), cao tới miệng lọ COC_CAO 1,4. Đèn UV: thân 1,4 × 0,26 × 0,5. Đổi mô hình thì đo lại.
+ */
+const HOP_DC: Record<MaDungCu, [[number, number, number], [number, number, number]]> = {
+  'khuc-xa-ke': [[-1.55, 0, -0.6], [1.611, 1.24, 0.66]],
+  'phan-cuc': [[-1.52, 0, -1.15], [1.25, 2, 1.165]],
+  'luong-sac': [[-0.602, -0.025, -0.125], [0.72, 0.225, 0.125]],
+  'chat-long': [[-2.975, 0, -0.525], [2.975, 1.4, 0.525]],
+  uv: [[-0.7, -0.13, -0.25], [0.7, 0.13, 0.28]],
+  'kinh-lup': [[-0.31, -0.008, -0.23], [0.538, 0.365, 0.17]],
+};
+
+/** 8 góc hộp bao ở chỗ nghỉ, cùng cách tap-trung.ts boTri đặt (mép trong cách trục giữa O_NGHI.mep). */
+function gocNghi(ma: MaDungCu) {
+  const o = O_NGHI[ma];
+  const [mn, mx] = HOP_DC[ma];
+  const truc = new THREE.Vector3(0, 1, 0);
+  const ds: THREE.Vector3[] = [];
+  for (let i = 0; i < 8; i++) {
+    ds.push(new THREE.Vector3(i & 1 ? mx[0] : mn[0], i & 2 ? mx[1] : mn[1], i & 4 ? mx[2] : mn[2]).applyAxisAngle(truc, o.ry).multiplyScalar(o.s));
+  }
+  const a = Math.min(...ds.map((p) => p.x)), b = Math.max(...ds.map((p) => p.x));
+  const x = o.ben < 0 ? -o.mep - b : o.mep - a;
+  return ds.map((p) => p.add(new THREE.Vector3(x, o.y, o.z)));
+}
+
+/** Máy quay toàn bàn ở khung tỉ lệ aspect như may-quay.ts tinhDich (không bảng điều khiển che): lùi, khung dọc, dời. */
+function mayNghi(aspect: number) {
+  const [x, y, z, fov] = VI_TRI_CAMERA.nghi;
+  const nhin = new THREE.Vector3(0, 0.8, 0);
+  const pos = khopRong(new THREE.Vector3(x, y, z), nhin, fov, aspect, rongCan('nghi', aspect));
+  const truoc = pos.clone();
+  const lech = khungDoc(pos, nhin, fov, aspect);
+  const H = 1000, W = H * aspect;
+  const cam = new THREE.PerspectiveCamera(fov, aspect, 0.05, 60);
+  cam.position.copy(pos);
+  cam.lookAt(nhin);
+  cam.updateMatrixWorld();
+  const L = Math.min(0.3, lech) * H; // may-quay.ts apLech: không quá 30% chiều cao
+  if (L >= 0.5) cam.setViewOffset(W, H, 0, L, W, H);
+  cam.updateProjectionMatrix();
+  return { cam, pos, truoc, nhin, fov, lech };
+}
+
+const gocNgang = (p: THREE.Vector3, nhin: THREE.Vector3) => Math.atan2(p.y - nhin.y, Math.hypot(p.x - nhin.x, p.z - nhin.z)) * (180 / Math.PI);
+
+test('khung dọc: tỉ lệ 0,46–0,9, chân trời bàn trong 15% trên, mọi dụng cụ nghỉ trong khung, đá rộng ≥ 22%', () => {
+  for (const aspect of [0.46, 390 / 844, 0.5, 0.6, 0.72, 0.8, 0.85, 0.89]) {
+    const { cam, pos, truoc, nhin, lech } = mayNghi(aspect);
+    const ten = aspect.toFixed(2);
+    // Hạ góc ngẩng 6–10°, giữ khoảng cách tới điểm nhìn.
+    const ha = gocNgang(pos, nhin) - gocNgang(truoc, nhin);
+    assert.ok(ha >= KHUNG_DOC.haMin - 1e-6 && ha <= KHUNG_DOC.haMax + 1e-6, `${ten}: hạ ${ha.toFixed(2)}°`);
+    assert.ok(Math.abs(pos.distanceTo(nhin) - truoc.distanceTo(nhin)) < 1e-9);
+    assert.ok(lech >= 0 && lech < 0.3, `${ten}: dời ${lech}`);
+    // Chân trời: chiếu mép sau bàn ở cột giữa bằng máy quay thật (đã dời tâm).
+    const f = (1 - new THREE.Vector3(0, 0, MEP_SAU_BAN).project(cam).y) / 2;
+    assert.ok(f <= 0.15 && f >= 0.1, `${ten}: chân trời ở ${(f * 100).toFixed(1)}% trên`);
+    // Mọi dụng cụ ở chỗ nghỉ: tâm trong khung, ≥ 70% bề ngang hộp bao trong khung, không ló khỏi mép trên/dưới.
+    for (const ma of Object.keys(HOP_DC) as MaDungCu[]) {
+      const ds = gocNghi(ma).map((p) => p.project(cam));
+      const x1 = Math.min(...ds.map((v) => v.x)), x2 = Math.max(...ds.map((v) => v.x));
+      const y1 = Math.min(...ds.map((v) => v.y)), y2 = Math.max(...ds.map((v) => v.y));
+      const thay = (Math.min(1, x2) - Math.max(-1, x1)) / (x2 - x1);
+      assert.ok(Math.abs((x1 + x2) / 2) < 0.9, `${ten} ${ma}: tâm ở x ${((x1 + x2) / 2).toFixed(2)}`);
+      assert.ok(thay >= 0.7, `${ten} ${ma}: chỉ thấy ${(thay * 100).toFixed(0)}% bề ngang`);
+      assert.ok(y1 > -1 && y2 < 1, `${ten} ${ma}: y ${y1.toFixed(2)}…${y2.toFixed(2)}`);
+    }
+    // Đá ở chỗ nghỉ (tâm (0; 0,78; 0), tỉ lệ 0,62, brilliant bán kính gờ 1): rộng ≥ 22% bề ngang, nằm trong khung.
+    let g1 = Infinity, g2 = -Infinity, gy = 0;
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
+      const v = new THREE.Vector3(Math.cos(a) * 0.62, 0.78, Math.sin(a) * 0.62).project(cam);
+      g1 = Math.min(g1, v.x); g2 = Math.max(g2, v.x); gy = v.y;
+    }
+    assert.ok((g2 - g1) / 2 >= 0.22, `${ten}: đá rộng ${(((g2 - g1) / 2) * 100).toFixed(1)}%`);
+    assert.ok(Math.abs(gy) < 0.6, `${ten}: đá ở y ${gy.toFixed(2)}`);
+  }
+});
+
+test('khung dọc: đèn UV, lưỡng sắc, khúc xạ kế nâng vừa đủ, chân trời không thấp hơn 13,5%; kính phân cực giữ nguyên', () => {
+  const nhinCua: Partial<Record<MaDungCu, [number, number, number]>> = { uv: [0, 0.8, 0], 'luong-sac': [0.5, 0.85, 0.2], 'khuc-xa-ke': [0, 0.6, 0] };
+  for (const aspect of [0.46, 0.6, 0.85]) {
+    for (const [ma, n] of Object.entries(nhinCua) as [MaDungCu, [number, number, number]][]) {
+      const [x, y, z, fov] = VI_TRI_CAMERA[ma];
+      const nhin = new THREE.Vector3(...n);
+      const pos = khopRong(new THREE.Vector3(x, y, z), nhin, fov, aspect, rongCan(ma, aspect));
+      const truoc = pos.clone();
+      const lech = khungDoc(pos, nhin, fov, aspect);
+      const f = chanTroiBan(pos, nhin, fov)! - lech;
+      assert.ok(f <= KHUNG_DOC.chanTroi + 1e-3, `${ma} ${aspect}: chân trời ${(f * 100).toFixed(1)}%`);
+      assert.ok(gocNgang(pos, nhin) - gocNgang(truoc, nhin) <= haDoc(aspect) + 1e-6);
+    }
+  }
+  const [x, y, z, fov] = VI_TRI_CAMERA['phan-cuc'];
+  const pos = new THREE.Vector3(x, y, z);
+  assert.equal(khungDoc(pos, new THREE.Vector3(0, 0.9, 0), fov, 0.46), 0);
+  assert.deepEqual(pos.toArray(), [x, y, z]);
+});
+
+test('khung ngang (≥ 0,9) không đổi: không nâng, không dời, RONG_CAN cũ', () => {
+  for (const aspect of [0.9, 1, 1024 / 768, 1280 / 800, 2]) {
+    assert.equal(haDoc(aspect), 0);
+    for (const ma of Object.keys(VI_TRI_CAMERA) as (keyof typeof VI_TRI_CAMERA)[]) {
+      assert.equal(rongCan(ma, aspect), RONG_CAN[ma]);
+      const [x, y, z, fov] = VI_TRI_CAMERA[ma];
+      const pos = new THREE.Vector3(x, y, z);
+      assert.equal(khungDoc(pos, new THREE.Vector3(0, 0.8, 0), fov, aspect), 0);
+      assert.deepEqual(pos.toArray(), [x, y, z]);
+    }
+  }
+  // 6° ngay dưới 0,9, 10° từ tiLeHaMax trở xuống.
+  assert.ok(Math.abs(haDoc(0.8999) - KHUNG_DOC.haMin) < 0.01);
+  assert.equal(haDoc(KHUNG_DOC.tiLeHaMax), KHUNG_DOC.haMax);
+  assert.equal(haDoc(0.3), KHUNG_DOC.haMax);
+});
+
+test('chanTroiBan khớp phép chiếu của PerspectiveCamera, cả máy quay lệch x; đầu vào hỏng không ra NaN', () => {
+  const ds: [number[], number[], number][] = [
+    [[0, 2.5, 5.6], [0, 0.8, 0], 34], [[1.9, 1.9, 3.6], [0.5, 0.85, 0.2], 32], [[0.4, 6, 12], [0, 0.6, 0], 40], [[-2, 3, 8], [0.3, 1, -1], 28],
+  ];
+  for (const [p, n, fov] of ds) {
+    const pos = new THREE.Vector3(...p), nhin = new THREE.Vector3(...n);
+    const cam = new THREE.PerspectiveCamera(fov, 0.7, 0.05, 80);
+    cam.position.copy(pos);
+    cam.lookAt(nhin);
+    cam.updateMatrixWorld();
+    cam.updateProjectionMatrix();
+    const f = nhin.clone().sub(pos);
+    const x = pos.x + (f.x / f.z) * (MEP_SAU_BAN - pos.z);
+    const mong = (1 - new THREE.Vector3(x, 0, MEP_SAU_BAN).project(cam).y) / 2;
+    const tinh = chanTroiBan(pos, nhin, fov)!;
+    assert.ok(Math.abs(tinh - mong) < 1e-9, `${p}: ${tinh} ≠ ${mong}`);
+  }
+  // Nhìn về phía người xem (mép sau ở sau lưng máy quay), trùng điểm, nhìn thẳng đứng: không có chân trời, không NaN.
+  assert.equal(chanTroiBan(new THREE.Vector3(0, 2, 5), new THREE.Vector3(0, 0.8, 10), 34), null);
+  assert.equal(chanTroiBan(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0), 34), null);
+  assert.equal(chanTroiBan(new THREE.Vector3(0, 9, 0), new THREE.Vector3(0, 0, 0), 34), null);
+  for (const aspect of [0.46, 0.7, Number.NaN, 0]) {
+    const pos = new THREE.Vector3(0, 0.8, 0);
+    const l = khungDoc(pos, new THREE.Vector3(0, 0.8, 0), 34, aspect);
+    assert.ok(Number.isFinite(l) && pos.toArray().every(Number.isFinite));
+  }
 });
