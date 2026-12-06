@@ -40,8 +40,21 @@ function sangDa(t: ThamPC, goc: number, tren: number | null): number | null {
 const O_VET = 2;
 
 // ---------- Hình giao thoa (minh hoạ) ----------
-type Hinh = { loai: 'don-truc' | 'luong-truc' | 'dang-huong' | null; matBo: boolean; tach: number; vong: number };
+type Hinh = {
+  loai: 'don-truc' | 'luong-truc' | 'dang-huong' | null; matBo: boolean; tach: number; vong: number;
+  /** Bài ghi hàng Quang tính "Không áp dụng: …": chữ sau dấu ":" (có thể rỗng); null = bài không ghi vậy. */
+  khongApDung: string | null;
+};
+/**
+ * Hàng Quang tính bài ghi "Không áp dụng" (thể tập hợp, decision.md). Trường quangTinhKhongApDung do xuat-du-lieu.ts
+ * điền (chữ sau dấu ":" hoặc true); chưa có trường thì trả null, Xưởng giữ cách cũ.
+ */
+function qtKhongApDung(d: DaGame): string | null {
+  const v = (d as DaGame & { quangTinhKhongApDung?: string | boolean }).quangTinhKhongApDung;
+  return v ? (typeof v === 'string' ? v : '') : null;
+}
 function hinhGiaoThoa(d: DaGame): Hinh {
+  const khongApDung = qtKhongApDung(d);
   const qt = quangTinh3D(d);
   const b = d.kiemDinh?.luongChiet?.max ?? null;
   const vong = Math.min(22, Math.max(4, 4 + (b ?? 0.01) * 400));
@@ -51,8 +64,9 @@ function hinhGiaoThoa(d: DaGame): Hinh {
     const v = (g.min + g.max) / 2;
     tach = Math.min(0.92, Math.max(0.1, Math.sin(rad(Math.min(v, 180 - v) / 2)) * 1.1));
   }
-  const loai = d.dangHuong === 'dang-huong' ? 'dang-huong' : d.dangHuong === 'di-huong' ? qt?.loai ?? null : null;
-  return { loai, matBo: d.slug.startsWith('thach-anh'), tach, vong };
+  const loai = khongApDung != null ? null
+    : d.dangHuong === 'dang-huong' ? 'dang-huong' : d.dangHuong === 'di-huong' ? qt?.loai ?? null : null;
+  return { loai, matBo: d.slug.startsWith('thach-anh'), tach, vong, khongApDung };
 }
 
 /** Vẽ hình giao thoa vào ImageData n×n. goc: góc bàn (độ); tren: tấm trên (độ). */
@@ -102,7 +116,8 @@ function veGiaoThoa(img: ImageData, hinh: Hinh, goc: number, tren: number) {
 }
 
 const moTaHinh = (hn: Hinh): string =>
-  hn.loai === 'dang-huong' ? 'không có hình giao thoa, trường tối'
+  hn.khongApDung != null ? `bài ghi quang tính không áp dụng${hn.khongApDung ? ` (${hn.khongApDung})` : ''}`
+  : hn.loai === 'dang-huong' ? 'không có hình giao thoa, trường tối'
     : hn.loai === 'don-truc' ? (hn.matBo ? 'vòng màu đồng tâm, giữa không có chữ thập' : 'chữ thập tối đứng yên và các vòng màu')
       : hn.loai === 'luong-truc' ? 'hai nhánh tối cong, quay theo bàn đá' : 'bài chưa ghi quang tính';
 
@@ -395,9 +410,12 @@ const dungCu: DungCuXuong = {
       if (sSo != null) vetSo.set(oVet, sSo);
       // Thiếu dữ liệu
       if (!coDa) {
+        const kad = qtKhongApDung(da);
         thieu.textContent = khongDung().includes(da.slug)
           ? `${da.ten} là đá đục: ánh sáng không đi qua, kính phân cực không cho biết gì.`
-          : `Bài chưa ghi ${da.ten.toLocaleLowerCase('vi')} đẳng hướng hay dị hướng.`;
+          : kad != null && !da.dangHuong
+            ? `Bài ghi quang tính của ${da.ten.toLocaleLowerCase('vi')} không áp dụng${kad ? `: ${kad}` : ''}.`
+            : `Bài chưa ghi ${da.ten.toLocaleLowerCase('vi')} đẳng hướng hay dị hướng.`;
       }
       thieu.hidden = coDa;
       datMo(numNoi, !coDa);

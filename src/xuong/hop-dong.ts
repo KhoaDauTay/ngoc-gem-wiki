@@ -58,7 +58,7 @@ export type DuLieuXuong = {
   da: DaGame[];
   /** Tra nhanh theo slug, nap.ts dựng sẵn. */
   theoSlug: Map<string, DaGame>;
-  /** true = bản đầy đủ (có kiemDinh.baoTheGoc, xuLy, mo, noiXuatHien, mọi mục deNham). */
+  /** true = bản đầy đủ du-lieu.json (có kiemDinh.baoTheGoc, xuLy, mo, noiXuatHien, mọi mục deNham). Bản gọn ghép bổ sung (napDuLieuBoSung) là false. */
   dayDu: boolean;
 };
 

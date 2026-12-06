@@ -11,20 +11,21 @@ export const urlDuLieu = (cd: CheDoDuLieu) => `/phong-kiem-dinh/du-lieu-${cd}.js
 const vo = (dl: DuLieuGame) => ({ phienBan: dl.phienBan, taoLuc: dl.taoLuc, canhBao: [] as string[] });
 
 /**
- * Ca kiểm định: bỏ trường bàn không đọc (xuLy, mo, noiXuatHien, nuocNhac, baoTheGoc) và mục deNham không khớp
- * trang đá nào (daDeNham, doanPhanBiet chỉ đọc mục có daKhop). Thứ tự đá giữ nguyên để mã ca dựng lại đúng.
+ * Ca kiểm định: bỏ trường bàn không đọc (xuLy, noiXuatHien, nuocNhac, baoTheGoc) và mục deNham không khớp
+ * trang đá nào (daDeNham, doanPhanBiet chỉ đọc mục có daKhop). Giữ `mo` của đá và danh sách `dl.mo` cho ô Luyện mỏ
+ * (v5 GD-10). Thứ tự đá giữ nguyên để mã ca dựng lại đúng.
  */
 export function catBan(dl: DuLieuGame): DuLieuGame {
   const da = dl.da.map((d): DaGame => {
-    const { xuLy: _x, mo: _m, noiXuatHien: _n, nuocNhac: _q, ...con } = d;
+    const { xuLy: _x, noiXuatHien: _n, nuocNhac: _q, ...con } = d;
     const kiemDinh = d.kiemDinh && (({ baoTheGoc: _b, ...k }) => k)(d.kiemDinh);
     return {
-      ...con, mo: [], noiXuatHien: [],
+      ...con, noiXuatHien: [],
       ...(kiemDinh ? { kiemDinh } : {}),
       deNham: d.deNham.filter((n) => n.daKhop.length),
     };
   });
-  return { ...vo(dl), dungCu: dl.dungCu, da, nhom: dl.nhom };
+  return { ...vo(dl), dungCu: dl.dungCu, da, nhom: dl.nhom, mo: dl.mo };
 }
 
 /** Thật/giả: mục đã che chữ, xếp loại sẵn lúc build; `da` chỉ còn slug + tên. */

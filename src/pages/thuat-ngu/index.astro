@@ -138,12 +138,18 @@ const nhomCo = NHOM_THUAT_NGU.filter((n) => n.value && ds.some((d) => d.data.nho
 
   /* Thanh chữ cái dính ở đầu màn hình khi cuộn qua hàng chục mục. Luôn là một hàng (cuộn ngang khi hẹp)
      để chiều cao cố định, khớp với scroll-margin-top của tiêu đề và mục được nhắm tới. */
-  .chu { position: sticky; top: 0; z-index: 2; display: flex; gap: 0.25rem; margin: 1rem -3px 1.5rem; padding: 0.5rem 3px; overflow-x: auto; scrollbar-width: thin; background: var(--nen); border-bottom: 1px solid var(--ke); }
+  .chu { position: sticky; top: 0; z-index: 2; display: flex; gap: 0.25rem; margin: 1rem -3px 0; padding: 0.5rem 3px; overflow-x: auto; scrollbar-width: thin; background: var(--nen); border-bottom: 1px solid var(--ke); }
   .chu a { flex-shrink: 0; display: grid; place-items: center; min-width: 2.5rem; height: 2.5rem; font: 600 1.1rem var(--serif); text-decoration: none; border: 1px solid var(--ke); border-radius: 4px; background: white; }
   .chu a[hidden] { display: none; }
   .chu a:hover { border-color: var(--lien-ket); }
   .chu a:focus-visible { outline-offset: -3px; }
-  section { max-width: 44rem; }
+  /* Hơn 180 mục: khối chữ cái ngoài màn hình không dựng bố cục, không vẽ (auto nhớ chiều cao thật sau lần vẽ đầu).
+     Chứa vẽ (paint containment) cắt mọi thứ tràn khỏi khối, nên chừa 6px hai bên cho viền focus của link (2px + lệch 3px).
+     Chứa bố cục giữ lề trên của h2 trong khối: .chu bỏ lề dưới để khoảng cách tới khối đầu vẫn 2rem. */
+  section {
+    max-width: calc(44rem + 12px); padding-inline: 6px; margin-inline: -6px;
+    content-visibility: auto; contain-intrinsic-block-size: auto 40rem;
+  }
   h2 { font-size: 2rem; margin: 2rem 0 0.5rem; color: var(--lien-ket); scroll-margin-top: 4.5rem; }
   .muc { padding: 0.9rem 0; border-top: 1px solid var(--ke); }
   .muc:has(> h3:target) { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }

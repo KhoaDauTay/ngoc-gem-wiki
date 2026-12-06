@@ -8,6 +8,7 @@
 //     hay không khớp danh sách → `lop` = null: vẫn hiện cho người chơi đọc nhưng không loại nghi vấn nào.
 import { docThongSo, type GiaTriSo } from './doc-thong-so.ts';
 import type { BienThe, DauHieuNguonGoc, DungCuDauHieu, LoaiBienThe, SongUV } from './kiem-dinh.ts';
+import { mauTuCum } from './mau-da-sac.ts';
 
 export type LopDaSac = 'co' | 'khong';
 export type LopUV = 'tro' | 'phat-quang';
@@ -451,6 +452,62 @@ export function banTrongTuBai(than: string | undefined, moTa?: string | null): b
   return RE_BAN_TRONG.test(chu);
 }
 
+// ---------- Hiện tượng hiện bằng 3D (v5 3D-Đ12, Đ13) ----------
+
+/**
+ * Bài ghi ánh labrador của chính đá (3D-Đ12: kiểu 'anh-trang' vẽ mảng loé một màu thay ánh trăng). Chỉ nhận cụm
+ * "ánh labrador"; bài khác chỉ nhắc tên labradorite (đá mặt trăng: "labradorite cầu vồng") không tính.
+ */
+export function anhLabradorTuBai(than: string | undefined, moTa?: string | null): boolean {
+  return /(?<!\p{L})ánh labrador(?!\p{L})/u.test(thuong(lamSach(`${moTa ?? ''}\n${than ?? ''}`)));
+}
+
+export type DoiMauBai = {
+  /** Mã sRGB của hai màu (từ điển màu cố định mau-da-sac.ts, quy ước trình bày). */
+  ngay: string;
+  vang: string;
+  /** Cụm chữ màu đúng như bài ghi, và câu chứa chúng (đã bỏ thẻ Markdoc): để truy về bài. */
+  chuNgay: string;
+  chuVang: string;
+  cau: string;
+};
+
+/** Nguồn sáng ban ngày / đèn vàng trong câu đổi màu. */
+const RE_DEN_NGAY = /^(?:ánh sáng (?:ban )?ngày|ánh nắng|đèn huỳnh quang|ánh sáng huỳnh quang|đèn ban ngày)/u;
+const RE_DEN_VANG = /^(?:đèn sợi đốt|đèn dây tóc|ánh nến|đèn vàng|ánh đèn sợi đốt|đèn halogen)/u;
+/** Câu nói về một số viên, một biến thể hiếm, không phải về cả loài: không bật đổi màu cho cả loài. */
+const RAO_DOI_MAU = /(?<!\p{L})(?:một số|vài|rất hiếm|hiếm khi|hiếm hơn|một biến thể|một loại|có viên|có loại|một viên)(?!\p{L})/u;
+
+/**
+ * Đổi màu theo nguồn sáng của chính loài (3D-Đ13), đọc từ một câu có "đổi màu" nêu cả hai màu kèm nguồn sáng:
+ * "<màu> dưới <ánh sáng ban ngày | đèn huỳnh quang>" và "<màu> dưới <đèn sợi đốt | ánh nến>". Đọc mô tả ngắn
+ * trước, rồi thân bài. Câu có rào ("một số", "vài viên", "rất hiếm", "một biến thể") bỏ qua. Không có câu thì null:
+ * không suy từ tên đá hay màu nhận diện.
+ */
+export function doiMauTuBai(than: string | undefined, moTa?: string | null): DoiMauBai | null {
+  const doan = [moTa ?? '', ...(than ?? '').split(/\n+/u)].map(lamSach).filter(Boolean);
+  for (const d of doan) {
+    for (const cau of d.split(/(?<=[.!?])\s+(?=\p{Lu})/u)) {
+      const t = thuong(cau);
+      if (!/(?<!\p{L})đổi màu(?!\p{L})/u.test(t) || RAO_DOI_MAU.test(t)) continue;
+      let ngay: string | null = null, vang: string | null = null;
+      // Mỗi vế "<màu> dưới <nguồn sáng>", tách bằng dấu câu hay "và".
+      for (const ve of cau.split(/[:;,]|\s+và\s+/u)) {
+        const m = ve.trim().match(/^(.+?)\s+dưới\s+(.+)$/u);
+        if (!m || !MAU.test(thuong(m[1]))) continue;
+        const nguon = thuong(m[2]);
+        if (RE_DEN_NGAY.test(nguon)) ngay ??= m[1].trim();
+        else if (RE_DEN_VANG.test(nguon)) vang ??= m[1].trim();
+      }
+      if (!ngay || !vang) continue;
+      const hn = mauTuCum(ngay), hv = mauTuCum(vang);
+      if (!hn || !hv) continue;
+      return { ngay: hn.hex, vang: hv.hex, chuNgay: ngay, chuVang: vang, cau };
+    }
+  }
+  return null;
+}
+
 // ---------- Che tên ----------
 const thoat =(s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const AN_TEN = '(ẩn tên)';
@@ -748,6 +805,26 @@ export function docQuangTinh(than: string | undefined): QuangTinhBai | null {
     if (m) return quangTinhTuChu(m[1]);
   }
   return quangTinhTuLuongChiet(hang);
+}
+
+/**
+ * Hàng "Quang tính" bài ghi "Không áp dụng" (thể tập hợp, decision.md v4): trả chữ sau dấu ":" (vd. "thể tập hợp vi
+ * tinh"), hay true khi không có chữ; bài không ghi như vậy thì null. Xưởng (phan-cuc.ts) không suy chữ thập từ hệ tinh thể.
+ */
+export function quangTinhKhongApDungTuBai(than: string | undefined): string | true | null {
+  const muc = mucNhanBiet(than);
+  if (!muc) return null;
+  const h = docHang(muc).find((x) => /^quang tính/iu.test(x.nhan) && x.o.length);
+  let chu = h ? h.o.map((x) => x.chu).join('; ') : '';
+  if (!chu) {
+    for (const dong of muc.split('\n')) {
+      const m = lamSach(dong).match(/^[-*]\s*Quang tính\s*:\s*(.+)$/iu);
+      if (m) { chu = m[1]; break; }
+    }
+  }
+  const m = lamSach(chu).match(/^không áp dụng\s*(?::\s*(.*))?$/iu);
+  if (!m) return null;
+  return m[1]?.trim() || true;
 }
 
 /**

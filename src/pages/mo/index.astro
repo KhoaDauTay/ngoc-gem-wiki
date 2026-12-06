@@ -293,8 +293,15 @@ const cssLoc = daCoNoi
   .trang-mo .nuoc h3 { display: inline; font-size: 1.25rem; margin: 0; }
   .trang-mo .nuoc .so { margin-left: 0.4rem; color: var(--phu); font-size: 0.9rem; }
   .trang-mo .nuoc ul { list-style: none; padding: 0; margin: 0; }
-  .trang-mo .nuoc > ul { display: grid; gap: 1.1rem 2rem; padding: 0.25rem 0 1.25rem; }
-  @media (min-width: 52rem) { .trang-mo .nuoc > ul { grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); padding-left: 1.1rem; } }
+  /* Danh sách nơi của một nước (lọc theo đá thì mở hàng chục nước): ngoài màn hình thì không dựng bố cục, không vẽ;
+     auto nhớ chiều cao thật sau lần vẽ đầu. Chứa vẽ cắt phần tràn khỏi khối, nên chừa 8px quanh cho viền focus
+     của link (2px + lệch 3px) và viền 6px của nơi đang được nhắm tới (#noi-…); hai bên bù bằng lề âm, phía trên
+     không dùng lề âm để khối không đè lên phần dưới của summary (đè thì bấm chỗ đó không gập được). */
+  .trang-mo .nuoc > ul {
+    display: grid; gap: 1.1rem 2rem; padding: 0.5rem 8px 1.25rem; margin-inline: -8px;
+    content-visibility: auto; contain-intrinsic-block-size: auto 24rem;
+  }
+  @media (min-width: 52rem) { .trang-mo .nuoc > ul { grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); padding-left: calc(1.1rem + 8px); } }
   .trang-mo .noi { scroll-margin-top: 1rem; }
   .trang-mo .noi:target { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); border-radius: 6px; outline: 6px solid color-mix(in oklab, var(--lien-ket) 8%, transparent); }
   .trang-mo .noi h4 { margin: 0; font: 600 1.0625rem/1.6 var(--sans); }

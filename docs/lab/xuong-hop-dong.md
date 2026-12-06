@@ -7,7 +7,8 @@ Cho agent trang (B), dụng cụ (C, D), dữ liệu (E), liên kết (F). Kế 
 | File | Vai trò |
 |---|---|
 | `src/xuong/hop-dong.ts` | Kiểu `MaXuong`, `ThongTinDungCu`, `DungCuXuong`, `DuLieuXuong`; danh mục `DANH_MUC`, `THEO_MA`, `TEN_NHOM`; `laMaXuong`, `soDaCoDuLieu`, `coTrenMuc` |
-| `src/xuong/nap.ts` | `napDuLieu(kieu?)`, `napDungCu(ma)`, `coDungCu(ma)` |
+| `src/xuong/nap.ts` | `napDuLieu(kieu?)`, `napBoSung()`, `napDuLieuBoSung()`, `napDungCu(ma)`, `coDungCu(ma)` |
+| `src/xuong/bo-sung.ts` | Hàm thuần `taoBoSung(dl)` (dựng `du-lieu-bao-the.json`), `ghepBoSung(da, bs)` (bản gọn + bổ sung = bản đầy đủ cho bao thể và deNham) |
 | `src/xuong/dung-cu/<ma>.ts` | Mỗi dụng cụ một file, `export default` một `DungCuXuong` |
 
 Cả hai file thuần TS, không import three.js. Import kèm đuôi `.ts` để script Node đọc được.
@@ -27,7 +28,9 @@ Cả hai file thuần TS, không import three.js. Import kèm đuôi `.ts` để
 
 ## Dữ liệu
 
-`napDuLieu()` tải `/phong-kiem-dinh/du-lieu-ban.json` một lần (cache theo kiểu, lỗi thì thử lại được). `napDuLieu('day-du')` tải `du-lieu.json` (gấp đôi): chỉ dùng khi cần `kiemDinh.baoTheGoc` (bao thể chưa che tên), `xuLy`, `mo`, mọi mục `deNham`.
+`napDuLieu()` tải `/phong-kiem-dinh/du-lieu-ban.json` một lần (cache theo kiểu, lỗi thì thử lại được). Dụng cụ cần chữ bao thể chưa che tên hay đủ mục `deNham` dùng `napBoSung()` (tải `/phong-kiem-dinh/du-lieu-bao-the.json`, khoảng 14 KB gzip: `baoTheGoc` của đá có câu khác bản đã che, và các mục `deNham` bản gọn bỏ kèm vị trí `i`) hoặc `napDuLieuBoSung()` (bản gọn đã ghép bổ sung). Kính lúp, kính hiển vi dùng `napBoSung().baoTheGoc`; bàn phân loại dùng `napDuLieuBoSung()`. `napDuLieu('day-du')` (tải `du-lieu.json`) vẫn còn nhưng trang Xưởng không gọi (v5 PD-2).
+
+Kiểm: `node --experimental-strip-types --test src/xuong/bo-sung.test.ts` (hai test dùng `.vercel/output/static/phong-kiem-dinh/du-lieu.json`, chưa build thì bỏ qua); `node scripts/kiem-nhan-num.mjs` báo núm thiếu nhãn hay thiếu `aria-pressed`.
 
 `DuLieuXuong`: `phienBan`, `taoLuc`, `dungCu` (`DungCu`: giới hạn khúc xạ kế, chất lỏng tiếp xúc, danh sách chất lỏng nặng, đá không dùng phân cực), `da: DaGame[]`, `theoSlug: Map`, `dayDu`.
 

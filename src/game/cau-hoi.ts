@@ -265,7 +265,7 @@ export function taoCauThuatNgu(dl: { thuatNgu?: unknown }, rand: () => number = 
     const nhieu = tron(hopLe.sort((a, b) => gan(a) - gan(b)).slice(0, 8), rand).slice(0, 3);
     if (nhieu.length < 3) continue;
     const luaChon = tron([t, ...nhieu], rand).map((x) => ({ ma: x.slug, chu: x.ten }));
-    const lienKet = [{ href: `/thuat-ngu/#${t.slug}`, chu: `Xem “${t.ten}”` }];
+    const lienKet = [{ href: `/thuat-ngu/${t.slug}/`, chu: `Xem “${t.ten}”` }];
     const dau = cauDau(t.dinhNghia);
     // Định nghĩa đầy đủ chỉ để trong "Trích bài" khi phần đã hiện chưa đủ.
     const trichDu = (daHien: string) => (daHien.length < t.dinhNghia.length ? { chu: t.dinhNghia } : undefined);

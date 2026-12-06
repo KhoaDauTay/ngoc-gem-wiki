@@ -29,8 +29,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { LOP, type DungCu3D, type KetQuaNoi, type NguCanh, type VatLieuChung } from '../../hop-dong';
-import { veChu } from '../../nen/chu-canvas';
-import { dat, gop, goiDungCu, khongBong, laNhan, luoi, taoVatLieuRieng } from './chung';
+import { dat, gop, goiDungCu, khongBong, luoi, nhanAtlas, taoVatLieuRieng } from './chung';
 import { moPhongTha, taoTrangThaiTha } from './chat-long-vat-ly';
 import { dungNhip } from './nhip';
 import { GLSL_MAT, GON, KHUM, LOP_KHUC_XA_LONG, SO_NGUON_GON, taoKhucXaLong } from './khuc-xa-long';
@@ -162,6 +161,9 @@ export function dungChatLong(nc: NguCanh, vl: VatLieuChung): ChatLong3D {
   const vlThuy = new THREE.MeshPhysicalMaterial({
     color: '#eef7fb', roughness: 0.04, metalness: 0, transparent: true, opacity: 0.2, clearcoat: 1, clearcoatRoughness: 0.03,
     envMapIntensity: 1.8, side: THREE.DoubleSide, depthWrite: false,
+    // v5 (3D-Đ9): một lượt cho cả hai mặt (three mặc định vẽ vật trong suốt hai mặt hai lượt). Không ghi độ sâu, độ đục
+    // 0,2 cùng màu nên thứ tự mặt trong/ngoài gần như không đổi ảnh; bớt một lần vẽ.
+    forceSinglePass: true,
   });
   const mauLong = new THREE.Color(MAU_LONG_MINH_HOA);
   const kxl = taoKhucXaLong(nc, mauLong);
@@ -272,6 +274,7 @@ export function dungChatLong(nc: NguCanh, vl: VatLieuChung): ChatLong3D {
     const dsLo: THREE.BufferGeometry[] = [];
     const dsLong: THREE.BufferGeometry[] = [];
     const dsMat: THREE.BufferGeometry[] = [];
+    const dsNhan: Parameters<typeof nhanAtlas>[0][number][] = [];
     ds.forEach((chu, i) => {
       const x = viTriCoc[i]!;
       dsLo.push(dat(hinhLo(), [x, 0, 0]));
@@ -283,16 +286,20 @@ export function dungChatLong(nc: NguCanh, vl: VatLieuChung): ChatLong3D {
       const m = hinhMat(R_TRONG - 0.006);
       m.translate(x, MAT_THOANG, 0);
       dsMat.push(m);
-      // Nhãn giấy quanh cổ lọ, cung 70° hướng về máy quay (+z), không treo lơ lửng.
-      const tex = veChu(chu, { font: 'be-vietnam', co: 54, mau: '#2a1d12', nen: 'rgba(244,236,220,1)', rong: 256 });
-      const vlN = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, alphaTest: 0.5 });
-      vlNhan.push(vlN);
+      // Nhãn giấy quanh cổ lọ, cung 70° hướng về máy quay (+z), sát miệng lọ (1,4): chừa khoảng hở rõ trên đỉnh đá
+      // đang nổi. v5 (3D-Đ9): mọi nhãn chung một atlas, một mesh (chung.ts nhanAtlas).
       const cung = new THREE.CylinderGeometry(R_NGOAI + 0.004, R_NGOAI + 0.004, 0.14, 16, 1, true, -0.61, 1.22);
-      const nh = laNhan(new THREE.Mesh(cung, vlN));
-      nh.position.set(x, 1.28, 0); // sát miệng lọ (1,4): chừa khoảng hở rõ trên đỉnh đá đang nổi
-      nh.name = `nhan-${i}`;
-      nhanSo.push(nh);
+      dsNhan.push({
+        chu, o: { font: 'be-vietnam', co: 54, mau: '#2a1d12', nen: 'rgba(244,236,220,1)', rong: 256 },
+        hinh: dat(cung, [x, 1.28, 0]),
+      });
     });
+    if (dsNhan.length) {
+      const nh = nhanAtlas(dsNhan, { roughness: 0.92, alphaTest: 0.5 }, () => nc.yeuCauVe());
+      nh.name = 'nhanLo';
+      vlNhan.push(nh.material as THREE.MeshStandardMaterial);
+      nhanSo.push(nh);
+    }
     const hinhLong = gop(dsLong);
     thuy = luoi(gop(dsLo), vlThuy, 'thuyTinh');
     long = luoi(hinhLong, vlLong, 'chatLong');

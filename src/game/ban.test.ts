@@ -6,7 +6,7 @@ import path from 'node:path';
 import {
   kieuBaoThe, kim3Huong, nBetaCa, cauSoNgan, LAI_LICH, CAC_HINH, chonLaiLich, lopHinhDang, nhomHinhDang, tenHinhThucCa,
   giaTriNgan, giaTriMau, PHAN_CUC_THAY, mauTap, prng, caTapDung, caThanhLuu, caTuLuu, chonCaTruc, taoCaBan, cotCua,
-  phepDoGhiDuoc, GIA_DUNG_CU, tuChoiCua, type CaBan,
+  phepDoGhiDuoc, GIA_DUNG_CU, tuChoiCua, moChoiDuoc, locMo, timMo, laiLichMo, tenNoiMo, type CaBan,
 } from './ban.ts';
 import { docThongSo } from './doc-thong-so.ts';
 import { daDeNham, type DaGame, type DuLieuGame, type DungCu, type MaPhepDo } from './kiem-dinh.ts';
@@ -234,4 +234,67 @@ test('GD-6: mọi ca, nhãn hàng Mẫu là tập con nhãn hàng nghi vấn (c�
   }
   assert.ok(mau.size >= 4);
   for (const [cot, ds] of mau) for (const v of ds) assert.ok(bai.get(cot)?.has(v), `cột ${cot}: "${v}" chỉ có ở hàng Mẫu`);
+});
+
+// ---------- v5 ----------
+test('GD-9: mẫu 3–5 cần ≥ 2 phép đo (≤ 5% doKho = 1); doKhoMin 2 áp cả mẫu 1–2, vẫn ≤ 2', canDl, () => {
+  const d = dl!;
+  const r = prng(21);
+  let mot = 0, tong = 0;
+  for (let n = 0; n < 150; n++) {
+    const daCo = new Set<string>();
+    for (let vt = 1; vt <= 5; vt++) {
+      const c = chonCaTruc(d, r, { viTri: vt, tranh: daCo });
+      assert.ok(c);
+      daCo.add(c.dapAn.slug);
+      if (vt <= 2) assert.ok(c.doKho <= 2, `mẫu ${vt} doKho ${c.doKho}`);
+      else { tong++; if (c.doKho === 1) mot++; }
+    }
+  }
+  assert.ok(mot / tong <= 0.05, `mẫu 3–5 doKho = 1: ${mot}/${tong}`);
+  let bac2 = 0;
+  for (let i = 0; i < 200; i++) {
+    const c = chonCaTruc(d, r, { viTri: 1 + (i % 2), doKhoMin: 2 });
+    assert.ok(c && c.doKho <= 2 && c.hinhThuc === 'roi');
+    if (c.doKho === 2) bac2++;
+  }
+  assert.ok(bac2 >= 190, `bậc 2, mẫu 1–2 doKho = 2: ${bac2}/200`);
+});
+
+test('GD-10: mỏ chơi được ≥ 2 đá; 200 ca luyện Lục Yên: đáp án thuộc mỏ, lai lịch có tên mỏ, bản lưu giữ mỏ', canDl, () => {
+  const d = dl!;
+  const ds = moChoiDuoc(d);
+  assert.ok(ds.length >= 5, `chỉ ${ds.length} mỏ`);
+  for (const m of ds) assert.ok(m.da.length >= 2);
+  const ly = ds.find((m) => m.slug === 'luc-yen');
+  assert.ok(ly && ly.da.length >= 5);
+  const mo = timMo(d, 'luc-yen')!;
+  const r = prng(5);
+  const daCo = new Set<string>();
+  for (let i = 0; i < 200; i++) {
+    const vt = 1 + (i % 5);
+    if (vt === 1) daCo.clear();
+    const c = chonCaTruc(d, r, { viTri: vt, loc: locMo('luc-yen'), mo, tranh: daCo });
+    assert.ok(c, `ca ${i}`);
+    daCo.add(c.dapAn.slug);
+    assert.ok(c.dapAn.mo.includes('luc-yen'), `${c.dapAn.slug} không thuộc Lục Yên`);
+    assert.ok(c.laiLich.includes(mo.ten), c.laiLich);
+    assert.equal(c.laiLich, laiLichMo(mo, c.hinhThuc));
+    assert.equal(c.mo?.slug, 'luc-yen');
+    assert.ok(!c.daMe);
+    // Nghi vấn sinh như ca thường: có đá ngoài mỏ (biết mỏ không đủ để đoán).
+    if (i % 20 === 0) {
+      const lai = caTuLuu(d, JSON.parse(JSON.stringify(caThanhLuu(c))));
+      assert.ok(lai && lai.mo?.slug === 'luc-yen' && lai.laiLich === c.laiLich, 'bản lưu mất mỏ');
+    }
+  }
+  assert.equal(tenNoiMo({ slug: 'x', ten: 'Đắk Nông', tinh: 'Đắk Nông' }), 'Đắk Nông');
+  assert.equal(laiLichMo({ slug: 'luc-yen', ten: 'Lục Yên', tinh: 'Yên Bái' }, 'tho'), 'Lô đá thô từ bãi đãi ở Lục Yên (Yên Bái).');
+  // Dữ liệu không có mỏ (bản cắt cũ): không có nhóm mỏ.
+  assert.deepEqual(moChoiDuoc({ ...d, mo: undefined }), []);
+});
+
+test('v5: ca tập ra spinel khi spinel dựng được', canDl, () => {
+  const d = dl!;
+  for (let i = 0; i < 30; i++) assert.equal(mauTap(d, prng(100 + i))?.dapAn.slug, 'spinel');
 });

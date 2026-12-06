@@ -315,7 +315,6 @@ const dungCu: DungCuXuong = {
       nutDien.setAttribute('aria-pressed', String(cheDo === 'dien'));
       nutKhay.forEach((b, i) => b.setAttribute('aria-pressed', String(KHAY[i] === mau)));
       nutToi.setAttribute('aria-pressed', String(toi));
-      nutToi.textContent = toi ? 'Bật đèn phòng' : 'Tắt đèn phòng';
       nutCham.disabled = !mau;
       ghiDa.textContent = timTheoDa(da)
         ? ''

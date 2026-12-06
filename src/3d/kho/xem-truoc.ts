@@ -11,7 +11,7 @@
 // xoay có quán tính, chuột kéo dọc để nghiêng (giới hạn). Màn cảm ứng: touch-action pan-y, kéo dọc vẫn cuộn trang.
 // Giảm chuyển động: không tự xoay, không quán tính, đứng yên hẳn (0 khung khi không chạm).
 import * as THREE from 'three';
-import { LOP, hatGiong, type Bac, type PhanCanh, type ThongSoDa, type VatLieuDa } from '../hop-dong';
+import { LOP, hatGiong, type Bac, type PhanCanh } from '../hop-dong';
 import { taoNguCanh } from '../nen/renderer';
 import { chonBac } from '../nen/kha-nang';
 import { taoMoiTruong } from '../nen/moi-truong';
@@ -19,19 +19,32 @@ import { taoDenKho } from '../nen/den';
 import { bongDaTrong } from '../nen/bong-nuong';
 import { khoiDa, type KhoiDaCum } from '../da/hinh';
 import { taoVatLieuDaMe, type VatLieuDaMe } from '../da/da-me';
-import { taoVatLieuDa } from '../da/vat-lieu-da';
+import { taoVatLieuDa, type DoiMau3D, type ThongSoDaBT, type VatLieuDaV14 } from '../da/vat-lieu-da';
 import { chuanBiCanh } from '../hieu-nang';
 
 /**
  * tho: hiện dạng đá thô (dangTho theo src/3d/da/dang-tho.ts) thay cho hình đã mài. Kiểu `tinh-the` dùng dangTho để dựng
  * cụm tinh thể trên đá mẹ (v4 3D-Đ11). banTrong: bài ghi "bán trong … đục" (DaGame.banTrong): cabochon mép sáng, tâm đậm.
+ * anhLabrador (v5 3D-Đ12): bài ghi ánh labrador (bang-kiem-dinh.ts anhLabradorTuBai), kiểu 'anh-trang' vẽ mảng loé.
+ * doiMau (v5 3D-Đ13): hai màu bài ghi dưới đèn ngày / đèn vàng (bang-kiem-dinh.ts doiMauTuBai, lấy `ngay`, `vang`).
  */
 export type DaXemTruoc = {
   mau: string; kieu: string; ior: number | null; tanSac: number | null; tho?: boolean; dangTho?: string; banTrong?: boolean;
+  anhLabrador?: boolean; doiMau?: DoiMau3D | null;
 };
 
+/** Nguồn sáng của Kho (v5 3D-Đ13): 'ngay' 6500 K, 'vang' 2800 K. */
+export type NguonSang = 'ngay' | 'vang';
+
 export type XemTruoc = {
+  /** Đổi viên đá. Nguồn sáng về đèn ngày. */
   hien(t: DaXemTruoc): void;
+  /**
+   * v5 3D-Đ13: đổi nguồn sáng (đèn ngày / đèn vàng) cho đá có doiMau: màu đá trộn giữa hai màu bài ghi, đèn Kho đổi
+   * 6500 K ↔ 2800 K. Gọi trong lúc đá đang biên dịch thì áp khi đá hiện. Trả true nếu viên đá vừa chọn có doiMau
+   * (không có thì không đổi gì: nút không nên hiện).
+   */
+  datNguonSang(n: NguonSang): boolean;
   chay(bat: boolean): void;
   huy(): void;
 };
@@ -127,7 +140,11 @@ export function taoXemTruoc(khung: HTMLElement): XemTruoc {
   const nhom = new THREE.Group();
   canh.add(nhom);
   let vat: THREE.Mesh | null = null;
-  let vl: VatLieuDa | null = null;
+  let vl: VatLieuDaV14 | null = null;
+  /** Nguồn sáng người đọc chọn (0 ngày, 1 vàng) và đá vừa chọn có đổi màu không (v5 3D-Đ13). */
+  let nguonMuon = 0;
+  let dmCho: DoiMau3D | null = null;
+  let mauNen = '';
   let khoi: KhoiDaCum | null = null;
   /** Vật liệu đá mẹ của cụm tinh thể: dựng khi cần lần đầu, dùng lại cho mọi cụm. */
   let vlDaMe: VatLieuDaMe | null = null;
@@ -225,25 +242,43 @@ export function taoXemTruoc(khung: HTMLElement): XemTruoc {
   // nếu không three.js (checkMaterialsReady) đọc vật liệu đã huỷ khi đổi đá nhanh.
   let dangBienDich: Promise<unknown> = Promise.resolve();
   const sauBienDich = (fn: () => void) => { dangBienDich = dangBienDich.then(fn, fn); };
-  const donVat = (m: THREE.Mesh | null, v: VatLieuDa | null, k: KhoiDaCum | null) => {
+  const donVat = (m: THREE.Mesh | null, v: VatLieuDaV14 | null, k: KhoiDaCum | null) => {
     if (m) nhom.remove(m);
     sauBienDich(() => { v?.huy(); k?.hinh.dispose(); k?.daMe?.dispose(); });
   };
 
+  /** Màu đá theo nguồn sáng hiện tại (đá có doiMau), hay màu nhận diện. */
+  const mauTheoNguon = (mau: string, dm: DoiMau3D | null, k: number) =>
+    dm ? `#${new THREE.Color(dm.ngay).lerp(new THREE.Color(dm.vang), k).getHexString()}` : mau;
+  /** Nền, đèn, phơi sáng theo nguồn sáng (đá có doiMau); chỉ đổi màu và uniform. */
+  const apNguon = (k: number, mau: string, dm: DoiMau3D | null, doiPhoiSang: boolean) => {
+    const m = mauTheoNguon(mau, dm, k);
+    if (m !== mauNen) {
+      mauNen = m;
+      veNen(gNen, m);
+      texNen.needsUpdate = true;
+    }
+    den.datMau(m);
+    den.datNguonSang(dm ? k : 0);
+    if (doiPhoiSang) renderer.toneMappingExposure = phoiSang(m);
+    nc.yeuCauVe();
+  };
+
   async function hien(t: DaXemTruoc) {
     const so = ++luot;
-    veNen(gNen, t.mau);
-    texNen.needsUpdate = true;
-    den.datMau(t.mau);
-    nc.yeuCauVe();
-    const ps = phoiSang(t.mau);
+    const dm = t.doiMau && t.doiMau.ngay && t.doiMau.vang ? { ngay: t.doiMau.ngay, vang: t.doiMau.vang } : null;
+    dmCho = dm;
+    nguonMuon = 0;
+    apNguon(0, t.mau, dm, false);
+    const ps = phoiSang(mauTheoNguon(t.mau, dm, 0));
 
-    const ts: ThongSoDa = {
+    const ts: ThongSoDaBT = {
       mau: t.mau, kieu: t.kieu, tho: !!t.tho, ...((t.tho || t.kieu === 'tinh-the') && t.dangTho ? { dangTho: t.dangTho } : {}),
       ior: t.ior, tanSac: t.tanSac, ...(t.banTrong ? { banTrong: true } : {}),
+      ...(t.anhLabrador ? { anhLabrador: true } : {}), ...(dm ? { doiMau: dm } : {}),
     };
     const k = khoiDa(ts, hatGiong(7), { cum: true });
-    let v: VatLieuDa;
+    let v: VatLieuDaV14;
     try {
       v = await taoVatLieuDa(nc, ts, k);
     } catch {
@@ -272,6 +307,8 @@ export function taoXemTruoc(khung: HTMLElement): XemTruoc {
     renderer.toneMappingExposure = ps; // cùng lúc đá mới hiện (đá cũ không đổi sáng trong lúc chờ biên dịch)
     m.visible = true;
     vat = m; vl = v; khoi = k;
+    // Người đọc bấm đèn vàng trong lúc chờ biên dịch: áp ngay khi đá hiện.
+    if (nguonMuon > 0 && v.datNguonSang(nguonMuon)) apNguon(nguonMuon, t.mau, dm, true);
 
     // Bóng tiếp xúc pha màu đá, nằm dưới đáy viên đá (không xoay theo đá).
     if (bong) { canh.remove(bong); bong.geometry.dispose(); (bong.material as THREE.Material).dispose(); }
@@ -289,8 +326,16 @@ export function taoXemTruoc(khung: HTMLElement): XemTruoc {
     nc.yeuCauVe();
   }
 
+  let mauHien = '';
   return {
-    hien(t) { void hien(t); },
+    hien(t) { mauHien = t.mau; void hien(t); },
+    datNguonSang(n) {
+      if (!dmCho) return false;
+      nguonMuon = n === 'vang' ? 1 : 0;
+      // Đá đang hiện là đá vừa chọn (đã biên dịch xong): đổi ngay. Chưa thì hien() áp khi đá hiện.
+      if (vl?.coDoiMau && vl.datNguonSang(nguonMuon)) apNguon(nguonMuon, mauHien, dmCho, true);
+      return true;
+    },
     chay(bat) {
       if (bat === dangChay) return;
       dangChay = bat;

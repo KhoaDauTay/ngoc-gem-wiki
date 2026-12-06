@@ -43,9 +43,9 @@ function napCssLup() {
 }
 
 type ThongTinBT = { kieu: KieuBaoThe[]; catKhaiRo: boolean; chu: string[]; catKhai: string | null };
-function thongTin(d: DaGame, goc?: DaGame): ThongTinBT {
+function thongTin(d: DaGame, baoTheGoc?: string[]): ThongTinBT {
   const kd = d.kiemDinh;
-  const chu = (goc?.kiemDinh?.baoTheGoc ?? kd?.baoThe ?? []).map(gonChu).filter(Boolean);
+  const chu = (baoTheGoc ?? kd?.baoThe ?? []).map(gonChu).filter(Boolean);
   return {
     kieu: kieuBaoThe(kd?.baoThe ?? []),
     catKhaiRo: !!kd?.catKhai?.lop?.includes('ro'),
@@ -73,7 +73,7 @@ const dungCu: DungCuXuong = {
     let truong: Truong = 'toi';
     let goc = 0;
     let daThaoTac = false;
-    let banDayDu: Map<string, DaGame> | null = null;
+    let baoTheGoc: Record<string, string[]> | null = null; // chữ bao thể chưa che tên (bản bổ sung)
     const tt = THEO_MA.get('kinh-lup')!;
 
     // ---------- A ----------
@@ -197,7 +197,7 @@ const dungCu: DungCuXuong = {
       // "Bài viết ghi gì" gập sẵn cuối bảng núm (v3 PD-2).
       const noi: HTMLElement[] = [];
       for (const d of so ? [da, so] : [da]) {
-        const t = thongTin(d, banDayDu?.get(d.slug));
+        const t = thongTin(d, baoTheGoc?.[d.slug]);
         if (!t.chu.length && !t.catKhai) continue;
         const ul = h('ul');
         for (const c of t.chu) ul.append(h('li', { text: c }));
@@ -211,7 +211,7 @@ const dungCu: DungCuXuong = {
       if (!co3D) {
         chuA.replaceChildren(h('strong', { text: 'Bao thể theo bài viết' }));
         for (const d of so ? [da, so] : [da]) {
-          const t = thongTin(d, banDayDu?.get(d.slug));
+          const t = thongTin(d, baoTheGoc?.[d.slug]);
           const ul = h('ul');
           for (const c of t.chu.length ? t.chu : ['Bài chưa ghi bao thể.']) ul.append(h('li', { text: c }));
           chuA.append(h('p', { text: d.ten, style: 'margin:.6rem 0 0' }), ul);
@@ -263,7 +263,7 @@ const dungCu: DungCuXuong = {
       capNhat();
     }
 
-    // 3D trước (nạp lười), chữ bài nguyên văn từ bản đầy đủ khi có.
+    // 3D trước (nạp lười), chữ bài nguyên văn từ bản bổ sung khi có.
     if (co3D) {
       try {
         mod3D = await import('../../3d/xuong/lup.ts');
@@ -275,9 +275,9 @@ const dungCu: DungCuXuong = {
     if (!co3D) { bc.khong3D(); bc.san.hidden = true; }
     if (!daHuy) dungLai();
     // nap.ts dùng import.meta.glob (Vite): nạp động để file này import được trong test node (khaiDo).
-    void import('../nap.ts').then((m) => m.napDuLieu('day-du')).then((dl) => {
+    void import('../nap.ts').then((m) => m.napBoSung()).then((bs) => {
       if (daHuy) return;
-      banDayDu = dl.theoSlug;
+      baoTheGoc = bs.baoTheGoc;
       veBai();
     }).catch(() => { /* giữ chữ bản gọn */ });
 

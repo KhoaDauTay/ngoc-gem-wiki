@@ -7,6 +7,7 @@ import { docThongSo } from './doc-thong-so';
 import {
   docBangKiemDinh, docNguonGoc, tanSacTuBai, taoCheTen, coTen, coTu, BO_BIEN_THE, DOI_CHIEU_NGUON_GOC, THEM_KHONG_PHAT_HIEN, type DacTinh,
   docQuangTinh, nhanDoiTuBai, docPhanCucDiThuong, docLanQuang, lamSach, AN_TEN, banTrongTuBai,
+  doiMauTuBai, anhLabradorTuBai, quangTinhKhongApDungTuBai,
 } from './bang-kiem-dinh';
 import { tachMauDaSac } from './mau-da-sac';
 import {
@@ -211,6 +212,10 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
         tanSac,
         dangHuong,
         quangTinh,
+        ...((): { quangTinhKhongApDung?: string | true } => {
+          const k = quangTinhKhongApDungTuBai(e.body);
+          return k ? { quangTinhKhongApDung: k } : {};
+        })(),
         nhanDoi,
         phanCucDiThuong,
         kiemDinh,
@@ -237,8 +242,16 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
       } satisfies DaGame;
       // v4 3D-Đ8: bài ghi khoảng độ trong "bán trong … đục" → cabochon 3D mép sáng, tâm đậm. Không có câu = không bật.
       const banTrong = banTrongTuBai(e.body, d.moTa);
-      // Trải sau `satisfies`: DaGame (kiem-dinh.ts) chưa khai báo các trường Xưởng và banTrong.
-      return { ...daGame, ...themXuong, ...(banTrong ? { banTrong: true as const } : {}) };
+      // v5 3D-Đ12: bài ghi ánh labrador → mảng loé một màu. 3D-Đ13: câu đổi màu theo nguồn sáng của cả loài → hai mã
+      // màu (chỉ mã, không kèm câu: câu có thể lộ tên nhóm). Không có câu = không có trường.
+      const anhLabrador = anhLabradorTuBai(e.body, d.moTa);
+      const dm = doiMauTuBai(e.body, d.moTa);
+      // Trải sau `satisfies`: DaGame (kiem-dinh.ts) chưa khai báo các trường Xưởng, banTrong, anhLabrador, doiMau.
+      return {
+        ...daGame, ...themXuong, ...(banTrong ? { banTrong: true as const } : {}),
+        ...(anhLabrador ? { anhLabrador: true as const } : {}),
+        ...(dm ? { doiMau: { ngay: dm.ngay, vang: dm.vang } } : {}),
+      };
     })
     .sort((a, b) => a.slug.localeCompare(b.slug));
 
@@ -286,7 +299,9 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
     + `phân cực dị thường ${dem((d) => d.phanCucDiThuong)}, màu đa sắc tách được ${dem((d) => d.kiemDinh?.daSacMau?.tuBai && d.kiemDinh?.daSac?.lop?.includes('co'))}/`
     + `${dem((d) => d.kiemDinh?.daSac?.lop?.includes('co'))} đá có đa sắc, lân quang ${dem((d) => d.kiemDinh?.lanQuang)}, `
     + `chất lỏng nặng có chiết suất ${chatLong.filter((c) => c.chietSuat != null).length}/${chatLong.length}, `
-    + `bán trong ${dsDa.filter((d) => (d as { banTrong?: boolean }).banTrong).map((d) => d.slug).join(', ') || 'không đá nào'}`,
+    + `bán trong ${dsDa.filter((d) => (d as { banTrong?: boolean }).banTrong).map((d) => d.slug).join(', ') || 'không đá nào'}, `
+    + `đổi màu theo nguồn sáng ${dsDa.filter((d) => (d as { doiMau?: unknown }).doiMau).map((d) => d.slug).join(', ') || 'không đá nào'}, `
+    + `ánh labrador ${dsDa.filter((d) => (d as { anhLabrador?: boolean }).anhLabrador).map((d) => d.slug).join(', ') || 'không đá nào'}`,
   );
   // Thông tin Xưởng (không phải lỗi): độ phủ các trường đọc thêm cho Xưởng dụng cụ.
   const xd = dsDa as (DaGame & ThemXuongDa)[];

@@ -56,6 +56,8 @@ export interface ThongSoDa extends ThongSoQuang {
   ior: number | null;             // mép thấp của chiết suất trong bài; null → 1,55
   tanSac: number | null;          // B–G đọc từ bảng bài; null → 0
   catKhaiRo?: boolean;
+  /** v4 3D-Đ8: bài ghi khoảng "bán trong … đục" (DaGame.banTrong): cabochon mép sáng, tâm đậm. Thiếu = như cũ. */
+  banTrong?: boolean;
 }
 
 // ---------- Đợt hiệu ứng 3D (docs/phien-ban/hieu-ung-3d-ke-hoach.md), Đợt 0, A2 ----------

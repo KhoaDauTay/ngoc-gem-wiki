@@ -291,14 +291,14 @@ async function moChuGiai(a: HTMLAnchorElement) {
 }
 
 /**
- * Bọc một từ chuyên môn trong núm: link tới /thuat-ngu/#<slug>; bấm thì mở hộp một dòng định nghĩa lấy từ
+ * Bọc một từ chuyên môn trong núm: link tới trang riêng /thuat-ngu/<slug>/; bấm thì mở hộp một dòng định nghĩa lấy từ
  * src/content/thuat-ngu (không viết định nghĩa mới). Slug phải có thật trong thư mục đó. Trình duyệt không có
  * popover thì là link thường. Không đặt trong <label> hay <summary> (bấm sẽ đổi núm thay vì mở chú giải).
  */
 export function chuGiai(chu: string, slug: string): HTMLAnchorElement {
   const a = document.createElement('a');
   a.className = 'xg-tu';
-  a.href = `/thuat-ngu/#${slug}`;
+  a.href = `/thuat-ngu/${slug}/`;
   a.dataset.tn = slug;
   a.textContent = chu;
   if (coPopover) {

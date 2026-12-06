@@ -1,7 +1,7 @@
-// Đèn UV cầm tay (P3, V15): thân nhựa xám bo cạnh, quai cao su, mặt dưới là cửa kính Wood tím gần đen, ống đèn
+// Đèn UV cầm tay (P3, V15): thân nhựa xám bo cạnh, quai cùng nhựa, mặt dưới là cửa kính Wood tím gần đen, ống đèn
 // nằm sau cửa (tím: sóng dài, lam: sóng ngắn). Mặt trước có công tắc gạt và nhãn "dài / ngắn" (nhãn chỉ hiện khi dùng).
 // Gốc toạ độ ở tâm thân (như V14) để tư thế nghỉ/dùng của bo-cuc.ts giữ nguyên.
-// Draw call: thân 1, cửa Wood 1, ống đèn 1, quai 1, cần gạt 1, nhãn 1, bóng 1 = 7; khi bật thêm vệt sáng trên nỉ 1 và
+// Draw call: thân + quai + cần gạt 1 (gộp khi nghỉ; đang dùng thì 3), cửa Wood 1, ống đèn 1, nhãn 1, bóng 1; khi bật thêm vệt sáng trên nỉ 1 và
 // nón sáng 1 (bậc Cao, Vừa) = tối đa 9 (mục 3.8: tăng ≤ 2).
 //
 // Đợt hiệu ứng 3D (A7, mục 3.8, chỉ phần dụng cụ):
@@ -140,11 +140,10 @@ export function dungDenUv(nc: NguCanh, vl: VatLieuChung): DenUv3D {
     envMapIntensity: 1.4, depthWrite: false,
   }), 'cuaWood');
 
-  // Quai cao su trên lưng.
-  const quai = luoi(dat(new THREE.TorusGeometry(0.28, 0.045, 10, 28, Math.PI), [0, 0.12, 0]), r.caoSu, 'quai');
-
-  // Cần gạt crôm, quay quanh trục z ở giữa đế công tắc.
-  const can = luoi(dat(new RoundedBoxGeometry(0.03, 0.12, 0.03, 2, 0.01), [0, 0.06, 0]), r.thepSang, 'canGat');
+  // Quai trên lưng và cần gạt (quay quanh trục z ở giữa đế công tắc) cùng nhựa xám với thân: v5 (3D-Đ9) bỏ cao su,
+  // crôm riêng để khi nghỉ cả đèn gộp thành một lần vẽ đục (chung.ts taoGopNghi gộp theo vật liệu).
+  const quai = luoi(dat(new THREE.TorusGeometry(0.28, 0.045, 10, 28, Math.PI), [0, 0.12, 0]), nhua, 'quai');
+  const can = luoi(dat(new RoundedBoxGeometry(0.03, 0.12, 0.03, 2, 0.01), [0, 0.06, 0]), nhua, 'canGat');
   const congTac = new THREE.Group();
   congTac.position.set(0.32, -0.03, 0.29);
   congTac.add(can);

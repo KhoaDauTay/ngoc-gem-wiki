@@ -5,7 +5,7 @@
 // Dữ liệu người chơi ở localStorage (src/game/luu.ts), chỉ đọc phía trình duyệt; trang dựng sẵn danh sách đá.
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import { slugChoiDuoc } from '../game/lien-ket-game';
+import { slugChoiDuoc, URL_CA } from '../game/lien-ket-game';
 import { TEN_TRO, type LoaiTro } from '../game/luu';
 import { DANH_MUC } from '../xuong/hop-dong';
 import '../game/phong-kiem-dinh.css';
@@ -17,6 +17,26 @@ const tenDa = Object.fromEntries(daAll.map((d) => [d.id, d.data.ten]));
 const tro = Object.keys(TEN_TRO) as LoaiTro[];
 // Tên dụng cụ Xưởng cho nhãn "Xưởng: Khúc xạ kế"; nhúng lúc build để script không kéo hop-dong.ts vào trình duyệt.
 const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
+
+// Sổ mẫu xếp theo nhóm và theo mỏ (v5 GD-11): khối dựng sẵn lúc build, script chỉ đổi trạng thái và số "n/m".
+type Khoi = { slug: string; ten: string; phu?: string; da: typeof daChoi };
+const soSanhTen = (a: { ten: string }, b: { ten: string }) => a.ten.localeCompare(b.ten, 'vi');
+const nhomAll = await getCollection('nhom');
+const maNhom = new Set(nhomAll.map((n) => n.id));
+const khoiNhom: Khoi[] = nhomAll
+  .map((n) => ({ slug: n.id, ten: n.data.ten, da: daChoi.filter((d) => d.data.nhom === n.id) }))
+  .filter((k) => k.da.length)
+  .sort(soSanhTen);
+const ngoaiNhom = daChoi.filter((d) => !d.data.nhom || !maNhom.has(d.data.nhom));
+// Chỉ mỏ có đá chơi được (mỏ không có đá nào chơi được thì khối luôn 0/0); nhiều đá trước.
+const moAll = await getCollection('mo');
+const khoiMo: Khoi[] = moAll
+  .map((m) => ({ slug: m.id, ten: m.data.ten, phu: m.data.tinh !== m.data.ten ? m.data.tinh : undefined, da: daChoi.filter((d) => d.data.mo.includes(m.id)) }))
+  .filter((k) => k.da.length)
+  .sort((a, b) => b.da.length - a.da.length || soSanhTen(a, b));
+const soMoKhac = moAll.length - khoiMo.length;
+// Luyện theo mỏ cần ít nhất 2 đá chơi được, như ô Luyện ở ca kiểm định.
+const LUYEN_MO_TOI_THIEU = 2;
 ---
 <Base title="Lịch sử — Ngọc" description="Mọi ca kiểm định, lượt chơi và lần đo ở Xưởng bạn đã làm: kết quả, mở lại đúng ca, Sổ mẫu các loại đá đã thẩm định.">
   <div class="wrap pkd ls">
@@ -68,16 +88,74 @@ const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
       </p>
       <details data-so-mau-luoi>
       <summary>Cả {daChoi.length} loại đá</summary>
-      <p class="ls-ghi">Đá đã thẩm định ở Ca kiểm định. Bấm một đá để xem các dòng của đá đó.</p>
-      <ul class="sm-luoi" data-luoi aria-label="Các loại đá trong Sổ mẫu">
-        {daChoi.map((d) => (
-          <li class="sm-o sm-chua" data-slug={d.id}>
-            <img src={`/icon-da/${d.id}.svg`} alt="" width="40" height="40" loading="lazy" decoding="async" />
-            <button type="button" data-chon-da={d.id}>{d.data.ten}</button>
-            <span class="sm-trang-thai" data-trang-thai>Chưa thẩm định</span>
-          </li>
+      <div class="ls-chip-hang sm-xep" role="group" aria-label="Xếp Sổ mẫu" data-xep-hang>
+        <button type="button" class="ls-chip" data-xep="" aria-pressed="true">Theo vần</button>
+        <button type="button" class="ls-chip" data-xep="nhom" aria-pressed="false">Theo nhóm khoáng vật</button>
+        <button type="button" class="ls-chip" data-xep="mo" aria-pressed="false">Theo mỏ Việt Nam</button>
+      </div>
+
+      <div data-xem="">
+        <p class="ls-ghi">Đá đã thẩm định ở Ca kiểm định. Bấm một đá để xem các dòng của đá đó.</p>
+        <ul class="sm-luoi" data-luoi aria-label="Các loại đá trong Sổ mẫu">
+          {daChoi.map((d) => (
+            <li class="sm-o sm-chua" data-slug={d.id}>
+              <img src={`/icon-da/${d.id}.svg`} alt="" width="40" height="40" loading="lazy" decoding="async" />
+              <button type="button" data-chon-da={d.id}>{d.data.ten}</button>
+              <span class="sm-trang-thai" data-trang-thai>Chưa thẩm định</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div data-xem="nhom" hidden>
+        {[...khoiNhom, ...(ngoaiNhom.length ? [{ slug: '', ten: 'Ngoài các nhóm trên', da: ngoaiNhom }] : [])].map((k) => (
+          <div class="sm-khoi" data-khoi>
+            <div class="sm-khoi-dau">
+              <h3>
+                {k.slug ? <a href={`/nhom/${k.slug}/`}>{k.ten}</a> : <span>{k.ten}</span>}
+                <span class="sm-dem" data-dem-khoi>0/{k.da.length}</span>
+              </h3>
+            </div>
+            <ul class="sm-luoi">
+              {k.da.map((d) => (
+                <li class="sm-o sm-chua" data-slug={d.id} data-o-khoi>
+                  <img src={`/icon-da/${d.id}.svg`} alt="" width="40" height="40" loading="lazy" decoding="async" />
+                  <a href={`/da/${d.id}/`}>{d.data.ten}</a>
+                  <span class="sm-trang-thai" data-trang-thai>Chưa thẩm định</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
-      </ul>
+      </div>
+
+      <div data-xem="mo" hidden>
+        <p class="ls-ghi">Đá chơi được có mỏ ở Việt Nam. Một đá có thể nằm ở nhiều mỏ.</p>
+        {khoiMo.map((k) => (
+          <div class="sm-khoi" data-khoi>
+            <div class="sm-khoi-dau">
+              <h3>
+                <a href={`/mo/${k.slug}/`}>{k.ten}</a>
+                {k.phu && <span class="sm-khoi-phu">{k.phu}</span>}
+                <span class="sm-dem" data-dem-khoi>0/{k.da.length}</span>
+              </h3>
+              {k.da.length >= LUYEN_MO_TOI_THIEU && (
+                <a class="pkd-nut sm-luyen" href={`${URL_CA}?luyen=mo:${k.slug}`}>Luyện mỏ này<span class="visually-hidden">: {k.ten}</span></a>
+              )}
+            </div>
+            <ul class="sm-luoi">
+              {k.da.map((d) => (
+                <li class="sm-o sm-chua" data-slug={d.id} data-o-khoi>
+                  <img src={`/icon-da/${d.id}.svg`} alt="" width="40" height="40" loading="lazy" decoding="async" />
+                  <a href={`/da/${d.id}/`}>{d.data.ten}</a>
+                  <span class="sm-trang-thai" data-trang-thai>Chưa thẩm định</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {soMoKhac > 0 && <p class="ls-ghi">{soMoKhac} mỏ khác chưa có đá chơi được. <a href="/mo/">Xem các mỏ</a></p>}
+      </div>
       </details>
     </section>
 
@@ -184,6 +262,26 @@ const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
     content: ''; position: absolute; top: 0.4rem; right: 0.4rem; width: 0.55rem; height: 0.55rem;
     border-radius: 50%; background: var(--lien-ket);
   }
+
+  /* Xếp theo nhóm / theo mỏ (v5 GD-11). Ô trong khối là link bài, cùng kiểu ô lưới vần. */
+  .sm-xep { margin: 0.25rem 0 0.75rem; }
+  .sm-o a { color: var(--muc); font: 500 1rem/1.3 var(--sans); }
+  .sm-o a::after { content: ''; position: absolute; inset: 0; }
+  .sm-o:has(a:focus-visible) { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .sm-o a:focus-visible { outline: none; }
+  .sm-chua a { color: var(--phu); font-weight: 400; }
+  .sm-khoi { margin: 0 0 1.5rem; }
+  .sm-khoi-dau { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin: 0 0 0.5rem; }
+  .sm-khoi-dau h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; margin: 0; font: 500 1.1rem/1.3 var(--serif); }
+  .sm-khoi-dau h3 a { display: inline-flex; align-items: center; min-height: 44px; }
+  .sm-khoi-phu { font: 400 0.875rem/1.3 var(--sans); color: var(--phu); }
+  .sm-dem { font: 500 0.95rem/1.3 var(--sans); color: var(--phu); font-variant-numeric: tabular-nums; }
+  .sm-luyen { padding-block: 0.3rem; text-decoration: none; }
+
+  /* PD-6: lưới dài chỉ vẽ khi tới gần màn hình. content-visibility cắt phần vẽ tràn hộp,
+     nên chừa 4px cho viền focus (outline-offset 2px) của ô ở mép. Không đổi DOM. */
+  .sm-luoi { content-visibility: auto; contain-intrinsic-size: auto 18rem; padding: 4px; margin-inline: -4px; }
+  [data-xem=''] .sm-luoi { contain-intrinsic-size: auto 120rem; }
 </style>
 
 <script>
@@ -224,6 +322,13 @@ const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
   const themKhung = document.querySelector<HTMLElement>('[data-them-khung]')!;
   const nutXoa = document.querySelector<HTMLButtonElement>('[data-xoa]')!;
   const luoi = [...document.querySelectorAll<HTMLLIElement>('[data-luoi] > li')];
+  const oKhoi = [...document.querySelectorAll<HTMLLIElement>('[data-o-khoi]')];
+  const khoi = [...document.querySelectorAll<HTMLElement>('[data-khoi]')].map((k) => ({
+    dem: k.querySelector<HTMLElement>('[data-dem-khoi]')!,
+    slug: [...k.querySelectorAll<HTMLElement>('[data-o-khoi]')].map((li) => li.dataset.slug!),
+  }));
+  const nutXep = [...document.querySelectorAll<HTMLButtonElement>('[data-xep-hang] [data-xep]')];
+  const cacXem = [...document.querySelectorAll<HTMLElement>('[data-xem]')];
   const ngayFmt = new Intl.DateTimeFormat('vi-VN', { day: 'numeric', month: 'numeric', year: 'numeric' });
   const gioFmt = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
   let soHien = MOI_LAN;
@@ -251,6 +356,8 @@ const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
   const thamSo = new URLSearchParams(location.search);
   let locTro: LoaiTro | '' = laTro(thamSo.get('tro')) ? (thamSo.get('tro') as LoaiTro) : '';
   let locDa = thamSo.get('da') ?? '';
+  // Cách xếp Sổ mẫu: '' theo vần, 'nhom', 'mo'.
+  let xep = ['nhom', 'mo'].includes(thamSo.get('xep') ?? '') ? thamSo.get('xep')! : '';
   if (locDa) oDa.value = tenDa[locDa] ?? locDa;
 
   function capNhatUrl() {
@@ -258,6 +365,7 @@ const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
     for (const k of ['nhom', 'mau', 'ket', 'ng']) u.searchParams.delete(k); // bộ lọc của Sổ mẫu cũ
     if (locTro) u.searchParams.set('tro', locTro); else u.searchParams.delete('tro');
     if (locDa) u.searchParams.set('da', locDa); else u.searchParams.delete('da');
+    if (xep) u.searchParams.set('xep', xep); else u.searchParams.delete('xep');
     history.replaceState(null, '', u);
   }
 
@@ -412,8 +520,36 @@ const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
       const dung = cua.filter((m) => m.ketQua === 'dung').length;
       li.querySelector<HTMLElement>('[data-trang-thai]')!.textContent = !qua ? 'Chưa thẩm định' : cua.length ? `${cua.length} ca, đúng ${dung}` : 'Đã nhận ra';
     }
+    const trangThai = (slug: string) => {
+      if (!daQua.has(slug)) return 'Chưa thẩm định';
+      const cua = ls.filter((m) => m.slug === slug);
+      return cua.length ? `${cua.length} ca, đúng ${cua.filter((m) => m.ketQua === 'dung').length}` : 'Đã nhận ra';
+    };
+    for (const li of oKhoi) {
+      const slug = li.dataset.slug!;
+      li.classList.toggle('sm-chua', !daQua.has(slug));
+      li.querySelector<HTMLElement>('[data-trang-thai]')!.textContent = trangThai(slug);
+    }
+    for (const k of khoi) {
+      const d = demThamDinh(k.slug, daQua);
+      k.dem.textContent = `${d.n}/${d.tong}`;
+    }
     nutXoa.hidden = !so.length && !daQua.size;
   }
+
+  function datXep(x: string) {
+    xep = x;
+    for (const b of nutXep) b.setAttribute('aria-pressed', String((b.dataset.xep ?? '') === xep));
+    for (const v of cacXem) v.hidden = (v.dataset.xem ?? '') !== xep;
+  }
+  for (const b of nutXep) {
+    b.addEventListener('click', () => {
+      datXep(b.dataset.xep ?? '');
+      capNhatUrl();
+    });
+  }
+  // Link tới cách xếp (vd. từ /phong-kiem-dinh/): mở sẵn lưới dù chưa có ca nào.
+  if (xep) { datXep(xep); soMauLuoi.open = true; daMoLuoi = true; }
 
   function datLocDa(slug: string) {
     locDa = slug;

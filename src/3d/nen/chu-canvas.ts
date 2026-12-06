@@ -5,6 +5,8 @@
 // chữ đặt giữa theo đo thực tế (actualBoundingBox) nên dấu chồng không bị cắt.
 // v4 (3D-Đ9): veAtlasChu vẽ nhiều nhãn vào một canvas (xếp kệ bằng xepAtlas, hàm thuần có test) để lớp gọi dùng
 // một texture, một vật liệu và gộp các nhãn thành một mesh (chung.ts nhanAtlas): mỗi nhãn bớt một draw call.
+// v5 (3D-Đ14): veNhanMau vẽ nhãn mẫu vật cạnh khay (thẻ trắng viền kép như trang đá); chuNhanMau (hàm thuần, có test)
+// chỉ cho mã ca và hình thức lên nhãn.
 import * as THREE from 'three';
 
 export type TuyChonChu = {
@@ -164,4 +166,120 @@ export function veAtlasChu(ds: readonly { chu: string; o: TuyChonChu }[], khiVeL
     v0: 1 - (o.y + o.cao) / xep.cao, v1: 1 - o.y / xep.cao,
   }));
   return { tex: t, uv };
+}
+
+// ---------------------------------------------------------------- nhãn mẫu vật trên bàn (v5, 3D-Đ14)
+
+/** Hình thức mẫu trên nhãn (HinhThuc của hop-dong.ts). Chỉ hình thức: không tên đá, không lời khách. */
+export const HINH_NHAN: Readonly<Record<string, string>> = {
+  roi: 'Đá rời, đã mài giác',
+  tho: 'Đá thô, chưa mài',
+  'gan-lo': 'Gắn nhẫn, mặt bàn lộ',
+  'gan-che': 'Gắn nhẫn, chấu che mặt bàn',
+};
+
+/**
+ * Các dòng chữ của nhãn mẫu vật: "Mã ca <số>" (khi có mã ca) rồi hình thức. Mã ca chỉ giữ chữ số (hạt giống của ca,
+ * như `?ca=` trong URL), nên không chuỗi nào ngoài HINH_NHAN lọt lên nhãn. Hình thức lạ thì bỏ dòng đó.
+ * Hàm thuần: không DOM, không three.
+ */
+export function chuNhanMau(o: { maCa?: string | number | null; hinhThuc: string }): string[] {
+  const dong: string[] = [];
+  const ma = o.maCa == null ? '' : String(o.maCa).replace(/\D/g, '').slice(0, 12);
+  if (ma) dong.push(`Mã ca ${ma}`);
+  const h = Object.hasOwn(HINH_NHAN, o.hinhThuc) ? HINH_NHAN[o.hinhThuc] : undefined;
+  if (h) dong.push(h);
+  return dong;
+}
+
+/** Cỡ texture nhãn mẫu vật (px) và màu theo token của site (Base.astro): --nhan, --muc, --phu, --ke. */
+export const NHAN_MAU_PX = { rong: 512, cao: 256 } as const;
+export const MAU_NHAN = { nen: '#ffffff', chu: '#13212a', phu: '#52646b', vien: '#13212a', duong: '#c5cfcb' } as const;
+
+/**
+ * Nhãn mẫu vật kiểu thẻ bảo tàng của site: thẻ trắng, viền 2px (tính theo bề rộng thẻ ở trang đá, ra 6 px trên
+ * texture 512) và đường 1px lùi vào. Dòng đầu Literata 500, dòng sau Be Vietnam Pro; một dòng thì dùng Literata.
+ * Vẽ ngay bằng font dự phòng, vẽ lại khi document.fonts.load xong (khiVeLai). `ve` đổi chữ trên cùng texture.
+ */
+export function veNhanMau(dong: readonly string[], khiVeLai?: () => void): { tex: THREE.CanvasTexture; ve(d: readonly string[]): void } {
+  const { rong: W, cao: H } = NHAN_MAU_PX;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  let hien: readonly string[] = dong;
+  const kieu = (i: number, n: number) => {
+    const f: TuyChonChu['font'] = i === 0 ? 'literata' : 'be-vietnam';
+    const co = i === 0 ? (n > 1 ? 60 : 64) : 46;
+    return { f, co, moTa: (cx: number) => `${DAM[f]} ${cx}px ${hoCua(f)}` };
+  };
+  const veHet = () => {
+    const g = c.getContext('2d');
+    if (!g) return;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = MAU_NHAN.nen;
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = MAU_NHAN.vien;
+    g.lineWidth = 6;
+    g.strokeRect(3, 3, W - 6, H - 6);
+    g.strokeStyle = MAU_NHAN.duong;
+    g.lineWidth = 2;
+    g.strokeRect(19, 19, W - 38, H - 38);
+    const n = hien.length;
+    if (!n) return;
+    const rongToiDa = W - 80;
+    // Đo từng dòng (gồm dấu chồng) rồi xếp cả khối vào giữa thẻ, cách dòng 0,35 cỡ chữ.
+    const do_ = hien.map((chu, i) => {
+      const k = kieu(i, n);
+      let co = k.co;
+      g.font = k.moTa(co);
+      const w = g.measureText(chu).width;
+      if (w > rongToiDa) { co = Math.max(20, Math.floor((co * rongToiDa) / w)); g.font = k.moTa(co); }
+      const m = g.measureText(chu);
+      return { chu, font: k.moTa(co), mau: i === 0 ? MAU_NHAN.chu : MAU_NHAN.phu,
+        tren: m.actualBoundingBoxAscent || co * 0.75, duoi: m.actualBoundingBoxDescent || co * 0.2, co };
+    });
+    const khoang = do_.slice(1).reduce((s, d) => s + d.co * 0.35, 0);
+    const cao = do_.reduce((s, d) => s + d.tren + d.duoi, 0) + khoang;
+    let y = (H - cao) / 2;
+    g.textAlign = 'center';
+    g.textBaseline = 'alphabetic';
+    do_.forEach((d, i) => {
+      if (i) y += d.co * 0.35;
+      g.font = d.font;
+      g.fillStyle = d.mau;
+      g.fillText(d.chu, W / 2, y + d.tren);
+      y += d.tren + d.duoi;
+    });
+  };
+  const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
+  const napFont = () => {
+    const can = hien.map((chu, i) => ({ chu, k: kieu(i, hien.length) })).filter(({ chu, k }) => {
+      try { return !!fonts && !fonts.check(k.moTa(k.co), chu); } catch { return false; }
+    });
+    if (!can.length || !fonts?.load) return;
+    const luc = hien;
+    Promise.all(can.map(({ chu, k }) => fonts.load(k.moTa(k.co), chu))).then(
+      (kq) => {
+        if (luc !== hien || !kq.some((x) => x.length)) return; // chữ đã đổi (lần vẽ mới tự nạp) hoặc không nạp được
+        veHet();
+        t.needsUpdate = true;
+        khiVeLai?.();
+      },
+      () => { /* giữ bản dự phòng */ },
+    );
+  };
+  veHet();
+  napFont();
+  return {
+    tex: t,
+    ve(d) {
+      hien = d;
+      veHet();
+      t.needsUpdate = true;
+      napFont();
+    },
+  };
 }

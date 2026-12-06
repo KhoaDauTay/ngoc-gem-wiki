@@ -2,11 +2,13 @@
 // Không import three.js; dụng cụ nào cần 3D thì tự import() lười bên trong gan().
 import type { DaGame, DuLieuGame } from '../game/kiem-dinh.ts';
 import type { DungCuXuong, DuLieuXuong, MaXuong } from './hop-dong.ts';
+import { ghepBoSung, type BoSungXuong } from './bo-sung.ts';
 
 /**
  * 'gon' (mặc định) = du-lieu-ban.json, bản bàn thẩm định dùng (~280 KB): đủ thongSo, kiemDinh, quangTinh, nguonGoc,
  * deNham có daKhop, dungCu. Chữ trích đã che tên đá. 'day-du' = du-lieu.json (~520 KB): thêm baoTheGoc (chưa che tên),
- * xuLy, mo, noiXuatHien, mọi mục deNham.
+ * xuLy, mo, noiXuatHien, mọi mục deNham. Trang Xưởng không dùng 'day-du' (v5 PD-2): cần chữ chưa che tên hay đủ deNham
+ * thì dùng napBoSung() / napDuLieuBoSung().
  */
 export type KieuDuLieu = 'gon' | 'day-du';
 
@@ -39,6 +41,31 @@ export function napDuLieu(kieu: KieuDuLieu = 'gon'): Promise<DuLieuXuong> {
     boNho.set(kieu, p);
   }
   return p;
+}
+
+let boSung: Promise<BoSungXuong> | null = null;
+
+/**
+ * Bản bổ sung (v5 PD-2, ~14 KB gzip): bao thể nguyên văn và mục deNham bản gọn bỏ (bo-sung.ts).
+ * Kính lúp, kính hiển vi đọc baoTheGoc; thay cho tải du-lieu.json (~120 KB gzip) chỉ để lấy chữ chưa che tên.
+ */
+export function napBoSung(): Promise<BoSungXuong> {
+  if (!boSung) {
+    const p = fetch('/phong-kiem-dinh/du-lieu-bao-the.json').then((r) => {
+      if (!r.ok) throw new Error(`Không tải được dữ liệu Xưởng (${r.status})`);
+      return r.json() as Promise<BoSungXuong>;
+    });
+    p.catch(() => { boSung = null; });
+    boSung = p;
+  }
+  return boSung;
+}
+
+/** Bản gọn ghép bản bổ sung: có baoTheGoc và đủ mục deNham như bản đầy đủ (bàn phân loại). */
+export async function napDuLieuBoSung(): Promise<DuLieuXuong> {
+  const [gon, bs] = await Promise.all([napDuLieu('gon'), napBoSung()]);
+  const da = gon.da.map((d) => ghepBoSung(d, bs));
+  return { ...gon, da, theoSlug: new Map(da.map((d): [string, DaGame] => [d.slug, d])) };
 }
 
 // Mỗi dụng cụ một chunk riêng. Dùng import.meta.glob (lazy) thay cho bảng import('./dung-cu/x.ts') viết tay:

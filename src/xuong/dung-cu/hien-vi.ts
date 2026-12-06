@@ -45,9 +45,9 @@ const giamChuyenDong = () => typeof matchMedia === 'function' && matchMedia('(pr
 const hoa = (s: string) => s.charAt(0).toLocaleUpperCase('vi') + s.slice(1);
 
 /** Mẫu soi được của một đá: tự nhiên (bao thể bài ghi) và các biến thể có dấu hiệu dưới kính phóng đại. */
-function cacMau(d: DaGame, goc: DaGame | null): Mau[] {
-  const kd = goc?.kiemDinh ?? d.kiemDinh;
-  const chuTN = (goc?.kiemDinh?.baoTheGoc?.length ? goc.kiemDinh.baoTheGoc : kd?.baoThe) ?? [];
+function cacMau(d: DaGame, baoTheGoc: string[] | null): Mau[] {
+  const kd = d.kiemDinh;
+  const chuTN = (baoTheGoc?.length ? baoTheGoc : kd?.baoThe) ?? [];
   const kieuTN = kieuBaoThe(d.kiemDinh?.baoThe ?? []);
   const ds: Mau[] = [{ id: 'tu-nhien', ten: 'Tự nhiên', kieu: kieuTN, chu: chuTN, loai: 'tu-nhien' }];
   const bt: BienThe[] = d.nguonGoc?.bienThe ?? [];
@@ -116,7 +116,7 @@ const dungCu: DungCuXuong = {
     let daChinhTay = false;
     let daHuy = false;
     let cauThay = '';
-    let goc: Map<string, DaGame> | null = null; // bản đầy đủ (chữ chưa che tên), tải khi cần
+    let goc: Record<string, string[]> | null = null; // bao thể chưa che tên (bản bổ sung), tải khi cần
 
     // ---------- A ----------
     const khungA = h('div', { class: 'xh-goc', 'data-den': den });
@@ -306,20 +306,20 @@ const dungCu: DungCuXuong = {
 
     async function doiMau(doiDaTren: boolean) {
       const d = daHien();
-      mau = cacMau(d, goc?.get(d.slug) ?? null);
+      mau = cacMau(d, goc?.[d.slug] ?? null);
       if (!mau.some((m) => m.id === mauChon)) mauChon = 'tu-nhien';
       veVungMau();
       veChu();
       capNhat();
-      // Chữ bản gọn đã che tên đá: tải bản đầy đủ một lần để hiện nguyên văn.
+      // Chữ bản gọn đã che tên đá: tải bản bổ sung một lần để hiện nguyên văn.
       const canGoc = !goc && mau.some((m) => m.chu.some((s) => AN_TEN.test(s)));
       if (canGoc) {
         // nap.ts dùng import.meta.glob (Vite): nạp động để file này import được trong test node (khaiDo).
-        import('../nap.ts').then((m) => m.napDuLieu('day-du')).then((dl) => {
+        import('../nap.ts').then((m) => m.napBoSung()).then((bs) => {
           if (daHuy) return;
-          goc = dl.theoSlug;
+          goc = bs.baoTheGoc;
           const dd = daHien();
-          mau = cacMau(dd, goc.get(dd.slug) ?? null);
+          mau = cacMau(dd, goc[dd.slug] ?? null);
           veVungMau();
           veChu();
         }).catch(() => { /* giữ chữ đã che */ });

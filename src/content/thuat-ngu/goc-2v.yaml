@@ -1,0 +1,9 @@
+ten: Góc 2V (góc trục quang)
+tenEn: Optic angle, 2V
+nhom: quang-hoc
+dinhNghia: 'Góc nhọn giữa hai trục quang của đá lưỡng trục. Góc này tuỳ vị trí chiết suất giữa β so với α và γ: β nằm đúng giữa thì 2V bằng 90°; β gần α thì đá dương quang, gần γ thì âm quang. Dưới conoscope, khoảng cách giữa hai điểm tối của hình giao thoa lưỡng trục phụ thuộc 2V.'
+nguon:
+- sach: 'Gemstone Optics: The Basics (gemsociety.org, cập nhật 04/04/2022)'
+  tacGia: Arem J.E., International Gem Society
+- sach: The Gemology Project – Polariscope (gemologyproject.com/wiki)
+  tacGia: The Gemology Project

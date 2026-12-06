@@ -225,8 +225,10 @@ export const taoManKet: TaoManKet = (k: KetQuaMau, hd) => {
     ? tao('a', { href: BAI_NGUON_GOC, class: 'pkd-lien' }, 'Đọc Kiểm định 7')
     // v4 GD-4: ca thử mở từ mục "Nhận biết & kiểm định" của bài thì link về đúng mục đó.
     : tao('a', { href: `/da/${dapAn.slug}/${k.thu ? NEO_NHAN_BIET : ''}`, class: 'pkd-lien' }, `Đọc bài ${ten}`);
-  // Một link (Đọc bài) + nút Mẫu tiếp; Sổ mẫu nằm ở tổng kết ca trực.
-  khoi.append(tao('p', { class: 'pkd-hang mk-cuoi' }, doc, tiep));
+  // Một link (Đọc bài) + nút Mẫu tiếp; Sổ mẫu nằm ở tổng kết ca trực. v5 GD-10: ca luyện mỏ đúng loài thêm link trang mỏ.
+  const mo = ca.mo && k.ket !== 'sai' && !k.thu
+    ? tao('a', { href: `/mo/${ca.mo.slug}/`, class: 'mk-phu' }, `Mỏ ${ca.mo.ten}`) : '';
+  khoi.append(tao('p', { class: 'pkd-hang mk-cuoi' }, doc, mo, tiep));
   return khoi;
 };
 

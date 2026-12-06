@@ -2,7 +2,7 @@
 // Bàn phân loại của Xưởng (docs/lab/ke-hoach.md mục 2.1). Khung năm vùng như trang dụng cụ:
 // A bàn có khay nhãn (tự nhiên, tổng hợp, mô phỏng, ghép, đã xử lý), B giá dụng cụ, C "Vì sao", D chọn đá, E "Điều nên thử".
 // Bảng "dụng cụ × nhóm" chỉ điền ô người dùng đã thử. Không chấm, không đáp án, không gợi ý ô nên thử.
-// Khay dựng phía trình duyệt từ du-lieu.json (src/xuong/phan-loai.ts); lúc build chỉ tính danh sách đá có ≥ 2 khay.
+// Khay dựng phía trình duyệt từ du-lieu-ban.json + du-lieu-bao-the.json (src/xuong/phan-loai.ts, bo-sung.ts); lúc build chỉ tính danh sách đá có ≥ 2 khay.
 import Base from '../../../layouts/Base.astro';
 import { taoDuLieuGame } from '../../../game/xuat-du-lieu';
 import { DOI_CHIEU_NGUON_GOC } from '../../../game/bang-kiem-dinh';
@@ -193,7 +193,7 @@ const nhung = {
 
 <script>
   import { docUrl, ghiUrl, ganOChonDa, urlXuong, type DaChon } from '../../../xuong/khung';
-  import { napDuLieu } from '../../../xuong/nap';
+  import { napDuLieuBoSung } from '../../../xuong/nap';
   import { THEO_MA } from '../../../xuong/hop-dong';
   import { ghiDoXuong } from '../../../game/luu';
   import { dungBan, tomO, laHang, CHU_KIEU, TEN_HANG, type HangDungCu, type KhayBan, type MauKhay } from '../../../xuong/phan-loai';
@@ -499,7 +499,7 @@ const nhung = {
       if (d) { linkDa.href = `/da/${d.slug}/`; linkDa.textContent = d.ten; nhin.style.setProperty('--gem', d.mau); }
     }
     try {
-      duLieu ??= await napDuLieu('day-du');
+      duLieu ??= await napDuLieuBoSung();
       if (lan !== da) return;
       const d = duLieu.theoSlug.get(da) as DaGame | undefined;
       if (!d) { choChu('Chưa có dữ liệu', 'Không tìm thấy đá này trong dữ liệu.'); return; }

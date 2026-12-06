@@ -216,6 +216,10 @@ export type MauDaQua = {
   kho?: boolean;
   /** Nguồn gốc bị ép lúc sinh ca (?nguon=): urlLamLai thêm lại để dựng đúng ca. */
   nguonEp?: string;
+  /** Vị trí mẫu trong ca trực (1–5), chỉ ca trực thường (v5 GD-9: bacCaTruc gom năm mẫu thành một ca). */
+  viTri?: number;
+  /** Ca luyện một mỏ Việt Nam (v5 GD-10): slug mỏ. */
+  mo?: string;
 };
 /** Khoá cũ (V15), chỉ đọc để chuyển sang sổ chung. Chưa xoá ở bản này (docs/lab/lich-su-chung.md mục 4). */
 const KHOA_LICH_SU_CU = 'ngoc-pkd-lich-su';
@@ -228,7 +232,9 @@ function hopLe(m: unknown): m is MauDaQua {
   return typeof x.slug === 'string' && !!x.slug && laSo(x.ngay) && KET_QUA.has(x.ketQua as string)
     && laSo(x.soDo) && laSo(x.toiThieu) && laSo(x.diem) && typeof x.khachKhai === 'string'
     && HINH_THUC.has(x.hinhThuc as string) && laSo(x.hatGiong)
-    && (x.nguonGoc === undefined || typeof x.nguonGoc === 'string') && (x.kho === undefined || typeof x.kho === 'boolean') && (x.nguonEp === undefined || typeof x.nguonEp === 'string');
+    && (x.nguonGoc === undefined || typeof x.nguonGoc === 'string') && (x.kho === undefined || typeof x.kho === 'boolean') && (x.nguonEp === undefined || typeof x.nguonEp === 'string')
+    && (x.viTri === undefined || (laSo(x.viTri) && Number.isInteger(x.viTri) && x.viTri >= 1 && x.viTri <= 5))
+    && (x.mo === undefined || typeof x.mo === 'string');
 }
 
 // ---------- Lịch sử chung: một sổ cho mọi trò và mọi ca (docs/lab/lich-su-chung.md) ----------
@@ -422,6 +428,30 @@ export function trongSoChon(slug: string, ds: MauDaQua[] = docLichSu()): number 
   let w = ds.some((m) => m.slug === slug) ? 1 : 3;
   if (ds.slice(-5).some((m) => m.slug === slug)) w /= 10;
   return w;
+}
+
+/** Số ca trực liền nhau cần đạt và số mẫu đúng tối thiểu mỗi ca để lên bậc 2 (v5 GD-9). */
+export const BAC_2 = { soCa: 3, dungToiThieu: 4, soMau: 5 } as const;
+/**
+ * Bậc ca trực (v5 GD-9): 2 khi lịch sử có BAC_2.soCa ca trực trọn vẹn liền nhau, mỗi ca đúng ≥ 4/5 (ketQua `dung`,
+ * gồm gửi lab đúng; sai nguồn gốc và trả mẫu không tính). Ca trực = các mẫu có viTri 1, 2, …, 5 liên tiếp trong sổ;
+ * ca bỏ dở (thiếu mẫu) không tính và không cắt chuỗi. Đã lên bậc 2 thì giữ (quyết định E5 v5).
+ * Bậc 2: mẫu 1–2 cũng cần ≥ 2 phép đo (chonCaTruc doKhoMin). Dụng cụ và điểm không đổi.
+ */
+export function bacCaTruc(ls: MauDaQua[] = docLichSu()): 1 | 2 {
+  let dang: MauDaQua[] = [];
+  let lien = 0;
+  for (const m of ls) {
+    if (m.viTri === undefined) continue;
+    if (m.viTri === 1) dang = [m];
+    else if (dang.length && m.viTri === dang.length + 1) dang.push(m);
+    else { dang = []; continue; }
+    if (dang.length < BAC_2.soMau) continue;
+    lien = dang.filter((x) => x.ketQua === 'dung').length >= BAC_2.dungToiThieu ? lien + 1 : 0;
+    dang = [];
+    if (lien >= BAC_2.soCa) return 2;
+  }
+  return 1;
 }
 
 // --- Cờ hướng dẫn (localStorage): ca tập đã xong, dụng cụ đã cầm lần đầu ---

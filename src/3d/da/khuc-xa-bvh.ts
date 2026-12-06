@@ -209,6 +209,11 @@ export type KhucXaBvh = {
   /** Hạ chất lượng (hieu-nang.ts): 0 đủ; 1 tắt nhân đôi; ≥ 2 thêm: soi lúp vẫn 3 bước sóng. Chỉ đổi uniform. */
   datMucHa(muc: number): void;
   datDaSac(ds: DaSac3D | null): void;
+  /**
+   * v5 3D-Đ13: màu hấp thụ (tuyến tính, như mauHapThu) khi đá đổi màu theo nguồn sáng. Chỉ đổi uniform. Màu không
+   * hữu hạn thì bỏ qua (giữ màu cũ, không đưa NaN vào shader).
+   */
+  datHapThu(c: THREE.Color): void;
   /** Đánh dấu cần chụp lại cảnh quanh đá (dụng cụ, nhẫn, đèn đổi). Chụp khi đá đứng yên ở chỗ mới. */
   canhDoi(): void;
   /** Gọi trước khi vẽ (ngoài lượt render): chụp CubeCamera nếu cần. Trả true nếu vừa chụp. */
@@ -373,6 +378,10 @@ export async function taoKhucXa(nc: NguCanh, khoi: KhoiDa, ts: ThongSoDa): Promi
       apPho();
     },
     datDaSac(ds) { napDaSac(uDaSac, ds, true); },
+    datHapThu(c) {
+      if (![c.r, c.g, c.b].every(Number.isFinite)) return;
+      (vl.uniforms.mauHapThu.value as THREE.Color).copy(c);
+    },
     canhDoi() { canChup = true; },
     truocVe(mesh) {
       if (!mesh.visible || !mesh.parent) return false;

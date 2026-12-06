@@ -173,3 +173,33 @@ test('ca trả mẫu không có link mở lại ca (?ca=), kể cả dòng ghi t
   L.ghiMau({ ...mau(0), ketQua: 'tra' });
   assert.equal(docSoTho().ds.find((b: { id: string }) => b.id === tra.id).moLai, undefined);
 });
+
+test('GD-9: bacCaTruc lên 2 sau 3 ca trực liền đúng ≥ 4/5, ca bỏ dở không cắt chuỗi', () => {
+  let i = 0;
+  const ca = (dung: number, du = 5): MauDaQua[] => Array.from({ length: du }, (_, k) => ({
+    ...mau(i++), ketQua: k < dung ? 'dung' : 'tra', viTri: k + 1,
+  }));
+  assert.equal(L.bacCaTruc([]), 1);
+  assert.equal(L.bacCaTruc([...ca(5), ...ca(4)]), 1, 'mới hai ca');
+  assert.equal(L.bacCaTruc([...ca(5), ...ca(4), ...ca(4)]), 2);
+  assert.equal(L.bacCaTruc([...ca(5), ...ca(3), ...ca(4), ...ca(5)]), 1, 'ca 3/5 cắt chuỗi');
+  assert.equal(L.bacCaTruc([...ca(5), ...ca(3), ...ca(4), ...ca(5), ...ca(4)]), 2);
+  assert.equal(L.bacCaTruc([...ca(5), ...ca(5, 2), ...ca(4), ...ca(5)]), 2, 'ca bỏ dở sau mẫu 2 không tính, không cắt');
+  assert.equal(L.bacCaTruc([...ca(5), ...ca(5), ...ca(5), ...ca(0)]), 2, 'đã lên bậc 2 thì giữ');
+  // Sai nguồn gốc (ketQua sai) không tính là đúng.
+  const saiNg = ca(5).map((m, k) => (k < 2 ? { ...m, ketQua: 'sai' as const } : m));
+  assert.equal(L.bacCaTruc([...ca(5), ...ca(5), ...saiNg]), 1);
+  // Mẫu không có viTri (làm lại, bản ghi cũ) bỏ qua, không cắt ca đang dở.
+  const a = ca(5);
+  assert.equal(L.bacCaTruc([...ca(5), ...ca(5), ...a.slice(0, 2), mau(999), ...a.slice(2)]), 2);
+});
+
+test('GD-9: viTri và mo ghi vào sổ, đọc lại qua docLichSu; viTri sai bị bỏ', () => {
+  L.ghiMau({ ...mau(1), viTri: 3, mo: 'luc-yen' });
+  const ls = L.docLichSu();
+  assert.equal(ls.length, 1);
+  assert.equal(ls[0].viTri, 3);
+  assert.equal(ls[0].mo, 'luc-yen');
+  L.ghiMau({ ...mau(2), viTri: 7 });
+  assert.equal(L.docLichSu().length, 1);
+});

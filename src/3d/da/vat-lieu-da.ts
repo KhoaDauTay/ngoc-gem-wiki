@@ -7,6 +7,8 @@
 //   - mọi vá shader của đá gom ở đây, một customProgramCacheKey, uniform khai báo sẵn (quyết định 7): bật/tắt chế
 //     độ không biên dịch lại. Phát quang có chiều sâu: uPQHuong (0 = emissive phẳng như cũ), uPQDen;
 //   - cabochon: thân mờ, clearcoat, ánh sáng "quấn" (wrap) giả tán xạ dưới bề mặt; mắt mèo, sao qua hieu-ung.ts;
+//     opal (phản sắc theo ô), ánh trăng, ánh labrador (ts.anhLabrador) cũng qua hieu-ung.ts (v5 3D-Đ12), không iridescence/sheen;
+//   - đổi màu theo nguồn sáng (v5 3D-Đ13, ts.doiMau): datNguonSang trộn màu hấp thụ và màu thân giữa hai màu bài ghi;
 //   - cabochon bán trong (v4 3D-Đ8, ts.banTrong: bài ghi khoảng "bán trong … đục"): màu khuếch tán theo độ dày vòm t(r)
 //     (Beer–Lambert, mép mỏng nhạt sáng, tâm dày đậm) cộng ánh xuyên sau ở chỗ mỏng; Thấp chỉ sáng mép. Khoá thêm `bt`;
 //   - khối thô (3D-Đ3): vân mặt theo dạng (sọc, hố tam giác, mòn, vỡ vỏ sò) vá trong không gian cục bộ, đầu vỡ (aVo)
@@ -61,8 +63,15 @@ const WRAP = 0.4;
  * ngọc lam: vân đục là chính, giữ như cũ) và opal (đã có lớp phản sắc riêng).
  */
 const KIEU_BAN_TRONG = new Set(['cabochon', 'anh-trang', 'mat-meo', 'sao']);
-/** ThongSoDa kèm cờ bán trong (hop-dong.ts chưa khai báo; bàn và Kho điền khi DaGame có banTrong). */
-type ThongSoDaBT = ThongSoDa & { banTrong?: boolean };
+/**
+ * ThongSoDa kèm các cờ hop-dong.ts chưa khai báo (bàn và Kho điền khi DaGame có): banTrong (v4 3D-Đ8), anhLabrador
+ * (v5 3D-Đ12: bài ghi ánh labrador), doiMau (v5 3D-Đ13: hai màu bài ghi dưới đèn ngày / đèn vàng, mã sRGB).
+ */
+export type ThongSoDaBT = ThongSoDa & { banTrong?: boolean; anhLabrador?: boolean; doiMau?: DoiMau3D };
+/** Hai màu đổi theo nguồn sáng (v5 3D-Đ13), mã sRGB đọc từ câu của bài (bang-kiem-dinh.ts doiMauTuBai). */
+export type DoiMau3D = { ngay: string; vang: string };
+/** Hex hợp lệ "#rrggbb" (dữ liệu từ ngoài vào: sai thì coi như không có đổi màu). */
+const laHex = (h: unknown): h is string => typeof h === 'string' && /^#[0-9a-f]{6}$/iu.test(h);
 
 export type CheDoDa = 'thuong' | 'phan-cuc' | 'uv';
 
@@ -124,6 +133,14 @@ export type VatLieuDaV14 = VatLieuDa & {
   datTruongLup(t: TruongSang | null): void;
   /** #17 hạt giống của ca: trục vệt căng ADR dưới kính phân cực. Chưa gọi thì băm theo màu + chiết suất. */
   datHatPC(hat: number): void;
+  /**
+   * v5 3D-Đ13: nguồn sáng 0 = đèn ngày, 1 = đèn vàng (giá trị giữa thì trộn). Đá có doiMau thì màu hấp thụ (khúc xạ
+   * giả, BVH, attenuationColor) và màu thân trộn giữa hai màu bài ghi; đá không có thì không đổi gì. Chỉ đổi giá trị
+   * uniform, không biên dịch lại. Trả true nếu đá có đổi màu.
+   */
+  datNguonSang(t: number): boolean;
+  /** Đá có dữ liệu đổi màu theo nguồn sáng không. */
+  readonly coDoiMau: boolean;
 };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -170,6 +187,21 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
   const tanSac = thau && !laTho ? dispersionTuBG(ts.tanSac, iorThat) : 0;
   const mauBeMat = mauGoc.clone().lerp(TRANG, 0.12);
   const mauPC = mauGoc.clone().lerp(TRANG, 0.5);
+  // ---- Đổi màu theo nguồn sáng (v5 3D-Đ13): hai đầu màu thân và màu hấp thụ; null = đá không đổi màu ----
+  const dmGoc = (ts as ThongSoDaBT).doiMau;
+  const doiMau = dmGoc && laHex(dmGoc.ngay) && laHex(dmGoc.vang)
+    ? {
+      mau: [new THREE.Color(dmGoc.ngay), new THREE.Color(dmGoc.vang)] as const,
+      hap: [mauHapThu(dmGoc.ngay), mauHapThu(dmGoc.vang)] as const,
+    }
+    : null;
+  /** Màu hấp thụ đang áp (khúc xạ giả, BVH); đổi theo nguồn sáng khi có doiMau. */
+  const hapHien = doiMau ? doiMau.hap[0].clone() : mauHapThu(ts.mau);
+  if (doiMau) {
+    mauGoc.copy(doiMau.mau[0]);
+    mauBeMat.copy(mauGoc).lerp(TRANG, 0.12);
+    mauPC.copy(mauGoc).lerp(TRANG, 0.5);
+  }
   // Vân mặt đá thô (3D-Đ3): uniform dựng một lần, bậc Thấp chỉ còn sọc, hố tam giác.
   const vanMat = laTho ? vanMatCua(ts.dangTho) : null;
   const uTho = laTho ? uniformTho(ts.dangTho, khoi.hinh, bac === 'thap') : null;
@@ -188,10 +220,11 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     metalness: toiDen && !mai ? 0.25 : 0,
     clearcoat: mai ? 1 : 0,
     clearcoatRoughness: 0.03,
-    sheen: ts.kieu === 'ngoc-trai' ? 1 : laAnhTrang ? 0.8 : 0,
-    sheenColor: laAnhTrang ? '#a9c8ff' : '#f6e8ff',
-    sheenRoughness: laAnhTrang ? 0.5 : 1,
-    iridescence: ts.kieu === 'ngoc-trai' ? 0.6 : laOpal ? 1 : 0,
+    // v5 3D-Đ12: opal, ánh trăng không còn iridescence/sheen đều; hiện tượng bề mặt vẽ trong hieu-ung.ts.
+    sheen: ts.kieu === 'ngoc-trai' ? 1 : 0,
+    sheenColor: '#f6e8ff',
+    sheenRoughness: 1,
+    iridescence: ts.kieu === 'ngoc-trai' ? 0.6 : 0,
     specularIntensity: 1,
     envMapIntensity: thau ? 2.4 : 1.4, // envGoc
     flatShading: !mai && !laCuoi,
@@ -199,7 +232,9 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
   });
 
   // ---- Bản vá shader: wrap lighting cho cabochon, dải mắt mèo / sao, khúc xạ giả, phát quang có chiều sâu ----
-  const hu: HieuUngVatLieu | null = ganHieuUng(ts.kieu);
+  const hu: HieuUngVatLieu | null = ganHieuUng(ts.kieu, {
+    ior: ts.ior, anhLabrador: !!(ts as ThongSoDaBT).anhLabrador, thap: bac === 'thap',
+  });
   const vaWrap = mai && !laTho;
   const bt = vaWrap && !!(ts as ThongSoDaBT).banTrong && KIEU_BAN_TRONG.has(ts.kieu)
     ? taoBanTrong({ mau: ts.mau, cao: CAB.cao, go: CAB.go, sz: ts.kieu === 'cabochon' ? 0.8 : 1, thap: bac === 'thap' })
@@ -210,6 +245,7 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     : null;
   kxg?.datBac(bac === 'thap');
   if (kxg) kxg.u.uKxg.value = kxgMuc; // chế độ đầu là 'thuong'
+  if (kxg && doiMau) (kxg.u.uKxgHapThu.value as THREE.Color).copy(hapHien);
   let kxgBo = false;
   const uPQ = { uPQHuong: { value: 0 }, uPQDen: { value: new THREE.Vector3(0, 1, 0) } };
   {
@@ -394,6 +430,7 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
         sm.datLup(lup);
         sm.datDaSac(daSac);
         sm.datTruong(maTruong(truongLup));
+        if (doiMau) sm.datHapThu(hapHien);
         // Chưa có mesh: ganMesh biên dịch khi gắn. Có mesh: chờ biên dịch xong (bienDichBvh tự đổi vật liệu).
         if (mesh) {
           const m = mesh;
@@ -482,6 +519,7 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     kxgMuc = kxgBo ? 0 : kxgBac(b);
     kxg?.datBac(b === 'thap');
     bt?.datBac(b === 'thap');
+    hu?.datBac?.(b === 'thap');
     if (uTho) uTho.uThoBac.value = b === 'thap' ? 0 : 1;
     if (kxg && cheDo === 'thuong') kxg.u.uKxg.value = kxgMuc;
     luotPC?.doiBac(b);
@@ -615,6 +653,23 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
       hatPC = hat;
       luotPC?.datHat(hat);
       nc?.yeuCauVe();
+    },
+    coDoiMau: !!doiMau,
+    datNguonSang(t) {
+      if (!doiMau) return false;
+      const k = Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : 0;
+      hapHien.lerpColors(doiMau.hap[0], doiMau.hap[1], k);
+      if (kxg) (kxg.u.uKxgHapThu.value as THREE.Color).copy(hapHien);
+      bvh?.datHapThu(hapHien);
+      // Màu thân, màu bề mặt, attenuation (bậc Cao) theo cùng hệ số; apDung đọc mauGoc/mauBeMat ở khung tới.
+      mauGoc.lerpColors(doiMau.mau[0], doiMau.mau[1], k);
+      mauBeMat.copy(mauGoc).lerp(TRANG, 0.12);
+      mauPC.copy(mauGoc).lerp(TRANG, 0.5);
+      vatLieu.attenuationColor.copy(mauGoc);
+      vatLieu.color.copy(truyenQuaDay > 0.5 && !laTho ? mauBeMat : mauGoc);
+      bvh?.canhDoi();
+      nc?.yeuCauVe();
+      return true;
     },
     huy() {
       daHuy = true;

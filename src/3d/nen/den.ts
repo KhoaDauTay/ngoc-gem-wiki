@@ -158,6 +158,21 @@ export function taoDenBan(nc: NguCanhCoBac): DenBan {
   };
 }
 
+/**
+ * Màu (sRGB, 0–1) của nguồn bức xạ vật đen ở nhiệt độ màu K, xấp xỉ theo khớp đường cong của Tanner Helland
+ * (1000–40000 K). 6500 K ≈ trắng, 2800 K ≈ cam vàng của đèn sợi đốt. Quy ước trình bày (v5 3D-Đ13).
+ */
+export function mauNhietDo(k: number): [number, number, number] {
+  const t = (Number.isFinite(k) ? Math.min(40000, Math.max(1000, k)) : 6500) / 100;
+  const chan = (x: number) => Math.min(255, Math.max(0, x)) / 255;
+  const r = t <= 66 ? 255 : 329.698727446 * (t - 60) ** -0.1332047592;
+  const g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * (t - 60) ** -0.0755148492;
+  const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+  return [chan(r), chan(g), chan(b)];
+}
+/** Nhiệt độ màu đèn Kho theo nguồn sáng (v5 3D-Đ13): đèn ngày, đèn vàng (sợi đốt). */
+export const NHIET_DO_KHO = { ngay: 6500, vang: 2800 } as const;
+
 /** Quầng sáng sau viên đá (canvas gradient tròn, tô màu bằng color của SpriteMaterial). */
 function taoQuang(): THREE.Sprite {
   const c = document.createElement('canvas');
@@ -182,10 +197,22 @@ function taoQuang(): THREE.Sprite {
  * phía trước, viền sau, quầng màu đá sau viên đá. Viên đá đặt quanh gốc toạ độ, máy quay nhìn từ +z (P6).
  * Đèn đứng yên (không tự quay, kể cả khi không giảm chuyển động): chuyển động là việc của viên đá.
  */
-export function taoDenKho(nc: NguCanh): PhanCanh & { datMau(mau: string): void; quang: THREE.Sprite } {
+export function taoDenKho(nc: NguCanh): PhanCanh & {
+  datMau(mau: string): void;
+  /** v5 3D-Đ13: 0 = đèn ngày (6500 K), 1 = đèn vàng (2800 K); giữa thì trộn. Chỉ đổi màu đèn (không biên dịch lại). */
+  datNguonSang(t: number): void;
+  quang: THREE.Sprite;
+} {
   const { canh } = nc;
   const trang = new THREE.Color('#ffffff');
   const tmp = new THREE.Color();
+  /** Màu nguồn sáng (tuyến tính) nhân vào mọi đèn Kho. */
+  const nguon = new THREE.Color('#ffffff');
+  // Cân trắng theo 6500 K: đèn ngày giữ đúng màu cũ (trắng), đèn vàng = tỉ lệ từng kênh 2800 K / 6500 K.
+  const ngay = new THREE.Color().setRGB(...mauNhietDo(NHIET_DO_KHO.ngay), THREE.SRGBColorSpace);
+  const vang = new THREE.Color().setRGB(...mauNhietDo(NHIET_DO_KHO.vang), THREE.SRGBColorSpace);
+  vang.setRGB(vang.r / Math.max(ngay.r, 1e-3), vang.g / Math.max(ngay.g, 1e-3), vang.b / Math.max(ngay.b, 1e-3));
+  ngay.setRGB(1, 1, 1);
   const ro = new THREE.SpotLight('#ffffff', 40, 12, THREE.MathUtils.degToRad(28), 0.55, 1.6);
   ro.position.set(0.6, 5, 1.2);
   ro.target.position.set(0, 0, 0);
@@ -212,13 +239,24 @@ export function taoDenKho(nc: NguCanh): PhanCanh & { datMau(mau: string): void; 
   quang.visible = false;
   canh.add(quang);
 
+  const apMau = () => {
+    ro.color.copy(trang).lerp(tmp, 0.25).multiply(nguon);
+    vien.color.copy(trang).lerp(tmp, 0.35).multiply(nguon);
+    fill.color.copy(nguon);
+  };
+
   return {
     quang,
     datMau(mau: string) {
       tmp.set(mau);
-      ro.color.copy(trang).lerp(tmp, 0.25);
-      vien.color.copy(trang).lerp(tmp, 0.35);
+      apMau();
       (quang.material as THREE.SpriteMaterial).color.copy(tmp);
+      nc.yeuCauVe();
+    },
+    datNguonSang(t: number) {
+      const k = Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : 0;
+      nguon.lerpColors(ngay, vang, k);
+      apMau();
       nc.yeuCauVe();
     },
     huy() {

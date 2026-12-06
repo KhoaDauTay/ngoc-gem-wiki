@@ -33,8 +33,9 @@ const menu = [
   { href: '/mo/', ten: 'Mỏ', khop: ['/mo/'] },
   { href: '/thuat-ngu/', ten: 'Thuật ngữ', khop: ['/thuat-ngu/'] },
   { href: '/phong-kiem-dinh/', ten: 'Phòng kiểm định', khop: ['/phong-kiem-dinh/', '/lich-su/'] },
-  { href: '/tim-kiem/', ten: 'Tìm kiếm', khop: ['/tim-kiem/'] },
 ];
+// Tìm kiếm không nằm trong menu cuộn: nút tìm (màn hẹp) hoặc ô tìm (từ 64rem) luôn ở mép phải đầu trang.
+const oTrangTim = duongChuan.startsWith('/tim-kiem/');
 const chanTrang = [
   { ma: 'doc', ten: 'Đọc', link: [['/da/', 'Đá quý'], ['/nhom/', 'Nhóm khoáng vật'], ['/chu-de/', 'Chủ đề'], ['/loat-bai/', 'Loạt bài'], ['/mo/', 'Mỏ']] },
   { ma: 'tra', ten: 'Tra cứu', link: [['/thuat-ngu/', 'Thuật ngữ'], ['/so-sanh/', 'So sánh đá'], ['/tim-kiem/', 'Tìm kiếm']] },
@@ -82,11 +83,37 @@ const loaiTrang = (
   <body>
     <a class="bo-qua" href="#noi-dung">Bỏ qua, đến nội dung</a>
     <header class="site-header">
-      <a class="logo" href="/"><img src="/logo.svg" alt="" width="56" height="46" />Ngọc</a>
-      <nav aria-label="Chính">
+      <a class="logo" href="/"><img src="/logo.svg" alt="" width="49" height="40" /><span class="ten-logo">Ngọc</span></a>
+      <nav class="menu-chinh" aria-label="Chính">
         {menu.map((m) => <a href={m.href} aria-current={m.khop.some((k) => duongChuan.startsWith(k)) ? 'page' : undefined}>{m.ten}</a>)}
       </nav>
-      {!duong.startsWith('/tim-kiem') && (
+      <script is:inline>(() => {
+        // Menu một dòng cuộn ngang: mục đang xem vào giữa khi nạp; mép mờ báo phía đó còn mục. Không JS vẫn vuốt được.
+        const n = document.currentScript.previousElementSibling;
+        const a = n.querySelector('[aria-current="page"]');
+        // Căn lại khi nút tìm đã dựng và font đã nạp (bề rộng menu đổi), trừ khi người đọc đã tự cuộn.
+        let tuCuon = false;
+        const giua = () => {
+          if (!a || tuCuon || n.scrollWidth <= n.clientWidth) return;
+          const r = a.getBoundingClientRect(), k = n.getBoundingClientRect();
+          n.scrollLeft += r.left + r.width / 2 - (k.left + k.width / 2);
+        };
+        const mep = () => {
+          n.classList.toggle('con-trai', n.scrollLeft > 1);
+          n.classList.toggle('con-phai', n.scrollLeft + n.clientWidth < n.scrollWidth - 1);
+        };
+        giua(); mep();
+        n.addEventListener('scroll', mep, { passive: true });
+        for (const s of ['pointerdown', 'wheel', 'keydown']) n.addEventListener(s, () => { tuCuon = true; }, { once: true, passive: true });
+        new ResizeObserver(mep).observe(n);
+        addEventListener('DOMContentLoaded', () => { giua(); mep(); }, { once: true });
+        if (document.fonts) document.fonts.ready.then(() => { giua(); mep(); });
+      })();</script>
+      <a class="nut-tim" href="/tim-kiem/" aria-current={oTrangTim ? 'page' : undefined}>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
+        <span class="an-chu">Tìm kiếm</span>
+      </a>
+      {!oTrangTim && (
         <search class="tim-dau">
           <form action="/tim-kiem/">
             <label for="tim-dau" class="an-chu">Tìm trong sổ tay</label>
@@ -111,12 +138,12 @@ const loaiTrang = (
       </div>
     </footer>
     <script>
-      // Phím "/" đưa con trỏ vào ô tìm ở đầu trang (trừ khi đang gõ trong một ô khác).
+      // Phím "/" đưa con trỏ vào ô tìm ở đầu trang (trừ khi đang gõ trong một ô khác). Dưới 64rem ô tìm ẩn: bỏ qua.
       document.addEventListener('keydown', (e) => {
         if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
         const o = document.getElementById('tim-dau') as HTMLInputElement | null;
         const t = e.target as HTMLElement;
-        if (!o || t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+        if (!o || !o.offsetParent || t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
         e.preventDefault();
         o.focus();
       });
@@ -140,6 +167,13 @@ const loaiTrang = (
       };
       // Theo dõi cả bảng: bảng có thể nở ra sau khi font web tải xong mà khung không đổi cỡ.
       const theoDoi = new ResizeObserver((ds) => ds.forEach((d) => kiem((d.target as HTMLElement).closest('.cuon-bang') as HTMLElement)));
+      // In: mở mọi khối gập trong trang (danh sách nơi xuất hiện, thông số gập trên điện thoại…), in xong gập lại.
+      let daMo: HTMLDetailsElement[] = [];
+      addEventListener('beforeprint', () => {
+        daMo = [...document.querySelectorAll<HTMLDetailsElement>('main details:not([open])')];
+        daMo.forEach((d) => { d.open = true; });
+      });
+      addEventListener('afterprint', () => { daMo.forEach((d) => { d.open = false; }); daMo = []; });
       for (const bang of document.querySelectorAll<HTMLTableElement>('.noi-dung table')) {
         if (bang.closest('.cuon')) continue;
         // Bảng Markdoc đã được bọc sẵn từ server (markdoc.config.mjs); bảng khác thì bọc ở đây.
@@ -210,9 +244,9 @@ const loaiTrang = (
   main:focus { outline: none; }
   .bo-qua { position: absolute; left: 1rem; top: -4rem; z-index: 10; padding: 0.6rem 1rem; background: var(--muc); color: #fff; border-radius: 6px; }
   .bo-qua:focus { top: 1rem; }
-  .site-header nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0.35rem 0.85rem; border-radius: 999px; color: var(--muc); font-weight: 500; }
-  .site-header nav a:hover { background: color-mix(in oklab, var(--lien-ket) 10%, transparent); color: var(--muc); }
-  .site-header nav a[aria-current='page'] { background: var(--muc); color: #fff; }
+  .menu-chinh a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0.35rem 0.85rem; border-radius: 999px; color: var(--muc); font-weight: 500; white-space: nowrap; }
+  .menu-chinh a:hover { background: color-mix(in oklab, var(--lien-ket) 10%, transparent); color: var(--muc); }
+  .menu-chinh a[aria-current='page'] { background: var(--muc); color: #fff; }
   /* Thân bài Markdoc: bảng thông số (ảnh trong bài: kiểu nằm ở AnhBai.astro) */
   .cuon-bang { margin: 1.5rem 0; border-radius: 2px; }
   /* Chưa đo (script chưa chạy hoặc tắt JS): cứ cho cuộn để bảng không đẩy trang tràn. Đo xong chỉ cuộn khi tràn. */
@@ -248,12 +282,34 @@ const loaiTrang = (
   strong, b { font-weight: 600; }
   main { min-height: 70vh; }
   .wrap { width: min(72rem, 100% - 2rem); margin-inline: auto; }
+  /* Đầu trang một hàng ở mọi bề rộng: logo, menu một dòng (cuộn ngang khi chật), nút tìm; từ 64rem ô tìm thay nút. */
   .site-header {
-    display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; justify-content: space-between; align-items: center;
-    width: min(72rem, 100% - 2rem); margin: 0 auto 1rem; padding: 1rem 0; border-bottom: 1px solid var(--ke);
+    display: flex; align-items: center; gap: 1.5rem;
+    width: min(72rem, 100% - 2rem); margin: 0 auto 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--ke);
   }
   .logo { display: inline-flex; align-items: center; gap: 0.6rem; font: 600 1.6rem/1 var(--serif); color: var(--muc); text-decoration: none; }
-  .site-header nav { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-inline: -0.85rem 0; }
+  .site-header .logo { flex: none; font-size: 1.5rem; }
+  /* Đệm 6px (bù bằng lề âm) để viền focus của nút menu không bị khung cuộn cắt */
+  .menu-chinh {
+    flex: 1 1 0; min-width: 0; display: flex; gap: 0.25rem; padding: 6px; margin: -6px;
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-padding-inline: 2.5rem;
+    --mo-t: 0px; --mo-p: 0px;
+  }
+  .menu-chinh::-webkit-scrollbar { display: none; }
+  .menu-chinh.con-trai { --mo-t: 2rem; }
+  .menu-chinh.con-phai { --mo-p: 2rem; }
+  .menu-chinh:is(.con-trai, .con-phai) { mask-image: linear-gradient(to right, transparent, #000 var(--mo-t), #000 calc(100% - var(--mo-p)), transparent); }
+  .nut-tim {
+    flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px;
+    border: 1px solid #788883; border-radius: 999px; background: var(--nhan); color: var(--muc);
+  }
+  .nut-tim:hover { background: color-mix(in oklab, var(--lien-ket) 10%, var(--nhan)); color: var(--muc); }
+  .nut-tim[aria-current='page'] { background: var(--muc); border-color: var(--muc); color: #fff; }
+  .tim-dau { display: none; flex: none; }
+  @media (min-width: 64rem) {
+    .tim-dau { display: block; }
+    .nut-tim:not([aria-current]) { display: none; }
+  }
   .an-chu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .tim-dau input { min-height: 44px;
     width: 11rem; padding: 0.35rem 0.85rem; border: 1px solid #788883; border-radius: 999px;
@@ -273,10 +329,34 @@ const loaiTrang = (
   .chan-nhom ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
   .chan-nhom a { color: var(--muc); font-weight: 500; }
   .chan-nhom a:hover { color: var(--lien-ket); }
-  /* Màn hẹp: thu đệm nút menu để logo + tối đa 2 hàng nút */
+  @media (max-width: 48rem) { .site-header { gap: 0.75rem; } }
+  /* Điện thoại: chỉ giữ hình logo (chữ "Ngọc" vẫn là tên link cho trình đọc màn hình) để menu có chỗ */
   @media (max-width: 30rem) {
-    .site-header { gap: 0.5rem 1rem; padding: 0.75rem 0; }
-    .site-header nav { gap: 0.2rem; margin-inline: -0.65rem 0; }
-    .site-header nav a { padding: 0.3rem 0.65rem; font-size: 0.95rem; }
+    .site-header { gap: 0.5rem; }
+    .site-header .ten-logo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .menu-chinh { gap: 0.2rem; }
+    .menu-chinh a { padding: 0.3rem 0.65rem; font-size: 0.95rem; }
+  }
+
+  /* Bản in: chỉ còn bài. Bỏ đầu trang, chân trang, mục lục, nút Xưởng, hộp xem ảnh; link trong bài in kèm URL. */
+  @media print {
+    @page { margin: 1.6cm 1.5cm; }
+    body { background: #fff; color: #000; font-size: 11pt; line-height: 1.6; }
+    .bo-qua, .site-header, .site-footer, .muc-luc, .thanh-bai, .nut-ml-day, .hop-ml, .hop-anh, .thu-dung-cu, .khoi-thu, .nut-thu, .tu .giai, dialog { display: none !important; }
+    main { min-height: 0; }
+    .wrap { width: auto; }
+    a { color: inherit; }
+    :where(.noi-dung, .dan) :where(p, li, td, dd, figcaption) > a:not([class]) { box-shadow: none; text-decoration: underline; text-decoration-thickness: 0.06em; text-underline-offset: 0.15em; }
+    /* Link nội bộ là đường dẫn tương đối: ghép tên miền của bản chạy thật */
+    :where(.noi-dung, .dan) :where(p, li, td, dd, figcaption) > a:not([class])[href^='/']::after { content: ' (ngoc-gem-wiki.vercel.app' attr(href) ')'; }
+    :where(.noi-dung, .dan) :where(p, li, td, dd, figcaption) > a:not([class])[href^='http']::after { content: ' (' attr(href) ')'; }
+    :where(.noi-dung, .dan) :where(p, li, td, dd, figcaption) > a:not([class])::after { font-size: 0.85em; font-weight: 400; color: #444; overflow-wrap: anywhere; }
+    .cuon-bang, .cuon-bang.tran { overflow: visible !important; background: none !important; }
+    .cuon-bang.tran::before { display: none; }
+    .cuon-bang.tran :is(th, td):first-child { position: static; background: none; box-shadow: none; }
+    thead { display: table-header-group; }
+    tr, figure, .chu-thich { break-inside: avoid; }
+    h2, h3 { break-after: avoid; }
+    p, li { orphans: 3; widows: 3; }
   }
 </style>

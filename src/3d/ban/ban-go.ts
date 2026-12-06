@@ -9,11 +9,18 @@
 // - Bóng nướng dưới đá khi không có shadow map (bậc Thấp; mục 3.1 "T vẫn ra chất đá"): vệt tối tròn (bong-nuong.ts)
 //   cùng chỗ với vệt phản chiếu, nằm dưới nó. Một draw call, chỉ ở bậc không bóng. Cả hai tấm có sẵn trong cảnh từ đầu
 //   (ẩn) nên chuanBiCanh biên dịch sẵn; đổi bậc chỉ đổi visible.
+// - v5 (3D-Đ14): phông sau bàn xanh xám tối cùng họ sân khấu Kho (#2b3a46), gradient dọc bằng màu đỉnh (không
+//   texture): quả cầu mặt trong bao cảnh, vẽ trước mọi vật, không ghi độ sâu. Màu vật liệu là chính màu nền của cảnh
+//   (nc.canh.background) nên khi lớp ghép đổi nền (đèn UV tắt sáng phòng) phông tối theo. Một draw call.
+// - Nhãn mẫu vật trên tấm lót, trước mẫu (3D-Đ14): thẻ trắng viền kép như nhãn trang đá, chữ vẽ canvas 512×256 (chu-canvas.ts
+//   veNhanMau), chỉ mã ca và hình thức. Không chiếu sáng (MeshBasic) để tương phản chữ giữ như trên trang. Một draw
+//   call, có sẵn trong cảnh từ đầu (ẩn tới khi có chữ); lớp ghép ẩn khi dùng dụng cụ.
 import * as THREE from 'three';
 import { bongNuong } from '../nen/bong-nuong';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { LOP, type Bac, type NguCanh, type PhanCanh, type VatLieuChung } from '../hop-dong';
 import { taoTextureThuTuc, type BoTexture } from '../nen/vat-lieu';
+import { veNhanMau } from '../nen/chu-canvas';
 
 /** Độ dày tấm lót: vật đặt trên tấm lót thì cộng thêm số này vào y. */
 export const DAY_LOT = 0.038;
@@ -27,6 +34,24 @@ const SAU = 18;
 const DAY = 0.4;
 const LAP: [number, number] = [5, 3]; // số lần lặp vân trên mặt bàn (ô vân ~6 × 6 đơn vị)
 
+/**
+ * Phông sau bàn (3D-Đ14): màu Kho #2b3a46 giảm sáng (hệ số nhân trên kênh sRGB): sáng nhất ở chân trời (sau mép bàn),
+ * tối dần lên đỉnh. `nen` = màu ở đỉnh, cũng là màu nền cảnh (index.ts truyền vào taoNguCanh).
+ */
+export const PHONG = { mau: [0x2b, 0x3a, 0x46], chanTroi: 0.8, dinh: 0.45, banKinh: 30, nen: '#131a20' } as const;
+/**
+ * Nhãn mẫu vật: tâm (x, z) trên tấm lót, trước mẫu như nhãn trong tủ bảo tàng (khung ngang thấy tới mép trước tấm
+ * lót, chỗ nghỉ của dụng cụ ở hai cánh); cỡ (tỉ lệ 2:1 như texture), góc quay, hệ số sáng vật liệu.
+ */
+export const NHAN_MAU = { x: 0, z: 1.22, rong: 0.84, cao: 0.42, ry: 0, sang: 0.86 } as const;
+
+/** Hệ số sáng sRGB của phông theo cao độ chuẩn hoá yn (−1…1) trên quả cầu. Hàm thuần. */
+export function sangPhong(yn: number): number {
+  const t = Math.min(1, Math.max(0, (yn + 0.05) / 0.6));
+  const s = t * t * (3 - 2 * t);
+  return PHONG.chanTroi + (PHONG.dinh - PHONG.chanTroi) * s;
+}
+
 /** Phản chiếu đá trên tấm lót: màu đá, tâm (x, z thế giới), bán kính viên đá. */
 export type PhanChieuDa = { mau: string; x: number; z: number; banKinh: number };
 /** Quy ước trình bày (quyết định 8): độ đậm phản chiếu và cỡ vệt so với bán kính đá. */
@@ -39,7 +64,32 @@ export type Ban3D = PhanCanh & {
   tamLot: THREE.Object3D;
   /** Đặt (hoặc tắt, null) vệt phản chiếu của đá trên tấm lót. Gọi khi đổi mẫu, khi đá dời chỗ, khi nhấc đá khỏi lót. */
   datPhanChieu(pc: PhanChieuDa | null): void;
+  /** Nhãn mẫu vật (3D-Đ14). Lớp ghép đặt visible theo chế độ; datNhanMau tự ẩn khi không có chữ. */
+  nhanMau: THREE.Object3D;
+  /** Chữ trên nhãn (chu-canvas.ts chuNhanMau). Mảng rỗng = ẩn nhãn. */
+  datNhanMau(dong: readonly string[]): void;
+  /** Nhãn có chữ để hiện. */
+  coNhanMau(): boolean;
 };
+
+/** Quả cầu phông: màu đỉnh (vertex color) = tỉ lệ tuyến tính so với màu đỉnh, nhân màu vật liệu (= màu nền cảnh). */
+function hinhPhong(): THREE.BufferGeometry {
+  const h = new THREE.SphereGeometry(PHONG.banKinh, 32, 16);
+  const p = h.attributes.position;
+  const mau = new Float32Array(p.count * 3);
+  const [r, g, b] = PHONG.mau;
+  const dinh = new THREE.Color().setRGB((r * PHONG.dinh) / 255, (g * PHONG.dinh) / 255, (b * PHONG.dinh) / 255, THREE.SRGBColorSpace);
+  const c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const s = sangPhong(p.getY(i) / PHONG.banKinh);
+    c.setRGB((r * s) / 255, (g * s) / 255, (b * s) / 255, THREE.SRGBColorSpace);
+    mau[3 * i] = c.r / Math.max(dinh.r, 1e-4);
+    mau[3 * i + 1] = c.g / Math.max(dinh.g, 1e-4);
+    mau[3 * i + 2] = c.b / Math.max(dinh.b, 1e-4);
+  }
+  h.setAttribute('color', new THREE.Float32BufferAttribute(mau, 3));
+  return h;
+}
 
 /** Gradient tròn mềm (trắng, tô màu bằng color của vật liệu). */
 function anhPhanChieu(): THREE.CanvasTexture | null {
@@ -67,6 +117,23 @@ export function dungBan(nc: NguCanh, vl: VatLieuChung): Ban3D {
   void vl;
   const nhom = new THREE.Group();
   nhom.name = 'ban';
+
+  // ---- Phông sau bàn (3D-Đ14) ----
+  const hinhPh = hinhPhong();
+  const nenCanh = nc.canh.background instanceof THREE.Color ? nc.canh.background : null;
+  const vlPhong = new THREE.MeshBasicMaterial({
+    vertexColors: true, side: THREE.BackSide, depthWrite: false, fog: false, dithering: true,
+  });
+  // Dùng chính đối tượng màu nền: lớp ghép lerp nền (đèn UV) thì phông đổi theo, không cần gọi thêm.
+  if (nenCanh) vlPhong.color = nenCanh;
+  else vlPhong.color.set(PHONG.nen);
+  const phong = new THREE.Mesh(hinhPh, vlPhong);
+  phong.name = 'phong';
+  phong.renderOrder = -1; // vẽ trước mọi vật đục
+  phong.frustumCulled = false;
+  phong.castShadow = phong.receiveShadow = false;
+  phong.matrixAutoUpdate = false;
+  nhom.add(phong);
 
   // ---- Mặt bàn ----
   // Bậc Cao: dựng ngay bằng vân 256 px rồi nâng lên 512 px lúc rảnh (giữ phần sinh texture chặn luồng dưới 30 ms).
@@ -166,6 +233,21 @@ export function dungBan(nc: NguCanh, vl: VatLieuChung): Ban3D {
   bongDa.position.y = DAY_LOT + 0.001; // dưới vệt phản chiếu (+0,0015)
   bongDa.visible = false;
   nhom.add(bongDa);
+  // ---- Nhãn mẫu vật (3D-Đ14) ----
+  const coDom = typeof document !== 'undefined';
+  const nhanTex = coDom ? veNhanMau([], () => nc.yeuCauVe()) : null;
+  const hinhNhan = new THREE.PlaneGeometry(NHAN_MAU.rong, NHAN_MAU.cao).rotateX(-Math.PI / 2);
+  const vlNhan = new THREE.MeshBasicMaterial({ map: nhanTex?.tex ?? null, toneMapped: true });
+  vlNhan.color.setScalar(NHAN_MAU.sang); // trắng hơi dịu: không chói trên bàn tối, chữ vẫn ≥ 4,5:1
+  const nhanMau = new THREE.Mesh(hinhNhan, vlNhan);
+  nhanMau.name = 'nhan-mau';
+  nhanMau.position.set(NHAN_MAU.x, DAY_LOT + 0.002, NHAN_MAU.z); // trên mặt nỉ, trên vệt phản chiếu và bóng nướng
+  nhanMau.rotation.y = NHAN_MAU.ry;
+  nhanMau.renderOrder = LOP.BAN;
+  nhanMau.visible = false;
+  nhom.add(nhanMau);
+  let coChu = false;
+
   let pcHien: PhanChieuDa | null = null;
   const apBongDa = () => {
     const hien = !!pcHien && !nc.renderer.shadowMap.enabled;
@@ -179,7 +261,14 @@ export function dungBan(nc: NguCanh, vl: VatLieuChung): Ban3D {
   };
 
   return {
-    nhom, tamLot,
+    nhom, tamLot, nhanMau,
+    datNhanMau(dong) {
+      coChu = !!nhanTex && dong.length > 0;
+      if (nhanTex && coChu) nhanTex.ve(dong);
+      if (!coChu) nhanMau.visible = false;
+      nc.yeuCauVe();
+    },
+    coNhanMau: () => coChu,
     datPhanChieu(pc) {
       const hien = !!(pc && texPc && pc.banKinh > 0);
       if (hien && pc) {
@@ -208,6 +297,11 @@ export function dungBan(nc: NguCanh, vl: VatLieuChung): Ban3D {
       vlLot.dispose();
       hinhPc.dispose();
       vlPc.dispose();
+      hinhPh.dispose();
+      vlPhong.dispose();
+      hinhNhan.dispose();
+      vlNhan.dispose();
+      nhanTex?.tex.dispose();
       bongDa.geometry.dispose();
       (bongDa.material as THREE.Material).dispose();
       texPc?.dispose();

@@ -11,8 +11,10 @@
 // Thang 0–90° khắc trên vành tấm trên (vạch mỗi 10°, vạch dài ở hai nấc khoá 0° song song và 90° bắt chéo), tai vặn
 // là kim chỉ: ở phía trước khi bắt chéo, quay sang phải khi song song.
 // Tấm trên gần trong để máy quay nhìn từ trên vẫn thấy mẫu.
-// Draw call: đế 1, cửa sáng 1, tấm dưới 1, tấm trên 1, vân dưới 1, vân trên 1, thép tĩnh 1, đĩa xoay 1, vạch khắc 1,
-// tai vặn 1, thang 1, bóng 1 = 12; đang dùng thêm cần + quả cầu hội tụ (#20) = 14.
+// Draw call: đế 1, cửa sáng 1, tấm dưới (kèm vân) 1, tấm trên (kèm vân) 1, thép tĩnh 1, đĩa xoay 1, vạch khắc 1,
+// tai vặn 1, thang 1, bóng 1 = 10; khi nghỉ thép tĩnh, đĩa, tai vặn gộp một lần, vạch và thang gộp một lần (7);
+// đang dùng thêm cần + quả cầu hội tụ (#20) = 12.
+// v5 (3D-Đ9): vân chỉ phương vẽ chung texture với tấm lọc (veTamLoc), bớt hai lần vẽ trong suốt.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { DungCu3D, NguCanh, VatLieuChung } from '../../hop-dong';
@@ -59,20 +61,43 @@ const CAU_Y_CAT = TAM_TREN_PC - 0.12;
 const CAU_Y_HA = TAM_TREN_PC - 0.32;
 export const MS_CAU = 250;
 
-/** Vân tấm phân cực: các vạch mảnh song song + mũi tên chỉ phương dao động (không chữ). */
-function veVan(): THREE.CanvasTexture {
+/** Màu tấm lọc (sRGB 0–255). */
+const MAU_LOC = '34,37,46';
+/** Độ sáng tự phát của vân (bằng độ đục 0,9 của lớp vân không chiếu sáng bản cũ). */
+const PHAT_VAN = 0.9;
+
+/**
+ * Tấm lọc và vân chỉ phương trên một texture (map và emissiveMap của mặt trụ): nền màu tấm với alpha = độ đục `duc`,
+ * vạch mảnh song song + mũi tên hai đầu (không chữ) phủ lên trong vùng bán kính [trong, ngoai] (phần của bán kính
+ * texture). Mặt đáy CylinderGeometry: u theo z, v theo x, nên `theoZ` = vạch chạy theo trục z thế giới là vạch ngang
+ * trên canvas. Vạch nhân độ đục 0,9 của vật liệu vân cũ.
+ */
+function veTamLoc(duc: number, theoZ: boolean, trong: number, ngoai: number): THREE.CanvasTexture {
+  const N = 256, T = N / 2;
   const c = document.createElement('canvas');
-  c.width = c.height = 256;
+  c.width = c.height = N;
   const g = c.getContext('2d')!;
-  g.strokeStyle = 'rgba(255,255,255,0.09)';
+  g.fillStyle = `rgba(${MAU_LOC},${duc})`;
+  g.fillRect(0, 0, N, N);
+  g.save();
+  g.beginPath();
+  g.arc(T, T, T * ngoai, 0, Math.PI * 2);
+  if (trong > 0) g.arc(T, T, T * trong, 0, Math.PI * 2, true);
+  g.clip('evenodd');
+  g.translate(T, T);
+  if (theoZ) g.rotate(Math.PI / 2);
+  g.scale(ngoai, ngoai);
+  g.translate(-T, -T);
+  g.strokeStyle = 'rgba(255,255,255,0.081)';
   g.lineWidth = 2;
-  for (let x = 4; x < 256; x += 10) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); }
-  g.strokeStyle = g.fillStyle = 'rgba(255,236,190,0.8)';
+  for (let x = 4; x < N; x += 10) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, N); g.stroke(); }
+  g.strokeStyle = g.fillStyle = 'rgba(255,236,190,0.72)';
   g.lineWidth = 5;
-  g.beginPath(); g.moveTo(128, 24); g.lineTo(128, 232); g.stroke();
+  g.beginPath(); g.moveTo(T, 24); g.lineTo(T, 232); g.stroke();
   for (const [y, h] of [[14, 1], [242, -1]]) {
-    g.beginPath(); g.moveTo(128, y); g.lineTo(115, y + 22 * h); g.lineTo(141, y + 22 * h); g.fill();
+    g.beginPath(); g.moveTo(T, y); g.lineTo(T - 13, y + 22 * h); g.lineTo(T + 13, y + 22 * h); g.fill();
   }
+  g.restore();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -95,32 +120,24 @@ export function dungPhanCuc(nc: NguCanh, vl: VatLieuChung): PhanCuc3D {
   cuaSang.position.y = 0.342;
 
   // Tấm lọc: dưới tối (polarizer); trên gần trong (analyzer) vật liệu riêng, chỉ còn chút phản xạ, để nhìn từ trên
-  // không làm tối thêm mẫu (giữ tương phản tắt/sáng sin²2θ).
+  // không làm tối thêm mẫu (giữ tương phản tắt/sáng sin²2θ). Màu, độ đục và vân chỉ phương nằm trong texture
+  // (veTamLoc); vân tự phát sáng (emissiveMap cùng texture) như lớp vân không chiếu sáng của bản cũ.
+  // Vân: dưới dọc (0°, theo z), cả mặt tấm; trên ngang (90°, theo x), chỉ một vòng mảnh (0,8–0,96) nên không che mẫu.
+  const texLoc = veTamLoc(0.42, true, 0, 0.98);
+  const texLocTren = veTamLoc(0.15, false, 0.8 / 0.98, 0.96 / 0.98);
   const vlLoc = new THREE.MeshPhysicalMaterial({
-    color: '#22252e', roughness: 0.12, metalness: 0, transparent: true, opacity: 0.42, clearcoat: 0.6, envMapIntensity: 1.2, depthWrite: false,
+    color: '#ffffff', map: texLoc, emissive: '#ffffff', emissiveMap: texLoc, emissiveIntensity: PHAT_VAN,
+    roughness: 0.12, metalness: 0, transparent: true, clearcoat: 0.6, envMapIntensity: 1.2, depthWrite: false,
   });
   const vlLocTren = new THREE.MeshPhysicalMaterial({
-    color: '#22252e', roughness: 0.08, metalness: 0, transparent: true, opacity: 0.15, clearcoat: 1, envMapIntensity: 1.2, depthWrite: false,
+    color: '#ffffff', map: texLocTren, emissive: '#ffffff', emissiveMap: texLocTren, emissiveIntensity: PHAT_VAN,
+    roughness: 0.08, metalness: 0, transparent: true, clearcoat: 1, envMapIntensity: 1.2, depthWrite: false,
   });
   const loc = luoi(new THREE.CylinderGeometry(1.0, 1.0, 0.025, 48).translate(0, 0.37, 0), vlLoc, 'tamLoc');
   const locTren = luoi(new THREE.CylinderGeometry(0.98, 0.98, 0.012, 48).translate(0, TAM_TREN_PC, 0), vlLocTren, 'tamLocTren');
-  // Nhóm xoay của tấm trên (quanh trục đứng qua tâm): tấm, vân, tai vặn có khía.
+  loc.userData.texRieng = locTren.userData.texRieng = true; // huy() của goiDungCu dispose map
+  // Nhóm xoay của tấm trên (quanh trục đứng qua tâm): tấm (kèm vân), tai vặn có khía.
   const tren = new THREE.Group();
-  // Vân chỉ phương: dưới dọc (0°), trên ngang (90°): hai tấm bắt chéo. Vòng mảnh nên không che mẫu.
-  const van = veVan();
-  const vanDuoi = new THREE.CircleGeometry(0.98, 48);
-  vanDuoi.rotateX(-Math.PI / 2);
-  vanDuoi.translate(0, 0.385, 0);
-  const vanTren = new THREE.RingGeometry(0.8, 0.96, 48, 1);
-  vanTren.rotateZ(Math.PI / 2);
-  vanTren.rotateX(-Math.PI / 2);
-  vanTren.translate(0, TAM_TREN_PC + 0.008, 0);
-  const vlVan = new THREE.MeshBasicMaterial({ map: van, transparent: true, depthWrite: false, opacity: 0.9 });
-  // Vân tấm dưới nằm dưới tấm trên: tối theo trường (vật liệu riêng, cùng texture).
-  const vlVanDuoi = vlVan.clone();
-  const vanM = luoi(vanDuoi, vlVanDuoi, 'van');
-  vanM.userData.texRieng = true;
-  const vanTrenM = luoi(vanTren, vlVan, 'vanTren');
 
   // Thép tĩnh: cột, tay đỡ, vành tấm trên, vành tấm dưới.
   const vanhTren = new THREE.TorusGeometry(1.0, 0.04, 10, 64);
@@ -143,19 +160,31 @@ export function dungPhanCuc(nc: NguCanh, vl: VatLieuChung): PhanCuc3D {
     vanhDia,
     dat(new THREE.CylinderGeometry(0.035, 0.035, 0.1, 10), [0.62, -0.06, 0]),
     dat(new THREE.CylinderGeometry(0.035, 0.035, 0.1, 10), [-0.62, -0.06, 0]),
-  ]), r.thep, 'diaMau');
-  const vlVach = new THREE.MeshStandardMaterial({ color: '#e9e1cf', emissive: '#ffe7a8', emissiveIntensity: 0, roughness: 0.4 });
-  const vach = luoi(gop([0, 1, 2, 3].map((i) => {
+  ]), r.thepSang, 'diaMau'); // v5 (3D-Đ9): cùng thép sáng với cột, vành: khi nghỉ gộp chung một lần vẽ
+  // Vạch khắc trên đĩa và thang trên vành tấm trên chung một vật liệu (khi nghỉ gộp một lần vẽ, 3D-Đ9). Chỉ vạch đĩa
+  // loé: emissiveMap 2×1 (trái đen, phải trắng), uv của vạch đĩa trỏ ô trắng, uv của thang trỏ ô đen.
+  const texVach = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255, 255, 255, 255, 255]), 2, 1, THREE.RGBAFormat);
+  texVach.magFilter = texVach.minFilter = THREE.NearestFilter;
+  texVach.needsUpdate = true;
+  const uvHang = (h: THREE.BufferGeometry, u: number) => {
+    const uv = h.attributes.uv as THREE.BufferAttribute;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, u, 0.5);
+    return h;
+  };
+  const vlVach = new THREE.MeshStandardMaterial({
+    color: '#ece4cf', emissive: '#ffe7a8', emissiveMap: texVach, emissiveIntensity: 0, roughness: 0.42, metalness: 0.1,
+  });
+  const vach = luoi(uvHang(gop([0, 1, 2, 3].map((i) => {
     const a = (i * Math.PI) / 2;
     return dat(new THREE.BoxGeometry(0.16, 0.012, 0.03), [Math.cos(a) * 0.72, 0.012, -Math.sin(a) * 0.72], [0, a, 0]);
-  })), vlVach, 'vach');
+  })), 0.75), vlVach, 'vach');
   dia.add(diaM, vach);
 
   // Tai vặn của tấm trên: khối thép có khía ở vành, phía trước (người chơi vặn ở đây).
   const khia: THREE.BufferGeometry[] = [dat(new RoundedBoxGeometry(0.2, 0.06, 0.16, 2, 0.02), [0, TAM_TREN_PC, 1.08])];
   for (let i = 0; i < 5; i++) khia.push(dat(new THREE.BoxGeometry(0.014, 0.07, 0.17), [-0.08 + i * 0.04, TAM_TREN_PC, 1.08]));
   const taiVan = luoi(gop(khia), r.thepSang, 'taiVan');
-  tren.add(locTren, vanTrenM, taiVan);
+  tren.add(locTren, taiVan);
 
   // Thang 0–90° khắc trên mặt vành tấm trên (tĩnh). Góc g của tấm trên ứng với vị trí tai vặn quay (90 − g)° từ phía
   // trước (+z) sang phải (+x): vạch g ở (sin a, cos a)·R, a = 90° − g.
@@ -167,8 +196,7 @@ export function dungPhanCuc(nc: NguCanh, vl: VatLieuChung): PhanCuc3D {
     const w = nac ? 0.016 : 0.01;
     thang.push(dat(new THREE.BoxGeometry(w, 0.008, dai), [Math.sin(a), TAM_TREN_PC + 0.041, Math.cos(a)], [0, a, 0]));
   }
-  const vlThang = new THREE.MeshStandardMaterial({ color: '#efe6cf', roughness: 0.45, metalness: 0.2 });
-  const thangM = luoi(gop(thang), vlThang, 'thang');
+  const thangM = luoi(uvHang(gop(thang), 0.25), vlVach, 'thang');
 
   // Quả cầu hội tụ (#20): quả cầu thuỷ tinh trên cần thép xoay quanh cột. Cất: cần quay sang bên, cao; hạ: cần quay
   // vào giữa, quả cầu nằm giữa đá và tấm trên. Chỉ hiện khi đang dùng (2 draw call). Không nhãn.
@@ -189,19 +217,17 @@ export function dungPhanCuc(nc: NguCanh, vl: VatLieuChung): PhanCuc3D {
   cau.add(canM, cauM);
   cau.visible = false;
 
-  g.add(de, cuaSang, loc, tren, vanM, thep, dia, thangM, cau, bongDuoi(nc, 2.8, 2.6, 'chu-nhat', 0.55));
+  g.add(de, cuaSang, loc, tren, thep, dia, thangM, cau, bongDuoi(nc, 2.8, 2.6, 'chu-nhat', 0.55));
   bong(g);
-  khongBong(cuaSang, loc, locTren, vanM, vanTrenM, vach, thangM, cauM);
+  khongBong(cuaSang, loc, locTren, vach, thangM, cauM);
 
   // Cửa sáng: tự tính độ sáng (cất: × 0,4 như goiDungCu; đang dùng: × trường cos²α) và tự đặt cường độ ngay trước
   // khi vẽ. Tấm dưới (phản chiếu môi trường) và vân tấm dưới tối theo cùng trường khi đang dùng.
   cuaSang.userData.boQuaSang = true;
-  vanM.userData.boQuaSang = true;
   const mauSang = sangKinhPC.emissive.clone();
   const mauNen = sangKinhPC.color.clone();
   const envLoc = vlLoc.envMapIntensity;
   const ccLoc = vlLoc.clearcoat;
-  const opVan = vlVanDuoi.opacity;
   /** Cường độ phát sáng cửa đèn: lúc dùng sáng hơn lúc nghỉ (song song 0,75; bắt chéo còn 0,05 × 0,75). */
   const CUONG_NGHI = 0.35, CUONG_DUNG = 0.75;
   let cuongCua = CUONG_NGHI;
@@ -218,7 +244,7 @@ export function dungPhanCuc(nc: NguCanh, vl: VatLieuChung): PhanCuc3D {
     sangKinhPC.emissiveIntensity = cuongCua;
     vlLoc.envMapIntensity = envLoc * (dung ? f : 1);
     vlLoc.clearcoat = ccLoc * (dung ? f : 1);
-    vlVanDuoi.opacity = opVan * k * (dung ? f : 1);
+    vlLoc.emissiveIntensity = PHAT_VAN * (dung ? f : 1); // cất: goiDungCu đã nhân màu phát sáng
     nc.yeuCauVe();
   };
 
@@ -239,7 +265,7 @@ export function dungPhanCuc(nc: NguCanh, vl: VatLieuChung): PhanCuc3D {
       if (t !== 'dang-dung') { haCau?.huy(); haCau = null; apCau(0); }
       apSang();
     },
-    huy() { loe?.huy(); haCau?.huy(); },
+    huy() { loe?.huy(); haCau?.huy(); texVach.dispose(); },
   });
   return {
     ...dc,

@@ -41,7 +41,7 @@ cmd /c rmdir "$wt\node_modules"; git worktree remove --force $wt; git push -q or
 - Dev server: lần đầu import động `three` Vite tối ưu lại dep và tự tải lại trang (lỗi 504 "Outdated Optimize Dep" là bình thường).
 - Đo bố cục 320px chỉ đúng khi Browser pane đang hiện.
 
-## 5. Trạng thái hiện tại (cập nhật 2026-12-06)
+## 5. Trạng thái hiện tại (cập nhật 2026-12-07)
 
 **Làm thẳng trên `main`.** V15 đã lên (squash PR #1, `dbf4fd4`). Chỉ tách nhánh khi có việc song song không đụng nhau. Nhánh cũ `v15-dang-lam` không dùng nữa.
 
@@ -58,13 +58,14 @@ cmd /c rmdir "$wt\node_modules"; git worktree remove --force $wt; git push -q or
 - `daf1c53` **Xưởng dụng cụ** `/phong-kiem-dinh/xuong/`: 16 dụng cụ (7 cái 3D, 9 cái 2D), **bàn phân loại**, **bàn phân cấp** 6 trạm, thẻ "Thử dụng cụ" trong bài, nút "Thử trong Xưởng" ở trang đá.
 
 ### Đang làm (chưa commit)
-**Hình trong 4 dụng cụ + lỗi UI L1–L19** theo `docs/3d/hinh-trong-dung-cu/ke-hoach.md` (lập 2026-12-06 sau lời chê "kính lúp, khúc xạ kế, kính phân cực, kính lưỡng sắc animation hơi kém, khó nhận biết loại đá" và "thanh kéo thả ở dưới đổi chữ làm padding giật"). Kế hoạch chia 10 agent, 4 đợt, tiêu chí đo ở mục 4 của kế hoạch. Cây làm việc đang sửa dở: `keystatic.config.ts`, `content.config.ts`, `src/3d/hieu-ung/cong-thuc.ts` (+ test), `src/3d/hop-dong.ts`, `src/game/{ban,bang-kiem-dinh,kiem-dinh,xuat-du-lieu,do-vui}.ts`, `ban-ui/hop-dong.ts`, `phong-kiem-dinh.css`, `AnhBai.astro`, `HopAnh.astro`, `Kho.astro`, `src/pages/da/[slug].astro`; mới: `src/game/ban.test.ts`, `bang-kiem-dinh.test.ts`, `scripts/game/do-3d/do-giat.js`. Cái chính: dữ liệu để 9 đá đa sắc không còn tắt hiện tượng, bỏ chuyện kính phân cực giải hộ, thanh "Tấm trên" hết giật, ảnh `doc`/`vuong` trong thân bài tải được. Xong đợt nào: `npm run kiem` sạch, test node xanh, build + `quet`, rồi commit.
+**Đợt v5** (`docs/nang-cap/v5.md`): đầu trang một hàng, bản in, Kho đi bằng bàn phím, Xưởng bỏ tải `du-lieu.json`, ca trực khó dần + luyện theo mỏ, Sổ mẫu theo nhóm/mỏ, opal và đá mặt trăng có hiện tượng bề mặt, alexandrite đổi màu ở Kho, nhãn mẫu vật trên bàn, 12 thuật ngữ mới và link chéo. Đã qua kiểm: test node xanh, `npm run kiem` 0 lỗi, build + `quet` 0 link hỏng ở worktree. Còn: commit + tag v5, deploy, một lượt xem deploy (mục "Nhận xét sau khi lên" của v5 ghi việc cần đo). Các đợt v1–v4 đã commit (`928fb5e`…`a4450d3`).
 
 ### Chờ chủ dự án xem
 - Hiệu ứng **bọt khí ở cân thuỷ tĩnh** (mẫu 0,03–0,06 ct).
 - **Chữ viết tắt O, Y, G, V** ở sổ màu (so màu): có đủ rõ cho người mới không.
 - **Dữ liệu mỏng** ở Xưởng: kính quang phổ chỉ 29/51 đá có số nm; Chelsea chỉ 7 đá; thử kim cương dùng khay 7 đá riêng.
 - Màn đen chất lỏng nặng: cần thử trên iPhone thật.
+- **Bản gốc độ phân giải cao** của infographic demantoid "đuôi ngựa" (`ngoc-hong-luu-demantoid-bao-the-duoi-ngua`, đang 206×206 px). 6 ảnh hẹp khác đã là bản lớn nhất trên Commons (`decision.md`, v5 PD-8).
 
 ### Việc tiếp theo
 1. Xong đợt hình trong dụng cụ: build ở worktree, thử trên trình duyệt phần vừa đổi (không thử lại toàn bộ), commit, push `main`.

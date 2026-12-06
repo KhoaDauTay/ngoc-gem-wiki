@@ -14,10 +14,13 @@
 //  v4: 8. (GD-3) 0 nghi vấn khác nhóm hình dáng với đáp án ngoài deNham. 4. (GD-2) mẫu tập doKho = 2, cần đúng khúc xạ
 //      kế + kính phân cực. 5. (GD-5) 1000 ca trực: 0 lần trùng câu lai lịch giữa hai mẫu liền nhau.
 //      9. Số đá làm được đáp án ở mỗi vị trí ca trực (so với mốc v3 in kèm: không giảm quá 10%).
+//  v5: 5. (GD-9) 1000 lượt ca trực = 5000 mẫu: tỉ lệ doKho = 1 ở mẫu 3–5 ≤ 5%; bậc 2 (doKhoMin 2) mẫu 1–2 doKho = 2.
+//      10. (GD-10) Luyện mỏ: mỗi mỏ chơi được 100 lượt ca trực, đáp án thuộc mỏ, lai lịch có tên mỏ, 0 lỗi kiemCa.
 import fs from 'node:fs';
 import {
   taoCaBan, chonCaTruc, mauTap, caThanhLuu, caTuLuu, khopQuanSat, cauSoNgan, phepDoGhiDuoc, GIA_DUNG_CU, tuChoiCua,
-  CHI_DUNG_TAP, DIEM, SAI_TOI_DA, goiHatGiong, hatGiongMoi, caTapDung, nhomHinhDang, type CaBan, type HinhThuc,
+  CHI_DUNG_TAP, DIEM, SAI_TOI_DA, goiHatGiong, hatGiongMoi, caTapDung, nhomHinhDang, moChoiDuoc, locMo, timMo,
+  laiLichMo, type CaBan, type HinhThuc,
 } from '../../src/game/ban.ts';
 import { coTheLamDapAn, daDeNham, type DuLieuGame, type MaPhepDo } from '../../src/game/kiem-dinh.ts';
 
@@ -151,6 +154,21 @@ bao(laiLichLap === 0, `ca trực: ${laiLichLap} lần hai mẫu liền nhau cùn
 console.log('5. Ca trực: 1000 lượt, trùng câu lai lịch liền nhau:', laiLichLap);
 console.log('5. doKho theo vị trí (vị trí: {doKho: số ca}):');
 for (const vt of [1, 2, 3, 4, 5]) console.log(`   mẫu ${vt}: ${JSON.stringify(pbKho[vt])} hình thức ${JSON.stringify(pbHinh[vt])}`);
+// v5 GD-9: mẫu 3–5 cần ≥ 2 phép đo.
+const mau35 = [3, 4, 5].reduce((s, vt) => s + Object.values(pbKho[vt] ?? {}).reduce((a, b) => a + b, 0), 0);
+const mot35 = [3, 4, 5].reduce((s, vt) => s + (pbKho[vt]?.[1] ?? 0), 0);
+bao(mot35 / mau35 <= 0.05, `mẫu 3–5 doKho = 1: ${mot35}/${mau35} > 5%`);
+console.log(`5. (GD-9) mẫu 3–5 doKho = 1: ${mot35}/${mau35} (${((100 * mot35) / mau35).toFixed(1)}%, mốc ≤ 5%)`);
+// Bậc 2: mẫu 1–2 cũng ≥ 2 phép đo, vẫn đá rời ≤ 2.
+const pbBac2: Record<number, number> = {};
+for (let i = 0; i < 1000; i++) {
+  const c = chonCaTruc(dl, Math.random, { viTri: 1 + (i % 2), doKhoMin: 2 });
+  if (!c) { bao(false, 'bậc 2: không chọn được mẫu'); continue; }
+  pbBac2[c.doKho] = (pbBac2[c.doKho] ?? 0) + 1;
+  bao(c.hinhThuc === 'roi' && c.doKho <= 2, `bậc 2 mẫu ${1 + (i % 2)}: ${c.hinhThuc}, doKho ${c.doKho}`);
+  kiemCa(c, 'bac-2');
+}
+console.log(`5. (GD-9) bậc 2, mẫu 1–2 (1000 mẫu) doKho: ${JSON.stringify(pbBac2)}`);
 
 // ---------- 6. hạt giống ----------
 let hg = 0;
@@ -193,6 +211,31 @@ for (let vt = 1; vt <= 5; vt++) {
   if (MOC_V3[vt]) bao(n >= 0.9 * MOC_V3[vt], `vị trí ${vt}: ${n} đá làm được đáp án, mốc v3 ${MOC_V3[vt]} (giảm quá 10%)`);
 }
 console.log(`9. Đá làm được đáp án (trên ${choi.length}) theo vị trí: ${JSON.stringify(daDuoc)}; mốc v3 ${JSON.stringify(MOC_V3)}`);
+
+// ---------- 10. luyện mỏ (v5 GD-10) ----------
+const dsMo = moChoiDuoc(dl);
+bao(dsMo.length > 0, 'không có mỏ chơi được (du-lieu.json thiếu mo?)');
+const loiTruocMo = loi;
+const pbMo: Record<string, Record<string, number>> = {};
+for (const m of dsMo) {
+  const mo = timMo(dl, m.slug)!;
+  for (let n = 0; n < 100; n++) {
+    const daCo = new Set<string>();
+    let truoc: string | undefined;
+    for (let vt = 1; vt <= 5; vt++) {
+      const c = chonCaTruc(dl, Math.random, { viTri: vt, loc: locMo(m.slug), mo, tranh: daCo, laiLichTruoc: truoc });
+      if (!c) { bao(false, `mỏ ${m.slug}: không chọn được mẫu ${vt}`); continue; }
+      daCo.add(c.dapAn.slug);
+      truoc = c.laiLich;
+      bao(c.dapAn.mo.includes(m.slug), `mỏ ${m.slug}: đáp án ${c.dapAn.slug} không thuộc mỏ`);
+      bao(c.laiLich === laiLichMo(mo, c.hinhThuc) && c.laiLich.includes(mo.ten), `mỏ ${m.slug}: lai lịch "${c.laiLich}"`);
+      (pbMo[m.slug] ??= {})[c.dapAn.slug] = (pbMo[m.slug][c.dapAn.slug] ?? 0) + 1;
+      kiemCa(c, `mo-${m.slug}-${vt}`);
+    }
+  }
+}
+console.log(`10. Luyện mỏ: ${dsMo.length} mỏ × 100 lượt, lỗi: ${loi - loiTruocMo}`);
+for (const m of dsMo) console.log(`   ${m.slug}: ${JSON.stringify(pbMo[m.slug])}`);
 
 console.log(loi ? `\n${loi} LỖI` : '\n0 lỗi');
 process.exitCode = loi ? 1 : 0;

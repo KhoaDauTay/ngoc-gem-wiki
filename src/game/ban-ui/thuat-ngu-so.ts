@@ -1,5 +1,5 @@
 // Thuật ngữ trong sổ ghi và bảng số (P9, V15; v15-chot.md P9 mục 4): từ khoá mở popover một dòng định nghĩa + link
-// /thuat-ngu/#<slug>. Chỉ dùng slug có thật trong src/content/thuat-ngu/; định nghĩa do P7 nhúng lúc build (map theo slug).
+// /thuat-ngu/<slug>/. Chỉ dùng slug có thật trong src/content/thuat-ngu/; định nghĩa do P7 nhúng lúc build (map theo slug).
 import { tao } from '../do-vui';
 import type { GanThuatNgu } from './hop-dong';
 

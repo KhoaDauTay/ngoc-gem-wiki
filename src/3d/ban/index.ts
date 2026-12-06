@@ -37,7 +37,8 @@ import { taoHieuUng, type HieuUng, type PhatQuangVao } from '../hieu-ung';
 import { chuanBiCanh, taoBoDieuTiet } from '../hieu-nang';
 import { dichBieuKien, LECH_LOP, type TruongSang } from '../da/lop-bao-the';
 import type { TieuDiem } from '../nen/hau-ky';
-import { dungBan } from './ban-go';
+import { dungBan, PHONG } from './ban-go';
+import { chuNhanMau } from '../nen/chu-canvas';
 import { dungGiaDo } from './gia-do';
 import { GHE_MAT, LUP_MO, MS_CHUYEN, MS_LAP, pQuaKinh, tuTheLuongSac } from './bo-cuc';
 import { taoThiKinhGl, type KhungThiKinh, type ThiKinhGl, type TrangThaiHoiTuGl, type TrangThaiKhucXaGl, type TrangThaiLuongSacGl } from './thi-kinh-gl';
@@ -79,6 +80,11 @@ export type MauVat = ThongSoQuang & {
   banTrong?: boolean;
   /** v4 3D-Đ11: ca có cờ đá mẹ (mẫu thô còn bám đá mẹ/đất): thêm cục đá mẹ ở đầu vỡ, chỉ hình, không đổi số đo. */
   daMe?: boolean;
+  /**
+   * v5 3D-Đ14: mã ca (hạt giống, như `?ca=`) in trên nhãn mẫu vật cạnh khay. Nhãn chỉ giữ chữ số (chu-canvas.ts
+   * chuNhanMau) nên không lộ tên đá. Thiếu (ca tập, đo thử) = nhãn chỉ ghi hình thức.
+   */
+  maCa?: number | string | null;
 };
 
 export interface CanhBan extends CanhBanMoRong {
@@ -189,8 +195,9 @@ export interface CanhBan extends CanhBanMoRong {
   chuanBi(): Promise<void>;
 }
 
-// Màu dựng sẵn (không cấp phát trong vòng vẽ).
-const MAU_NEN = new THREE.Color('#120e0b');
+// Màu dựng sẵn (không cấp phát trong vòng vẽ). Nền = màu đỉnh phông sau bàn (ban-go.ts PHONG, 3D-Đ14): phông dùng
+// chính đối tượng màu nền nên lerp nền sang NEN_UV ở đèn UV cũng làm tối phông.
+const MAU_NEN = new THREE.Color(PHONG.nen);
 const NEN_UV: Record<SongUV, THREE.Color> = { dai: new THREE.Color('#0b0614'), ngan: new THREE.Color('#050a12') };
 const MAU_UV_MAC_DINH = '#e9efff';
 
@@ -230,7 +237,7 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): Ca
   let daHuy = false;
   let matCtx = false;
   const nc = taoNguCanh(khung, {
-    bac: chonBac(), nen: '#120e0b', bong: true,
+    bac: chonBac(), nen: PHONG.nen, bong: true,
     khiMatContext: () => {
       matCtx = true;
       huyHoat();
@@ -250,6 +257,7 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): Ca
   const dungChung = vatLieuChungCua(nc);
   const banGo = dungBan(nc, vl);
   canh.add(banGo.nhom);
+  banGo.nhom.userData.ten = 'ban'; // HUD ?debug=hieu-nang gom "calls theo vật" theo tên này (3D-Đ9)
   const tamLot = banGo.tamLot;
   const den = taoDenBan(nc) as CoV14<ReturnType<typeof taoDenBan>>;
 
@@ -259,6 +267,7 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): Ca
   nhomDa.add(xoay);
   nhomDa.position.set(0, 0.78, 0);
   nhomDa.scale.setScalar(0.62);
+  nhomDa.userData.ten = 'mau';
   canh.add(nhomDa);
   let vat: THREE.Mesh | null = null;
   let vlDa: VatLieuDaV14 | null = null;
@@ -435,6 +444,7 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): Ca
     huyHoat();
     cl.huyTha(); // đổi mẫu giữa lúc thả: huỷ cú thả cũ (promise báo bị huỷ), không để RAF cũ kéo đá mới
     mauHien = m;
+    banGo.datNhanMau(chuNhanMau({ maCa: m.maCa, hinhThuc: m.hinhThuc }));
     if (vat) {
       hu?.phatQuang(vat, null, 0);
       daPhatQuang = false;
@@ -773,6 +783,8 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): Ca
       giaDo.de.visible = !S.coNhan && (S.cheDo === 'nghi' || S.cheDo === 'uv' || S.cheDo === 'luong-sac');
       giaDo.nhip.visible = !S.coNhan && S.cheDo === 'kinh-lup';
       tamLot.visible = S.cheDo !== 'khuc-xa-ke' && S.cheDo !== 'phan-cuc';
+      // Nhãn mẫu vật (3D-Đ14) ẩn khi dùng dụng cụ, như nhãn chữ của dụng cụ (P3) chỉ hiện ở chế độ của nó.
+      banGo.nhanMau.visible = S.cheDo === 'nghi' && banGo.coNhanMau();
       if (yawChay) {
         const p = Math.min(1, Math.max(0, (t - yawBd) / yawMs));
         if (p >= 1) { yawChay = false; apYaw(yawDich); }

@@ -243,6 +243,43 @@ export function trongSoPho(lamUm: readonly number[]): [number, number, number][]
   return w;
 }
 
+/**
+ * Hệ số đưa màu phổ về kênh lớn nhất ≈ 1 (CIE → sRGB cho đỉnh R ≈ 2,5 ở 600 nm). Quy ước trình bày.
+ * Dùng cho phản sắc opal, ánh labrador (hieu-ung.ts, v5 3D-Đ12).
+ */
+export const PHO_CHUAN = 0.45;
+
+/** Màu sRGB tuyến tính của một bước sóng (nm): cùng hàm CIE với trongSoPho, cắt âm, nhân PHO_CHUAN, chặn kênh ≤ 1. */
+export function mauBuocSong(nm: number): [number, number, number] {
+  if (!Number.isFinite(nm)) return [0, 0, 0];
+  const [X, Y, Z] = cie1931(nm);
+  const c: [number, number, number] = [
+    Math.max(0, 3.2406 * X - 1.5372 * Y - 0.4986 * Z) * PHO_CHUAN,
+    Math.max(0, -0.9689 * X + 1.8758 * Y + 0.0415 * Z) * PHO_CHUAN,
+    Math.max(0, 0.0557 * X - 0.204 * Y + 1.057 * Z) * PHO_CHUAN,
+  ];
+  const m = Math.max(1, c[0], c[1], c[2]);
+  return [c[0] / m, c[1] / m, c[2] / m];
+}
+
+/** Bản GLSL của mauBuocSong (giữ đúng hệ số với cie1931 ở trên). */
+export const GLSL_PHO = /* glsl */ `
+float phoG( float x, float mu, float s1, float s2 ) {
+  float t = ( x - mu ) / ( x < mu ? s1 : s2 );
+  return exp( -0.5 * t * t );
+}
+vec3 phoMau( float nm ) {
+  float X = 1.056 * phoG( nm, 599.8, 37.9, 31.0 ) + 0.362 * phoG( nm, 442.0, 16.0, 26.7 ) - 0.065 * phoG( nm, 501.1, 20.4, 26.2 );
+  float Y = 0.821 * phoG( nm, 568.8, 46.9, 40.5 ) + 0.286 * phoG( nm, 530.9, 16.3, 31.1 );
+  float Z = 1.217 * phoG( nm, 437.0, 11.8, 36.0 ) + 0.681 * phoG( nm, 459.0, 26.0, 13.8 );
+  vec3 c = max( vec3(
+    3.2406 * X - 1.5372 * Y - 0.4986 * Z,
+    -0.9689 * X + 1.8758 * Y + 0.0415 * Z,
+    0.0557 * X - 0.204 * Y + 1.057 * Z ), vec3( 0.0 ) ) * ${PHO_CHUAN.toFixed(2)};
+  return c / max( 1.0, max( max( c.r, c.g ), c.b ) );
+}
+`;
+
 // ---------- Cabochon bán trong (v4 3D-Đ8) ----------
 // Quy ước trình bày, không phải số đo. Độ dày vòm t(r) (hinh.ts doDayCab) nhuộm phần khuếch tán theo Beer–Lambert:
 // hệ số F = c^(t / BT_CU_LY − 1) (c: màu nhận diện tuyến tính), nên ở độ dày BT_CU_LY màu đúng màu bài, tâm dày đậm

@@ -80,6 +80,8 @@ export type DaGame = {
   };
   /** Quang tính đọc từ hàng "Quang tính" của bài (quyết định 5); null = bài không ghi. Dùng qua quangTinhCua(). */
   quangTinh?: QuangTinhBai | null;
+  /** v5: hàng Quang tính ghi "Không áp dụng" (thể tập hợp): chữ sau dấu ":" hay true. Xưởng phân cực đọc trường này. */
+  quangTinhKhongApDung?: string | true;
   /** Bài ghi nhân đôi ảnh ở chính đá này VÀ có số lưỡng chiết > 0 (quyết định 4). */
   nhanDoi?: boolean;
   /** Đá đẳng hướng mà bài ghi lưỡng chiết / tắt sáng dị thường (ADR); yeu = bài ghi "yếu". */
@@ -99,6 +101,8 @@ export type DaGame = {
   nuocNhac?: string[];
   /** Tán sắc B–G đọc từ bảng "Tán sắc" của bài (V15, P1 điền ở xuat-du-lieu.ts); không có số = null. */
   tanSac?: number | null;
+  /** v4 3D-Đ8: bài ghi "bán trong … đục" (banTrongTuBai): cabochon mép sáng, tâm đậm. Thiếu = không. */
+  banTrong?: boolean;
 };
 export type ChatLong = {
   ten: string;

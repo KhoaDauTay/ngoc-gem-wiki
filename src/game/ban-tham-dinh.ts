@@ -18,7 +18,7 @@
 import { dangThoCua } from '../3d/da/dang-tho.ts';
 import { $, tao, taiDuLieu, veBangDiem, ganPhimSo } from './do-vui';
 import {
-  docTienDo, ghiTienDo, luuCa, docCa, xoaCa, ghiSoMau, docLichSu, ghiMau, trongSoChon, docCo, ghiCo,
+  docTienDo, ghiTienDo, luuCa, docCa, xoaCa, ghiSoMau, docLichSu, ghiMau, trongSoChon, docCo, ghiCo, bacCaTruc,
   type CaDangLuu, type MauDaQua,
 } from './luu';
 import { soViet } from './doc-thong-so.ts';
@@ -27,8 +27,8 @@ import {
   CAC_HINH, DIEM_NGUON_GOC, GIA_DUNG_CU, SAI_TOI_DA, TEN_COT, TEN_KET_LUAN_NG, tenHinhThucCa,
   caThanhLuu, caTuLuu, cauSoNgan, chonCaTruc, cotCua, diemLoai, giaTriMau,
   kieuHienThi, kim3HuongCa, mauTap, nBetaCa, noiChim, oLuongSac as oLuongSacCa, phatQuangUv, phepDoCua, phepDoGhiDuoc, phepDoSong,
-  taoCaBan, tuChoiCua,
-  type CaBan, type HinhThuc, type KetLuanNguonGoc, type MaDungCu, type NguonGoc,
+  taoCaBan, tuChoiCua, moChoiDuoc, locMo, timMo, TIEN_TO_LUYEN_MO,
+  type CaBan, type HinhThuc, type KetLuanNguonGoc, type MaDungCu, type MoGame, type NguonGoc,
 } from './ban';
 import type { MauVat } from '../3d/ban';
 import { coWebGL2, chonBac, docHinh, ghiHinh } from '../3d/nen/kha-nang';
@@ -230,7 +230,7 @@ export async function khoiDongBan(goc: HTMLElement) {
   try {
     const nhung = goc.querySelector('[data-tu-so]')?.textContent;
     if (nhung) for (const t of JSON.parse(nhung) as { slug: string; ten: string; dinhNghia: string }[]) {
-      tuSo.set(t.slug, { ten: t.ten, dinhNghia: t.dinhNghia, href: `/thuat-ngu/#${t.slug}` });
+      tuSo.set(t.slug, { ten: t.ten, dinhNghia: t.dinhNghia, href: `/thuat-ngu/${t.slug}/` });
     }
   } catch { /* không có dữ liệu thuật ngữ: sổ vẫn đọc được */ }
   const ganTu = (el: HTMLElement) => {
@@ -304,6 +304,8 @@ export async function khoiDongBan(goc: HTMLElement) {
     songUv: SongUV | null;
     dangTha: boolean;
     soCa: number;
+    /** v5 GD-9: bậc ca trực lúc mở mẫu (luu.ts bacCaTruc). Chỉ ca trực thường; ca khác là 1. */
+    bac: 1 | 2;
     net: number;
     phong: number;
     buocNguonGoc: boolean;
@@ -551,8 +553,10 @@ export async function khoiDongBan(goc: HTMLElement) {
     nBeta: nBetaCa(ca),
     tapHop: !!ca.dapAn.tapHop,
     // v4 3D-Đ8, Đ11: cabochon bán trong; ca đá thô bám đá mẹ (cờ của ca, không dò chữ lời khách).
-    banTrong: !!(ca.dapAn as { banTrong?: boolean }).banTrong,
+    banTrong: !!ca.dapAn.banTrong,
     daMe: !!ca.daMe,
+    // v5 3D-Đ14: nhãn mẫu vật ghi "Mã ca <số>"; ca tập, đo thử không có hạt giống thì nhãn chỉ ghi hình thức.
+    maCa: ca.hatGiong ?? null,
   });
   const nhanCoc = () => dc.chatLong.danhSach.map((c) => soViet(c.tyTrong));
   const taoLop = () => {
@@ -780,9 +784,14 @@ export async function khoiDongBan(goc: HTMLElement) {
     oKho.checked = !!tienDo().kho;
     oKho.addEventListener('change', () => ghiTienDo('kiemDinh', { ...tienDo(), kho: oKho.checked }));
   }
-  // Luyện một nhóm: nhóm khoáng vật hoặc một loại đá.
+  // Luyện một nhóm: mỏ Việt Nam (v5 GD-10), nhóm khoáng vật hoặc một loại đá. ?luyen=<giá trị ô> chọn sẵn.
   if (oLuyen) {
     const choi = dl.da.filter(coTheLamDapAn);
+    const dsMo = moChoiDuoc(dl);
+    if (dsMo.length) {
+      oLuyen.append(tao('optgroup', { label: 'Mỏ Việt Nam' },
+        ...dsMo.map((m) => tao('option', { value: `${TIEN_TO_LUYEN_MO}${m.slug}` }, m.ten))));
+    }
     const nhom = (dl.nhom as { slug: string; ten: string }[] | undefined ?? [])
       .filter((n) => choi.filter((d) => d.nhom === n.slug).length >= 2)
       .sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
@@ -790,12 +799,18 @@ export async function khoiDongBan(goc: HTMLElement) {
     const daEl = tao('optgroup', { label: 'Một loại đá' },
       ...[...choi].sort((a, b) => a.ten.localeCompare(b.ten, 'vi')).map((d) => tao('option', { value: `da:${d.slug}` }, d.ten)));
     oLuyen.append(nhomEl, daEl);
+    const luyen = q.get('luyen');
+    if (luyen && [...oLuyen.options].some((o) => o.value === luyen)) oLuyen.value = luyen;
   }
-  const locLuyen = (): ((d: DaGame) => boolean) | undefined => {
+  const locLuyen = (): { loc?: (d: DaGame) => boolean; mo?: MoGame } => {
     const v = oLuyen?.value ?? '';
-    if (v.startsWith('nhom:')) return (d) => d.nhom === v.slice(5);
-    if (v.startsWith('da:')) return (d) => d.slug === v.slice(3);
-    return undefined;
+    if (v.startsWith('nhom:')) return { loc: (d) => d.nhom === v.slice(5) };
+    if (v.startsWith('da:')) return { loc: (d) => d.slug === v.slice(3) };
+    if (v.startsWith(TIEN_TO_LUYEN_MO)) {
+      const mo = timMo(dl, v.slice(TIEN_TO_LUYEN_MO.length));
+      if (mo) return { loc: locMo(mo.slug), mo };
+    }
+    return {};
   };
   oLuyen?.addEventListener('change', () => bao('Áp dụng từ mẫu sau.'));
 
@@ -838,7 +853,9 @@ export async function khoiDongBan(goc: HTMLElement) {
       if (ca) return { ca, cheDo: 'lam-lai' };
     }
     const lichSu = docLichSu();
-    const tranh = new Set(caTruc.map((d) => d.da.slug));
+    // Sau tổng kết caTruc còn giữ năm dòng tới khi batDauCa xoá: mẫu mới là mẫu 1 của ca trực mới.
+    const truc = caTruc.length >= SO_MAU_CA ? [] : caTruc;
+    const tranh = new Set(truc.map((d) => d.da.slug));
     const tranhMem = new Set(lichSu.slice(-TRANH_GAN_DAY).map((m) => m.slug));
     const thu = dau && q.get('thu') === '1' && !!q.get('dapan');
     // ?dapan= (thử, áp cho mọi mẫu) hoặc ?da= (ca mới với đá này, chỉ mẫu đầu).
@@ -850,11 +867,15 @@ export async function khoiDongBan(goc: HTMLElement) {
     }
     // v4 GD-4: ca thử (nút "Thử kiểm định viên này" trong bài) là mẫu đầu ca trực: đá rời, doKho ≤ 2, để khúc xạ kế
     // không bị từ chối. ?hinh= vẫn thắng (chonCaTruc chỉ ép đá rời khi không có hinhThuc).
-    const chon = (o: { dapAn?: string; loc?: (d: DaGame) => boolean }) => chonCaTruc(dl, Math.random, {
-      viTri: thu ? 1 : caTruc.length + 1, kho: oKho?.checked, hinhThuc, nguonGoc, tranh, tranhMem,
+    // v5 GD-9: bậc 2 (3 ca trực liền đúng ≥ 4/5) thì mẫu 1–2 cũng cần ≥ 2 phép đo; mẫu 3–5 chonCaTruc tự đặt ≥ 2.
+    // Ca thử từ bài giữ mức mẫu 1.
+    const doKhoMin = !thu && bacCaTruc(lichSu) === 2 ? 2 : undefined;
+    const chon = (o: { dapAn?: string; loc?: (d: DaGame) => boolean; mo?: MoGame }) => chonCaTruc(dl, Math.random, {
+      viTri: thu ? 1 : truc.length + 1, kho: oKho?.checked, hinhThuc, nguonGoc, tranh, tranhMem, doKhoMin,
       trongSo: (slug) => trongSoChon(slug, lichSu), laiLichTruoc: s?.ca.laiLich, ...o,
     });
-    const ca = (dapAn && chon({ dapAn })) || chon({ loc: locLuyen() }) || chon({});
+    const luyen = locLuyen();
+    const ca = (dapAn && chon({ dapAn })) || (luyen.loc && chon(luyen)) || chon({});
     return { ca, cheDo: thu ? 'thu' : 'thuong' };
   }
 
@@ -870,7 +891,8 @@ export async function khoiDongBan(goc: HTMLElement) {
       yaw: 0, daXoay: 0, thayCuaSo: false, chi: 1.5, den: 'natri', kxGoc: 0, kxYaw: 0, kxPC: null, kxPhong: false,
       kxThap: Infinity, kxCao: -Infinity, pqUv: null, songUv: null, dangTha: false,
       gocTren: 90, pcCheo: null, pcThu: null, pcCau: false, cauTien: 0, truong: 'toi', lsHuong: 0, lsTruc: new Set(), lsPhi: null, lsCo: false,
-      soCa: cheDo === 'thuong' ? caTruc.length + 1 : 0, net: 0, phong: 1, buocNguonGoc: false, diemLoai: 0,
+      soCa: cheDo === 'thuong' ? caTruc.length + 1 : 0, bac: cheDo === 'thuong' ? bacCaTruc() : 1,
+      net: 0, phong: 1, buocNguonGoc: false, diemLoai: 0,
       chonNguonGoc: null, keoTruoc: null, hoanTac: null, netTruocLan: null,
     };
     if (khoiPhuc) {
@@ -986,6 +1008,7 @@ export async function khoiDongBan(goc: HTMLElement) {
       tao('p', { class: 'bt-lai-lich' }, ca.laiLich),
       tao('p', { class: 'bt-dau', 'data-dau': '', hidden: '' }),
       ca.kho ? tao('p', { class: 'bt-the-kho' }, 'Ca khó: nghi vấn dễ nhầm hơn') : '',
+      st.cheDo === 'thuong' && st.bac === 2 ? tao('p', { class: 'bt-the-kho' }, 'Bậc 2') : '',
       st.cheDo !== 'thuong' ? tao('p', { class: 'bt-the-kho' }, 'Không tính điểm') : '',
     );
   }
@@ -2663,6 +2686,9 @@ export async function khoiDongBan(goc: HTMLElement) {
       };
       if (ca.nguonEp) m.nguonEp = ca.nguonEp;
       if (ca.dapAnNguonGoc) m.nguonGoc = ca.dapAnNguonGoc;
+      // v5 GD-9: vị trí mẫu để bacCaTruc gom ca trực; GD-10: mỏ của ca luyện mỏ.
+      if (thuong_ && st.soCa >= 1 && st.soCa <= SO_MAU_CA) m.viTri = st.soCa;
+      if (ca.mo) m.mo = ca.mo.slug;
       ghiMau(m);
     }
     if (st.cheDo === 'tap') ghiCo('pkd-da-tap', 'xong');
