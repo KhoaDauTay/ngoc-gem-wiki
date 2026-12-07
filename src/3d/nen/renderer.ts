@@ -274,6 +274,7 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
   let truoc = 0;
   let daVe = 0;
   let idVe = 0;
+  let frameSauVe = -1; // renderer.info.render.frame ngay sau khung vẽ gần nhất
   function vongVe(t: number) {
     if (!chay || !ve) return;
     idVe = requestAnimationFrame(vongVe);
@@ -285,6 +286,9 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
       khungTruocVe = false;
       return;
     }
+    // Có lượt render() ngoài vòng vẽ (phần nền của chuanBiCanh, vẽ thử, chụp phụ) từ khung vẽ trước: các lượt đó có
+    // thể đụng framebuffer của canvas (khung trình bày ra đen/xám) mà không ai xin vẽ lại. Vẽ lại một khung cho chắc.
+    if (renderer.info.render.frame !== frameSauVe) canVe = true;
     const quay = nhip.nghi?.(t) ?? false;
     const coViec = canVe || conDong || giu.size > 0 || (nhip.ban?.(t) ?? false);
     if (!coViec && !quay) {
@@ -314,6 +318,7 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
     bongCan = false;
     conDong = dong;
     for (const p of phan) p.sauVe?.(t);
+    frameSauVe = renderer.info.render.frame;
   }
   const batDau = () => {
     if (!chay || !sanSang || !ve || daHuy || matCtx) return;

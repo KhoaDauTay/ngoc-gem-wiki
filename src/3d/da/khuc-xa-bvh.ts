@@ -440,7 +440,9 @@ export async function taoKhucXa(nc: NguCanh, khoi: KhoiDa, ts: ThongSoDa): Promi
       vl.dispose();
       bvh.dispose();
       hinh.dispose();
-      rtCanh.dispose();
+      // Cube RT chưa chụp lần nào: three có thể chưa dựng framebuffer, deallocateRenderTarget đọc undefined[0]
+      // (thấy khi rời trang kính lúp Xưởng). Lỗi dọn này không được chặn phần dọn còn lại của cảnh.
+      try { rtCanh.dispose(); } catch { /* RT chưa dựng: không có gì để trả */ }
     },
   };
 
