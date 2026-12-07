@@ -5,6 +5,9 @@
 // Không có 3D: vùng A hiện chữ bài.
 // Theo docs/3d/hinh-trong-dung-cu/kinh-lup.md Đ3: không có cửa sổ góc bật/tắt cả bộ. Bao thể khối luôn hiện (chỉ nhoè
 // theo nét); phần loé theo góc là của mặt phản xạ (tơ, vết lành, nứt) trong da/bao-the.ts.
+// K1: đá bài ghi nhân đôi (cờ nhanDoi từ chữ bài) thì câu kết quả nói "Cạnh sau hiện đôi" khi hình đang cho thấy hai
+// ảnh tách ra (Cao: khúc xạ BVH khi đá đứng yên; Vừa: hai đường cạnh đáy, chỉ khi góc xoay đủ); bậc Thấp nói bằng chữ.
+// Không in độ lệch, không suy từ số lưỡng chiết (lup.ts, thuan.ts coNhanDoiCanh).
 import type { DaGame } from '../../game/kiem-dinh.ts';
 import { kieuBaoThe, kim3Huong, type KieuBaoThe } from '../../game/ban.ts';
 import type { DungCuXuong, KhaiDo, PhienDungCu } from '../hop-dong.ts';
@@ -14,6 +17,7 @@ import { chonMot, h, napCss, thanhTruot } from '../quang-2d.ts';
 import { coWebGL, datMo, gonChu, nhanDa, taoBoCuc } from '../x1.ts';
 import { doNetLop, LECH_LOP } from '../../3d/da/lop-bao-the.ts';
 import type { Lup3D } from '../../3d/xuong/lup.ts';
+import { cauNhanDoi, type TrangThaiNhanDoi } from '../../3d/xuong/thuan.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
 type Truong = 'toi' | 'sang';
@@ -92,7 +96,7 @@ const dungCu: DungCuXuong = {
     const goiY = h('p', { class: 'x1-goi-y', text: 'Kéo ngang để xoay đá, rê chuột để dời đèn bút' });
     bc.san.append(goiY);
 
-    type O = { d: DaGame; o: HTMLElement; mat: HTMLElement; nhan: ReturnType<typeof nhanDa>; l3: Lup3D | null };
+    type O = { d: DaGame; o: HTMLElement; mat: HTMLElement; nhan: ReturnType<typeof nhanDa>; l3: Lup3D | null; nd: TrangThaiNhanDoi | null };
     const oDs: O[] = [];
     let mod3D: typeof import('../../3d/xuong/lup.ts') | null = null;
     let co3D = coWebGL();
@@ -110,7 +114,7 @@ const dungCu: DungCuXuong = {
       luoi.append(o);
       const nhan = nhanDa(o, d);
       nhan.el.hidden = !so;
-      const x: O = { d, o, mat, nhan, l3: null };
+      const x: O = { d, o, mat, nhan, l3: null, nd: null };
       if (mod3D) {
         x.l3 = mod3D.dungLup3D(mat, {
           nhan: `${d.ten} nhìn qua kính lúp. Kéo ngang hoặc dùng phím mũi tên để xoay đá.`,
@@ -121,6 +125,11 @@ const dungCu: DungCuXuong = {
             for (const y of oDs) if (y !== x) y.l3?.datGoc(goc, true);
             daThaoTac = true;
             capNhat();
+          },
+          khiNhanDoi(t) {
+            x.nd = t;
+            capNhat();
+            if (x === oDs[0]) xong();
           },
         });
         x.l3.datTieuCu(net);
@@ -193,7 +202,8 @@ const dungCu: DungCuXuong = {
         ? 'Trường tối: đèn chiếu ngang, nền sau đá tối. Bao thể hắt ánh sáng nên hiện sáng trên nền đen.'
         : 'Trường sáng: đèn chiếu xuyên từ dưới. Bao thể chặn ánh sáng nên hiện thành bóng tối trên nền sáng.';
       chuC.textContent += ' Kính chỉ nét một lớp mỏng: vặn nét để biết bao thể nằm nông hay sâu.'
-        + ' Tinh thể, bọt khí thấy ở mọi góc khi nét; tơ, vết lành, vết nứt chỉ loé khi mặt của chúng hắt đèn về mắt, nên phải xoay đá.';
+        + ' Tinh thể, bọt khí thấy ở mọi góc khi nét; tơ, vết lành, vết nứt chỉ loé khi mặt của chúng hắt đèn về mắt, nên phải xoay đá.'
+        + ' Đá lưỡng chiết lớn: nhìn qua mặt bàn, cạnh giác phía sau có thể hiện đôi; xoay đá để hai đường tách ra, chập lại.';
     }
     function veBai() {
       // "Bài viết ghi gì" gập sẵn cuối bảng núm (v3 PD-2).
@@ -227,7 +237,8 @@ const dungCu: DungCuXuong = {
       if (!khaiDoKinhLup.daDo(t)) return;
       goiY.hidden = true;
       const l = lopNet(net);
-      nc.baoTrangThai(t, `${truong === 'toi' ? 'Trường tối' : 'Trường sáng'}, nét ở ${l < 0 ? 'giữa hai lớp' : TEN_LOP[l]}`);
+      const doi = oDs[0]?.nd?.thay ? ', cạnh sau hiện đôi' : '';
+      nc.baoTrangThai(t, `${truong === 'toi' ? 'Trường tối' : 'Trường sáng'}, nét ở ${l < 0 ? 'giữa hai lớp' : TEN_LOP[l]}${doi}`);
     }
     function capNhat() {
       const coDa = tt.canDuLieu(da);
@@ -245,6 +256,13 @@ const dungCu: DungCuXuong = {
         cau = truong === 'toi' ? 'Trường tối: bao thể sáng trên nền tối.' : 'Trường sáng: bao thể thành bóng tối trên nền sáng.';
         cau += l < 0 ? ' Nét đang ở giữa hai lớp, các lớp đều nhoè.' : ` ${TEN_LOP[l].replace(/^./u, (c) => c.toLocaleUpperCase('vi'))} rõ nét, lớp khác nhoè.`;
       }
+      if (coDa && co3D) {
+        // K1: mỗi ô một câu; "So với…" thì ghi tên đá.
+        for (const x of oDs) {
+          const c = cauNhanDoi(x.nd);
+          if (c) cau += ` ${so ? `${x.d.ten}: ${c}` : c.replace(/^./u, (k) => k.toLocaleUpperCase('vi'))}.`;
+        }
+      }
       baoThay(vung.nhin, cau);
     }
 
@@ -256,7 +274,7 @@ const dungCu: DungCuXuong = {
         const ds = so ? [da, so] : [da];
         oDs.forEach((x, i) => {
           const m = ds[i]!;
-          if (x.d.slug !== m.slug) { x.d = m; void x.l3?.datDa(daLup(m)); }
+          if (x.d.slug !== m.slug) { x.d = m; x.nd = null; void x.l3?.datDa(daLup(m)); }
           x.nhan.dat(m);
           x.nhan.el.hidden = !so;
         });

@@ -14,15 +14,21 @@
 //   - Đèn bút theo con trỏ: rê chuột quanh khung là dời đèn bút quanh gờ đá (trường tối) hay nghiêng đèn sau đá (trường
 //     sáng); vệt loé trên tơ, vết lành, cát khai chạy theo; một đốm sáng ở gờ đá chỉ chỗ đèn chiếu vào.
 //   - Thị sai: rê chuột và lúc xoay đá, lớp nông và lớp sâu dời ngược chiều nhau (bt.datThiSai, lop-bao-the.ts THI_SAI).
+// K1 (co-che-moi.md mục 7): nhân đôi cạnh giác đáy ở mọi bậc, chỉ khi bài ghi (coNhanDoiCanh, thuan.ts). Cao: khúc xạ
+// BVH vẽ như cũ (đứng yên). Vừa, hay Cao khi BVH chưa chạy / đã hạ: hai đường cạnh đáy bằng THREE.LineSegments thường
+// (không LineMaterial: quyết định v8 3D-6), đường thứ hai lệch theo hướng trục c so với mắt như kính lúp của bàn.
+// Thấp: không vẽ, trang nói bằng chữ. Trạng thái báo qua khiNhanDoi để kính lúp (xuong/dung-cu) viết câu kết quả.
 import * as THREE from 'three';
 import { taoSanKhau, type DaSanKhau, type DaTrenSan } from './san-khau';
 import { taoBaoThe, type BaoTheV14, type TruongSang } from '../da/bao-the';
-import { HUONG_DEN_BUT, LECH_LOP, dichBieuKien, tamBeMat } from '../da/lop-bao-the';
-import { hatGiong, type KieuBaoThe } from '../hop-dong';
+import { HUONG_DEN_BUT, LECH_LOP, dichBieuKien, tamBeMat, trucCMau } from '../da/lop-bao-the';
+import { hatGiong, LOP, type KieuBaoThe } from '../hop-dong';
 import { VIGNETTE, type TieuDiem } from '../nen/hau-ky';
-import { tienToi } from './thuan';
+import { cachNhanDoiLup, coNhanDoiCanh, doTachCanhLup, NGUONG_THAY_NHAN_DOI, tienToi, type TrangThaiNhanDoi } from './thuan';
 
 export type DaLup = DaSanKhau & { baoThe: KieuBaoThe[]; catKhaiRo: boolean; kim3Huong?: boolean };
+
+export type { TrangThaiNhanDoi };
 
 export type Lup3D = {
   khung: HTMLElement;
@@ -31,6 +37,8 @@ export type Lup3D = {
   datTieuCu(z: number): void;
   datTruong(t: TruongSang): void;
   datGoc(gocDo: number, tucThi?: boolean): void;
+  /** K1: trạng thái nhân đôi cạnh giác đáy của đá đang soi. */
+  nhanDoi(): TrangThaiNhanDoi;
   huy(): void;
 };
 
@@ -42,6 +50,13 @@ const HE_SO_NHOE_LUP = 1.8;
 const KHOANG_LOP_Y = 0.18;
 /** Thị sai theo tốc độ xoay: rad/s → độ dời (−1…1) của thiSaiLop. */
 const THI_SAI_XOAY = 0.22;
+/** K1: đường cạnh đáy. Ngưỡng góc (độ) giữa hai mặt để coi là cạnh giác, mép dưới gờ (hinh.ts gờ ở y = ±0,03), độ
+ * đục: như kính lúp của bàn (ban/dung-cu/kinh-lup.ts). Quy ước trình bày. */
+const NGUONG_CANH = 20;
+const DUOI_GO = -0.025;
+const DUC_CANH = 0.55;
+const MAU_TRANG = new THREE.Color('#ffffff');
+const MAU_TOI = new THREE.Color('#13212a');
 /** Con trỏ gần tâm hơn chừng này (bán kính khung) thì đèn bút về chỗ mặc định. */
 const TAM_CHET = 0.12;
 const kep = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -66,7 +81,7 @@ function taoDom(): THREE.CanvasTexture | null {
   return t;
 }
 
-export function dungLup3D(cha: HTMLElement, o: { khiXoay(gocDo: number): void; nhan?: string }): Lup3D {
+export function dungLup3D(cha: HTMLElement, o: { khiXoay(gocDo: number): void; nhan?: string; khiNhanDoi?(t: TrangThaiNhanDoi): void }): Lup3D {
   const san = taoSanKhau(cha, {
     keo: 'da',
     san: false,
@@ -136,6 +151,102 @@ export function dungLup3D(cha: HTMLElement, o: { khiXoay(gocDo: number): void; n
   const kt = new THREE.Vector2();
   let khungW = 0, khungH = 0;
   san.hauKy.datVignette(VIGNETTE.dungCu);
+
+  // ---- K1: hai đường cạnh giác đáy (LineSegments thường), chỉ đá bài ghi nhân đôi ----
+  const vlCanh = new THREE.LineBasicMaterial({
+    color: 0xffffff, transparent: true, opacity: DUC_CANH, depthWrite: false, depthTest: true, toneMapped: false, fog: false,
+  });
+  const hinhRong = new THREE.BufferGeometry();
+  let hinhCanh: THREE.BufferGeometry | null = null;
+  const nhomCanh = new THREE.Group();
+  nhomCanh.name = 'canhDay';
+  const duongO = new THREE.LineSegments(hinhRong, vlCanh);
+  const duongE = new THREE.LineSegments(hinhRong, vlCanh);
+  for (const d of [duongO, duongE]) {
+    d.frustumCulled = false; // đường E dời theo hướng nhìn
+    d.renderOrder = LOP.BAO_THE - 0.005; // như bàn: trước bao thể, trước nắp độ sâu của đá (đặt trên mesh, không trên nhóm)
+    nhomCanh.add(d);
+  }
+  nhomCanh.visible = false;
+  let coDoi = false; // đá này có nhân đôi cạnh để vẽ (coNhanDoiCanh)
+  let lcDoi: number | null = null;
+  let trucC: [number, number, number] = [0, 1, 0];
+  const mauCanhGoc = new THREE.Color('#ffffff');
+  let canhSang = -1; // trường đang tô màu đường (0 tối, 1 sáng); -1 = chưa tô
+  let ttDoi: TrangThaiNhanDoi = { cach: null, thay: false };
+  const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+  const _c = new THREE.Vector3(), _v = new THREE.Vector3(), _d = new THREE.Vector3();
+  const _huong: number[] = [0, 0, 0];
+
+  /** Dựng đường cạnh đáy cho đá mới (gắn vào nhóm toạ độ khối `goc`, cùng chỗ với bao thể). */
+  function dungCanh(moi: DaTrenSan, goc: THREE.Group, slug: string) {
+    duongO.geometry = duongE.geometry = hinhRong;
+    hinhCanh?.dispose();
+    hinhCanh = null;
+    nhomCanh.removeFromParent();
+    coDoi = coNhanDoiCanh(moi.ts, moi.khoi.mai);
+    lcDoi = moi.ts.luongChiet ?? null;
+    canhSang = -1;
+    ttDoi = { cach: null, thay: false }; // đá mới: báo lại từ đầu ở khung kế
+    if (!coDoi) return;
+    const canh = new THREE.EdgesGeometry(moi.khoi.hinh, NGUONG_CANH);
+    const p = canh.attributes.position!;
+    const ds: number[] = [];
+    for (let i = 0; i + 1 < p.count; i += 2) {
+      if (Math.max(p.getY(i), p.getY(i + 1)) > DUOI_GO) continue;
+      for (const j of [i, i + 1]) {
+        const y = p.getY(j);
+        // Sát mặt sau của đá: co vào 0,3% để không trùng mặt; dời độ sâu biểu kiến như bao thể.
+        ds.push(p.getX(j) * 0.997, y + dichBieuKien(y, moi.khoi.dinh, moi.ts.ior), p.getZ(j) * 0.997);
+      }
+    }
+    canh.dispose();
+    if (!ds.length) { coDoi = false; return; }
+    hinhCanh = new THREE.BufferGeometry();
+    hinhCanh.setAttribute('position', new THREE.Float32BufferAttribute(ds, 3));
+    duongO.geometry = duongE.geometry = hinhCanh;
+    duongE.position.set(0, 0, 0);
+    trucC = trucCMau(hatSlug(slug));
+    mauCanhGoc.set(moi.ts.mau);
+    goc.add(nhomCanh);
+  }
+
+  /** Mỗi khung: chọn cách theo bậc, dời đường thứ hai, báo trạng thái khi đổi. Không tự giữ vòng vẽ chạy. */
+  function apCanh() {
+    const vl = da?.vatLieu;
+    const bvhDoi = !!vl && vl.vatLieuHien !== vl.vatLieu && vl.mucHa < 1;
+    const cach = da ? cachNhanDoiLup(coDoi, san.bac(), bvhDoi) : null;
+    let thay = cach === 'bvh';
+    nhomCanh.visible = cach === 'duong';
+    if (cach === 'duong') {
+      const sang = kSangHien >= 0.5 ? 1 : 0;
+      if (sang !== canhSang) {
+        canhSang = sang;
+        // Trường tối: cạnh sáng nhạt màu đá; trường sáng: cạnh thành nét tối trên đĩa đèn.
+        vlCanh.color.copy(mauCanhGoc).lerp(sang ? MAU_TOI : MAU_TRANG, sang ? 0.7 : 0.55);
+      }
+      const may = san.may;
+      may.updateMatrixWorld();
+      nhomCanh.updateWorldMatrix(true, false);
+      nhomCanh.matrixWorld.decompose(_p, _q, _s);
+      _c.set(trucC[0], trucC[1], trucC[2]).applyQuaternion(_q);
+      _v.setFromMatrixPosition(may.matrixWorld).sub(_p);
+      const kc = _v.length();
+      if (kc > 1e-6) {
+        _v.divideScalar(kc);
+        const px = doTachCanhLup(lcDoi, [_c.x, _c.y, _c.z], [_v.x, _v.y, _v.z], _huong);
+        const cao = san.canvas.clientHeight || 1;
+        const dvMoiPx = (2 * kc * Math.tan((may.fov * Math.PI) / 360)) / ((may.zoom || 1) * cao);
+        _d.set(_huong[0]!, _huong[1]!, _huong[2]!).multiplyScalar((px * dvMoiPx) / (_s.x || 1)).applyQuaternion(_q.invert());
+        if (_d.distanceToSquared(duongE.position) > 1e-12) duongE.position.copy(_d);
+        thay = px >= NGUONG_THAY_NHAN_DOI;
+      }
+    }
+    if (cach !== ttDoi.cach || thay !== ttDoi.thay) {
+      ttDoi = { cach, thay };
+      o.khiNhanDoi?.(ttDoi);
+    }
+  }
 
   const vTam = new THREE.Vector3();
   const vPhai = new THREE.Vector3();
@@ -265,6 +376,7 @@ export function dungLup3D(cha: HTMLElement, o: { khiXoay(gocDo: number): void; n
       apTieuDiem();
       apKhung();
       apNenVaDom();
+      apCanh();
       if (bt) {
         // Không cửa sổ góc: bao thể khối luôn hiện, chỉ nhoè theo nét; mặt phản xạ tự loé theo góc trong bao-the.ts.
         bt.datHien(1);
@@ -318,6 +430,7 @@ export function dungLup3D(cha: HTMLElement, o: { khiXoay(gocDo: number): void; n
       tsDaGui = [Number.NaN, Number.NaN];
       apDen();
       goc.add(bt.nhom);
+      dungCanh(moi, goc, d.slug);
       moi.vatLieu.datTruongLup(kSangHien >= 0.5 ? 'sang' : 'toi');
       san.hauKy.datTieuDiem(td);
       apTieuDiem();
@@ -341,6 +454,7 @@ export function dungLup3D(cha: HTMLElement, o: { khiXoay(gocDo: number): void; n
       san.ve();
     },
     datGoc(g, tucThi = true) { san.datYawDa((g * Math.PI) / 180, tucThi); },
+    nhanDoi: () => ttDoi,
     huy() {
       theo();
       khung.removeEventListener('pointermove', diChuot);
@@ -350,6 +464,7 @@ export function dungLup3D(cha: HTMLElement, o: { khiXoay(gocDo: number): void; n
       san.hauKy.datKhungKinh(null);
       tamNen.removeFromParent(); tamNen.geometry.dispose(); vlNen.dispose();
       dom.removeFromParent(); vlDom.dispose(); texDom?.dispose();
+      nhomCanh.removeFromParent(); hinhCanh?.dispose(); hinhRong.dispose(); vlCanh.dispose();
       bt?.huy();
       bt = null;
       da = null;

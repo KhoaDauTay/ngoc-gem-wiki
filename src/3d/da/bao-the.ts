@@ -75,6 +75,11 @@ export type BaoTheV14 = BaoThe3D & {
   datHuongDen?(v: readonly [number, number, number] | null): void;
   /** Nhân bán kính nhoè của lớp lệch nét (mặc định 1; kính lúp Xưởng dùng > 1 cho độ sâu trường ảnh nông kiểu 10×). */
   datHeSoNhoe?(k: number): void;
+  /**
+   * K2: bọt khí loé ở mép quay về phía đèn (theo datHuongDen), 0–1. Mặc định 0 = như cũ (bàn thẩm định không gọi);
+   * kính hiển vi Xưởng bật khi chiếu ngang. Chỉ đổi uniform, không biên dịch lại.
+   */
+  datLoeBotTheoDen?(k: number): void;
 };
 
 /** Bán kính kim tơ (đơn vị khối) trước khi kẹp bề rộng trên màn (heSoDayKim). */
@@ -109,7 +114,8 @@ type TuyChonVa = {
   /** InstancedMesh: co giãn quanh tâm từng instance (uTo) và bề dày kim (uDay). */
   the?: boolean;
 };
-type UniformChung = { uKimDen: { value: THREE.Vector3 }; uKimLoe: { value: number }; uSang: { value: number } };
+/** uBotDen: K2, bọt loé ở phía đèn (0 = tắt, mặc định: hình như cũ; chỉ kính hiển vi Xưởng bật khi chiếu ngang). */
+type UniformChung = { uKimDen: { value: THREE.Vector3 }; uKimLoe: { value: number }; uSang: { value: number }; uBotDen: { value: number } };
 type UniformRieng = { uTo: { value: number }; uDay: { value: number } };
 
 function khoaVa(t: TuyChonVa) {
@@ -128,6 +134,7 @@ function vaVatLieu(v: THREE.Material, t: TuyChonVa, uc: UniformChung, ur: Unifor
     s.uniforms.uKimDen = uc.uKimDen;
     s.uniforms.uKimLoe = uc.uKimLoe;
     s.uniforms.uSang = uc.uSang;
+    s.uniforms.uBotDen = uc.uBotDen;
     s.uniforms.uTo = ur.uTo;
     s.uniforms.uDay = ur.uDay;
     s.vertexShader = s.vertexShader
@@ -159,6 +166,7 @@ ${dau}
 uniform vec3 uKimDen;
 uniform float uKimLoe;
 uniform float uSang;
+uniform float uBotDen;
 varying vec3 vBtN;
 varying vec3 vBtV;
 varying vec2 vBtUv;`)
@@ -179,6 +187,12 @@ varying vec2 vBtUv;`)
   float vien = smoothstep( 0.3, 0.85, 1.0 - nv );
   outgoingLight = mix( outgoingLight * mix( 1.0, 0.25, uSang ), vec3( 0.02 ), vien );
   diffuseColor.a *= mix( mix( 0.4, 0.1, uSang ), 1.0, vien );
+  if ( uBotDen > 0.0 ) {
+    // K2 chiếu ngang: mép bọt quay về phía đèn loé sáng (quy ước trình bày).
+    float phia = pow( max( 0.0, dot( nB, normalize( uKimDen ) ) ), 4.0 ) * uBotDen;
+    outgoingLight += vec3( 1.0, 0.97, 0.9 ) * ( phia * 1.6 );
+    diffuseColor.a = max( diffuseColor.a, min( 1.0, phia ) );
+  }
   #endif
   #ifdef BT_VONG
   float rV = length( vBtUv - 0.5 ) * 2.0;
@@ -253,6 +267,7 @@ export function taoBaoThe(
   let truong: TruongSang = 'toi';
   const uc: UniformChung = {
     uKimDen: { value: new THREE.Vector3(...HUONG_DEN_BUT.toi) }, uKimLoe: { value: CUONG_VET_SANG.toi }, uSang: { value: 0 },
+    uBotDen: { value: 0 },
   };
   /** Tuỳ chọn vá của từng vật liệu gốc (bản sao theo lớp vá lại với uniform riêng). */
   const vaCua = new Map<THREE.Material, TuyChonVa>();
@@ -1029,6 +1044,12 @@ export function taoBaoThe(
         huongRieng = [v[0] / l, v[1] / l, v[2] / l];
       }
       apDen();
+      nc.yeuCauVe();
+    },
+    datLoeBotTheoDen(k: number) {
+      const m = Number.isFinite(k) ? Math.min(1, Math.max(0, k)) : 0;
+      if (m === uc.uBotDen.value) return;
+      uc.uBotDen.value = m;
       nc.yeuCauVe();
     },
     datHeSoNhoe(k: number) {

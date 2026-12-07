@@ -11,6 +11,7 @@ import { NEN_THU } from '../../../xuong/nen-thu';
 import { URL_CA } from '../../../game/lien-ket-url';
 import { BIEN_THEO_MA, KHOANG_GD, NHAN_GIA_DINH, TEN_QT, THAM_SO_DAU } from '../../../xuong/gia-dinh';
 import { URL_HO_SO } from '../../../xuong/ho-so';
+import { cacLoMo } from '../../../xuong/lo-mo';
 import '../../../xuong/xuong.css';
 
 // getStaticPaths chạy tách khỏi phần còn lại của frontmatter: không dùng biến khai báo ngoài nó.
@@ -56,6 +57,8 @@ const nhung = {
   // 2.9: đá chưa có dữ liệu cho dụng cụ này: không chọn được, gom trong mục gập dưới ô chọn (link về bài).
   ngoai: dl.da.filter((d) => !coSlug.has(d.slug)).sort((a, b) => a.ten.localeCompare(b.ten, 'vi'))
     .map((d) => ({ slug: d.slug, ten: d.ten, mau: d.mau, ...(d.tenViet ? { tenViet: d.tenViet } : {}) })),
+  // K3: lô đá theo mỏ cho chất lỏng nặng (?mo=), dựng lúc build từ trường `mo` của bài đá; chat-long.ts đọc.
+  ...(ma === 'chat-long' ? { loMo: cacLoMo(dl) } : {}),
 };
 ---
 <Base title={`${t.ten} — Xưởng dụng cụ — Ngọc`} description={`${t.ten}: ${t.choBiet.toLowerCase()}. Tự tay thử với đá mẫu trong Xưởng dụng cụ của Phòng kiểm định.`}>

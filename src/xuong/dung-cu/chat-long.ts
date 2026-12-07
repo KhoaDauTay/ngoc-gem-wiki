@@ -3,6 +3,9 @@
 // Nổi / lơ lửng / chìm theo noiChim của ban.ts (cùng dung sai với bàn thẩm định). Khoảng bài ghi vắt qua mức lọ thì
 // vẽ theo một số chọn trong chuỗi bài (tyTrongDaiDien) và ghi "tuỳ mẫu". Tốc độ chìm, màu chất lỏng là minh hoạ.
 // 2D trước (sơ đồ lọ SVG); sân khấu 3D (src/3d/ban/dung-cu/chat-long.ts, mỗi đá một bản) tải lười và thay khi sẵn.
+// K3 (co-che-moi.md mục 7): ?mo=<slug> mở chế độ lô: cả lô đá của một mỏ (lo-mo.ts, trang dựng sẵn lúc build từ
+// trường `mo` của bài đá) thả cùng một lọ, tên từng đá hiện rõ, không chấm, không khay. Lô chỉ vẽ bằng sơ đồ 2D (lọ 3D
+// của bàn thả một viên mỗi lần); lô không ghi Lịch sử (Lịch sử theo đá chính). Bỏ lô thì về hai đá như cũ.
 import type { DungCuXuong, KhaiDo, NguCanhXuong, PhienDungCu, VungXuong } from '../hop-dong.ts';
 import type { ChatLong, DaGame } from '../../game/kiem-dinh.ts';
 import { noiChim, TEN_NOI, type KetQuaNoi } from '../../game/ban.ts';
@@ -12,6 +15,24 @@ import { chonMot, napCss, nut, soViet, tao, thoat, tyTrongDaiDien, vienDa } from
 import { giamCD, moSanKhau, nhanMinhHoa, taoDaPhu, taoKhung, type DaPhu } from '../ba-chieu-x1.ts';
 import type { SanKhau } from '../../3d/xuong/san-khau.ts';
 import type { ChatLong3D } from '../../3d/ban/dung-cu/chat-long.ts';
+import { chonLo, LO_TOI_THIEU, type LoMo } from '../lo-mo.ts';
+
+/** Lô của mỏ trong ?mo=, từ dữ liệu trang [ma].astro (loMo, dựng lúc build). Không có thì null. */
+function docLo(): LoMo | null {
+  try {
+    const nd = JSON.parse(document.getElementById('xg-du-lieu')?.textContent ?? '{}') as { loMo?: LoMo[] };
+    return chonLo(new URLSearchParams(location.search), nd.loMo);
+  } catch {
+    return null;
+  }
+}
+
+/** Ghi / bỏ ?mo= mà không thêm mục lịch sử trình duyệt. */
+function ghiMo(mo: string | null) {
+  const u = new URL(location.href);
+  if (mo) u.searchParams.set('mo', mo); else u.searchParams.delete('mo');
+  history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+}
 
 type Ket = { ket: KetQuaNoi; tuyMau: boolean; chenh: number; tt: number } | null;
 
@@ -61,6 +82,10 @@ const dungCu: DungCuXuong = {
     /** 2.9: các lần thả đá chính (lọ, kết quả) để suy ra số người dùng đọc được; xoá khi đổi đá chính. */
     let lanTha: { tyTrong: number; ket: KetQuaNoi }[] = [];
     const baoSo = () => nc.baoSoDoc?.(soDocTuCacLo(lanTha));
+    // K3: lô của mỏ (chỉ đá có trong dữ liệu Xưởng); đủ đá thì mở sẵn chế độ lô.
+    const loMo = docLo();
+    const daLo = (loMo?.da ?? []).map((sl) => nc.duLieu.theoSlug.get(sl)).filter((d): d is DaGame => !!d && !!d.thongSo.tyTrong);
+    let cheDoLo = !!loMo && daLo.length >= LO_TOI_THIEU;
 
     // ---------- A ----------
     const kh = taoKhung(vung.nhin, 'Lọ chất lỏng nặng và đá.');
@@ -71,6 +96,11 @@ const dungCu: DungCuXuong = {
     const chonLo = chonMot<string>('cl-lo', 'Lọ chất lỏng', dsLo.map((c, i) => ({ gt: String(i), chu: `${c.ten} ${so2(c.tyTrong)}` })),
       String(loI), (v) => { loI = Number(v); void datLai(); });
     chonLo.el.classList.add('cl-lo');
+    const chonCheDo = loMo && cheDoLo
+      ? chonMot<'lo' | 'da'>('cl-che-do', 'Thả vào lọ', [
+        { gt: 'lo', chu: `Cả lô mỏ ${loMo.ten} (${daLo.length} đá)` }, { gt: 'da', chu: 'Đá đang chọn' },
+      ], 'lo', (v) => void doiCheDo(v === 'lo'))
+      : null;
     const nutTha = nut('Thả đá', () => void tha(), 'xd-chinh');
     const nutVot = nut('Vớt đá ra', () => void datLai());
     const dsGhi = tao('ol', { class: 'x1-ghi', 'aria-label': 'Các lần thả' });
@@ -78,6 +108,7 @@ const dungCu: DungCuXuong = {
     const mucGhi = tao('section', { 'aria-label': 'Các lần thả' }, tao('h3', { text: 'Đã thả' }), dsGhi);
     mucGhi.hidden = true;
     const num = tao('div', { class: 'x1-num' },
+      ...(chonCheDo ? [chonCheDo.el] : []),
       chonLo.el,
       tao('div', { class: 'xd-hang' }, nutTha, nutVot),
       mucGhi,
@@ -90,7 +121,7 @@ const dungCu: DungCuXuong = {
     const chuVs = tao('p', { class: 'x1-chu' });
     vung.viSao.append(tao('div', { class: 'x1-visao' }, tao('h3', { text: 'Thanh tỷ trọng' }), svgVs, chuVs));
 
-    const cacDa = () => [da, ...(so ? [so] : [])];
+    const cacDa = () => (cheDoLo ? daLo : [da, ...(so ? [so] : [])]);
     const lo = () => dsLo[loI]!;
 
     function noi(c: string) {
@@ -104,22 +135,52 @@ const dungCu: DungCuXuong = {
       const ks = cacDa().map((d) => [d, ketQua(d, cl, dungSai)] as const);
       const coSo = ks.some(([, k]) => k);
       nutTha.disabled = !coSo || dangTha;
-      nutTha.textContent = so ? 'Thả hai đá' : 'Thả đá';
+      nutTha.textContent = cheDoLo ? `Thả cả lô (${daLo.length} đá)` : so ? 'Thả hai đá' : 'Thả đá';
       nutVot.disabled = !daTha || dangTha;
       if (daTha && !dangTha) {
         ketEl.innerHTML = ks.map(([d, k]) => `<span>${thoat(d.ten)}: <b>${k ? TEN_NOI[k.ket] : 'bài chưa ghi tỷ trọng'}</b>${k?.tuyMau ? ' (tuỳ mẫu)' : ''}</span>`).join('');
-        noi(ks.map(([d, k]) => `${d.ten} ${k ? TEN_NOI[k.ket] : 'chưa có dữ liệu'}${k?.tuyMau ? ', tuỳ mẫu' : ''}`).join('; ') + ` trong lọ ${so2(cl.tyTrong)}.`);
+        noi((cheDoLo && loMo ? `Lô mỏ ${loMo.ten}, lọ ${so2(cl.tyTrong)}: ` : '')
+          + ks.map(([d, k]) => `${d.ten} ${k ? TEN_NOI[k.ket] : 'chưa có dữ liệu'}${k?.tuyMau ? ', tuỳ mẫu' : ''}`).join('; ')
+          + (cheDoLo ? '.' : ` trong lọ ${so2(cl.tyTrong)}.`));
       } else {
         ketEl.innerHTML = '';
         const thieu = ks.filter(([, k]) => !k).map(([d]) => d.ten);
-        noi(thieu.length ? `Bài chưa ghi tỷ trọng cho ${thieu.join(', ')}.` : `Đá đặt cạnh lọ ${so2(cl.tyTrong)}, chưa thả.`);
+        noi(thieu.length ? `Bài chưa ghi tỷ trọng cho ${thieu.join(', ')}.`
+          : cheDoLo && loMo ? `${daLo.length} đá của mỏ ${loMo.ten} đặt cạnh lọ ${so2(cl.tyTrong)}, chưa thả.`
+            : `Đá đặt cạnh lọ ${so2(cl.tyTrong)}, chưa thả.`);
       }
       if (!san) ve2D(ks);
       veVs();
     }
 
+    /**
+     * K3: lô trong một lọ rộng. Mỗi đá một cột: chưa thả thì xếp hàng trên miệng lọ, thả rồi thì ở mặt / giữa / đáy;
+     * tên đá dưới đáy lọ, so le hai hàng cho khỏi chồng chữ.
+     */
+    function ve2DLo(ks: (readonly [DaGame, Ket])[]) {
+      const n = ks.length, W = 320, H = 340;
+      const cl = lo();
+      const x0 = 30, x1 = 290, y0 = 86, y1 = 270;
+      const buoc = (x1 - x0 - 40) / Math.max(1, n - 1);
+      const da2 = ks.map(([d, k], i) => {
+        const x = n === 1 ? W / 2 : x0 + 20 + i * buoc;
+        let y = y0 - 42;
+        if (daTha && k) y = k.ket === 'noi' ? y0 + 18 : k.ket === 'lo-lung' ? (y0 + y1) / 2 + 8 : y1 - 12;
+        const yTen = y1 + 26 + (i % 2) * 16;
+        return `${vienDa(x, y, 26, d.mau)}
+          <line x1="${x.toFixed(1)}" y1="${y1 + 6}" x2="${x.toFixed(1)}" y2="${yTen - 11}" stroke="rgba(201,212,217,.35)"/>
+          <text x="${x.toFixed(1)}" y="${yTen}" fill="#e6edf0" font-size="12" text-anchor="middle">${thoat(d.ten)}</text>`;
+      }).join('');
+      kh.san.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
+        <rect x="${x0}" y="${y0 - 20}" width="${x1 - x0}" height="${y1 - y0 + 26}" rx="12" fill="none" stroke="rgba(230,240,245,.6)" stroke-width="2"/>
+        <rect x="${x0 + 4}" y="${y0}" width="${x1 - x0 - 8}" height="${y1 - y0 + 2}" rx="8" fill="rgba(241,238,230,.18)"/>
+        <text x="${W / 2}" y="${y0 - 28 - 34}" fill="#e6edf0" font-size="13" text-anchor="middle">${so2(cl.tyTrong)}</text>
+        ${da2}</svg>`;
+    }
+
     /** Hình 2D: mỗi đá một lọ; đá ở cạnh lọ khi chưa thả, ở mặt / giữa / đáy sau khi thả. */
     function ve2D(ks: (readonly [DaGame, Ket])[]) {
+      if (cheDoLo) { ve2DLo(ks); return; }
       const n = ks.length, W = 320, H = 320;
       const cl = lo();
       const parts = ks.map(([d, k], i) => {
@@ -152,7 +213,7 @@ const dungCu: DungCuXuong = {
         const t = d.thongSo.tyTrong!;
         const y = 44 + i * 22;
         const a = x(t.min), b = Math.max(x(t.max), a + 4);
-        return `<rect x="${(a - 2).toFixed(1)}" y="${y - 6}" width="${(b - a + 4).toFixed(1)}" height="12" rx="6" fill="${thoat(d.mau)}" stroke="#13212a" stroke-width=".8" ${i ? 'stroke-dasharray="3 2"' : ''}/>
+        return `<rect x="${(a - 2).toFixed(1)}" y="${y - 6}" width="${(b - a + 4).toFixed(1)}" height="12" rx="6" fill="${thoat(d.mau)}" stroke="#13212a" stroke-width=".8" ${i && !cheDoLo ? 'stroke-dasharray="3 2"' : ''}/>
           <text x="${Math.min(b + 6, R - 2).toFixed(1)}" y="${y + 4}" font-size="11" fill="#13212a" text-anchor="${b + 60 > R ? 'end' : 'start'}">${thoat(d.ten)} ${thoat(t.goc)}</text>`;
       }).join('');
       const h = 60 + ds.length * 22;
@@ -255,6 +316,32 @@ const dungCu: DungCuXuong = {
       san?.ve();
     }
 
+    /** K3: bỏ sân khấu 3D (vào chế độ lô: lọ 3D thả một viên mỗi lần, lô vẽ bằng sơ đồ 2D). */
+    function tat3D() {
+      luot3++;
+      for (const l of lo3) l.xongNgay();
+      phu?.huy();
+      phu = null;
+      goPhu?.();
+      goPhu = null;
+      if (lo3[1]) { lo3[1].nhom.removeFromParent(); lo3[1].huy(); }
+      lo3 = [];
+      san?.huy();
+      san = null;
+    }
+
+    /** K3: đổi giữa lô của mỏ và đá đang chọn. Kết quả đang hiện bỏ (đá về cạnh lọ). */
+    async function doiCheDo(laLo: boolean) {
+      if (laLo === cheDoLo) return;
+      cheDoLo = laLo;
+      ghiMo(laLo && loMo ? loMo.slug : null);
+      dangTha = false;
+      daTha = false;
+      if (laLo) { tat3D(); capNhat(); return; }
+      capNhat();
+      if (!san) await moSan();
+    }
+
     // ---------- Thao tác ----------
     async function tha() {
       if (dangTha) return;
@@ -287,8 +374,10 @@ const dungCu: DungCuXuong = {
         const k = ks[i];
         return k ? `${i ? thuong(d.ten) : d.ten} ${TEN_NOI[k.ket]}${k.tuyMau ? ' (tuỳ mẫu)' : ''}` : null;
       }).filter(Boolean).join(', ');
-      dsGhi.append(tao('li', { text: `${cl.ten} ${so2(cl.tyTrong)}: ${tom}` }));
+      dsGhi.append(tao('li', { text: `${cheDoLo && loMo ? `Lô mỏ ${loMo.ten}, ` : ''}${cl.ten} ${so2(cl.tyTrong)}: ${tom}` }));
       mucGhi.hidden = false;
+      // K3: lô không ghi Lịch sử, không báo số đọc (cả hai theo đá chính).
+      if (cheDoLo) return;
       if (ks[0]) { lanTha.push({ tyTrong: cl.tyTrong, ket: ks[0].ket }); baoSo(); }
       nc.baoTrangThai({ daTha: true, coKetQua: !!ks[0] } satisfies TrangThaiChatLong,
         ks[0] ? `${cl.ten} ${so2(cl.tyTrong)}: ${TEN_NOI[ks[0].ket]}${ks[0].tuyMau ? ' (tuỳ mẫu)' : ''}` : null);
@@ -305,7 +394,7 @@ const dungCu: DungCuXuong = {
 
     // ---------- Khởi động ----------
     capNhat();
-    void moSan();
+    if (!cheDoLo) void moSan();
 
     return {
       doiDa(d, s) {
@@ -316,6 +405,11 @@ const dungCu: DungCuXuong = {
         so = s ?? null;
         daTha = false;
         dangTha = false;
+        if (cheDoLo && doi) {
+          // Chọn đá khác ở ô chọn: người dùng muốn xem đá đó, rời lô.
+          chonCheDo?.dat('da');
+          void doiCheDo(false);
+        }
         if (doi) void dung3D();
         if (doiDaChinh) { lanTha = []; baoSo(); }
         capNhat();

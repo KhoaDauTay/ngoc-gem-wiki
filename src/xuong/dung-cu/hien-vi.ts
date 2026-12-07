@@ -4,6 +4,10 @@
 // mọi thứ three.js import động trong gan(). Hình bao thể suy từ chữ bài (kieuBaoThe của ban.ts), chỉ minh hoạ.
 // Kiểu đèn và việc ngâm đá theo bảng chiếu sáng của bài Kiểm định 1 và mục "Soi bao thể thế nào" của Kiểm định 6.
 // Không in số đo nào ngoài độ phóng 10×–90× bài ghi; chất lỏng ngâm không ghi chiết suất (bài chưa có nguồn).
+// K2 (co-che-moi.md mục 7): chiếu ngang có hướng đèn riêng (HUONG_XIEN, đèn rọi từ bên phải ngang tầm đá) đưa vào
+// bao thể bằng datHuongDen: vệt sáng trên kim, tơ và chỗ loé của vết lành, loé màu, vết nứt đổi theo đèn một bên.
+// Bọt khí không có vệt phản xạ theo đèn, nên bao-the.ts thêm datLoeBotTheoDen (mặc định 0, bàn không gọi): mép bọt
+// phía đèn loé lên. Trường tối, trường sáng trả về hướng mặc định (null) và tắt loé bọt: hình hai kiểu đèn đó không đổi.
 import type { DungCuXuong, KhaiDo, PhienDungCu } from '../hop-dong.ts';
 import type { BienThe, DaGame } from '../../game/kiem-dinh.ts';
 import { kieuBaoThe, type KieuBaoThe } from '../../game/ban.ts';
@@ -34,6 +38,13 @@ const BAI_BAO_THE = [
   { ten: 'Bao thể đá tự nhiên và đá tổng hợp', href: '/chu-de/bao-the-tu-nhien-va-tong-hop/' },
   { ten: 'Bao thể: dấu hiệu xử lý', href: '/chu-de/bao-the-dau-hieu-xu-ly/' },
 ];
+
+/**
+ * Hướng tới đèn của chiếu ngang trong hệ máy quay (x phải, y lên, máy nhìn −z): đèn bút rọi từ bên phải, gần ngang
+ * tầm đá (khác HUONG_DEN_BUT.toi, đèn trường tối chếch từ dưới sau đá). Cùng phía với vệt sáng CSS .xh-den. Quy ước
+ * trình bày.
+ */
+export const HUONG_XIEN: readonly [number, number, number] = [0.95, 0.12, 0.29];
 
 const AN_TEN = /\(ẩn tên\)/u;
 const NET_DAU = 22;
@@ -240,6 +251,8 @@ const dungCu: DungCuXuong = {
       if (v) v.specularIntensity = nhung ? 0.2 : 1;
       if (bt) {
         bt.datTruong(den === 'sang' ? 'sang' : 'toi');
+        bt.datHuongDen?.(den === 'xien' ? HUONG_XIEN : null);
+        bt.datLoeBotTheoDen?.(den === 'xien' ? 1 : 0);
         bt.datHien(den === 'toi' ? (nhung ? 0.9 : 0.75) : den === 'xien' ? 1 : nhung ? 0.95 : 0.8);
       }
       san.ve();

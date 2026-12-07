@@ -3,9 +3,9 @@
 // (dữ liệu game); thiếu thì để null / tắt hiệu ứng, như bàn thẩm định.
 import type { DaSac3D, ThamSoPhanCuc, ThongSoDa, QuangTinh } from '../hop-dong.ts';
 import { quangTinhCua, type DaGame } from '../../game/kiem-dinh.ts';
-import { mauDaSacTheoMuc } from '../hieu-ung/cong-thuc.ts';
+import { doTachNhanDoi, mauDaSacTheoMuc } from '../hieu-ung/cong-thuc.ts';
 import { dangThoCua } from '../da/dang-tho.ts';
-import { HUONG_DEN_BUT, type TruongSang } from '../da/lop-bao-the.ts';
+import { HUONG_DEN_BUT, huongTachNhanDoi, type TruongSang } from '../da/lop-bao-the.ts';
 import { chuanHuongDen } from '../hop-dong.ts';
 
 /** Phần DaGame sân khấu cần (bản gọn du-lieu-ban.json đủ các trường này). */
@@ -163,4 +163,57 @@ export function huongDenButXuong(t: TruongSang, qMay: ArrayLike<number>): [numbe
   const ry = vy + 2 * (w * cy + z * cx - x * cz);
   const rz = vz + 2 * (w * cz + x * cy - y * cx);
   return chuanHuongDen([rx, ry, rz], chuanHuongDen([vx, vy, vz]));
+}
+
+// ---------- K1: nhân đôi cạnh giác đáy ở kính lúp Xưởng ----------
+
+/**
+ * Cách kính lúp Xưởng cho thấy nhân đôi cạnh giác đáy (K1, co-che-moi.md mục 7):
+ *   'bvh'   bậc Cao, khúc xạ BVH đang vẽ nhân đôi (khi đá đứng yên, khuc-xa-bvh.ts);
+ *   'duong' hai đường cạnh đáy LineSegments thường (bậc Vừa; bậc Cao khi BVH chưa chạy hay đã hạ, mucHa ≥ 1);
+ *   'chu'   bậc Thấp: không vẽ, nói bằng chữ;
+ *   null    không có gì để nói: bài không ghi nhân đôi, không có số lưỡng chiết, đá đẳng hướng, đá thô hay mài tròn.
+ */
+export type CachNhanDoi = 'bvh' | 'duong' | 'chu' | null;
+
+/** Kính lúp Xưởng vẽ sẵn ở độ phóng này (thang của bàn thẩm định 1–2,5; 10× nhìn gần): quy ước trình bày. */
+export const PHONG_LUP_XUONG = 2.5;
+/** Hai ảnh cạnh tách ít hơn chừng này (px CSS) thì coi như chập, câu kết quả không nói "hiện đôi". */
+export const NGUONG_THAY_NHAN_DOI = 1.5;
+
+/**
+ * Đá này có nhân đôi cạnh giác để vẽ không: chỉ khi bài ghi (ts.nhanDoi, đọc từ chữ bài bằng nhanDoiTuBai) VÀ có số
+ * lưỡng chiết > 0, không phải đá đẳng hướng, và có giác (không thô, không mài tròn). Không suy từ số lưỡng chiết.
+ */
+export function coNhanDoiCanh(ts: Pick<ThongSoDa, 'nhanDoi' | 'luongChiet' | 'quangTinh' | 'tho'>, mai: boolean): boolean {
+  return !!ts.nhanDoi && (ts.luongChiet ?? 0) > 0 && ts.quangTinh?.loai !== 'dang-huong' && !ts.tho && !mai;
+}
+
+/** Chọn cách hiện theo bậc. bvhDoi = shader BVH đang gắn trên đá và chưa hạ chất lượng (mucHa 0). */
+export function cachNhanDoiLup(co: boolean, bac: 'cao' | 'vua' | 'thap', bvhDoi: boolean): CachNhanDoi {
+  if (!co) return null;
+  if (bac === 'thap') return 'chu';
+  return bac === 'cao' && bvhDoi ? 'bvh' : 'duong';
+}
+
+/**
+ * Độ tách (px CSS) giữa hai ảnh của cạnh giác đáy khi nhìn theo hướng v (từ đá tới mắt, hệ thế giới), trục c của mẫu
+ * trong hệ thế giới c; ghi hướng tách (đơn vị, hệ thế giới) vào out. Cùng công thức với kính lúp của bàn
+ * (doTachNhanDoi · huongTachNhanDoi), ở PHONG_LUP_XUONG. Nhìn dọc trục c thì 0. Không in số này ra giao diện.
+ */
+export function doTachCanhLup(luongChiet: number | null | undefined, c: readonly [number, number, number],
+  v: readonly [number, number, number], out: number[] = []): number {
+  const goc = huongTachNhanDoi(c, v, out);
+  return doTachNhanDoi(luongChiet, goc, PHONG_LUP_XUONG);
+}
+
+/** K1: cách đang cho thấy nhân đôi cạnh giác đáy, và lúc này hai ảnh có tách đủ để thấy không (Thấp: luôn false). */
+export type TrangThaiNhanDoi = { cach: CachNhanDoi; thay: boolean };
+
+/** K1: câu nhân đôi cạnh giác đáy của một đá theo trạng thái hình (null = không nói gì). */
+export function cauNhanDoi(t: TrangThaiNhanDoi | null | undefined): string | null {
+  if (!t?.cach) return null;
+  if (t.cach === 'chu') return 'bài ghi cạnh sau hiện đôi; bậc Thấp không vẽ hai đường';
+  if (!t.thay) return null;
+  return t.cach === 'bvh' ? 'cạnh sau hiện đôi khi đá đứng yên' : 'cạnh sau hiện đôi';
 }

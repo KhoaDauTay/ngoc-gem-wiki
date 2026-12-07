@@ -1,7 +1,7 @@
 // Thử phần thuần của sân khấu Xưởng: node --test src/3d/xuong/thuan.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buocThang, cuaSoToanThang, gocTrucLuongSac, huongDenButXuong, LECH_BANG_MAU, cachVuaKhung, chietSuatVe, daSac3D, kepQuyDao, phanCuc3D, quangTinh3D, thongSoTuDa, tienToi, viTriMay, type DaSanKhau } from './thuan.ts';
+import { buocThang, cachNhanDoiLup, cauNhanDoi, coNhanDoiCanh, doTachCanhLup, NGUONG_THAY_NHAN_DOI, cuaSoToanThang, gocTrucLuongSac, huongDenButXuong, LECH_BANG_MAU, cachVuaKhung, chietSuatVe, daSac3D, kepQuyDao, phanCuc3D, quangTinh3D, thongSoTuDa, tienToi, viTriMay, type DaSanKhau } from './thuan.ts';
 import { DE_DICH, deltaE76Hex } from '../hieu-ung/cong-thuc.ts';
 
 const so = (min: number, max = min) => ({ goc: `${min}`, min, max, doan: [{ min, max }], co: [], ghiChu: [] });
@@ -113,4 +113,47 @@ test('v8 3D-6: hướng đèn bút Xưởng đổi theo trường, vector đơn 
     const h = huongDenButXuong('toi', q);
     assert.ok(h.every(Number.isFinite) && Math.abs(dai(h) - 1) < 1e-9);
   }
+});
+
+test('K1: nhân đôi cạnh giác chỉ khi bài ghi, có số, dị hướng, có giác', () => {
+  const qt = { loai: 'don-truc', dau: '+', suy: false } as const;
+  const zircon = { nhanDoi: true, luongChiet: 0.059, quangTinh: qt, tho: false };
+  assert.equal(coNhanDoiCanh(zircon, false), true);
+  assert.equal(coNhanDoiCanh({ ...zircon, nhanDoi: false }, false), false, 'có số mà bài không ghi: không vẽ');
+  assert.equal(coNhanDoiCanh({ ...zircon, luongChiet: null }, false), false, 'không có số: không bịa');
+  assert.equal(coNhanDoiCanh({ ...zircon, luongChiet: 0 }, false), false);
+  assert.equal(coNhanDoiCanh({ ...zircon, quangTinh: { loai: 'dang-huong', dau: null, suy: false } }, false), false, 'spinel, kim cương');
+  assert.equal(coNhanDoiCanh({ ...zircon, tho: true }, false), false, 'đá thô');
+  assert.equal(coNhanDoiCanh(zircon, true), false, 'cabochon');
+  // Từ DaGame qua thongSoTuDa: spinel (đẳng hướng, không cờ) không bao giờ có.
+  const spinel = thongSoTuDa(da({ slug: 'spinel', thongSo: { doCung: so(8), chietSuat: so(1.712), tyTrong: so(3.6), heTinhThe: 'Lập phương' } }));
+  assert.equal(coNhanDoiCanh(spinel, false), false);
+});
+
+test('K1: cách hiện theo bậc', () => {
+  assert.equal(cachNhanDoiLup(false, 'cao', true), null);
+  assert.equal(cachNhanDoiLup(true, 'thap', true), 'chu');
+  assert.equal(cachNhanDoiLup(true, 'vua', true), 'duong');
+  assert.equal(cachNhanDoiLup(true, 'cao', true), 'bvh');
+  assert.equal(cachNhanDoiLup(true, 'cao', false), 'duong', 'BVH chưa chạy hay đã hạ: vẽ đường như Vừa');
+});
+
+test('K1: độ tách theo hướng nhìn so với trục c', () => {
+  const out: number[] = [];
+  assert.equal(doTachCanhLup(0.059, [0, 1, 0], [0, 1, 0], out), 0, 'nhìn dọc trục c: chập');
+  const ngang = doTachCanhLup(0.059, [1, 0, 0], [0, 1, 0], out);
+  assert.ok(ngang >= NGUONG_THAY_NHAN_DOI, 'zircon nhìn vuông góc trục c: thấy đôi');
+  assert.deepEqual(out.map((x) => Math.round(x)), [1, 0, 0]);
+  assert.ok(doTachCanhLup(0.036, [1, 0, 0], [0, 1, 0]) < ngang, 'peridot tách ít hơn zircon');
+  assert.equal(doTachCanhLup(null, [1, 0, 0], [0, 1, 0]), 0);
+});
+
+test('K1: câu kết quả chỉ nói "hiện đôi" khi hình đang cho thấy; bậc Thấp nói bằng chữ', () => {
+  assert.equal(cauNhanDoi(null), null);
+  assert.equal(cauNhanDoi({ cach: null, thay: false }), null, 'bài không ghi, đẳng hướng, cabochon: im');
+  assert.equal(cauNhanDoi({ cach: 'duong', thay: false }), null, 'nhìn gần trục c: hai đường chập, không nói');
+  assert.equal(cauNhanDoi({ cach: 'duong', thay: true }), 'cạnh sau hiện đôi');
+  assert.match(cauNhanDoi({ cach: 'bvh', thay: true })!, /đứng yên/);
+  assert.match(cauNhanDoi({ cach: 'chu', thay: false })!, /bậc Thấp/);
+  for (const t of [{ cach: 'duong', thay: true }, { cach: 'chu', thay: false }] as const) assert.doesNotMatch(cauNhanDoi(t)!, /\d/, 'không in số');
 });
