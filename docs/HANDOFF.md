@@ -51,18 +51,23 @@ cmd /c rmdir "$wt\node_modules"; git worktree remove --force $wt; git push -q or
 - Một lịch sử duy nhất cho mọi trò và ca đã làm.
 - UI/UX phải để người mới hình dung được.
 
-### Đã xong (đã commit, `main`)
-- `82be752` **Hiệu ứng 3D dụng cụ** (khúc xạ kế, lưỡng sắc, phân cực, chất lỏng nặng, UV, kính lúp, hậu kỳ, hạ chất lượng theo bậc), **10 bài chủ đề lab** (phân loại, kiểm định 8, phân cấp kim cương, ngọc trai, máy thử kim cương…) kèm 13 thuật ngữ và loạt "Phân cấp chất lượng", **lịch sử chung** `/lich-su/` thay `so-mau/`.
-- `4da389a` Cập nhật bài Thang độ cứng Mohs theo post fanpage.
-- `e465238` **Sửa màn hình đen khi thả đá vào chất lỏng nặng**: nhíp hạ đá thiếu thuộc tính `uv` nên thép sáng (normalMap, anisotropy) ra NaN, bloom bậc Cao loang cả canvas. Chưa thử trên iPhone thật. Cùng commit: **mô hình 3D đá thô 15 dạng tinh thể** (nút "Đá thô" ở Kho, ca đá thô dùng hình này), Kho nâng phơi sáng cho đá sẫm (alexandrite, almandine hết gần đen).
-- `daf1c53` **Xưởng dụng cụ** `/phong-kiem-dinh/xuong/`: 16 dụng cụ (7 cái 3D, 9 cái 2D), **bàn phân loại**, **bàn phân cấp** 6 trạm, thẻ "Thử dụng cụ" trong bài, nút "Thử trong Xưởng" ở trang đá.
+### Đã xong (đã commit, `main`, đã deploy)
+Mới nhất trước. Chi tiết ở `docs/nang-cap/nhat-ky-thay-doi.md` và `decision.md`.
+- `f7673f1` Bàn thẩm định: bảng số chỉ hiện số trong bài của **nghi vấn đang chọn** (chủ dự án: thả đủ cốc rồi đối bảng bốn đá quá dễ). Đã thử giới hạn lượt đo rồi bỏ.
+- `43bc88c` Thanh tiến độ đọc: `animation-timeline` tách luật riêng (bộ nén CSS gộp vào shorthand, Chrome bỏ cả dòng). Đã kiểm trên bản thật.
+- `2a53008` Đợt A, B của `docs/nang-cap/thu-vien.md`: View Transitions cả site, chuyển cảnh trong Kho, `@starting-style` (Mục lục, chú giải), IndexedDB cho kho lớn (`src/game/kho-lon.ts`), `?debug=gui` (stats-gl, lil-gui). Không dùng troika-three-text.
+- `47ae060` Báo cáo thư viện; `6b4fc53` kiểm kiểu `npm run kieu` (0 lỗi); `2e3ec52` mẫu giả định, hồ sơ mẫu vật, bàn đôi, tủ dụng cụ phụ; `7bf5c20`, `1b6f026` nối Đọc–Xưởng–Ca, tra theo số đo, bản đồ thông số.
 
-### Đang làm (chưa commit)
-**Đợt v5** (`docs/nang-cap/v5.md`): đầu trang một hàng, bản in, Kho đi bằng bàn phím, Xưởng bỏ tải `du-lieu.json`, ca trực khó dần + luyện theo mỏ, Sổ mẫu theo nhóm/mỏ, opal và đá mặt trăng có hiện tượng bề mặt, alexandrite đổi màu ở Kho, nhãn mẫu vật trên bàn, 12 thuật ngữ mới và link chéo. Đã qua kiểm: test node xanh, `npm run kiem` 0 lỗi, build + `quet` 0 link hỏng ở worktree. Còn: commit + tag v5, deploy, một lượt xem deploy (mục "Nhận xét sau khi lên" của v5 ghi việc cần đo). Các đợt v1–v4 đã commit (`928fb5e`…`a4450d3`).
+### Việc cần làm (cho phiên sau)
+Kiểm trước khi commit: `npm run kieu`, test node (`node --experimental-strip-types --test $(find src -name "*.test.ts")`, hiện 406 qua), `node scripts/kiem-noi-dung.mjs --khong-chan`, build ở worktree + `npm run quet`. Commit bằng tài khoản KhoaDauTay, **không** thêm dòng Co-Authored-By. Push `main`, chờ Vercel, xem bản thật.
 
-**Đợt v6** (`docs/nang-cap/v6.md`): tìm không dấu (xếp lại kết quả), mục lục có "Đánh giá chất lượng" (37 bài có mục này), khúc xạ kế bớt lần vẽ (39 ở Vừa trên dev), cờ ánh labrador trên bàn, `?debug=mat-context`, vùng bấm Sổ mẫu, lưới `/chu-de/` 2 × 2, thư mục "Khác / thể tập hợp", 3 thuật ngữ mới, `du-lieu-bao-the-goc.json`. Đã qua kiểm ở worktree (test node, `npm run kiem`, build, `quet` 0 link hỏng). Còn: commit + tag v6, deploy, lượt xem deploy theo bảng tiêu chí của v6.
-
-**Đợt v7** (`docs/nang-cap/v7.md`): tên ở chợ (`tenKhac`, dòng "Còn gọi"), "Đọc tiếp" và neo đọc được ở trang đá, nút Mục lục nổi ở bài chủ đề, so sánh đưa bảng lên đầu, nút luyện ở trang mỏ, luyện mỏ ≥ 2 nghi vấn thuộc mỏ, mẫu 5 khó hơn, dòng nhầm ở tổng kết ca trực, nhãn đóng dấu khi sổ trống, dải mắt mèo theo pháp tuyến vòm, hiện tượng theo đèn thật, số đầu trang khớp bảng, quang phổ và UV. Đã qua kiểm ở worktree (test node, `npm run kiem`, build, `quet` 0 link hỏng, mô phỏng 0 lỗi). Còn: commit + tag v7, deploy, lượt xem deploy và chụp `scripts/game/do-3d/moc/v7-hien-tuong.json`.
+1. **Lỗi console "Page already revealed" khi chuyển trang.** Thấy trong khung trình duyệt của app (khung này không vẽ khung hình khi không chụp màn hình), chưa xem trên Chrome thường. Mở https://ngoc-gem-wiki.vercel.app trên Chrome, F12, chuyển vài trang. Nếu lỗi có: trong `src/layouts/Base.astro` chỉ bật `@view-transition` ở `/`, `/da/`, `/da/<slug>/` như trước `2a53008` (biến `coChuyenCanh`). Ghi kết quả vào `decision.md`.
+2. **Theo dõi góp ý game sau `f7673f1`.** Còn ai lọc nhanh bằng cách chọn lần lượt bốn nghi vấn không. Nếu chủ dự án thấy vẫn dễ, hỏi lại hướng; ghi chú cũ: chặn số lượt đo không giải quyết (một cốc + bảng đã đủ lọc).
+3. **IndexedDB:** bản localStorage cũ của `ngoc-lich-su`, `ngoc-ho-so`, `ngoc-ban-doi`, `ngoc-phieu-phan-cap` vẫn giữ để quay lại được. Sau vài tuần không lỗi thì xoá trong `kho-lon.ts` (sau khi chuyển xong).
+4. **Đợt C** của `docs/nang-cap/thu-vien.md` (chưa bắt đầu): three 0.181 → 0.187 (kèm `@types/three` khớp), pmndrs/postprocessing, camera-controls, `@vite-pwa/astro`, Motion. Làm từng gói một, đo hiệu năng bằng `?debug=gui` trước và sau.
+5. **Khoảng trống đã biết:** 17 đá chưa có bao thể (thiếu nguồn); hồ sơ mẫu vật chưa dùng cho mẫu của ca kiểm định; bàn đôi chưa có thử độ cứng, bút thử kim cương, hộp so màu; lỗi kéo sợi chỉ ở khúc xạ kế chưa tái hiện; chưa chụp ảnh mẫu 3D để so sánh.
+6. **Việc cũ còn treo:** nghi vấn "Chưa rõ" trong `docs/kiem-tra/nghi-van-xac-minh.md`; cơ chế V17–V18 trong `docs/game/co-che-moi.md` (chỉ giữ cái không phải quiz); màu trục đa sắc iolite, tourmaline, topaz và câu "nhân đôi cạnh giác" cho tourmaline, diopside, kunzite (cần `nguon`).
+7. **Dọn ổ F:\ (chủ dự án tự xoá, agent bị chặn `rm` trên F:\):** các file `F:\wt-*-build.log`, `wt-*.txt`, thư mục `F:\wt-v15` nếu không dùng.
 
 ### Chờ chủ dự án xem
 - **Tên loài của 3 ảnh Thư viện** `chua-ro-tinh-the-hong-tren-da-me`, `chua-ro-vien-giac-cat-oval-xanh-vang`, `chua-ro-cum-tinh-the-vang` (dùng ở `mau-sac-da-quy.mdoc`): có tên thì sửa `ten`/`nhom`, rồi bỏ "(chưa xác định loài)" khỏi chú thích.
@@ -72,12 +77,6 @@ cmd /c rmdir "$wt\node_modules"; git worktree remove --force $wt; git push -q or
 - **Dữ liệu mỏng** ở Xưởng: kính quang phổ chỉ 29/51 đá có số nm; Chelsea chỉ 7 đá; thử kim cương dùng khay 7 đá riêng.
 - Màn đen chất lỏng nặng: cần thử trên iPhone thật.
 - **Bản gốc độ phân giải cao** của infographic demantoid "đuôi ngựa" (`ngoc-hong-luu-demantoid-bao-the-duoi-ngua`, đang 206×206 px). 6 ảnh hẹp khác đã là bản lớn nhất trên Commons (`decision.md`, v5 PD-8).
-
-### Việc tiếp theo
-1. Xong đợt hình trong dụng cụ: build ở worktree, thử trên trình duyệt phần vừa đổi (không thử lại toàn bộ), commit, push `main`.
-2. Nghi vấn số liệu "Chưa rõ" trong `docs/kiem-tra/nghi-van-xac-minh.md` (tanzanite, Cullinan, Old European cut, máy mài tròn…); dòng kiem-dinh-7 còn treo.
-3. Các cơ chế V17–V18 trong `docs/game/co-che-moi.md` chỉ giữ cái không phải quiz.
-4. Việc nội dung bài do kế hoạch hình nêu: màu trục đa sắc của iolite, tourmaline, topaz; câu "nhân đôi cạnh giác" cho tourmaline, diopside, kunzite (có `nguon`, theo skill viet-bai-da-quy).
 
 ### Ghi chú cho máy này (`F:\ngoc-gem-wiki`)
 - Shell của agent có thể thiếu Node trong PATH: thêm `C:\Program Files\nodejs`.
