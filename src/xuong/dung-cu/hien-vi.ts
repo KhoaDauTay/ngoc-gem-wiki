@@ -74,8 +74,9 @@ const CSS = `
 .xh-nhan{position:absolute;left:.75rem;top:.6rem;margin:0;font-size:.85rem;line-height:1.4;color:#d9e2e6;pointer-events:none}
 .xh-goi-y{position:absolute;left:.75rem;right:.75rem;bottom:.6rem;margin:0;font-size:.85rem;line-height:1.4;color:#d9e2e6;pointer-events:none}
 .xh-loi{position:absolute;inset:0;display:grid;place-items:center;padding:1.5rem;text-align:center;line-height:1.6;color:#d9e2e6}
-.xh-lop{display:flex;gap:.3rem;margin:.1rem 0 0;padding:0;list-style:none;font-size:.85rem;color:var(--phu,#52646b)}
-.xh-lop li{flex:1;text-align:center;padding:.2rem .1rem;border-radius:4px;border:1px solid var(--ke,#c5cfcb);transition:background-color .2s}
+.xh-lop-hang{display:flex;align-items:center;gap:.5rem;margin:.1rem 0 0;font-size:.85rem;color:var(--phu,#52646b)}
+.xh-lop{flex:1;display:flex;gap:.3rem;margin:0;padding:0;list-style:none}
+.xh-lop li{flex:1;text-align:center;padding:.1rem;border-radius:2px;background:var(--nen,#f2f4f1);transition:background-color .2s}
 .xh-lop li[data-net]{background:var(--muc,#13212a);color:#fff;border-color:var(--muc,#13212a)}
 @media (prefers-reduced-motion:reduce){.xh-lop li{transition:none}}
 .xh-ds{margin:0;padding-left:1.1rem;display:grid;gap:.35rem;font-size:.92rem;line-height:1.6}
@@ -145,10 +146,12 @@ const dungCu: DungCuXuong = {
       { gt: 'toi', chu: 'Trường tối' }, { gt: 'sang', chu: 'Trường sáng' }, { gt: 'xien', chu: 'Chiếu ngang' },
     ], den, (v) => { den = v; daChinhTay = true; apDen(); capNhat(); });
     const nutNhung = congTac('Ngâm đá trong chất lỏng', nhung, (v) => { nhung = v; daChinhTay = true; apDen(); capNhat(); });
-    const lopEl = h('ol', { class: 'xh-lop', 'aria-hidden': 'true' }, ...TEN_LOP.map((t) => h('li', { text: hoa(t.replace('lớp ', '')) })));
+    // Dải chỉ báo (không bấm được): lớp nào đang nét thì tô đậm. Nhãn "Lớp nét" để khỏi nhầm là nút.
+    const lopEl = h('div', { class: 'xh-lop-hang', 'aria-hidden': 'true' }, h('span', { text: 'Lớp nét' }),
+      h('ol', { class: 'xh-lop' }, ...TEN_LOP.map((t) => h('li', { text: hoa(t.replace('lớp ', '')) }))));
     const trNet = thanhTruot({
       nhan: 'Lấy nét', min: 0, max: 100, buoc: 1, gt: net,
-      hien: (v) => { const i = lopNet(v, 50); return i == null ? 'chưa nét' : hoa(TEN_LOP[i]); },
+      hien: (v) => { const i = lopNet(v, 50); return i == null ? 'chưa nét lớp nào' : `nét ở ${TEN_LOP[i]}`; },
       doi: (v) => { net = v; daChinhTay = true; apNet(); capNhat(); },
     });
     const trPhong = thanhTruot({
@@ -158,7 +161,8 @@ const dungCu: DungCuXuong = {
     });
     const vungMau = h('div', {});
     vung.num.append(h('div', { class: 'xq-num' },
-      vungSoi, vungMau, chonDen.el, h('div', { class: 'xq-hang' }, nutNhung.el),
+      vungSoi, vungMau, chonDen.el,
+      h('div', { class: 'xq-hang' }, nutNhung.el, h('span', { class: 'xq-chu', text: 'Bớt loá mặt đá, nhìn vào trong rõ hơn.' })),
       h('div', {}, trNet.el, lopEl), trPhong.el,
     ));
 
@@ -242,7 +246,7 @@ const dungCu: DungCuXuong = {
     }
     function apNet() {
       const i = lopNet(net, 50);
-      lopEl.querySelectorAll('li').forEach((li, k) => { if (k === i) li.dataset.net = ''; else delete li.dataset.net; });
+      lopEl.querySelectorAll<HTMLElement>('li').forEach((li, k) => { if (k === i) li.dataset.net = ''; else delete li.dataset.net; });
       bt?.datTieuCu(net);
       san?.ve();
     }

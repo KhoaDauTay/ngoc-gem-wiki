@@ -53,6 +53,14 @@ const { headings, them = [], mucCon = [], moc, anTu = 60, gem } = Astro.props;
       }
     });
     new IntersectionObserver(([e]) => { day.hidden = e.isIntersecting || e.boundingClientRect.top > 0; }).observe(moc);
+    // Nút nổi không che dòng đang đọc: lùi xuống khi cuộn xuống đọc tiếp, hiện lại ngay khi cuộn lên (hay tới cuối trang).
+    let y0 = scrollY;
+    addEventListener('scroll', () => {
+      const y = scrollY, cuoi = y + innerHeight >= document.documentElement.scrollHeight - 8;
+      if (Math.abs(y - y0) < 8 && !cuoi) return;
+      day.classList.toggle('lui', y > y0 && !cuoi && document.activeElement !== day);
+      y0 = y;
+    }, { passive: true });
   }
 </script>
 
@@ -66,6 +74,8 @@ const { headings, them = [], mucCon = [], moc, anTu = 60, gem } = Astro.props;
   .nut-ml-day:hover { border-color: color-mix(in oklab, var(--gem, var(--lien-ket)) 60%, var(--muc)); }
   .nut-ml-day:focus-visible, .dong-ml:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
   .nut-ml-day[hidden] { display: none; }
+  .nut-ml-day { transition: translate 0.2s ease, visibility 0s; }
+  .nut-ml-day.lui { translate: 0 calc(100% + 2rem); visibility: hidden; transition: translate 0.2s ease, visibility 0s 0.2s; }
   @media (min-width: 60rem) { .nut-ml-day.an-tu-60 { display: none; } }
   @media (min-width: 66rem) { .nut-ml-day.an-tu-66 { display: none; } }
   .hop-ml {

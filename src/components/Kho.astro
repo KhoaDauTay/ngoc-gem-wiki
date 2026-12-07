@@ -171,8 +171,9 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     <section class="cua-so" id="kho" aria-label="Kho đá quý" data-mac-dinh={macDinh}>
       <div class="dau">
         <div class="thanh">
-          <button type="button" class="nut nut-thu-muc" id="nut-thu-muc" aria-expanded="false" aria-controls="cay" aria-label="Thư mục">
+          <button type="button" class="nut nut-thu-muc" id="nut-thu-muc" aria-expanded="false" aria-controls="cay">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
+            Thư mục
           </button>
           <nav class="duong" id="duong" aria-label="Đường dẫn thư mục"><span aria-current="location">{macDinh ? 'Nổi bật' : 'Tất cả đá'}</span></nav>
           <label class="tim">
@@ -224,8 +225,8 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
         <div class="giua" id="giua">
           <div class="dau-cot" id="dau-cot" role="group" aria-label="Sắp xếp theo cột">
             {COT.map(([k, t]) => (COT_SAP.has(k)
-              ? <button type="button" data-cot={k}>{t}<span class="mui" aria-hidden="true"></span><span class="an trang-sap"></span></button>
-              : <span>{t}</span>))}
+              ? <button type="button" class={`k-${k}`} data-cot={k}>{t}<span class="mui" aria-hidden="true"></span><span class="an trang-sap"></span></button>
+              : <span class={`k-${k}`}>{t}</span>))}
           </div>
           <ul class="tep" id="tep" data-xem="luoi" aria-label="Danh sách đá">
             {tep.map((t) => (
@@ -239,12 +240,12 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
                   <span class="chu">
                     <span class="o-ten"><span class="ten">{t.ten}</span>{t.tenViet && <span class="ten-vi">{t.tenViet}</span>}</span>
                     <span class="cot c-nhom">{t.tenNhom}</span>
-                    <span class="cot c-cong">{t.cong}</span>
+                    <span class="cot c-cong" title={t.cong || undefined}>{t.cong}</span>
                     <span class="cot c-cung">{t.cung}</span>
                     <span class="cot c-cs">{t.cs}</span>
                     <span class="cot c-tt">{t.tt}</span>
-                    <span class="cot c-he">{t.he || t.heGhi}</span>
-                    <span class="cot c-mo">{t.tenMo.join(', ')}</span>
+                    <span class="cot c-he" title={t.he || t.heGhi || undefined}>{t.he || t.heGhi}</span>
+                    <span class="cot c-mo" title={t.tenMo.join(', ') || undefined}>{t.tenMo.join(', ')}</span>
                     <span class="mo-ta">{t.moTa}</span>
                   </span>
                 </a>
@@ -744,9 +745,12 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     if (!st.chon || !theoId.has(st.chon)) { const dau = dangHien()[0]; if (dau) chon(dau.id); }
     else tai3D();
   }
+  // Khung xem trước đang hiện thật (máy bàn, đã bật): bảng gọn còn Tên, Nhóm, Độ cứng; thông số khác đã có trong khung.
+  const danhDauXt = () => kho.classList.toggle('co-xt', coXemTruoc());
   function datXemTruoc(bat: boolean) {
     kho.classList.toggle('khong-xem-truoc', !bat);
     $('nut-xem-truoc').setAttribute('aria-pressed', String(bat));
+    danhDauXt();
     san?.chay(bat && sanTrongMan && coXemTruoc());
     if (bat) khoiDongXemTruoc();
   }
@@ -756,6 +760,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     ghi('xem-truoc', bat ? '1' : '0');
   });
   moNgay.addEventListener('change', () => {
+    danhDauXt();
     san?.chay(sanTrongMan && coXemTruoc());
     khoiDongXemTruoc();
   });
@@ -781,6 +786,8 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     kho.classList.toggle('mo-cay', bat);
     nutTm.setAttribute('aria-expanded', String(bat));
     datInert(bat && hep.matches);
+    // Ngăn mở thì trang phía sau không cuộn theo.
+    document.documentElement.style.overflow = bat && hep.matches ? 'hidden' : '';
     if (bat && !dangMo) (cay.querySelector<HTMLElement>('.tm[aria-current]') ?? cay.querySelector<HTMLElement>('.tm'))?.focus();
     if (!bat && dangMo && traFocus && hep.matches) nutTm.focus();
   }
@@ -803,6 +810,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   }).observe($('san'));
 
   if (doc('xem-truoc') === '0') { kho.classList.add('khong-xem-truoc'); $('nut-xem-truoc').setAttribute('aria-pressed', 'false'); }
+  danhDauXt();
   veDanhSach();
   // Máy bàn: chọn sẵn ô đầu và tải 3D lúc trình duyệt rảnh, không chặn lần vẽ đầu.
   const ri = (window as any).requestIdleCallback as ((f: () => void, o?: { timeout: number }) => void) | undefined;
@@ -841,7 +849,11 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   .nut:hover:not(:disabled) { background: color-mix(in oklab, var(--lien-ket) 10%, transparent); }
   .nut svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .nut-chu { border: 1px solid var(--vien-o); padding: 0 0.7rem; margin-left: auto; }
+  /* Ô tích trước chữ cho biết đang bật hay tắt; rê chuột lúc đang bật không làm nút nhạt đi như bị vô hiệu */
+  .nut-chu::before { content: ''; flex: none; width: 0.8rem; height: 0.8rem; border: 1.5px solid currentColor; border-radius: 3px; }
   .nut-chu[aria-pressed='true'] { background: var(--muc); color: #fff; border-color: var(--muc); }
+  .nut-chu[aria-pressed='true']::before { content: '✓'; display: grid; place-items: center; font-size: 0.7rem; line-height: 1; background: #fff; color: var(--muc); border-color: #fff; }
+  .nut-chu[aria-pressed='true']:hover:not(:disabled) { background: var(--lien-ket); border-color: var(--lien-ket); }
   .nut-thu-muc { display: none; }
   .duong {
     flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.15rem; height: 2rem; padding: 0 0.5rem;
@@ -942,7 +954,8 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   /* Danh sách: icon nhỏ + tên, xếp theo cột dọc */
   .tep:is([data-xem='danh-sach'], [data-xem='bang']) .to { display: none; }
   .tep:is([data-xem='danh-sach'], [data-xem='bang']) .icon-nho { display: block; flex: none; width: 1.25rem; height: 1.25rem; }
-  .tep[data-xem='danh-sach'] .o { align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; }
+  /* Cao bằng dòng có tên Việt để các cột thẳng hàng */
+  .tep[data-xem='danh-sach'] .o { align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; min-height: 3rem; }
   .tep[data-xem='danh-sach'] .ten { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
   .tep[data-xem='danh-sach'] { columns: 13rem; column-gap: 1rem; }
   .tep[data-xem='danh-sach'] li { break-inside: avoid; }
@@ -957,7 +970,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     background: var(--toi); border-bottom: 1px solid var(--ke-toi); min-width: 62rem;
   }
   .dau-cot, .tep[data-xem='bang'] .chu { grid-template-columns: 11rem 9rem 10rem 6rem 8rem 6.5rem 7.5rem minmax(9rem, 1fr); column-gap: 0.75rem; }
-  .dau-cot :is(button, span:not(.an, .mui)) { font: 500 0.8rem/1.3 var(--sans); color: var(--phu-toi); text-align: left; padding: 0.2rem 0; }
+  .dau-cot :is(button, span:not(.an, .mui)) { font: 500 0.8rem/1.3 var(--sans); color: var(--phu-toi); text-align: left; padding: 0.45rem 0; }
   .dau-cot button { background: none; border: 0; border-radius: 3px; cursor: pointer; }
   .dau-cot button:hover, .dau-cot button.dang-sap { color: #fff; }
   .dau-cot button:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }
@@ -967,6 +980,18 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   .tep[data-xem='bang'] .chu { flex: 1; display: grid; align-items: center; }
   .tep[data-xem='bang'] .cot { display: block; color: var(--phu-toi); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .tep[data-xem='bang'] li:nth-child(even of :not([hidden])) .o { background: rgb(255 255 255 / 0.025); }
+  /* Bảng rộng hơn khung: dải sáng ở mép phải báo còn cột, cuộn tới cột cuối thì dải bị che (nền local) */
+  .cua-so[data-xem='bang']:not(.co-xt) .giua {
+    background:
+      linear-gradient(to left, var(--toi) 50%, rgb(43 58 70 / 0)) right / 3rem 100% no-repeat local,
+      linear-gradient(to left, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0)) right / 2rem 100% no-repeat scroll,
+      var(--toi);
+  }
+  /* Có khung xem trước: bảng gọn còn Tên, Nhóm, Độ cứng (thông số khác đọc trong khung), không cuộn ngang */
+  .co-xt[data-xem='bang'] .dau-cot, .co-xt .tep[data-xem='bang'] { min-width: 0; }
+  .co-xt .dau-cot, .co-xt .tep[data-xem='bang'] .chu { grid-template-columns: minmax(7rem, 1.3fr) minmax(6rem, 1fr) 5.5rem; }
+  .co-xt .dau-cot :is(.k-cong, .k-cs, .k-tt, .k-he, .k-mo),
+  .co-xt .tep[data-xem='bang'] :is(.c-cong, .c-cs, .c-tt, .c-he, .c-mo) { display: none; }
 
   /* Khung xem trước */
   .xem-truoc { position: relative; overflow: auto; padding: 1rem; background: var(--nen); border-left: 1px solid var(--ke); }
@@ -1014,7 +1039,11 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     background: var(--muc); color: #fff; font-weight: 500;
   }
   .xem-truoc :global(.mo-hs:hover) { background: var(--lien-ket); color: #fff; }
-  .xem-truoc :global(.xt-lien-ket) { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
+  /* Hai nút chính dính đáy khung: luôn thấy, không phải cuộn trong khung */
+  .xem-truoc :global(.xt-lien-ket) {
+    position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 0.5rem;
+    margin: 0 -1rem -1rem; padding: 0.75rem 1rem 1rem; background: var(--nen); border-top: 1px solid var(--ke);
+  }
   .xem-truoc :global(.thu-ban) {
     display: inline-flex; align-items: center; height: 2.25rem; padding: 0 1rem; border-radius: 6px;
     border: 1px solid var(--vien-o); background: var(--nhan); color: var(--muc); font-weight: 500;
@@ -1024,6 +1053,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
 
   .trang-thai { display: flex; justify-content: space-between; padding: 0.3rem 0.75rem; font-size: 0.78rem; color: var(--phu); background: var(--nen); border-top: 1px solid var(--ke); }
 
+  @media (max-height: 50rem) { .san { height: 10rem; } }
   @media (max-width: 64rem) {
     .than { grid-template-columns: 13rem minmax(0, 1fr) 16rem; }
     .khong-xem-truoc .than { grid-template-columns: 13rem minmax(0, 1fr); }
@@ -1050,6 +1080,8 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     .duong { height: auto; min-height: 2.75rem; padding-block: 0; }
     .duong :global(button) { min-height: 44px; padding-inline: 0.4rem; }
     .tm, .nhanh-ten { min-height: 44px; }
+    .dau-cot button { min-height: 44px; }
+    .tep[data-xem='bang'] .o { min-height: 44px; }
     .nut-chu, .xem-truoc { display: none; }
     .than, .khong-xem-truoc .than { display: block; }
     .giua { overflow: visible; }

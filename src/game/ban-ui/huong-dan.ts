@@ -26,7 +26,7 @@ const BUOC: Buoc[] = [
     qua: (su, dc) => su === 'ghi' && dc === 'phan-cuc' },
   { chu: 'So số đo với bảng. Bấm Loại ở đá không khớp.', bai: KD, tenBai: 'Kiểm định đá quý', chi: '[data-nghi-van]',
     qua: (su) => su === 'loai' },
-  { chu: 'Chọn đá còn lại rồi đóng dấu.', bai: KD, tenBai: 'Kiểm định đá quý', chi: '[data-nghi-van]',
+  { chu: 'Chọn đá còn lại rồi bấm Kết luận.', bai: KD, tenBai: 'Kiểm định đá quý', chi: '[data-nghi-van]',
     qua: (su) => su === 'dong-dau' },
 ];
 

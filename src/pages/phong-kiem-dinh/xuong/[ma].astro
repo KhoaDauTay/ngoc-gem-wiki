@@ -48,7 +48,7 @@ const nhung = {
 };
 ---
 <Base title={`${t.ten} — Xưởng dụng cụ — Ngọc`} description={`${t.ten}: ${t.choBiet.toLowerCase()}. Tự tay thử với đá mẫu trong Xưởng dụng cụ của Phòng kiểm định.`}>
-  <div class="wrap xg" data-ma={ma}>
+  <div class="wrap xg xg-dc" data-ma={ma}>
     <header class="xg-dau">
       <p class="xg-ve"><a href="/phong-kiem-dinh/xuong/">Xưởng dụng cụ</a></p>
       <h1>{t.ten}</h1>
@@ -70,7 +70,7 @@ const nhung = {
 
       <div class="xg-cot-phai">
         <section class="xg-num" data-vung-num aria-label="Núm chỉnh"></section>
-        <details class="xg-visao" data-visao-gap>
+        <details class="xg-visao" data-visao-gap open>
           <summary>Vì sao</summary>
           <div class="xg-visao-noi" data-vung-visao></div>
         </details>
@@ -86,19 +86,21 @@ const nhung = {
             <p class="xg-dang-dat">
               <span>Đang đặt: <a data-link-da href="#">…</a></span>
               <span data-dang-so hidden>So với: <a data-link-so href="#">…</a></span>
-              <button type="button" class="xg-nut xg-nut-nho" data-nut-so aria-expanded="false" aria-controls="xg-so-vung">So với…</button>
+              <button type="button" class="xg-nut xg-nut-nho" data-nut-so aria-expanded="false" aria-controls="xg-chon-so">So với…</button>
             </p>
-            <div data-chon-da></div>
-            <div class="xg-so-vung" id="xg-so-vung" data-so-vung hidden>
-              <h3>So với đá</h3>
-              <div data-chon-so></div>
-              <p><button type="button" class="xg-nut xg-nut-nho" data-bo-so>Bỏ so sánh</button></p>
+            {/* Đang so: một danh sách đá, cặp nút chọn danh sách đang đặt đá mẫu hay đá để so. */}
+            <div class="xg-che-do" data-che-do role="group" aria-label="Danh sách bên dưới đặt" hidden>
+              <button type="button" class="xg-nut xg-nut-nho" data-che="da" aria-pressed="false">Đá mẫu</button>
+              <button type="button" class="xg-nut xg-nut-nho" data-che="so" aria-pressed="true">Đá để so</button>
+              <button type="button" class="xg-nut xg-nut-nho xg-bo-so" data-bo-so>Bỏ so sánh</button>
             </div>
+            <div data-chon-da></div>
+            <div id="xg-chon-so" data-chon-so hidden></div>
           </>}
     </section>
 
     {nenThu.length > 0 && (
-      <details class="xg-nen-thu">
+      <details class="xg-nen-thu" open>
         <summary>Điều nên thử</summary>
         <ul>
           {nenThu.map((g) => (
@@ -134,9 +136,8 @@ const nhung = {
   const vung: VungXuong = { nhin, num: $<HTMLElement>('[data-vung-num]')!, viSao: $<HTMLElement>('[data-vung-visao]')! };
   const thay = $<HTMLElement>('[data-ban-dang-thay]')!;
 
-  // C mở sẵn trên desktop, gập trên di động.
+  // C mở sẵn ở mọi bề rộng (đóng thì cuối trang di động nhìn như trống).
   const gapVs = $<HTMLDetailsElement>('[data-visao-gap]')!;
-  if (matchMedia('(min-width: 64rem)').matches) gapVs.open = true;
 
   // ---------- PD-7: di động, vùng nhìn dính đầu màn khi đang chỉnh núm ----------
   // ≤ 40rem: trong vùng núm có phần tử đang focus hay đang kéo thì cột trái (vùng nhìn + "Bạn đang thấy") dính đầu màn,
@@ -145,10 +146,12 @@ const nhung = {
   const cotTrai = $<HTMLElement>('.xg-cot-trai')!;
   const hep = matchMedia('(max-width: 40rem)');
   let dangKeo = false;
+  // Đã chạm vào núm (Safari không focus nút khi chạm): giữ dính tới khi chạm/focus ra ngoài núm và vùng nhìn.
+  let thaoTac = false;
   let henDinh = 0;
   function capNhatDinh() {
     henDinh = 0;
-    let dinh = hep.matches && (dangKeo || vung.num.contains(document.activeElement));
+    let dinh = hep.matches && (dangKeo || thaoTac || vung.num.contains(document.activeElement));
     if (dinh) dinh = gapVs.getBoundingClientRect().top > cotTrai.offsetHeight;
     if (dinh === cotTrai.hasAttribute('data-dinh')) return;
     cotTrai.toggleAttribute('data-dinh', dinh);
@@ -165,7 +168,15 @@ const nhung = {
   }
   vung.num.addEventListener('focusin', (e) => dePhanTu(e.target as Element));
   vung.num.addEventListener('focusout', henCapNhat);
-  vung.num.addEventListener('pointerdown', (e) => { dangKeo = true; dePhanTu(e.target as Element); });
+  vung.num.addEventListener('pointerdown', (e) => { dangKeo = true; thaoTac = true; dePhanTu(e.target as Element); });
+  const raNgoai = (e: Event) => {
+    const t = e.target as Node;
+    if (!thaoTac || vung.num.contains(t) || cotTrai.contains(t)) return;
+    thaoTac = false;
+    henCapNhat();
+  };
+  document.addEventListener('pointerdown', raNgoai, true);
+  document.addEventListener('focusin', raNgoai);
   for (const ten of ['pointerup', 'pointercancel'] as const) addEventListener(ten, () => { if (dangKeo) { dangKeo = false; henCapNhat(); } });
   addEventListener('scroll', henCapNhat, { passive: true });
   hep.addEventListener('change', henCapNhat);
@@ -185,7 +196,7 @@ const nhung = {
   const linkSo = $<HTMLAnchorElement>('[data-link-so]');
   const dongSo = $<HTMLElement>('[data-dang-so]');
   const nutSo = $<HTMLButtonElement>('[data-nut-so]');
-  const vungSo = $<HTMLElement>('[data-so-vung]');
+  const cheDoEl = $<HTMLElement>('[data-che-do]');
 
   function veNhan() {
     const d = da ? theoSlug.get(da) : null;
@@ -200,8 +211,18 @@ const nhung = {
 
   const goc = $<HTMLElement>('[data-chon-da]');
   const gocSo = $<HTMLElement>('[data-chon-so]');
-  const oDa = goc ? ganOChonDa(goc, nd.da, { nhan: 'Tìm đá mẫu', dangChon: da, khiChon: (s) => datDa(s, so === s ? null : so) }) : null;
-  const oSo = gocSo ? ganOChonDa(gocSo, nd.da, { nhan: 'Tìm đá để so', dangChon: so, khiChon: (s) => datDa(da, s) }) : null;
+  const oDa = goc ? ganOChonDa(goc, nd.da, { nhan: 'Tìm đá mẫu', dangChon: da, khiChon: (s) => { datDa(s, so === s ? null : so); veSanKhau(); } }) : null;
+  const oSo = gocSo ? ganOChonDa(gocSo, nd.da, { nhan: 'Tìm đá để so', dangChon: so, khiChon: (s) => { datDa(da, s); veSanKhau(); } }) : null;
+
+  /** Chọn đá xong: sân khấu không lọt màn thì cuộn về (mượt, trừ khi người dùng muốn giảm chuyển động). */
+  const itChuyenDong = matchMedia('(prefers-reduced-motion: reduce)');
+  function veSanKhau() {
+    const r = cotTrai.getBoundingClientRect();
+    if (r.top >= 0 && r.bottom <= innerHeight) return;
+    // Cuộn theo khung .xg-san (không dính), không theo cột trái: scrollIntoView trên phần tử sticky tính sai đích.
+    const dich = cotTrai.parentElement!.getBoundingClientRect().top + scrollY - 12;
+    scrollTo({ top: Math.max(0, dich), behavior: itChuyenDong.matches ? 'instant' : 'smooth' });
+  }
 
   function capNhatSo() {
     if (!oSo) return;
@@ -209,17 +230,28 @@ const nhung = {
     oSo.goiY(da ? theoSlug.get(da)?.deNham ?? [] : []);
     oSo.chon(so);
   }
-  function moSo(mo: boolean) {
-    if (!vungSo || !nutSo) return;
-    vungSo.hidden = !mo;
-    nutSo.setAttribute('aria-expanded', String(mo));
+  // Một danh sách hiện một lúc: đang so thì cặp nút "Đá mẫu / Đá để so" chọn danh sách nào hiện.
+  function datCheDo(c: 'da' | 'so') {
+    if (goc) goc.hidden = c !== 'da';
+    if (gocSo) gocSo.hidden = c !== 'so';
+    for (const b of cheDoEl?.querySelectorAll<HTMLButtonElement>('[data-che]') ?? []) b.setAttribute('aria-pressed', String(b.dataset.che === c));
   }
+  function moSo(mo: boolean) {
+    if (!cheDoEl || !nutSo) return;
+    cheDoEl.hidden = !mo;
+    nutSo.hidden = mo;
+    nutSo.setAttribute('aria-expanded', String(mo));
+    datCheDo(mo ? 'so' : 'da');
+  }
+  for (const b of cheDoEl?.querySelectorAll<HTMLButtonElement>('[data-che]') ?? []) {
+    b.addEventListener('click', () => datCheDo(b.dataset.che as 'da' | 'so'));
+  }
+  // Không đưa focus vào ô tìm (bàn phím ảo bật, trang cuộn mất sân khấu): focus sang nút "Đá để so" ngay tại chỗ.
   nutSo?.addEventListener('click', () => {
-    const mo = vungSo!.hidden;
-    moSo(mo);
-    if (mo) oSo?.focus();
+    moSo(true);
+    cheDoEl?.querySelector<HTMLButtonElement>('[data-che="so"]')?.focus({ preventScroll: true });
   });
-  $('[data-bo-so]')?.addEventListener('click', () => { moSo(false); datDa(da, null); nutSo?.focus(); });
+  $('[data-bo-so]')?.addEventListener('click', () => { moSo(false); datDa(da, null); nutSo?.focus({ preventScroll: true }); });
   if (so) moSo(true);
 
   // ---------- Dụng cụ ----------
@@ -322,7 +354,7 @@ const nhung = {
       const s = b.dataset.datSo || null;
       moSo(!!s);
       datDa(b.dataset.datDa!, s);
-      nhin.scrollIntoView({ block: 'nearest' });
+      veSanKhau();
     });
   }
 

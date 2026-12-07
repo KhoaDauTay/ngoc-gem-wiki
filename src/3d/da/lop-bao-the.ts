@@ -279,3 +279,70 @@ export function heSoHienKimRt(bkPx: number, s: number): number {
   const k = heSoDayKim(bkPx) / heSoDayKim(bkPx * s);
   return Number.isFinite(k) ? Math.min(1, Math.max(0.05, k)) : 1;
 }
+
+/** Bán kính ngang (xz) và nửa cao (y, quanh 0) của vùng rải bao thể trong taoBaoThe: tính cho viên giác tròn bán kính 1. */
+export const VUNG_RAI = { r: 0.55, y: 0.2 } as const;
+
+export type KhungBaoThe = { sX: number; sY: number; sZ: number; x: number; y: number; z: number };
+
+/**
+ * Co (không phóng to) và dời vùng rải bao thể cho nằm trọn trong khối đá. Vùng rải tính cho viên giác tròn bán kính 1;
+ * khối hẹp (tinh thể dài, bát diện), nằm ngang (lăng trụ thạch anh, tourmaline), dẹt (lưỡi, tấm) hay lệch tâm (cabochon
+ * đáy phẳng ở y = 0) thì bao thể lọt ra ngoài thân đá nếu không co.
+ * viTri: toạ độ đỉnh (x, y, z liên tiếp) của khối; chiSo: chỉ số tam giác (thiếu = mỗi 3 đỉnh một tam giác).
+ * Bước 1 co theo hộp bao từng trục; bước 2 coi khối là lồi, thử các điểm mép vùng rải với mặt phẳng từng tam giác,
+ * còn điểm nào ra ngoài (chừa lề LE_KHOI) thì co tiếp 10 % một lần.
+ */
+export const LE_KHOI = 0.03;
+export function khungBaoThe(viTri: ArrayLike<number>, chiSo?: ArrayLike<number> | null): KhungBaoThe {
+  const giuNguyen = { sX: 1, sY: 1, sZ: 1, x: 0, y: 0, z: 0 };
+  const n = Math.floor(viTri.length / 3);
+  if (n < 4) return giuNguyen;
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], tam = [0, 0, 0];
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
+    const v = viTri[i * 3 + k]!;
+    if (!Number.isFinite(v)) return giuNguyen;
+    lo[k] = Math.min(lo[k]!, v); hi[k] = Math.max(hi[k]!, v); tam[k]! += v / n;
+  }
+  const nua = (k: number) => (hi[k]! - lo[k]!) / 2;
+  const giua = (k: number) => (hi[k]! + lo[k]!) / 2;
+  // 0,62 ngang, 0,6 dọc: chừa chỗ cho vật to (đám, ống) quanh tâm điểm rải.
+  let sX = Math.min(1, (nua(0) * 0.62) / VUNG_RAI.r);
+  let sZ = Math.min(1, (nua(2) * 0.62) / VUNG_RAI.r);
+  let sY = Math.min(1, (nua(1) * 0.6) / VUNG_RAI.y);
+  // Tâm ngang: giữa hộp bao (viên đối xứng = 0). Dọc: vùng rải còn trọn trong khối thì giữ 0 (độ sâu biểu kiến như cũ).
+  const x = Math.abs(giua(0)) < 1e-6 ? 0 : giua(0), z = Math.abs(giua(2)) < 1e-6 ? 0 : giua(2);
+  const h = VUNG_RAI.y * sY;
+  const y = -h >= lo[1]! + 0.05 && h <= hi[1]! - 0.05 ? 0 : giua(1);
+
+  // Mặt phẳng các tam giác, pháp tuyến hướng ra ngoài (so với trọng tâm đỉnh).
+  const mat: number[] = [];
+  const soTg = chiSo ? Math.floor(chiSo.length / 3) : Math.floor(n / 3);
+  const dinh = (t: number, j: number) => (chiSo ? chiSo[t * 3 + j]! : t * 3 + j) * 3;
+  for (let t = 0; t < soTg; t++) {
+    const a = dinh(t, 0), b = dinh(t, 1), c = dinh(t, 2);
+    const ux = viTri[b]! - viTri[a]!, uy = viTri[b + 1]! - viTri[a + 1]!, uz = viTri[b + 2]! - viTri[a + 2]!;
+    const wx = viTri[c]! - viTri[a]!, wy = viTri[c + 1]! - viTri[a + 1]!, wz = viTri[c + 2]! - viTri[a + 2]!;
+    let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+    const l = Math.hypot(nx, ny, nz);
+    if (l < 1e-9) continue;
+    nx /= l; ny /= l; nz /= l;
+    let d = nx * viTri[a]! + ny * viTri[a + 1]! + nz * viTri[a + 2]!;
+    if (nx * tam[0]! + ny * tam[1]! + nz * tam[2]! > d) { nx = -nx; ny = -ny; nz = -nz; d = -d; }
+    mat.push(nx, ny, nz, d);
+  }
+  const vua = () => {
+    for (let a = 0; a < 16; a++) {
+      const co = Math.cos((a / 16) * Math.PI * 2), si = Math.sin((a / 16) * Math.PI * 2);
+      for (const fy of [-1, 0, 1]) {
+        const px = x + co * VUNG_RAI.r * sX, py = y + fy * VUNG_RAI.y * sY, pz = z + si * VUNG_RAI.r * sZ;
+        for (let m = 0; m < mat.length; m += 4) {
+          if (mat[m + 3]! - (mat[m]! * px + mat[m + 1]! * py + mat[m + 2]! * pz) < LE_KHOI) return false;
+        }
+      }
+    }
+    return true;
+  };
+  for (let lan = 0; lan < 24 && mat.length && !vua(); lan++) { sX *= 0.9; sY *= 0.9; sZ *= 0.9; }
+  return { sX, sY, sZ, x, y, z };
+}

@@ -159,8 +159,9 @@ export function chuaCoDuLieu(vung: { nhin: HTMLElement; num: HTMLElement; viSao:
 
 const CSS = `
 .xd-num [hidden],.xd-visao [hidden]{display:none!important}
-.xd-nhin{background:#2b3a46;color:#fff;border-radius:8px;padding:.5rem;display:grid;gap:.5rem}
-.xd-nhin svg{display:block;width:100%;height:auto;max-height:62vh}
+.xd-nhin{background:#2b3a46;color:#fff;border-radius:8px;padding:.5rem;display:grid;gap:.5rem;height:100%;box-sizing:border-box;grid-template-rows:minmax(0,1fr)}
+.xd-nhin>div{min-height:0}
+.xd-nhin svg{display:block;width:100%;height:100%}
 .xd-nhin text{font-family:var(--sans,system-ui,sans-serif);font-variant-numeric:tabular-nums}
 .xd-nhin .xd-man{font-variant-numeric:tabular-nums}
 .xd-thieu{min-height:12rem;place-items:center;text-align:center;opacity:.75}
@@ -188,7 +189,7 @@ const CSS = `
 .xd-truot-nhan output{color:var(--muc);font-variant-numeric:tabular-nums}
 .xd-truot{width:100%;min-height:44px;accent-color:var(--lien-ket);margin:0}
 .xd-o{min-height:44px;width:7rem;max-width:100%;padding:.4rem .6rem;border:1px solid var(--ke);border-radius:4px;font:inherit;font-variant-numeric:tabular-nums;background:#fff;color:var(--muc)}
-.xd-cong-thuc{font-variant-numeric:tabular-nums;line-height:1.6;overflow-wrap:anywhere}
+.xd-cong-thuc{margin:0;font-variant-numeric:tabular-nums;line-height:1.6;overflow-wrap:anywhere}
 .xd-so h3{font-family:var(--serif,Georgia,serif);font-weight:500;font-size:1rem;margin:0 0 .25rem}
 .xd-so-tay{margin:0;padding-left:1.4rem;font-variant-numeric:tabular-nums;line-height:1.6}
 .xd-so-tay .xd-trong{list-style:none;margin-left:-1.4rem;color:var(--phu)}

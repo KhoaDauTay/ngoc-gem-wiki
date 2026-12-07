@@ -182,6 +182,9 @@ const soMoKhac = moAll.length - khoiMo.length;
 
 <style is:global>
   .ls [hidden] { display: none; }
+  /* Nút Xoá là dòng cuối: không cộng thêm đệm dưới của .pkd vào lề trên chân trang */
+  .pkd.ls { padding-bottom: 0; }
+  .ls .pkd-xoa { margin-bottom: 0; }
   .ls-loc { display: grid; gap: 0.75rem; margin: 0 0 1.25rem; }
   .ls-chip-hang { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .ls-chip {
@@ -244,7 +247,7 @@ const soMoKhac = moAll.length - khoiMo.length;
   .ls-tong, .ls-so-mau { margin: 0 0 2rem; }
   .ls-tong summary, .ls-so-mau summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; min-height: 44px; cursor: pointer; color: var(--lien-ket); font-weight: 500; }
   /* Lưới đá: giữ tam giác mở/gập (list-item) để thấy đây là chỗ bấm mở. */
-  .ls-so-mau summary { display: list-item; line-height: 44px; }
+  .ls-so-mau summary, .ls-tong summary { display: list-item; line-height: 44px; }
   .ls-so-mau h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; margin: 0 0 0.5rem; }
   .ls-so-mau summary::marker, .ls-tong summary::marker { color: var(--phu); }
   .ls-so-mau .ls-trong { margin: 0 0 0.5rem; }
@@ -409,10 +412,17 @@ const soMoKhac = moAll.length - khoiMo.length;
   const tenHoacSlug = (slug: string) => tenDa[slug] ?? slug;
   const linkDa = (slug: string, lop?: string) => (slug in tenDa ? link(`/da/${slug}/`, tenDa[slug], lop) : tao('strong', lop, slug));
 
-  /** "Xưởng: Khúc xạ kế" khi bản ghi Xưởng có mã dụng cụ; còn lại tên trò. */
+  /** Hai bàn ghi tóm tắt dạng "Dụng cụ, …" (phân loại) hay "Trạm: …" (phân cấp): tách phần đầu lên tiêu đề dòng. */
+  function tachDauBan(b: BanGhi): [string, string] | undefined {
+    const ngat = b.tro === 'phan-loai' ? ', ' : b.tro === 'phan-cap' ? ': ' : '';
+    const i = ngat ? b.tom.indexOf(ngat) : -1;
+    return i > 0 ? [b.tom.slice(0, i), b.tom.slice(i + ngat.length)] : undefined;
+  }
+
+  /** "Xưởng: Khúc xạ kế", "Bàn phân loại: Khúc xạ kế" khi biết dụng cụ/trạm; còn lại tên trò. */
   function nhanTro(b: BanGhi) {
-    const dc = b.tro === 'xuong' && typeof b.rieng?.dungCu === 'string' ? tenDungCu[b.rieng.dungCu] : undefined;
-    return dc ? `Xưởng: ${dc}` : TEN_TRO[b.tro];
+    const dc = b.tro === 'xuong' && typeof b.rieng?.dungCu === 'string' ? tenDungCu[b.rieng.dungCu] : tachDauBan(b)?.[0];
+    return dc ? `${b.tro === 'xuong' ? 'Xưởng' : TEN_TRO[b.tro]}: ${dc}` : TEN_TRO[b.tro];
   }
 
   function dongMot(b: BanGhi): HTMLLIElement {
@@ -435,7 +445,7 @@ const soMoKhac = moAll.length - khoiMo.length;
     const ten = tao('p', 'ls-ten');
     if ((b.tro === 'ca-kiem-dinh' || laXuong(b.tro)) && b.da) ten.append(linkDa(b.da), tao('span', 'ls-nhan', nhanTro(b)));
     else ten.append(link(TRANG_TRO[b.tro], nhanTro(b)));
-    chinh.append(ten, tao('p', 'ls-tom', b.tom));
+    chinh.append(ten, tao('p', 'ls-tom', tachDauBan(b)?.[1] ?? b.tom));
 
     const phu = tao('p', 'ls-phu');
     const manh: (Node | string)[] = [gioFmt.format(b.cuoi)];
@@ -600,7 +610,9 @@ const soMoKhac = moAll.length - khoiMo.length;
     if (!chu) return datLocDa('');
     const slug = slugTheoTen.get(chu) ?? (chu in tenDa ? chu : '');
     if (slug) return datLocDa(slug);
-    if (baoLoi) goiYDa.textContent = 'Không thấy đá này. Chọn tên trong danh sách gợi ý.';
+    // Gõ dở: báo ngay còn tên nào khớp không, để biết bộ lọc chưa áp dụng.
+    const conKhop = [...slugTheoTen.keys()].some((t) => t.includes(chu));
+    goiYDa.textContent = !conKhop ? 'Không thấy đá này.' : baoLoi ? 'Chọn một tên trong gợi ý để lọc.' : 'Chưa lọc: chọn một tên trong gợi ý.';
   };
   oDa.addEventListener('input', () => thuLocDa(false));
   oDa.addEventListener('change', () => thuLocDa(true));

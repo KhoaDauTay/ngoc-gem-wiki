@@ -58,11 +58,13 @@ export function khoangThang(n: number): string {
   return `giữa ${soViet(lo, 2)} và ${soViet(lo + 0.01, 2)}`;
 }
 
-export function moTaVach(kq: KetQuaKhucXa, diem: boolean, L: number): string {
+/** anSo = người dùng chưa kéo sợi chỉ: tả hình mà không nói vị trí trên thang (để tự đọc). */
+export function moTaVach(kq: KetQuaKhucXa, diem: boolean, L: number, anSo = false): string {
   if (kq.khongDuLieu) return 'bài chưa ghi chiết suất';
   if (kq.am) return `không có ranh giới của đá, chỉ còn vệt mờ của dầu gần ${soViet(L, 2)}`;
+  const dam = kq.so === 2 ? (kq.dam[0] - kq.dam[1] > 0.4 ? ', ranh giới dưới mờ' : kq.dam[1] - kq.dam[0] > 0.4 ? ', ranh giới trên mờ' : '') : '';
+  if (anSo) return kq.so === 1 ? (diem ? 'một vệt nhoè trên thang' : 'một ranh giới sáng tối trên thang') : `hai ranh giới sáng tối trên thang${dam}`;
   if (kq.so === 1) return diem ? `một vệt nhoè ở khoảng ${soViet(kq.n[0], 2)}` : `ranh giới sáng tối ${khoangThang(kq.n[0])}`;
-  const dam = kq.dam[0] - kq.dam[1] > 0.4 ? ', ranh giới dưới mờ' : kq.dam[1] - kq.dam[0] > 0.4 ? ', ranh giới trên mờ' : '';
   const a = khoangThang(kq.n[0]), b = khoangThang(kq.n[1]);
   return a === b ? `hai ranh giới sát nhau, cùng ${a}${dam}` : `hai ranh giới, một ${a}, một ${b}${dam}`;
 }
@@ -217,8 +219,15 @@ const dungCu: DungCuXuong = {
       // Sợi chỉ: người dùng kéo tới ranh giới để đọc số.
       if (chi >= a && chi <= b) {
         const yc = cy - R + ((chi - a) / (b - a)) * 2 * R;
+        // Sợi chỉ sát một số trên thang: ngắt chỉ chỗ con số để số không bị gạch ngang.
+        const kSo = Math.round(chi / buocSo);
+        const ySo = cy - R + ((kSo * buocSo - a) / (b - a)) * 2 * R;
+        const wSo = g.measureText(soViet(kSo * buocSo, 2)).width;
         g.beginPath();
-        g.moveTo(cx - R, yc); g.lineTo(cx + R, yc);
+        if (Math.abs(ySo - yc) < 9) {
+          g.moveTo(cx - R, yc); g.lineTo(xT - wSo - 8, yc);
+          g.moveTo(xT - 1, yc); g.lineTo(cx + R, yc);
+        } else { g.moveTo(cx - R, yc); g.lineTo(cx + R, yc); }
         g.strokeStyle = 'rgba(0,0,0,.8)';
         g.lineWidth = 3;
         g.stroke();
@@ -474,10 +483,13 @@ const dungCu: DungCuXuong = {
       else if (!dau) cau = 'Chưa có dầu: ánh sáng không đi vào đá, thang không có ranh giới của đá.';
       else {
         const diem = cach === 'diem';
+        // Chưa kéo sợi chỉ: chưa nói ranh giới ở đâu trên thang, người dùng tự kéo chỉ tới đó mà đọc.
+        const an = !daKeoChi;
         cau = so
-          ? `${da.ten}: ${moTaVach(kqDa, diem, L)}. ${so.ten}: ${moTaVach(kqSo, diem, L)}.`
-          : `${moTaVach(kqDa, diem, L).replace(/^./u, (c) => c.toLocaleUpperCase('vi'))}.`;
+          ? `${da.ten}: ${moTaVach(kqDa, diem, L, an)}. ${so.ten}: ${moTaVach(kqSo, diem, L, an)}.`
+          : `${moTaVach(kqDa, diem, L, an).replace(/^./u, (c) => c.toLocaleUpperCase('vi'))}.`;
         if (den === 'trang' && !diem && !kqDa.am) cau += ' Ánh trắng: ranh giới nhoè, viền màu.';
+        if (an && !kqDa.am) cau += ' Kéo sợi chỉ đỏ tới ranh giới để đọc số.';
       }
       baoThay(vung.nhin, cau);
     }

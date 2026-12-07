@@ -4,6 +4,14 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-07 — Sửa UI/UX theo lượt review toàn site; bao thể nằm trong đá
+- **Review:** 7 agent Sonnet soát 7 vùng ở 1280 và 375, báo 61 lỗi (2 cao, 28 vừa, 31 thấp). Lỗi chung: phản hồi hiện xa chỗ thao tác. 6 agent sửa theo nhóm file tách rời; main đọc diff, kiểm lại trên trình duyệt.
+- **Nguyên tắc chốt:** phản hồi hiện ngay cạnh chỗ bấm; Xưởng: sân khấu desktop cao vừa một màn cùng dòng kết quả, mobile sân khấu dính đầu màn (≈ 36svh) khi đang thao tác núm, chọn đá thì cuộn về sân khấu; nút bật/tắt đổi nhãn hoặc gợi ý theo trạng thái.
+- **Menu điện thoại:** ≤ 40rem menu xuống hàng riêng dưới logo, 5 mục chia đều, không cuộn ngang (trước bị cắt 'Thuật', 'Kiểm định' ngoài màn).
+- **Ca kiểm định:** tiêu đề màn kết 'Kết luận đúng: X' + dòng riêng về lời khai của khách; nút 'Kết luận' thay 'Đóng dấu'; bảng núm có dòng 'Đã ghi vào sổ…'; nút −/+ giữ để chạy, Shift + mũi tên bước 0,01. Bảng chiết suất nghi vấn (mục 48) giữ: người chơi tự so, đúng luật V15.
+- **Bao thể lọt ngoài đá** (chủ dự án báo ở kính hiển vi, amethyst tinh thể): vùng rải cố định bán kính 0,55 tính cho viên giác tròn. `khungBaoThe` (lop-bao-the.ts) co theo từng trục theo hộp bao của khối rồi thử với mặt phẳng từng tam giác, co thêm tới khi mọi điểm mép nằm trong khối (lề 0,03); cabochon dời lên giữa khối. Áp ở `taoBaoThe` nên đúng cho kính hiển vi, kính lúp, bàn thẩm định. Kiểm: 14 kiểu cắt + 17 dạng thô × 5 hạt giống, 0 điểm ngoài khối; viên giác tròn giữ nguyên.
+- **Không sửa:** kính lúp mobile đá tối ở bậc Thấp (vật liệu đá, cần đợt riêng); thang trong thị kính 3D (atlas WebGL).
+
 ### 2026-12-07 — Gỡ thước kẹp và mô hình giác cắt khỏi Xưởng (chủ dự án yêu cầu)
 - **Chủ dự án yêu cầu** bỏ hoàn toàn hai dụng cụ. Gỡ khỏi `DANH_MUC`, `MaXuong`, `nen-thu.ts`, file `dung-cu/{thuoc-kep,giac-cat}.ts` và icon `public/xuong/`. Xưởng còn 14 dụng cụ.
 - Bàn phân cấp bỏ trạm "Giác cắt" (chỉ dùng mô hình giác cắt), còn 5 trạm; trạm Khối lượng chỉ còn cân carat. Bàn 3D tự chia đều 5 trạm.

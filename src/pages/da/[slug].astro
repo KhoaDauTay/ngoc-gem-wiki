@@ -434,7 +434,8 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
      trang, không cuộn trong cuộn (L18). max-height chỉ là lưới an toàn cho bài rất nhiều mục. */
   @media (min-width: 60rem) { .bai { grid-template-columns: 17rem minmax(0, 42rem); } }
   @media (min-width: 60rem) and (min-height: 40rem) {
-    .thong-so :global(.ml-rong) { position: sticky; top: 1.5rem; max-height: calc(100dvh - 3rem); overflow-y: auto; overscroll-behavior: contain; }
+    /* Nền đặc kéo lên che dải 1.5rem phía trên: đuôi khối Thông số trượt qua không còn trông như bị cắt dở */
+    .thong-so :global(.ml-rong) { position: sticky; top: 1.5rem; max-height: calc(100dvh - 3rem); overflow-y: auto; overscroll-behavior: contain; background: var(--nen); box-shadow: 0 -1.5rem 0 var(--nen); }
   }
   /* Mục lục: không JS thì bản gập đặt trước Thông số trên điện thoại; màn rộng dùng bản mở trong cột bên */
   .bai > :global(.ml-hep) { padding: 0.5rem 0.9rem; margin-bottom: -1rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
@@ -512,6 +513,13 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
   .them-chip summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
   .them-chip .chip { margin-top: 0.5rem; }
   .chip a:hover { color: var(--muc); border-color: color-mix(in oklab, var(--gem) 70%, var(--muc)); background: color-mix(in oklab, var(--gem) 10%, var(--nhan)); }
+  /* Điện thoại: link đứng riêng (hàng dữ kiện, Dễ nhầm với, Đọc tiếp, chip) có vùng chạm ~44px mà không đổi bố cục */
+  @media (max-width: 40rem) {
+    :is(.vet a, .du-kien dd a, .de-nham dt > a:not(.nut-so-sanh), .dau-hang a, .mo a) { position: relative; }
+    :is(.vet a, .du-kien dd a, .de-nham dt > a:not(.nut-so-sanh), .dau-hang a, .mo a)::after { content: ''; position: absolute; inset: -0.6rem -0.2rem; }
+    .de-nham .nut-so-sanh { display: flex; align-items: center; width: fit-content; min-height: 2.75rem; margin-top: 0.6rem; padding-inline: 0.9rem; }
+    .chip a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  }
   /* U6. Bảng trong thân bài (bảng "Thông số phòng giám định đo"): khi bảng phải cuộn ngang,
      cột đầu dính trái để luôn biết dòng đang đọc là thông số gì. Nền ô dính phải đặc (pha với --nen/--nhan, không trong suốt). */
   .noi-dung :global(table) { border-collapse: separate; border-spacing: 0; }

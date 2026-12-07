@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import type { DaSanKhau, QuyDao } from './thuan';
 import {
-  MAU_TOI_DA_KHAY, banKinhBan, cachVuaHop, diemCung, emRa, kep, nhun, nuaSauBan, soCotKhay, viTriKhay, viTriMauTrongKhay,
+  MAU_TOI_DA_KHAY, banKinhBan, cachVuaDiem, diemCung, emRa, kep, nhun, soCotKhay, viTriKhay, viTriMauTrongKhay,
   xungSang,
 } from './ban-thuan';
 import { donNhomRieng, donVatLieu, moBan, nhanChu, taoDa, vlDac, type Da3D } from './ban-chung';
@@ -33,7 +33,7 @@ const FOV = 30;
 const MAT_KHAY = 0.08; // mặt nỉ của khay (y)
 const DEN_NGHI = 0, DEN_CHON = 16, DEN_LOE = 46;
 const CAO_MAY = 0.74; // góc ngẩng máy quay (rad)
-const LE_KHUNG = 1.08; // lề khi khớp bàn vào khung (đủ cho lệch theo con trỏ ±0,22 rad)
+const LE_KHUNG = 0.94; // điểm xa nhất của bàn nằm trong 94% nửa khung (lệch theo con trỏ đã tính riêng)
 /** Nhãn khay: bề rộng (đơn vị cảnh), cỡ chữ canvas, chiều cao chữ ước lượng (đơn vị cảnh) để phóng theo khung. */
 const NHAN_RONG = 1.2, NHAN_CO = 54, NHAN_CAO_CHU = 0.12;
 /** Chữ nhãn tối thiểu trên màn (px, chiều cao chữ), phóng nhãn tối đa NHAN_PHONG lần để đạt. */
@@ -119,17 +119,35 @@ export async function taoBanPhanLoai(
   const tiLeKhung = () => Math.max(0.4, khung.clientWidth / Math.max(1, khung.clientHeight));
   /** Tâm bàn theo chiều sâu: một hàng cong về sau; nhiều hàng thì nhãn hàng trước kéo tâm ra trước. */
   const tamZ = () => (soCot < soKhay ? 0.1 : -0.15);
-  /** Cự ly để bàn (nửa rộng + lệch ngang, nửa sâu + lệch sâu) vừa khung ở góc ngẩng CAO_MAY. */
-  const cachBan = (lechX = 0, lechZ = 0) => {
-    const rong = banKinhBan(soKhay, soCot) + Math.abs(lechX);
-    const cao = (nuaSauBan(soKhay, soCot) + Math.abs(lechZ)) * Math.sin(CAO_MAY) + 0.3 * Math.cos(CAO_MAY);
-    return cachVuaHop(rong, Math.max(0.75, cao), FOV, tiLeKhung(), LE_KHUNG);
+  /**
+   * Cự ly để mọi khay, mẫu và nhãn khay lọt khung: chiếu từng góc thật (ban-thuan.ts cachVuaDiem), tính cả lệch theo con
+   * trỏ (±0,22 rad ngang, ±0,1 rad cao) để rê chuột tới mép canvas cũng không cắt khay hai đầu hay nhãn.
+   */
+  const diemBan = (): [number, number, number][] => {
+    const ds: [number, number, number][] = [];
+    const s = khay[0]?.nhan.scale.x ?? 1;
+    const nuaNhan = (NHAN_RONG / 2) * s;
+    // Chưa bày khay (lúc mở): khớp theo bàn năm khay để máy quay không bắt đầu sát mặt bàn rồi lùi ra.
+    const tam: [number, number][] = khay.length
+      ? khay.map((k) => [k.goc.position.x, k.goc.position.z])
+      : [0, 1, 2, 3, 4].map((i) => viTriKhay(5, i, soCotKhay(5, tiLeKhung())));
+    for (const [x, z] of tam) {
+      for (const dx of [-0.67, 0.67]) for (const dz of [-0.5, 0.5]) for (const y of [0, 0.4]) ds.push([x + dx, y, z + dz]);
+      for (const dx of [-nuaNhan, nuaNhan]) for (const [dz, y] of [[-0.14 * s, 0.15 * s], [0.14 * s, 0]]) ds.push([x + dx, 0.075 + y, z + 0.66 + dz]);
+    }
+    return ds;
   };
-  const quyDaoToan = (): QuyDao => ({ nhin: [0, 0.05, tamZ()], ngang: 0, cao: CAO_MAY, cach: cachBan() });
-  // Trượt nhẹ về phía khay, cự ly tính lại theo độ lệch: khay ở mép không bị cắt.
+  const cachBan = (nhin: [number, number, number], ngang: number) => {
+    const ds = diemBan();
+    const ngangs = [ngang - 0.22, ngang, ngang + 0.22];
+    return Math.max(...[CAO_MAY - 0.1, CAO_MAY, CAO_MAY + 0.1].map((c) => cachVuaDiem(ds, nhin, c, ngangs, FOV, tiLeKhung(), LE_KHUNG)));
+  };
+  const quyDaoToan = (): QuyDao => { const nhin: [number, number, number] = [0, 0.05, tamZ()]; return { nhin, ngang: 0, cao: CAO_MAY, cach: cachBan(nhin, 0) }; };
+  // Trượt nhẹ về phía khay, cự ly tính lại theo đích mới: khay ở mép không bị cắt.
   const quyDaoKhay = (k: Khay3D): QuyDao => {
-    const x = k.goc.position.x * 0.25, z = (k.goc.position.z - tamZ()) * 0.25;
-    return { nhin: [x, 0.05, tamZ() + z], ngang: k.goc.position.x * 0.02, cao: CAO_MAY, cach: cachBan(x, z) };
+    const nhin: [number, number, number] = [k.goc.position.x * 0.25, 0.05, tamZ() + (k.goc.position.z - tamZ()) * 0.25];
+    const ngang = k.goc.position.x * 0.02;
+    return { nhin, ngang, cao: CAO_MAY, cach: cachBan(nhin, ngang) };
   };
   const khayCua = (id: string | null) => (id ? khay.find((k) => k.mau.some((m) => m.id === id)) ?? null : null);
   const bayToi = (ms: number) => {
@@ -153,8 +171,8 @@ export async function taoBanPhanLoai(
   };
   nc.khiDoiCo(() => {
     if (xepKhay()) datDen(khayCua(dangChon), 0);
-    bayToi(0);
     coNhan();
+    bayToi(0);
   });
   bayToi(0);
 

@@ -227,8 +227,9 @@ const phanBiet = [...new Set(cap.filter((c) => (c.tu === a.id && c.toi === b.id)
   .chip a:hover { border-color: var(--lien-ket); background: color-mix(in oklab, var(--lien-ket) 8%, var(--nhan)); }
   .chip a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
   .chon { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; margin: 1.5rem 0 0.5rem; }
-  .chon label { display: grid; gap: 0.2rem; font-size: 0.9rem; color: var(--phu); min-width: 0; }
-  .chon select { font: inherit; font-size: 1rem; color: var(--muc); padding: 0.4rem 0.6rem; min-height: 2.5rem; max-width: 100%; border: 1px solid #788883; border-radius: 4px; background: white; }
+  .chon label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; font-size: 0.9rem; color: var(--phu); min-width: 0; max-width: 100%; }
+  @media (max-width: 40rem) { .chon label { flex: 1 1 100%; } .chon select { width: 100%; } }
+  .chon select { font: inherit; font-size: 1rem; color: var(--muc); padding: 0.4rem 0.6rem; min-height: 2.5rem; min-width: 0; max-width: 100%; border: 1px solid #788883; border-radius: 4px; background: white; }
   /* Mặc định ô chọn luôn mở, không có hàng "Đổi đá". Mở từ một cặp: thu vào hàng "Đổi đá", bấm thì mở. */
   .wrap:not(.co-cap) .doi-da > summary { display: none; }
   .doi-da > summary { display: inline-block; margin: 0.75rem 0 0.5rem; padding: 0.4rem 0.95rem; min-height: 2.5rem; box-sizing: border-box; border: 1px solid var(--ke); border-radius: 1.25rem; background: var(--nhan); color: var(--muc); font-weight: 500; cursor: pointer; }

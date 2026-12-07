@@ -144,7 +144,7 @@ const dungCu: DungCuXuong = {
       } else {
         ghiW = v;
         ghiWBot = ctBot.bat();
-        so_.them(ghiA != null ? `Cân: A ${so2(ghiA)} · W ${so2(v)}${ghiWBot ? ' (còn bọt)' : ''}` : `Cân: W ${so2(v)}${ghiWBot ? ' (còn bọt)' : ''}`);
+        so_.them(`Cân: W ${so2(v)}${ghiWBot ? ' (còn bọt)' : ''}`);
       }
       daTinh = false;
       ketQua.textContent = '';

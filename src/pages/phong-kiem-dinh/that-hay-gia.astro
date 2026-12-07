@@ -30,7 +30,12 @@ import KhungDoVui from '../../game/KhungDoVui.astro';
   if (goc) {
     khoiDongDoVui<{ phienBan: number; mucThatGia: MucThatGia[] }>(goc, {
       cheDo: 'thatGia',
-      taoCau: (dl, rand, boQua) => taoCauThatGia(null, rand, dl.mucThatGia, boQua),
+      // Đoạn trích đã hiện trong đề: phản hồi không lặp lại nó trong mục "Trích bài".
+      taoCau: (dl, rand, boQua) => {
+        const cau = taoCauThatGia(null, rand, dl.mucThatGia, boQua);
+        if (cau) delete cau.giaiThich.trich;
+        return cau;
+      },
     });
   }
 </script>

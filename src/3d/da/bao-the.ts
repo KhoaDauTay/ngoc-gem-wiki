@@ -24,7 +24,7 @@ import { donNhom } from '../nen/vat-lieu';
 import {
   CUONG_VET_SANG, DO_MO_BAN_SAO, HUONG_DEN_BUT, LECH_BE_MAT, LECH_LOP, MU_PHAN_XA, MU_PHAN_XA_KIM, MU_VET_SANG,
   NEN_PHAN_XA, NET_DU_LOP, NET_MO_LOP, SO_KIM, TI_LE_RT_NHOE, TOI_TRUONG_SANG, TRUONG_SANG_DAI, banKinhNhoe, cachVeLop,
-  bocCumKim, dichBieuKien, gocKim, heSoDayKim, heSoHienKimRt, lechNhanDoi, lopCuaY, soTheoBac, tamLop, thiSaiLop, type TruongSang,
+  bocCumKim, dichBieuKien, gocKim, heSoDayKim, heSoHienKimRt, khungBaoThe, lechNhanDoi, lopCuaY, soTheoBac, tamLop, thiSaiLop, type TruongSang,
 } from './lop-bao-the';
 
 const LOE_A = new THREE.Color('#3fa0ff');
@@ -991,6 +991,17 @@ export function taoBaoThe(
   }
 
   let chuanBiHua: Promise<void> | null = null;
+
+  // Vùng rải tính cho viên giác tròn bán kính 1; khối hẹp hơn (tinh thể dài, bát diện…) hay lệch tâm (cabochon) thì
+  // co cả lớp vào trong thân đá, nếu không bao thể lơ lửng ngoài đá.
+  if (khoi?.hinh) {
+    const p = khoi.hinh.getAttribute('position');
+    if (p) {
+      const k = khungBaoThe(p.array as ArrayLike<number>, khoi.hinh.getIndex()?.array as ArrayLike<number> | undefined);
+      baoThe.scale.set(k.sX, k.sY, k.sZ);
+      baoThe.position.set(k.x, k.y, k.z);
+    }
+  }
 
   return {
     nhom: baoThe,

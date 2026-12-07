@@ -6,7 +6,7 @@
  * - chuột, cảm ứng, bút: pointer capture, theo tay ngay trong `pointermove` (không làm mượt, không trễ);
  * - quán tính + giảm chấn khi buông (tuỳ chọn `quanTinh`), tự tắt khi người dùng giảm chuyển động;
  * - bám vạch (`bam`): hút vào vạch khi tới gần, rung nhẹ `navigator.vibrate(8)` mỗi lần bám;
- * - bàn phím: mũi tên (Shift = bước lớn), PageUp/PageDown, Home/End;
+ * - bàn phím: mũi tên (Shift = bước vừa `buocVua`, mặc định bước lớn), PageUp/PageDown, Home/End;
  * - Esc, chuột phải, hoặc nút phải bấm thêm khi đang giữ chuột trái: huỷ, trả về giá trị trước lần kéo;
  * - con trỏ grab/grabbing; phần tử không phải `input` được gán `role="slider"` và các `aria-value*`.
  *
@@ -21,6 +21,8 @@ export interface TuyChonKeo {
   giaTri: number;
   /** Bước phím mũi tên; giá trị báo ra được làm tròn theo bước này. Mặc định: 1/100 khoảng. */
   buoc?: number;
+  /** Bước Shift + mũi tên (bước vừa). Mặc định: bước lớn như PageUp. */
+  buocVua?: number;
   /** Vòng tròn (góc xoay): vượt `max` thì quay về `min`, không chặn ở hai đầu. */
   vong?: boolean;
   /** Trượt tiếp sau khi buông, chậm dần. Mặc định `false` (dụng cụ đo không có quán tính). */
@@ -468,8 +470,8 @@ export function ganKeo(el: HTMLElement, tc: TuyChonKeo): DieuKhienKeo {
     let d = 0;
     let toi: number | null = null;
     switch (e.key) {
-      case 'ArrowRight': case 'ArrowUp': d = e.shiftKey ? lon : buoc; break;
-      case 'ArrowLeft': case 'ArrowDown': d = -(e.shiftKey ? lon : buoc); break;
+      case 'ArrowRight': case 'ArrowUp': d = e.shiftKey ? (tc.buocVua ?? lon) : buoc; break;
+      case 'ArrowLeft': case 'ArrowDown': d = -(e.shiftKey ? (tc.buocVua ?? lon) : buoc); break;
       case 'PageUp': d = lon; break;
       case 'PageDown': d = -lon; break;
       case 'Home': if (!vong) toi = min; break;

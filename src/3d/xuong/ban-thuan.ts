@@ -229,3 +229,31 @@ export function cachVuaHop(nuaRong: number, nuaCao: number, fovDo: number, tiLe:
   const c = Math.max(Math.max(0, huu(nuaRong)) / Math.tan(fh / 2), Math.max(0, huu(nuaCao)) / Math.tan(fv / 2));
   return Math.max(0.5, c * Math.max(1, huu(le, 1)));
 }
+
+/**
+ * Cự ly nhỏ nhất để mọi điểm (toạ độ cảnh) lọt khung khi máy quay nhìn `nhin` ở góc cao `cao`, góc ngang lấy lần lượt
+ * từng giá trị của `ngangs` (gồm cả lệch theo con trỏ) — phép chiếu phối cảnh thật, không xấp xỉ hộp: điểm gần máy
+ * (nhãn khay phía trước, khay hai đầu khi xoay ngang) cũng được tính. `le` < 1 chừa lề (0,92 = điểm xa nhất ở 92% nửa khung).
+ */
+export function cachVuaDiem(
+  diem: ReadonlyArray<ArrayLike<number>>, nhin: ArrayLike<number>, cao: number, ngangs: ReadonlyArray<number>,
+  fovDo: number, tiLe: number, le = 0.92,
+): number {
+  const fv = (kep(huu(fovDo, 30), 5, 120) * Math.PI) / 180;
+  const k = kep(huu(le, 0.92), 0.3, 1);
+  const tv = Math.tan(fv / 2) * k;
+  const th = Math.tan(fv / 2) * kep(huu(tiLe, 1), 0.2, 6) * k;
+  const sc = Math.sin(huu(cao)), cc = Math.cos(huu(cao));
+  let c = 0.5;
+  for (const ng0 of ngangs.length ? ngangs : [0]) {
+    const ng = huu(ng0), sn = Math.sin(ng), cn = Math.cos(ng);
+    for (const p of diem) {
+      const x = huu(p[0]!) - huu(nhin[0]!), y = huu(p[1]!) - huu(nhin[1]!), z = huu(p[2]!) - huu(nhin[2]!);
+      const sau = x * cc * sn + y * sc + z * cc * cn; // về phía máy quay
+      const ngang = x * cn - z * sn;
+      const doc = -x * sc * sn + y * cc - z * sc * cn;
+      c = Math.max(c, Math.abs(ngang) / th + sau, Math.abs(doc) / tv + sau);
+    }
+  }
+  return c;
+}

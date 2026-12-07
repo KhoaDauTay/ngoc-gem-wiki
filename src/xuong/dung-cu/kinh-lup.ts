@@ -240,7 +240,7 @@ const dungCu: DungCuXuong = {
       let cau: string;
       if (!coDa) cau = thieu.textContent ?? '';
       else if (!co3D) cau = 'Không dựng được cảnh 3D trên máy này: vùng nhìn hiện chữ bài.';
-      else if (!t.kieu.length && !t.catKhaiRo) cau = 'Bài viết tả bao thể bằng chữ nhưng không có hình để vẽ; chữ bài ở mục "Bài viết ghi gì".';
+      else if (!t.kieu.length && !t.catKhaiRo) cau = 'Bài viết tả bao thể bằng chữ nhưng không có hình để vẽ; chữ bài ở mục "Xem trích từ bài".';
       else {
         cau = truong === 'toi' ? 'Trường tối: bao thể sáng trên nền tối.' : 'Trường sáng: bao thể thành bóng tối trên nền sáng.';
         cau += l < 0 ? ' Nét đang ở giữa hai lớp, các lớp đều nhoè.' : ` ${TEN_LOP[l].replace(/^./u, (c) => c.toLocaleUpperCase('vi'))} rõ nét, lớp khác nhoè.`;

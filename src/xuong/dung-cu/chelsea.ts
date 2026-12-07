@@ -60,11 +60,18 @@ const dungCu: DungCuXuong = {
     vung.nhin.append(khung);
 
     // ---------- B ----------
-    const nutLoc = congTac('Nhìn qua kính lọc', loc, (v) => { loc = v; capNhat(true); });
+    // Nút bật/tắt (aria-pressed) giữ một nhãn danh từ; gợi ý bên trên nói đang nhìn thế nào và bấm thì đổi gì.
+    const nutLoc = congTac('Kính lọc', loc, (v) => { loc = v; capNhat(true); veGoiY(); });
     const nutDen = congTac('Dùng đèn huỳnh quang', false, (v) => { den = v ? 'huynh-quang' : 'soi-dot'; capNhat(true); });
     const vungPu = h('div', { class: 'xq-truot' });
     const vungChu = h('div', { class: 'xq-truot' });
-    const goiY = h('p', { class: 'xq-chu', text: 'Bắt đầu ở đây: bấm "Nhìn qua kính lọc" để bỏ kính ra, so với màu thật của đá.' });
+    const goiY = h('p', { class: 'xq-chu' });
+    function veGoiY() {
+      goiY.textContent = loc
+        ? 'Đang nhìn qua kính lọc. Bấm "Kính lọc" để bỏ kính ra, so với màu thật của đá.'
+        : 'Đang nhìn bằng mắt thường. Bấm "Kính lọc" để đặt kính lại trước mắt.';
+    }
+    veGoiY();
     const sai = h('fieldset', { class: 'xd-nhom' }, h('legend', { text: 'Thử làm sai' }),
       h('div', { class: 'xq-num' }, h('div', { class: 'xq-hang' }, nutDen.el),
         h('p', { class: 'xq-chu', text: 'Đèn huỳnh quang phát rất ít ánh đỏ.' })));
@@ -205,6 +212,7 @@ const dungCu: DungCuXuong = {
       loc = !loc;
       nutLoc.dat(loc);
       capNhat(true);
+      veGoiY();
     };
     khung.addEventListener('keydown', phim);
     const ro = new ResizeObserver(() => veA());

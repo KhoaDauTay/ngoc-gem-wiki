@@ -137,6 +137,8 @@ const dungCu: DungCuXuong = {
       if (kinh === 'cach-tu') {
         return { pho: p, mo: false, cau: `${truocNen}Thấy vạch tối, nhưng kính này không có thang nên không đọc được số nm.` };
       }
+      // Chưa chỉnh núm nào: chỉ nói có vạch, không đọc số nm hộ (người dùng tự dò trên thang).
+      if (!daChinh) return { pho: p, mo: false, cau: `${truocNen}Có vạch tối trên dải màu. Đọc vị trí của chúng trên thang nm bên dưới.` };
       return { pho: p, mo: false, cau: truocNen + moTaPho(p, coRao) + (coRao && p.vach.some((v) => v.rao) ? ' Có cả vạch bài ghi "có thể".' : '') };
     }
 
@@ -210,7 +212,8 @@ const dungCu: DungCuXuong = {
         } else {
           // Vạch hẹp ~2px, dải ~ rộng hơn (kiểu nét, không phải độ rộng đo được).
           const a = cot(v.tu), b = cot(v.den);
-          const nua = v.kieu === 'vach' ? 1.1 : Math.max(4, W * 0.012);
+          // Màn hẹp (điện thoại): vạch hẹp dày hơn chút cho khỏi chìm.
+          const nua = v.kieu === 'vach' ? (W < 520 ? 1.7 : 1.1) : Math.max(4, W * 0.012);
           for (let i = Math.max(0, Math.floor(a - nua * 2)); i < Math.min(W, Math.ceil(b + nua * 2)); i++) {
             const d = i < a ? a - i : i > b ? i - b : 0;
             const k = Math.exp(-((d / nua) ** 2));

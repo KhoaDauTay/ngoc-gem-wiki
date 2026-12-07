@@ -346,3 +346,37 @@
 @media (prefers-reduced-motion: reduce) {
   .bt-kinh { transition: none; }
 }
+
+/* ---------- Review UI/UX (ca kiểm định): thị kính, núm, hướng dẫn vừa một màn; phản hồi cạnh chỗ thao tác ---------- */
+/* Đầu trang gọn: về, tiêu đề, một câu mở đầu trên một hàng (màn rộng). */
+@media (min-width: 48rem) {
+  .bt .pkd-dau { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.25rem; margin-bottom: 0; }
+  .bt .pkd-ve { margin: 0; }
+  .bt .pkd-dau h1 { font-size: 1.75rem; margin: 0; }
+  .bt .pkd-mo-dau { font-size: 0.95rem; }
+}
+/* Bảng điều khiển: tên dụng cụ, "?", trạng thái đo trên một hàng riêng; trạng thái hiện cả trên điện thoại. */
+.bt-bang-dau { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: 'ten hoi tien'; flex: 1 1 100%; }
+.bt-bang-dau .bt-tien, .bt-bang-dau .bt-vua-ghi { grid-area: tien; }
+@media (max-width: 47.99rem) {
+  .bt-bang-dau { grid-template-columns: auto auto; grid-template-areas: 'ten hoi' 'tien tien'; }
+  .bt-bang-dau .bt-tien { display: block; }
+}
+@media (min-width: 48rem) { .bt-bang-dau .bt-tien { inline-size: auto; min-block-size: 0; } }
+.bt-vua-ghi { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--ban-nhan); min-width: 0; }
+.bt-vua-ghi[hidden] { display: none; }
+.bt-bang-dau:has(> .bt-vua-ghi:not([hidden])) > .bt-tien { display: none; }
+/* Hai thanh cạnh nhau: số của thanh trước không dính nhãn thanh sau. */
+.bt-dk > .bt-num + .bt-num { margin-left: 0.5rem; }
+/* Lời hướng dẫn ca tập ra ngoài sân khấu thì nằm ngay dưới sân khấu, trên bảng núm (không xuống cuối bàn). */
+.bt-ban:has(> .hd-bong[data-cho='ngoai']:not([hidden])) { grid-template-areas: 'phieu' 'san' 'hd' 'gia' 'bang'; }
+.bt-ban > .hd-bong[data-cho='ngoai'] { grid-area: hd; margin: 0; }
+@media (min-width: 48rem) {
+  .bt-ban:has(> .hd-bong[data-cho='ngoai']:not([hidden])) {
+    grid-template-areas: 'phieu phieu' 'san gia' 'hd gia' 'bang gia'; grid-template-rows: auto auto auto 1fr;
+  }
+}
+/* Thanh trượt dễ chạm hơn trên màn cảm ứng. */
+@media (pointer: coarse) { .bt-bang input[type='range'] { min-height: 48px; } }
+/* Cột nghi vấn: lời giải thích Loại / Kết luận cho người mới. */
+.bt-cach-nv { margin-bottom: 0.25rem; }

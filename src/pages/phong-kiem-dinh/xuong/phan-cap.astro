@@ -118,9 +118,17 @@ const nhung = {
   .pc-tram-nut[aria-current='true'] .pc-tram-lam { color: #d9e2e6; }
   .pc-tram-ten { font: 500 1.02rem/1.3 var(--serif); }
   .pc-tram-lam { font-size: 0.85rem; line-height: 1.45; color: var(--phu); }
+  /* Điện thoại: trạm thành một dải cuộn ngang, bàn 3D thành dải thấp, để việc của trạm hiện sớm (không phải cuộn qua
+     hai lớp chọn trạm). Trạm đang mở tự cuộn vào giữa dải (script). */
   @media (max-width: 40rem) {
-    .pc-tram-ds ul { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .pc-tram-ds ul {
+      display: flex; gap: 0.4rem; margin-bottom: 0.75rem; overflow-x: auto; scrollbar-width: none;
+      scroll-snap-type: x proximity; overscroll-behavior-x: contain; padding-bottom: 2px;
+    }
+    .pc-tram-ds li { flex: none; scroll-snap-align: start; }
+    .pc-tram-nut { padding: 0.45rem 0.8rem; white-space: nowrap; align-content: center; }
     .pc-tram-lam { display: none; }
+    .pc .pc-3d { height: 8.5rem; margin-bottom: 0.75rem; }
   }
   /* Lớp 3D (src/3d/xuong/ban-phan-cap.ts): bàn năm trạm, máy quay theo trạm đang mở. Không mở được thì ẩn. */
   .pc-3d { position: relative; height: clamp(11.5rem, 28vw, 16rem); margin: 0 0 1rem; border-radius: 10px; overflow: hidden; background: #16242d; }
@@ -322,6 +330,12 @@ const nhung = {
     goc.dataset.tram = tram;
     for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-tram-nut]')) {
       if (a.dataset.tramNut === tram) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    }
+    // Dải trạm cuộn ngang (màn hẹp): đưa trạm đang mở vào giữa dải, không cuộn trang.
+    const dai = document.querySelector<HTMLElement>('.pc-tram-ds ul');
+    const dang = dai?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (dai && dang && dai.scrollWidth > dai.clientWidth) {
+      dai.scrollLeft = dang.offsetLeft - dai.offsetLeft - (dai.clientWidth - dang.offsetWidth) / 2;
     }
     tenEl.textContent = info.ten;
     baiEl.replaceChildren('Đọc bài ');

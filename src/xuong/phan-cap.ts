@@ -438,7 +438,8 @@ export function ganDoSach(vung: VungTram, ghi: (tom: string) => void): PhienDung
 
   function capNhat() {
     nutMau.forEach((b, i) => b.setAttribute('aria-pressed', String(MAU_SACH[i] === mau)));
-    nutLup.setAttribute('aria-pressed', String(lup));
+    // Nhãn nói việc nút sẽ làm (không dùng aria-pressed: nhãn đã đổi theo trạng thái).
+    nutLup.textContent = lup ? 'Bỏ kính lúp' : 'Cầm kính lúp 10×';
     nutLoai.forEach((b, i) => b.setAttribute('aria-pressed', String((Object.keys(TEN_DD) as LoaiDD[])[i] === loaiChon)));
     tNet.out.textContent = TEN_NET[net];
     tNet.inp.setAttribute('aria-valuetext', TEN_NET[net]);

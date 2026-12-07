@@ -217,3 +217,26 @@ test('kim trong RT ¼: độ hiện bù bề rộng phình (năng lượng như 
   assert.equal(heSoHienKimRt(0.3, 1), 1);
   assert.equal(heSoHienKimRt(0.3, Number.NaN), 1);
 });
+
+test('khungBaoThe: hộp lớn giữ nguyên; lăng trụ nằm ngang co theo trục; vùng rải luôn trong khối', async () => {
+  const { khungBaoThe, VUNG_RAI } = await import('./lop-bao-the.ts');
+  // Hộp (12 tam giác) tâm c, nửa cạnh e.
+  const hop = (e: [number, number, number], c: [number, number, number] = [0, 0, 0]) => {
+    const v: number[] = [];
+    for (let i = 0; i < 8; i++) v.push(c[0] + (i & 1 ? e[0] : -e[0]), c[1] + (i & 2 ? e[1] : -e[1]), c[2] + (i & 4 ? e[2] : -e[2]));
+    const f = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3];
+    return { v, f };
+  };
+  const trong = (k: ReturnType<typeof khungBaoThe>, e: number[], c = [0, 0, 0]) =>
+    VUNG_RAI.r * k.sX + Math.abs(k.x - c[0]!) <= e[0]! && VUNG_RAI.r * k.sZ + Math.abs(k.z - c[2]!) <= e[2]! &&
+    VUNG_RAI.y * k.sY + Math.abs(k.y - c[1]!) <= e[1]!;
+  const lon = hop([1.2, 0.9, 1.2]);
+  assert.deepEqual(khungBaoThe(lon.v, lon.f), { sX: 1, sY: 1, sZ: 1, x: 0, y: 0, z: 0 });
+  const nam = hop([1, 0.3, 0.3]);
+  const kn = khungBaoThe(nam.v, nam.f);
+  assert.ok(kn.sX > kn.sZ && trong(kn, [1, 0.3, 0.3]), 'lăng trụ nằm ngang: co z nhiều hơn x');
+  const cab = hop([1, 0.275, 1], [0, 0.275, 0]);
+  const kc = khungBaoThe(cab.v, cab.f);
+  assert.ok(Math.abs(kc.y - 0.275) < 1e-9 && trong(kc, [1, 0.275, 1], [0, 0.275, 0]), 'cabochon: dời lên giữa khối');
+  assert.deepEqual(khungBaoThe([NaN, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3]), { sX: 1, sY: 1, sZ: 1, x: 0, y: 0, z: 0 });
+});

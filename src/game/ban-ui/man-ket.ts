@@ -143,13 +143,13 @@ export function kenhNham(ca: CaBan, dc: DungCu, doanSai: string[]): MaPhepDo | n
 }
 
 /**
- * v7 GD-7: nhãn nút đóng dấu. Sổ chưa có phép đo thì nhãn nói rõ và thêm một dòng; không chặn, không gợi ý dụng cụ.
+ * v7 GD-7: nhãn nút kết luận (trước là "Đóng dấu"; review UI/UX 46: người mới không hiểu chữ này). Sổ chưa có phép đo thì nhãn nói rõ và thêm một dòng; không chặn, không gợi ý dụng cụ.
  * Ca tập giữ nhãn cũ.
  */
 export function nhanDongDau(ten: string | null, soDo: number, tap = false): { nut: string; dong: string | null } {
-  if (!ten) return { nut: 'Chọn một nghi vấn để đóng dấu', dong: null };
-  if (soDo > 0 || tap) return { nut: `Đóng dấu: ${ten}`, dong: null };
-  return { nut: `Đóng dấu khi chưa đo: ${ten}`, dong: 'Sổ chưa có phép đo nào.' };
+  if (!ten) return { nut: 'Chọn một nghi vấn để kết luận', dong: null };
+  if (soDo > 0 || tap) return { nut: `Kết luận: ${ten}`, dong: null };
+  return { nut: `Kết luận khi chưa đo: ${ten}`, dong: 'Sổ chưa có phép đo nào.' };
 }
 
 /** Nghi vấn sai còn lại sau các kênh đã đo (không có ✕ nào). */
@@ -218,9 +218,16 @@ export const taoManKet: TaoManKet = (k: KetQuaMau, hd) => {
   const ng = k.chonNguonGoc;
   const tieuDe = k.ket === 'sai' ? `Đáp án: ${tenTieuDe}.${diem}`
     : k.ket === 'sai-ng' ? `Đúng loài ${tenTieuDe}, sai nguồn gốc.${diem}`
-    : `Đúng: ${tenTieuDe}${ng ? `, ${thuong(TEN_KET_LUAN_NG[ng])}` : ''}.${diem}`;
+    : `Kết luận đúng: ${tenTieuDe}${ng ? `, ${thuong(TEN_KET_LUAN_NG[ng])}` : ''}.${diem}`;
   const h = tao('h3', { tabindex: '-1' }, tieuDe);
   const khoi = tao('div', { class: 'pkd-ket mk' }, h);
+  // Review UI/UX 16: nói rõ lời khai của khách ngay dưới tiêu đề (tiêu đề nói về kết luận của người chơi).
+  const khachDung = ca.khachNoi.slug === dapAn.slug;
+  khoi.append(tao('p', { class: 'mk-khach' }, khachDung ? `Khách khai ${ca.khachNoi.ten}: đúng.`
+    : `Khách khai ${ca.khachNoi.ten}: sai, đá là ${ten}.`));
+  // Hàng link + nút "Mẫu tiếp" ngay dưới, không nằm cuối khối (không phải cuộn mới thấy).
+  const hangCuoi = tao('p', { class: 'pkd-hang mk-cuoi' });
+  khoi.append(hangCuoi);
 
   const coNguonGoc = ca.dapAnNguonGoc !== null && ng !== null;
   const cot = cacCot(k.thuTu);
@@ -232,8 +239,7 @@ export const taoManKet: TaoManKet = (k: KetQuaMau, hd) => {
     const trich = trichBai(ca);
     if (trich) khoi.append(trich);
   } else {
-    const khach = ca.khachNoi.slug === dapAn.slug ? 'Khách khai đúng.' : 'Khách khai sai.';
-    khoi.append(tao('p', {}, `${k.thuTu.length} phép đo, tối thiểu ${ca.doKho}. ${khach}`));
+    khoi.append(tao('p', {}, `${k.thuTu.length} phép đo, tối thiểu ${ca.doKho}.`));
     if (cau) khoi.append(tao('p', {}, cau));
   }
 
@@ -259,7 +265,7 @@ export const taoManKet: TaoManKet = (k: KetQuaMau, hd) => {
   // Một link (Đọc bài) + nút Mẫu tiếp; link Lịch sử nằm ở tổng kết ca trực. v5 GD-10: ca luyện mỏ đúng loài thêm link trang mỏ.
   const mo = ca.mo && k.ket !== 'sai' && !k.thu
     ? tao('a', { href: `/mo/${ca.mo.slug}/`, class: 'mk-phu' }, `Mỏ ${ca.mo.ten}`) : '';
-  khoi.append(tao('p', { class: 'pkd-hang mk-cuoi' }, doc, mo, tiep));
+  hangCuoi.append(doc, mo, tiep);
   return khoi;
 };
 

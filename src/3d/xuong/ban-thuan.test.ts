@@ -84,7 +84,7 @@ test('lệch theo con trỏ: giới hạn nhỏ, kẹp ngoài khung', () => {
   huu(...lechTheoTro(NaN, Infinity));
 });
 
-test('trạm: sáu trạm cách đều trên vòng, máy quay ở phía ngoài, bay 500–700 ms', () => {
+test('trạm: các trạm cách đều trên vòng, máy quay ở phía ngoài, bay 500–700 ms', () => {
   const ds = Array.from({ length: 6 }, (_, i) => viTriTram(6, i));
   const r = ds.map(([x, z]) => Math.hypot(x, z));
   for (const x of r) gan(x, r[0]!);
@@ -136,4 +136,34 @@ test('cự ly vừa hộp: khung rộng không lùi theo chiều rộng, khung h
   gan(cachVuaHop(0, 1, 30, 3, 1), 1 / Math.tan(fv / 2), 1e-9);
   huu(cachVuaHop(NaN, Infinity, NaN, NaN));
   assert.ok(cachVuaHop(0, 0, 30, 1) >= 0.5);
+});
+
+test('cachVuaDiem: mọi điểm chiếu vào trong khung ở mọi góc ngang cho trước, điểm gần máy đòi lùi xa hơn', async () => {
+  const { cachVuaDiem } = await import('./ban-thuan.ts');
+  const { viTriMay } = await import('./thuan.ts');
+  const diem: [number, number, number][] = [[-3.7, 0, -0.4], [3.7, 0.4, -0.4], [-3.7, 0.1, 0.8], [3.7, 0, 0.8], [0, 0.4, -0.6]];
+  const nhin: [number, number, number] = [0, 0.05, -0.15];
+  const cao = 0.74, fov = 30, tiLe = 800 / 272, le = 0.94;
+  const ngangs = [-0.22, 0, 0.22];
+  const c = cachVuaDiem(diem, nhin, cao, ngangs, fov, tiLe, le);
+  const tv = Math.tan((fov * Math.PI) / 360);
+  for (const ng of ngangs) {
+    const m = viTriMay({ nhin, ngang: ng, cao, cach: c });
+    const f = [nhin[0] - m[0], nhin[1] - m[1], nhin[2] - m[2]];
+    const n = Math.hypot(...f); const fw = f.map((x) => x / n);
+    const r = [Math.cos(ng), 0, -Math.sin(ng)];
+    const u = [r[1]! * fw[2]! - r[2]! * fw[1]!, r[2]! * fw[0]! - r[0]! * fw[2]!, r[0]! * fw[1]! - r[1]! * fw[0]!];
+    for (const p of diem) {
+      const d = [p[0] - m[0], p[1] - m[1], p[2] - m[2]];
+      const dot = (a: number[]) => a[0]! * d[0]! + a[1]! * d[1]! + a[2]! * d[2]!;
+      const sau = dot(fw);
+      assert.ok(sau > 0);
+      assert.ok(Math.abs(dot(r) / sau) <= tv * tiLe * le + 1e-9, 'tràn ngang');
+      assert.ok(Math.abs(dot(u) / sau) <= tv * le + 1e-9, 'tràn dọc');
+    }
+  }
+  // Có lệch ngang thì phải lùi xa hơn khi chỉ nhìn thẳng.
+  assert.ok(c > cachVuaDiem(diem, nhin, cao, [0], fov, tiLe, le));
+  huu(cachVuaDiem([[NaN, Infinity, 0]], [NaN, 0, 0], NaN, [NaN], NaN, NaN, NaN));
+  assert.ok(cachVuaDiem([], [0, 0, 0], 0.7, [], 30, 2) >= 0.5);
 });

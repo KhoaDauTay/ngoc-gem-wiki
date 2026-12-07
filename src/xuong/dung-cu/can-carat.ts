@@ -102,12 +102,13 @@ const dungCu: DungCuXuong = {
     const giay = tao('p', { class: 'xd-cong-thuc', 'aria-live': 'polite' });
 
     const so_ = soTay();
+    // Nút cân (thao tác chính) đứng đầu, ngay dưới sân khấu; thanh đường kính sau.
     const num = tao('div', { class: 'xd-num' },
+      tao('fieldset', { class: 'xd-nhom' }, tao('legend', { text: 'Cân' }), tao('div', { class: 'xd-hang' }, bVe0, bDat, bGhi)),
       tao('div', {},
         tao('div', { class: 'xd-truot-nhan' }, tao('label', { for: 'xcc-d', text: 'Đường kính đá, giác tròn' }), raD),
         truot,
         tao('div', { class: 'xd-hang' }, bChia, bNhan)),
-      tao('fieldset', { class: 'xd-nhom' }, tao('legend', { text: 'Cân' }), tao('div', { class: 'xd-hang' }, bVe0, bDat, bGhi)),
       chonDv.el,
       tao('div', {}, chonCach.el, giay),
       tao('fieldset', { class: 'xd-nhom' }, tao('legend', { text: 'Thử làm sai' }), tao('div', { class: 'xd-hang' }, ctGio.el)),
@@ -129,7 +130,8 @@ const dungCu: DungCuXuong = {
       if (i === 0) {
         veGiay();
         capNhatNut();
-        if (dg) docSoMan.textContent = `Cân đứng: ${hienDonVi(v, donVi)} ${TEN_DV[donVi]}.`;
+        // Nói rõ đá đã lên cân hay chưa: số khác 0 khi khay trống dễ tưởng là đá đang nằm trên cân.
+        if (dg) docSoMan.textContent = `${trenCan ? 'Đá trên khay.' : 'Khay trống.'} Cân đứng: ${hienDonVi(v, donVi)} ${TEN_DV[donVi]}.`;
       }
     }));
 

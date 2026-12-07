@@ -70,10 +70,13 @@ const dungCu: DungCuXuong = {
     const nutTha = nut('Thả đá', () => void tha(), 'xd-chinh');
     const nutVot = nut('Vớt đá ra', () => void datLai());
     const dsGhi = tao('ol', { class: 'x1-ghi', 'aria-label': 'Các lần thả' });
+    // Mục "Đã thả" chỉ hiện từ lần thả đầu tiên (tiêu đề trống trước đó nói ngược dòng "chưa thả").
+    const mucGhi = tao('section', { 'aria-label': 'Các lần thả' }, tao('h3', { text: 'Đã thả' }), dsGhi);
+    mucGhi.hidden = true;
     const num = tao('div', { class: 'x1-num' },
       chonLo.el,
       tao('div', { class: 'xd-hang' }, nutTha, nutVot),
-      tao('section', { 'aria-label': 'Các lần thả' }, tao('h3', { text: 'Đã thả' }), dsGhi),
+      mucGhi,
       tao('p', { class: 'x1-canh-bao', text: 'Phần lớn chất lỏng nặng là dung môi độc, dễ cháy. Dung dịch Clerici chỉ dùng trong phòng lab đủ trang bị.' }),
     );
     vung.num.append(num);
@@ -281,6 +284,7 @@ const dungCu: DungCuXuong = {
         return k ? `${i ? thuong(d.ten) : d.ten} ${TEN_NOI[k.ket]}${k.tuyMau ? ' (tuỳ mẫu)' : ''}` : null;
       }).filter(Boolean).join(', ');
       dsGhi.append(tao('li', { text: `${cl.ten} ${so2(cl.tyTrong)}: ${tom}` }));
+      mucGhi.hidden = false;
       nc.baoTrangThai({ daTha: true, coKetQua: !!ks[0] } satisfies TrangThaiChatLong,
         ks[0] ? `${cl.ten} ${so2(cl.tyTrong)}: ${TEN_NOI[ks[0].ket]}${ks[0].tuyMau ? ' (tuỳ mẫu)' : ''}` : null);
     }

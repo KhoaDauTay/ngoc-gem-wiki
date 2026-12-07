@@ -49,6 +49,8 @@ const coDuLieu = duHang ? hang : hang.filter((h) => ds.some((d) => h.lay(d)));
     tbody th { white-space: normal; width: 5.75rem; min-width: 5.75rem; padding-inline: 0.6rem; }
     td, thead th { padding-inline: 0.6rem; overflow-wrap: anywhere; }
     /* Hai đá vừa khung, không đặt bề rộng tối thiểu; từ ba đá trở lên mới cuộn ngang */
-    .so-sanh:has(thead th:nth-of-type(3)) :is(td, thead th) { min-width: 8.5rem; }
+    .so-sanh:has(thead th:nth-of-type(3)) :is(tbody td, thead th) { min-width: 8.5rem; }
+    /* Từ ba đá bảng rộng hơn khung: một dòng gợi ý (dính trái, không cuộn theo) báo còn cột bên phải */
+    .cuon:has(thead th:nth-of-type(3))::before { content: 'Vuốt ngang để xem hết'; position: sticky; left: 0; display: block; width: max-content; margin-bottom: 0.25rem; font-size: 0.85rem; color: var(--phu); }
   }
 </style>

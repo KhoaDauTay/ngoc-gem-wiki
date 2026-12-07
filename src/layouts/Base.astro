@@ -356,15 +356,19 @@ const loaiTrang = (
   .chan-nhom a { color: var(--muc); font-weight: 500; }
   .chan-nhom a:hover { color: var(--lien-ket); }
   @media (max-width: 48rem) { .site-header { gap: 0.75rem; } }
-  /* Điện thoại: chỉ giữ hình logo (chữ "Ngọc" vẫn là tên link cho trình đọc màn hình) để menu có chỗ */
-  @media (max-width: 30rem) {
-    .site-header { gap: 0.5rem; }
-    .site-header .ten-logo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .menu-chinh { gap: 0.15rem; }
-    .menu-chinh a { padding: 0.3rem 0.5rem; font-size: 0.95rem; }
-    /* Nhãn ngắn "Kiểm định" (v8 PD-5): menu 375 tràn 210 px; tên truy cập vẫn là chữ đầy đủ */
+  /* Màn hẹp (≤ 40rem): menu xuống hàng riêng dưới logo và nút tìm, các mục chia đều cả bề rộng,
+     thấy hết không cần cuộn ngang. Trang đang xem vẫn là nút nền tối. */
+  @media (max-width: 40rem) {
+    .site-header { flex-wrap: wrap; row-gap: 0.5rem; padding-bottom: 0.5rem; }
+    .site-header .nut-tim { margin-left: auto; }
+    .menu-chinh { order: 3; flex: 1 0 100%; gap: 0.15rem; overflow: visible; mask-image: none !important; justify-content: space-between; }
+    .menu-chinh a { flex: 1 1 auto; justify-content: center; padding: 0.3rem 0.35rem; font-size: 0.9rem; }
+    /* Nhãn ngắn "Kiểm định"; tên truy cập vẫn là chữ đầy đủ */
     .menu-chinh .nhan-dai { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .menu-chinh .nhan-ngan { display: inline; }
+  }
+  @media (max-width: 22rem) {
+    .menu-chinh a { padding-inline: 0.2rem; font-size: 0.85rem; }
   }
 
   /* Bản in: chỉ còn bài. Bỏ đầu trang, chân trang, mục lục, nút Xưởng, hộp xem ảnh; link trong bài in kèm URL. */

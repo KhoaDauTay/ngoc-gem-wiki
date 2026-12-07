@@ -86,6 +86,24 @@ Tất cả lên `main` ngày 2026-12-07. Bản deploy v8.6 chưa được xem l�
 - Bàn phân cấp còn 5 trạm (bỏ trạm Giác cắt); trạm Khối lượng chỉ còn cân carat.
 - Link cũ của hai dụng cụ chuyển về trang Xưởng.
 
+## Sửa UI/UX theo lượt review toàn site
+- 7 agent soát ở màn rộng và điện thoại, tìm ra 61 lỗi; phần lớn là phản hồi hiện xa chỗ thao tác.
+- **Menu điện thoại:** xuống hàng riêng, đủ 5 mục, không cuộn ngang.
+- **Xưởng:**
+  - sân khấu và dòng kết quả vừa một màn; điện thoại có sân khấu dính đầu màn khi đang chỉnh núm;
+  - chọn đá thì cuộn về sân khấu; "So với…" chỉ còn một danh sách;
+  - nhãn kính lọc Chelsea, kính hiển vi, cân carat rõ trạng thái.
+- **Hai bàn:**
+  - kết quả bàn phân loại trải đủ bề rộng; máy quay 3D thấy đủ khay và nhãn;
+  - bàn phân cấp trên điện thoại gọn hơn; nút kính lúp đổi nhãn theo trạng thái.
+- **Ca kiểm định:**
+  - đầu trang gọn; màn kết ghi rõ kết luận và lời khai của khách, nút "Mẫu tiếp" lên trên;
+  - bảng núm báo "Đã ghi vào sổ"; nút −/+ giữ để chạy nhanh;
+  - "Kết luận" thay "Đóng dấu".
+- **Kho:** nút mở trang luôn hiện trong khung xem trước; bảng gọn cột khi có khung xem trước; danh sách thẳng hàng; ngăn kéo thư mục khoá cuộn.
+- **Trang khác:** so sánh không tràn ở 375; bảng nhóm gọn cột nhãn; Lịch sử có tên dụng cụ trên dòng, ô lọc phản hồi khi gõ; nút Mục lục nổi tự ẩn khi cuộn xuống.
+- **Bao thể nằm trong đá:** vùng bao thể co theo đúng khối đá (tinh thể dài, đá thô nằm ngang, cabochon); đã kiểm mọi dạng khối.
+
 ## Còn treo
 - Chưa xem bản deploy v8.6.
 - Chưa có typecheck: máy chưa cài `typescript`, cần chủ dự án đồng ý.

@@ -105,15 +105,15 @@ test('GD-4: kenhNham là phép đo đầu tiên trên bàn tách được nghi v
   }
 });
 
-test('GD-7: nhãn nút đóng dấu', () => {
+test('GD-7: nhãn nút kết luận', () => {
   const trong = nhanDongDau('Spinel', 0);
   assert.ok(trong.nut.includes('khi chưa đo'));
-  assert.equal(trong.nut, 'Đóng dấu khi chưa đo: Spinel');
+  assert.equal(trong.nut, 'Kết luận khi chưa đo: Spinel');
   assert.equal(trong.dong, 'Sổ chưa có phép đo nào.');
-  assert.deepEqual(nhanDongDau('Spinel', 1), { nut: 'Đóng dấu: Spinel', dong: null });
+  assert.deepEqual(nhanDongDau('Spinel', 1), { nut: 'Kết luận: Spinel', dong: null });
   // Ca tập không đổi; chưa chọn nghi vấn thì như cũ.
-  assert.deepEqual(nhanDongDau('Spinel', 0, true), { nut: 'Đóng dấu: Spinel', dong: null });
-  assert.deepEqual(nhanDongDau(null, 0), { nut: 'Chọn một nghi vấn để đóng dấu', dong: null });
+  assert.deepEqual(nhanDongDau('Spinel', 0, true), { nut: 'Kết luận: Spinel', dong: null });
+  assert.deepEqual(nhanDongDau(null, 0), { nut: 'Chọn một nghi vấn để kết luận', dong: null });
   // Không gợi ý dụng cụ.
   const ten = DANH_MUC.map((t) => t.ten.toLocaleLowerCase('vi'));
   for (const s of [trong.nut, trong.dong!]) assert.ok(!ten.some((t) => s.toLocaleLowerCase('vi').includes(t)), s);

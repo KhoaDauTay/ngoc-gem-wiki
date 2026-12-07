@@ -131,6 +131,21 @@
 @media (max-width: 40rem) {
   .xg-nhin { max-height: min(45svh, 100vw); }
   .xg-cot-trai[data-dinh] { position: sticky; top: 0; z-index: 3; background: var(--nen); box-shadow: 0 6px 8px -6px rgb(19 33 42 / 0.35); }
+  /* Trang một dụng cụ: sân khấu gọn hơn (≈ 36svh) để khi dính vẫn còn hơn nửa màn cho núm. */
+  .xg-dc .xg-nhin { aspect-ratio: auto; height: min(36svh, 100vw); max-height: none; }
+  .xg-dc .xg-thay { font-size: 0.9rem; line-height: 1.45; min-height: calc(1.45em * 2); }
+}
+/* Trang một dụng cụ: sân khấu có chiều cao cố định ở mọi bề rộng, hàng lưới co theo khung (không theo cỡ hình bên trong). */
+.xg-dc .xg-nhin { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+/* Trang một dụng cụ, desktop: sân khấu có chiều cao xác định (nội dung height:100% co theo), sân khấu + dòng kết quả
+   lọt một màn; cột trái dính khi cuộn núm dài. */
+@media (min-width: 64rem) {
+  .xg-dc .xg-nhin { min-height: 0; height: clamp(20rem, calc(100svh - 20rem), 36rem); }
+  .xg-dc .xg-cot-trai { position: sticky; top: 0.75rem; }
+}
+/* Máy tính bảng: không để sân khấu vuông cao bằng cả bề ngang. */
+@media (min-width: 40.01rem) and (max-width: 63.99rem) {
+  .xg-dc .xg-nhin { aspect-ratio: auto; height: min(55svh, 36rem); }
 }
 
 /* B. Núm; C. Vì sao */
@@ -170,9 +185,9 @@
 .xg-chon-vung { margin-bottom: 1rem; display: grid; gap: 0.6rem; }
 .xg-dang-dat { margin: 0; font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: center; }
 .xg-dang-dat a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
-.xg-so-vung { display: grid; gap: 0.5rem; padding-top: 0.6rem; border-top: 1px dashed var(--ke); }
-.xg-so-vung[hidden] { display: none; }
-.xg-so-vung h3 { margin: 0; font: 500 1rem/1.3 var(--serif); }
+.xg-chon[hidden], .xg-che-do[hidden], .xg-nut[hidden] { display: none; }
+.xg-che-do { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.xg-che-do .xg-bo-so { margin-left: auto; }
 
 /* E. Điều nên thử */
 .xg-nen-thu { margin-bottom: 1rem; }

@@ -224,14 +224,14 @@ export function luc(ms: number, bay = Date.now()): string {
   return rtf.format(Math.round(giay / 86400), 'day');
 }
 
-// ---------- "Bài viết ghi gì" (v3 PD-2) ----------
+// ---------- "Xem trích từ bài" (v3 PD-2, trước gọi "Bài viết ghi gì") ----------
 type NoiDungBai = string | Node | (string | Node)[];
 
 /**
  * Điều bài viết ghi cho đá đang đặt, gập sẵn ở cuối bảng núm: người dùng nhìn dụng cụ trước, muốn đối chiếu thì mở.
  * Thay cho dòng "Bài ghi: …" in sẵn dưới núm (v1–v2). Không bao giờ mở sẵn. Chuỗi được gán bằng textContent.
  */
-export function baiGhi(noiDung: NoiDungBai, tieuDe = 'Bài viết ghi gì'): HTMLDetailsElement {
+export function baiGhi(noiDung: NoiDungBai, tieuDe = 'Xem trích từ bài'): HTMLDetailsElement {
   const d = document.createElement('details');
   d.className = 'xg-bai-ghi';
   const s = document.createElement('summary');

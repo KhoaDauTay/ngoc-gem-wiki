@@ -148,19 +148,24 @@ export const taoThiKinh: TaoThiKinh = (ui, khung) => {
   let henChot = 0;
   /** Khung tròn hẹp (< KHUNG_NHO px): chữ to hơn. */
   let nho = false;
+  /** Cỡ khung tròn (px CSS) lần đo gần nhất. */
+  let khungPx = 0;
 
   // Khung tròn 72% cạnh ngắn của sân khấu.
   const coLai = () => {
     const c = Math.round(0.72 * Math.min(khung.clientWidth, khung.clientHeight));
     if (c > 0) {
       goc.style.setProperty('--tk-co', `${c}px`);
+      if (Math.abs(c - khungPx) >= 8) cuaSoCu = '';
+      khungPx = c;
       const n = c < KHUNG_NHO;
       if (n !== nho) { nho = n; cuaSoCu = ''; }
     }
   };
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(coLai) : null;
   ro?.observe(khung);
-  const coChu = () => (nho ? 5.2 : 4.6);
+  // Review UI/UX 47: số thang không nhỏ hơn 12 px trên màn hình (đơn vị khung 100 = khungPx px).
+  const coChu = () => Math.max(nho ? 5.2 : 4.6, khungPx ? Math.min(6.4, 1200 / khungPx) : 0);
 
   roi.addEventListener('click', () => {
     khung.dispatchEvent(new CustomEvent('thi-kinh:roi', { bubbles: true }));
