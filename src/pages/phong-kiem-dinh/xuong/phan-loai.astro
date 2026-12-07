@@ -66,7 +66,7 @@ const nhung = {
               <li>
                 <button type="button" class="xg-nut pl-dc" data-dc={h.ma} aria-pressed="false" draggable="true">
                   <img src={`/xuong/${h.ma}.svg`} alt="" width="28" height="28" />
-                  <span>{h.ten}</span>
+                  <span class="pl-dc-chu"><span>{h.ten}</span><small data-chua-ghi-chu hidden>bài chưa ghi</small></span>
                 </button>
               </li>
             ))}
@@ -81,7 +81,7 @@ const nhung = {
                 <li><strong>{KHAY[k].ten}</strong>: {KHAY[k].laGi.toLocaleLowerCase('vi')}. <a href={KHAY[k].bai.href}>{KHAY[k].bai.ten}</a></li>
               ))}
             </ul>
-            <p>Ô ghi “Cần phòng lab”: bài ghi phát hiện được nhưng cần máy phân tích. “Chưa phát hiện được”: không thấy dấu hiệu không có nghĩa là chưa xử lý. “Bài không ghi”: bài chưa có câu nào cho dụng cụ đó.</p>
+            <p>Ô ghi “Cần phòng lab”: bài ghi phát hiện được nhưng cần máy phân tích. “Chưa phát hiện được”: không thấy dấu hiệu không có nghĩa là chưa xử lý. “Bài không ghi”: bài chưa có câu nào cho dụng cụ đó. Dụng cụ viền nét đứt: bài chưa ghi gì cho mọi mẫu trên bàn.</p>
             <p><a href="/chu-de/phan-loai-da-quy/#moi-dung-cu-thay-duoc-gi">Mỗi dụng cụ thấy được gì</a></p>
           </div>
         </details>
@@ -188,6 +188,12 @@ const nhung = {
   .pl-dc { width: 100%; justify-content: flex-start; }
   .pl-dc img { width: 28px; height: 28px; flex: none; }
   .pl-dc[aria-pressed='true'] img { filter: invert(1); }
+  /* Dụng cụ bài không ghi gì cho cả bàn của đá đang bày: mờ sẵn, viền nét đứt, vẫn bấm được. */
+  .pl-dc-chu { display: grid; min-width: 0; line-height: 1.25; }
+  .pl-dc-chu small { font-size: 0.75rem; font-weight: 400; }
+  .pl-dc-chu small[hidden] { display: none; }
+  .pl-dc[data-chua-ghi]:not([aria-pressed='true']) { color: var(--phu); border-color: var(--ke); border-style: dashed; }
+  .pl-dc[data-chua-ghi]:not([aria-pressed='true']) img { opacity: 0.45; }
   /* Giá dụng cụ luôn trong tầm tay khi cuộn qua các khay.
      Màn rộng: cột phải dính đầu màn. Màn hẹp: giá thành một dải nút cuộn ngang, dính đầu màn, nằm trên bàn. */
   @media (min-width: 64rem) {
@@ -202,7 +208,7 @@ const nhung = {
     .pl .xg-num h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .pl .pl-gia { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
     .pl .pl-gia li { flex: none; scroll-snap-align: start; }
-    .pl .pl-dc { width: auto; white-space: nowrap; }
+    .pl .pl-dc { width: auto; height: 100%; white-space: nowrap; }
   }
 
   .pl-visao ul { margin: 0.25rem 0 0.6rem; padding-left: 1.1rem; display: grid; gap: 0.3rem; }
@@ -240,7 +246,7 @@ const nhung = {
   import { napDuLieuBoSung } from '../../../xuong/nap';
   import { THEO_MA } from '../../../xuong/hop-dong';
   import { ghiDoXuong } from '../../../game/luu';
-  import { dungBan, tomO, laHang, CHU_KIEU, TEN_HANG, type HangDungCu, type KhayBan, type MauKhay } from '../../../xuong/phan-loai';
+  import { dungBan, hangKhongGhi, tomO, laHang, CHU_KIEU, TEN_HANG, type HangDungCu, type KhayBan, type MauKhay } from '../../../xuong/phan-loai';
   import type { DaGame } from '../../../game/kiem-dinh';
   import type { DuLieuXuong } from '../../../xuong/hop-dong';
 
@@ -657,6 +663,17 @@ const nhung = {
     dat(false);
   });
 
+  /** Giá dụng cụ: mờ sẵn dụng cụ bài không ghi gì cho cả bàn của đá đang bày (vẫn bấm được). */
+  function danhDauKhongGhi() {
+    const kg = hangKhongGhi(ban);
+    for (const b of nutDc) {
+      const co = kg.has(b.dataset.dc as HangDungCu);
+      b.toggleAttribute('data-chua-ghi', co);
+      const chu = b.querySelector<HTMLElement>('[data-chua-ghi-chu]');
+      if (chu) chu.hidden = !co;
+    }
+  }
+
   // ---------- Đá ----------
   async function bayDa() {
     if (!da) return;
@@ -675,6 +692,7 @@ const nhung = {
       daThu = new Set([...docThu(da)].filter((x) => theoId.has(x.split('|')[1])));
       mauChon = null;
       thay.textContent = '';
+      danhDauKhongGhi();
       veBan();
       veBang();
       ve3D(ban3D());

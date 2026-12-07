@@ -104,10 +104,29 @@ Tất cả lên `main` ngày 2026-12-07. Bản deploy v8.6 chưa được xem l�
 - **Trang khác:** so sánh không tràn ở 375; bảng nhóm gọn cột nhãn; Lịch sử có tên dụng cụ trên dòng, ô lọc phản hồi khi gõ; nút Mục lục nổi tự ẩn khi cuộn xuống.
 - **Bao thể nằm trong đá:** vùng bao thể co theo đúng khối đá (tinh thể dài, đá thô nằm ngang, cabochon); đã kiểm mọi dạng khối.
 
+## Mỏ, bản đồ, thuật ngữ (e550f91)
+- **/mo/:** chọn đá ở phần "Thêm" thì cuộn tới bản đồ; danh sách mỏ Việt Nam nổi hoặc mờ theo đá đang lọc.
+- **Bản đồ thế giới:** chạm gần chấm là chọn; thẻ nơi đó hiện ngay dưới bản đồ.
+- **Bản đồ mỏ Việt Nam:** nhãn mỏ gần nhau xếp thành cột, không đè nhau.
+- **/thuat-ngu/:** thanh A–Z nhảy đúng chỗ, đánh dấu chữ đang đọc.
+- **Đá này từ đâu:** bản đồ kết quả phóng vào các chấm; nhãn link đúng đích.
+
+## Nối Đọc – Xưởng – Ca, tra theo số đo
+Làm theo báo cáo review sản phẩm (`docs/nang-cap/review-san-pham.md`).
+- **Bản đồ thông số `/ban-do-thong-so/`:** 107 đá thành hộp trên hai trục chiết suất × tỷ trọng; kéo khung "vùng đo của tôi" để thấy đá nào còn lại. Nhận `?cs=&tt=` (số hoặc khoảng) và `?da=a,b`.
+- **Tra theo số đo trong Kho:** thư mục mới, `/da/?cs=1.76&tt=4`; dung sai sửa được; nhận khoảng `tt=3.05-3.33` (từ chất lỏng nặng). Ô lọc tìm cả tên ở chợ.
+- **Trang đá:** nút "Đo" ở mỗi hàng đo được trong bảng kiểm định, mở thẳng dụng cụ Xưởng; mục Dễ nhầm có "Đặt cạnh nhau trong Xưởng"; khối Thử trong Xưởng xếp theo thứ tự bảng của bài.
+- **So sánh:** khối "Đặt cả hai lên dụng cụ"; dải chiết suất, tỷ trọng trên cùng một trục; thêm hàng lưỡng chiết, đa sắc, phát quang, cát khai.
+- **Xưởng:** sau khi tự đọc ra số, có link "Đá nào có số này" (theo số người dùng đọc). Trang mới **Đo ở nhà**: cân thuỷ tĩnh bằng cân của mình, có sai số.
+- **Nối:** thẻ Thử dụng cụ trong bài hiện dấu đã thử; loạt bài kiểm định có dòng "Tự đo ở Xưởng"; màn kết khi kết luận sai có link so sánh hai đá; Thật hay giả có "Soi ở kính hiển vi".
+- **Thang số:** trang thuật ngữ đo được (chiết suất, tỷ trọng…) và trang nhóm có thang các đá; gõ "1,76" ở ô tìm kiếm có dòng tra đá theo số.
+- **Lịch sử:** kiểu xem "Theo đá", mỗi đá một thẻ, ô trống là dụng cụ chưa thử.
+- **Hai bàn:** bàn phân loại làm mờ dụng cụ bài chưa ghi; phiếu bàn phân cấp được lưu, in được.
+
 ## Còn treo
 - Chưa xem bản deploy v8.6.
 - Chưa có typecheck: máy chưa cài `typescript`, cần chủ dự án đồng ý.
 - Chưa chụp ảnh mẫu 3D để so sánh.
 - 17 đá chưa có bao thể vì chưa có nguồn.
 - Lỗi kéo sợi chỉ ở khúc xạ kế chưa tái hiện được.
-- Ô lọc Kho chưa tìm theo tên ở chợ (`tenKhac`).
+- Ý đột phá cho đợt sau: hồ sơ mẫu vật đi qua mọi dụng cụ, mẫu giả định tự chỉnh số, bàn đôi cho cặp dễ nhầm, thêm dụng cụ phụ cho bàn thẩm định.

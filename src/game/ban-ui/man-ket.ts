@@ -207,6 +207,20 @@ const DC_CUA = (ma: MaPhepDo): MaDungCu | null =>
     : ma === 'catKhai' || ma === 'baoThe' || ma === 'dauVet' ? 'kinh-lup'
     : null;
 
+// ---------- So sánh cặp vừa nhầm ----------
+/**
+ * Link "So sánh X và Y" (/so-sanh/?a=&b=) khi đã chọn sai ít nhất một lần: X = nghi vấn chọn sai đầu tiên, Y = đáp án.
+ * Mọi đá trong dữ liệu game đều có trang (slug lấy từ collection da), chỉ cần hai slug khác nhau. Không nói dụng cụ nào
+ * tách được cặp: bảng so sánh chỉ đặt hai bài cạnh nhau.
+ */
+export function linkSoSanh(ca: CaBan, doanSai: string[]): { href: string; chu: string } | null {
+  const x = doanSai.map((s) => ca.nghiVan.find((d) => d.slug === s)).find(Boolean);
+  const y = ca.dapAn;
+  if (!x || !x.slug || !y.slug || x.slug === y.slug) return null;
+  const q = new URLSearchParams({ a: x.slug, b: y.slug });
+  return { href: `/so-sanh/?${q}`, chu: `So sánh ${x.ten} và ${y.ten}` };
+}
+
 // ---------- Màn kết một mẫu ----------
 export const taoManKet: TaoManKet = (k: KetQuaMau, hd) => {
   const { ca, dc } = k;
@@ -265,7 +279,10 @@ export const taoManKet: TaoManKet = (k: KetQuaMau, hd) => {
   // Một link (Đọc bài) + nút Mẫu tiếp; link Lịch sử nằm ở tổng kết ca trực. v5 GD-10: ca luyện mỏ đúng loài thêm link trang mỏ.
   const mo = ca.mo && k.ket !== 'sai' && !k.thu
     ? tao('a', { href: `/mo/${ca.mo.slug}/`, class: 'mk-phu' }, `Mỏ ${ca.mo.ten}`) : '';
-  hangCuoi.append(doc, mo, tiep);
+  // Đã chọn sai: link so sánh cặp vừa nhầm (kiểu link phụ như link mỏ).
+  const ss = linkSoSanh(ca, k.doanSai);
+  const soSanh = ss ? tao('a', { href: ss.href, class: 'mk-phu' }, ss.chu) : '';
+  hangCuoi.append(doc, mo, soSanh, tiep);
   return khoi;
 };
 

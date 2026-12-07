@@ -1,5 +1,6 @@
 ---
-// Trang riêng của một thuật ngữ (v4 PD-6): tên, tên tiếng Anh, định nghĩa, "Gặp trong" (mọi bài gắn {% tu %}),
+// Trang riêng của một thuật ngữ (v4 PD-6): tên, tên tiếng Anh, định nghĩa, "Gặp trong" (mọi bài gắn {% tu %}, tách
+// Bài chủ đề / Đá / Nhóm và mỏ; thuật ngữ đo được thì khối Đá là thang số ThangThongSo),
 // thuật ngữ cùng nhóm và "Thử ở Xưởng" khi thuật ngữ là một dụng cụ có trên mục Xưởng.
 // Không in nguồn (nguồn chỉ ở bài viết). Trang mục /thuat-ngu/ giữ neo #slug cho link cũ.
 import { getCollection } from 'astro:content';
@@ -10,6 +11,7 @@ import { taoDuLieuGame } from '../../game/xuat-du-lieu';
 import { THEO_MA, coTrenMuc, type MaXuong } from '../../xuong/hop-dong';
 import { coDungCu } from '../../xuong/nap';
 import { urlXuong } from '../../xuong/lien-ket-bai';
+import ThangThongSo, { type TruongThang } from '../../components/ThangThongSo.astro';
 
 export async function getStaticPaths() {
   const ds = await getCollection('thuatNgu');
@@ -36,6 +38,9 @@ const tenNhom = NHOM_THUAT_NGU.find((n) => n.value && n.value === data.nhom)?.la
 
 // Thuật ngữ là dụng cụ (hay tính chất chỉ một dụng cụ của Xưởng đo trực tiếp) → mã dụng cụ.
 const DUNG_CU_CUA_TU: Record<string, MaXuong> = {
+  'chiet-suat': 'khuc-xa-ke',
+  'luong-chiet': 'khuc-xa-ke',
+  'ty-trong': 'chat-long',
   'kinh-lup': 'kinh-lup',
   'kinh-hien-vi': 'hien-vi',
   'do-cung': 'do-cung',
@@ -49,8 +54,23 @@ const DUNG_CU_CUA_TU: Record<string, MaXuong> = {
   'uv-song-ngan': 'uv',
 };
 const ma = DUNG_CU_CUA_TU[entry.id];
+const daGame = (await taoDuLieuGame()).da;
 let dungCu = ma ? THEO_MA.get(ma) : undefined;
-if (dungCu && !(coDungCu(dungCu.ma) && coTrenMuc(dungCu, (await taoDuLieuGame()).da))) dungCu = undefined;
+if (dungCu && !(coDungCu(dungCu.ma) && coTrenMuc(dungCu, daGame))) dungCu = undefined;
+
+// Thuật ngữ đo được: khối "Đá" thành thang số của mọi đá có số đó (không chỉ đá có gắn thuật ngữ trong bài).
+const THANG: Record<string, { truong: TruongThang; tieuDe: string; banDo?: true }> = {
+  'chiet-suat': { truong: 'chietSuat', tieuDe: 'Chiết suất', banDo: true },
+  'ty-trong': { truong: 'tyTrong', tieuDe: 'Tỷ trọng', banDo: true },
+  'do-cung': { truong: 'doCung', tieuDe: 'Độ cứng Mohs' },
+  'luong-chiet': { truong: 'luongChiet', tieuDe: 'Lưỡng chiết' },
+};
+const thang = THANG[entry.id];
+
+// "Gặp trong" tách theo loại trang: bài chủ đề, đá, rồi nhóm và mỏ.
+const baiChuDe = bai.filter((b) => b.href.startsWith('/chu-de/'));
+const baiDa = bai.filter((b) => b.href.startsWith('/da/'));
+const baiKhac = bai.filter((b) => !b.href.startsWith('/chu-de/') && !b.href.startsWith('/da/'));
 
 const moTa = data.dinhNghia.length > 155 ? `${data.dinhNghia.slice(0, 152).trimEnd()}…` : data.dinhNghia;
 ---
@@ -67,11 +87,35 @@ const moTa = data.dinhNghia.length > 155 ? `${data.dinhNghia.slice(0, 152).trimE
         </p>
       )}
 
-      {bai.length > 0 && (
-        <section aria-labelledby="gap" data-pagefind-ignore>
-          <h2 id="gap">Gặp trong <span class="so">{bai.length} bài</span></h2>
+      {baiChuDe.length > 0 && (
+        <section aria-labelledby="gap-bai" data-pagefind-ignore>
+          <h2 id="gap-bai">Bài chủ đề <span class="so">{baiChuDe.length} bài</span></h2>
           <ul class="ds-bai">
-            {bai.map((b) => <li><a href={b.href}>{b.ten}</a></li>)}
+            {baiChuDe.map((b) => <li><a href={b.href}>{b.ten}</a></li>)}
+          </ul>
+        </section>
+      )}
+
+      {thang ? (
+        <section aria-labelledby="gap-da" data-pagefind-ignore>
+          <h2 id="gap-da">Đá</h2>
+          <ThangThongSo ds={daGame} truong={thang.truong} tieuDe={thang.tieuDe} id="thang" moiDong={false} />
+          {thang.banDo && <p class="ban-do"><a href="/ban-do-thong-so/">Xem trên bản đồ thông số</a></p>}
+        </section>
+      ) : baiDa.length > 0 && (
+        <section aria-labelledby="gap-da" data-pagefind-ignore>
+          <h2 id="gap-da">Đá <span class="so">{baiDa.length} đá</span></h2>
+          <ul class="chip">
+            {baiDa.map((b) => <li><a href={b.href}>{b.ten}</a></li>)}
+          </ul>
+        </section>
+      )}
+
+      {baiKhac.length > 0 && (
+        <section aria-labelledby="gap-khac" data-pagefind-ignore>
+          <h2 id="gap-khac">Nhóm khoáng vật và mỏ</h2>
+          <ul class="chip">
+            {baiKhac.map((b) => <li><a href={b.href}>{b.ten}</a></li>)}
           </ul>
         </section>
       )}
@@ -117,5 +161,8 @@ const moTa = data.dinhNghia.length > 155 ? `${data.dinhNghia.slice(0, 152).trimE
     background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px; text-decoration: none; box-shadow: none;
   }
   .chip a:hover { border-color: var(--lien-ket); }
+  @media (pointer: coarse) { .chip a { min-height: 2.75rem; } }
   .ve-muc { margin-top: 2.5rem; color: var(--phu); }
+  .ban-do { margin: 0.75rem 0 0; }
+  .ban-do a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 500; }
 </style>

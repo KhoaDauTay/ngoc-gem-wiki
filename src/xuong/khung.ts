@@ -1,7 +1,7 @@
 // Khung trang Xưởng (phía trình duyệt): URL ?da=&so=, ô chọn đá tìm không dấu, "So với…", ghi Lịch sử,
 // dòng "Bạn đang thấy". Không import three.js, không import dữ liệu game: trang đưa sẵn danh sách đá gọn.
 import { docSo, ghiDoXuong, type BanGhi } from '../game/luu.ts';
-import type { MaXuong } from './hop-dong.ts';
+import type { MaXuong, SoDoc } from './hop-dong.ts';
 import { tenHaiDong } from '../ten-da.ts';
 
 /** Một đá trong ô chọn: chỉ những gì cần để vẽ chip (trang dựng lúc build từ DaGame). */
@@ -87,11 +87,16 @@ export type OChonDa = {
 /**
  * Dựng ô tìm + hàng chip trong `goc`. Mỗi chip là nút thật (aria-pressed), ≥ 44px.
  * `nhan` là nhãn đọc màn hình của ô tìm.
+ * `ngoai` (2.9): đá không chọn được ở đây (vd. bài chưa ghi số cho dụng cụ này), gom trong một <details> gập sẵn dưới
+ * hàng chip, mỗi đá là link về bài. Ô tìm lọc cả mục này; chỉ mục này có đá khớp thì tự mở.
  */
 export function ganOChonDa(
   goc: HTMLElement,
   ds: DaChon[],
-  opt: { nhan: string; dangChon?: string | null; khiChon(slug: string): void; toiDa?: number },
+  opt: {
+    nhan: string; dangChon?: string | null; khiChon(slug: string): void; toiDa?: number;
+    ngoai?: { ds: DaChon[]; tieuDe(n: number): string };
+  },
 ): OChonDa {
   const id = `xg-tim-${Math.random().toString(36).slice(2, 7)}`;
   goc.classList.add('xg-chon');
@@ -118,6 +123,34 @@ export function ganOChonDa(
   trong.hidden = true;
   trong.textContent = 'Không có đá nào khớp.';
   goc.append(nhan, o, dsEl, trong);
+
+  // Mục gập "đá chưa có số": link về bài, không phải nút chọn.
+  let ngoaiEl: HTMLDetailsElement | null = null, ngoaiTom: HTMLElement | null = null, ngoaiDs: HTMLUListElement | null = null;
+  if (opt.ngoai?.ds.length) {
+    ngoaiEl = document.createElement('details');
+    ngoaiEl.className = 'xg-ngoai';
+    ngoaiTom = document.createElement('summary');
+    ngoaiDs = document.createElement('ul');
+    ngoaiDs.className = 'xg-ngoai-ds';
+    ngoaiEl.append(ngoaiTom, ngoaiDs);
+    goc.append(ngoaiEl);
+  }
+  function veNgoai(q: string): number {
+    if (!ngoaiEl || !ngoaiDs || !ngoaiTom || !opt.ngoai) return 0;
+    const kq = locDa(opt.ngoai.ds, q);
+    ngoaiEl.hidden = kq.length === 0;
+    ngoaiTom.textContent = opt.ngoai.tieuDe(kq.length);
+    ngoaiDs.replaceChildren(...kq.map((d) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = `/da/${d.slug}/`;
+      a.style.setProperty('--gem', d.mau);
+      a.append(tenChip(d));
+      li.append(a);
+      return li;
+    }));
+    return kq.length;
+  }
 
   let dangChon = opt.dangChon ?? null;
   let goiY: string[] = [];
@@ -164,7 +197,9 @@ export function ganOChonDa(
       li.append(b);
       return li;
     }));
-    trong.hidden = kq.length > 0;
+    const nNgoai = veNgoai(q);
+    trong.hidden = kq.length > 0 || nNgoai > 0;
+    soKhop = kq.length;
     if (nutFocus) {
       const b = dsEl.querySelector<HTMLButtonElement>(`button[data-slug="${CSS.escape(nutFocus)}"]`);
       if (b && !b.disabled) b.focus({ preventScroll: true });
@@ -180,7 +215,14 @@ export function ganOChonDa(
     for (const x of dsEl.querySelectorAll<HTMLButtonElement>('button[data-slug]')) x.setAttribute('aria-pressed', String(x === b));
     opt.khiChon(s);
   });
-  o.addEventListener('input', ve);
+  let soKhop = 0;
+  o.addEventListener('input', () => {
+    ve();
+    // Gõ tên một đá chỉ có trong mục gập thì mở mục; xoá ô tìm thì gập lại.
+    if (!ngoaiEl) return;
+    if (!boDau(o.value)) ngoaiEl.open = false;
+    else if (soKhop === 0 && !ngoaiEl.hidden) ngoaiEl.open = true;
+  });
   // Enter trong ô tìm = chọn đá đầu tiên khớp.
   o.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
@@ -351,6 +393,42 @@ export function chuGiai(chu: string, slug: string): HTMLAnchorElement {
     });
   }
   return a;
+}
+
+// ---------- "Đá nào có số này" (2.9) ----------
+/** Số trong URL Kho: dấu chấm, bỏ số 0 thừa, tối đa 3 chữ số lẻ. */
+const soUrl = (x: number) => String(Number(x.toFixed(3)));
+const huu = (x: number | undefined): x is number => typeof x === 'number' && Number.isFinite(x) && x > 0;
+
+/**
+ * Link Kho tra theo số người dùng tự đọc: /da/?cs=1.762, /da/?tt=3.33, khoảng giữa hai lọ /da/?tt=3.05-3.33.
+ * null = không có số nào dùng được.
+ */
+export function urlTraSo(s: SoDoc | null | undefined): string | null {
+  if (!s) return null;
+  const q: string[] = [];
+  if (huu(s.cs)) q.push(`cs=${soUrl(s.cs)}`);
+  if (huu(s.tt)) q.push(`tt=${soUrl(s.tt)}`);
+  else if (huu(s.ttTu) && huu(s.ttDen) && s.ttTu < s.ttDen) q.push(`tt=${soUrl(s.ttTu)}-${soUrl(s.ttDen)}`);
+  return q.length ? `/da/?${q.join('&')}` : null;
+}
+
+/**
+ * Tỷ trọng người dùng đọc ra từ các lần thả một đá vào chất lỏng nặng (mỗi lọ lấy lần thả cuối).
+ * Lơ lửng ở lọ nào: tt = lọ đó (lần thả gần nhất). Không thì: chìm ở lọ nặng nhất trong số lọ chìm, nổi ở lọ nhẹ nhất
+ * trong số lọ nổi, lọ chìm nhẹ hơn lọ nổi → khoảng giữa hai lọ. Mâu thuẫn hay chưa đủ hai phía: null.
+ */
+export function soDocTuCacLo(lan: { tyTrong: number; ket: 'noi' | 'lo-lung' | 'chim' }[]): SoDoc | null {
+  const theoLo = new Map<number, 'noi' | 'lo-lung' | 'chim'>();
+  for (const l of lan) { theoLo.delete(l.tyTrong); theoLo.set(l.tyTrong, l.ket); }
+  const ds = [...theoLo];
+  const loLung = ds.filter(([, k]) => k === 'lo-lung');
+  if (loLung.length) return { tt: loLung[loLung.length - 1]![0] };
+  const chim = ds.filter(([, k]) => k === 'chim').map(([t]) => t);
+  const noi = ds.filter(([, k]) => k === 'noi').map(([t]) => t);
+  if (!chim.length || !noi.length) return null;
+  const tu = Math.max(...chim), den = Math.min(...noi);
+  return tu < den ? { ttTu: tu, ttDen: den } : null;
 }
 
 // ---------- "Bạn đang thấy" ----------

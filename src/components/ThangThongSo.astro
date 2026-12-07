@@ -1,0 +1,288 @@
+---
+// Thang thông số: một trục số ngang, mỗi đá một vạch (giá trị đơn) hay một khoảng, tô màu nhận diện.
+// Rê chuột hay focus hiện tên và số; bấm mở bài. Trên màn cảm ứng, chạm lần đầu hiện tên kèm nút mở bài.
+// Ít đá (≤ 12): mỗi đá một dòng có tên bên trái. Nhiều đá: xếp khít các khoảng không chồng nhau vào chung một làn.
+// Số lấy từ thongSo đã đọc bằng docThongSo (game/doc-thong-so.ts) và bảng kiểm định của bài; không in nguồn, chỉ link bài.
+// DOM xếp theo số từ thấp tới cao: trình đọc màn hình đọc được thành một danh sách văn bản.
+import type { DaGame } from '../game/kiem-dinh';
+import type { GiaTriSo } from '../game/doc-thong-so';
+import { soViet } from '../game/doc-thong-so';
+import { tenDayDu } from '../ten-da';
+
+export type TruongThang = 'chietSuat' | 'tyTrong' | 'doCung' | 'luongChiet';
+
+interface Props {
+  ds: DaGame[];
+  truong: TruongThang;
+  /** Chú thích của hình, vd. "Chiết suất". */
+  tieuDe: string;
+  id: string;
+  /** Ép kiểu hiển thị; mặc định ≤ 12 đá thì mỗi đá một dòng. */
+  moiDong?: boolean;
+}
+
+const { ds, truong, tieuDe, id, moiDong } = Astro.props;
+const LAY: Record<TruongThang, (d: DaGame) => GiaTriSo | null | undefined> = {
+  chietSuat: (d) => d.thongSo.chietSuat,
+  tyTrong: (d) => d.thongSo.tyTrong,
+  doCung: (d) => d.thongSo.doCung,
+  luongChiet: (d) => d.kiemDinh?.luongChiet,
+};
+
+const muc = ds
+  .map((d) => ({ d, g: LAY[truong](d) }))
+  .filter((x): x is { d: DaGame; g: GiaTriSo } => !!x.g)
+  .sort((a, b) => a.g.min - b.g.min || a.g.max - b.g.max || a.d.ten.localeCompare(b.d.ten, 'vi'));
+
+// Trục: bước "tròn" cho khoảng 4–8 vạch chia, mép trục làm tròn ra ngoài theo bước.
+const BUOC = [0.001, 0.002, 0.005, 0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5];
+const tron = (x: number) => Math.round(x * 1e6) / 1e6;
+function truc(thap: number, cao: number) {
+  const buoc = BUOC.find((b) => Math.max(cao - thap, 1e-6) / b <= 7) ?? 10;
+  const lo = tron(Math.floor(thap / buoc) * buoc);
+  let hi = tron(Math.ceil(cao / buoc) * buoc);
+  if (hi <= lo) hi = tron(lo + buoc);
+  const chuSo = Math.max(0, -Math.floor(Math.log10(buoc) + 1e-9) + (String(buoc).includes('25') ? 1 : 0));
+  const vach: { x: number; chu: string }[] = [];
+  for (let v = lo; v <= hi + buoc / 2; v = tron(v + buoc)) vach.push({ x: ((v - lo) / (hi - lo)) * 100, chu: soViet(v, chuSo) });
+  return { lo, hi, vach };
+}
+
+const motDong = moiDong ?? muc.length <= 12;
+const MIN_W = 1.2; // % bề rộng tối thiểu khi xếp làn (vạch giá trị đơn vẽ rộng ít nhất 6px)
+const r2 = (x: number) => Math.round(x * 100) / 100;
+/** Vị trí mọi đá trên một trục [lo, hi]: đá ra ngoài trục bị kẹp ở mép, ghi cờ tràn để vẽ dấu. */
+function bo(lo: number, hi: number) {
+  const vi = (x: number) => Math.min(Math.max(((x - lo) / (hi - lo)) * 100, 0), 100);
+  const cuoiLan: number[] = [];
+  const ds = muc.map(({ g }) => {
+    const x = vi(g.min);
+    const w = vi(g.max) - x;
+    let lan = 0;
+    if (!motDong) {
+      lan = cuoiLan.findIndex((c) => c + 0.4 <= x);
+      if (lan < 0) lan = cuoiLan.length;
+      cuoiLan[lan] = x + Math.max(w, MIN_W);
+    }
+    const doan = g.doan.map((s) => {
+      const a = vi(s.min);
+      const b = vi(s.max);
+      return w > 0 ? { x: r2(((a - x) / w) * 100), w: r2(((b - a) / w) * 100) } : { x: 0, w: 100 };
+    });
+    const tran = g.max < lo ? 'trai' : g.min > hi ? 'phai' : g.min < lo ? 'trai' : g.max > hi ? 'phai' : '';
+    return { x: r2(x), w: r2(w), lan, doan, tran };
+  });
+  return { ds, soLan: motDong ? muc.length : cuoiLan.length };
+}
+
+const thap = muc.length ? Math.min(...muc.map((x) => x.g.min)) : 0;
+const cao = muc.length ? Math.max(...muc.map((x) => x.g.max)) : 1;
+const ca = truc(thap, cao);
+const boCa = bo(ca.lo, ca.hi);
+// Vùng đông: bỏ 8% đá thấp nhất và cao nhất theo hai mép; chỉ phóng khi vùng này hẹp hơn nửa trục. Mặc định
+// đang phóng (đá dồn ở vùng giữa); nút bật/tắt để xem cả thang, đá ngoài vùng có mũi nhọn ở mép.
+const phanVi = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.max(0, Math.round(p * (xs.length - 1))))];
+const dong = muc.length >= 20 ? truc(phanVi(muc.map((x) => x.g.min), 0.08), phanVi(muc.map((x) => x.g.max), 0.92)) : null;
+const boDong = dong && dong.hi - dong.lo < (ca.hi - ca.lo) / 2 ? bo(dong.lo, dong.hi) : null;
+
+const ve = muc.map(({ d, g }, i) => ({
+  slug: d.slug, ten: tenDayDu(d), mau: d.mau, goc: g.goc,
+  caNhom: g.co.includes('caNhom') || g.co.includes('tuyLoai'),
+  a: boCa.ds[i], b: boDong?.ds[i],
+}));
+const coNetDut = ve.some((v) => v.caNhom);
+const bien = (v: (typeof ve)[number]) =>
+  `--m:${v.mau};--xa:${v.a.x};--wa:${v.a.w};--la:${v.a.lan}` + (v.b ? `;--xb:${v.b.x};--wb:${v.b.w};--lb:${v.b.lan}` : '');
+---
+{muc.length > 0 && (
+  <figure class:list={['thang-ts', { 'moi-dong': motDong, 'dang-phong': !!boDong }]} id={id} data-thang>
+    <figcaption>
+      <span class="td">{tieuDe}</span>
+      <span class="phu">{muc.length} đá, thấp tới cao{coNetDut && <>; <span class="mau-dut" aria-hidden="true"></span> khoảng của cả nhóm hay tuỳ loài</>}</span>
+      {boDong && <button type="button" class="phong" aria-pressed="true" aria-controls={`${id}-khung`}>Phóng vùng đông đá</button>}
+    </figcaption>
+    <div class="khung" id={`${id}-khung`} style={`--lan-a:${boCa.soLan}` + (boDong ? `;--lan-b:${boDong.soLan}` : '')}>
+      <ul class="lan" role="list">
+        {ve.map((v) => (
+          <li style={bien(v)} data-tran-a={v.a.tran || undefined} data-tran-b={v.b?.tran || undefined}>
+            <a href={`/da/${v.slug}/`} data-ten={v.ten} data-so={v.goc} class:list={{ 'ca-nhom': v.caNhom }}>
+              {motDong && <span class="ten" aria-hidden="true">{v.ten}</span>}
+              <span class="ray">
+                <span class="khoang">
+                  {v.a.doan.map((s, k) => <span class="doan" style={`--da:${s.x};--dw:${s.w}` + (v.b ? `;--db:${v.b.doan[k].x};--dbw:${v.b.doan[k].w}` : '')}></span>)}
+                </span>
+              </span>
+              <span class="an-mat">{v.ten}: {v.goc}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <div class="truc truc-a" aria-hidden="true">
+        {ca.vach.map((t) => <span style={`left:${t.x}%`}>{t.chu}</span>)}
+      </div>
+      {boDong && dong && (
+        <div class="truc truc-b" aria-hidden="true">
+          {dong.vach.map((t) => <span style={`left:${t.x}%`}>{t.chu}</span>)}
+        </div>
+      )}
+      <div class="noi" role="tooltip" hidden>
+        <span class="noi-ten"></span>
+        <span class="noi-so"></span>
+        <a class="noi-mo" href="#" hidden>Mở bài</a>
+      </div>
+    </div>
+  </figure>
+)}
+
+<script>
+  // Một bóng chữ dùng chung cho mỗi thang. Chuột/bàn phím: hiện khi rê hay focus. Cảm ứng: chạm lần đầu chỉ hiện
+  // bóng chữ có nút "Mở bài" (vạch nhỏ hơn 44px), chạm lần hai cùng vạch thì mở bài như link thường.
+  for (const fig of document.querySelectorAll<HTMLElement>('[data-thang]')) {
+    const khung = fig.querySelector<HTMLElement>('.khung')!;
+    const noi = fig.querySelector<HTMLElement>('.noi')!;
+    const noiTen = noi.querySelector<HTMLElement>('.noi-ten')!;
+    const noiSo = noi.querySelector<HTMLElement>('.noi-so')!;
+    const noiMo = noi.querySelector<HTMLAnchorElement>('.noi-mo')!;
+    let dang: HTMLAnchorElement | null = null;
+    const phong = fig.querySelector<HTMLButtonElement>('.phong');
+    phong?.addEventListener('click', () => {
+      const bat = !fig.classList.contains('dang-phong');
+      fig.classList.toggle('dang-phong', bat);
+      phong.setAttribute('aria-pressed', String(bat));
+      an();
+    });
+    let cham = false;
+
+    const hien = (a: HTMLAnchorElement, coNut: boolean) => {
+      dang?.classList.remove('dang');
+      dang = a;
+      a.classList.add('dang');
+      noiTen.textContent = a.dataset.ten ?? '';
+      noiSo.textContent = a.dataset.so ?? '';
+      noiMo.hidden = !coNut;
+      noiMo.href = a.href;
+      noi.hidden = false;
+      const k = khung.getBoundingClientRect();
+      const r = (a.querySelector('.khoang') ?? a).getBoundingClientRect();
+      const w = noi.offsetWidth;
+      const tam = r.left + r.width / 2 - k.left;
+      noi.style.left = `${Math.min(Math.max(tam - w / 2, 0), Math.max(k.width - w, 0))}px`;
+      const tren = r.top - k.top - noi.offsetHeight - 6;
+      noi.style.top = `${tren >= -k.top ? tren : r.bottom - k.top + 6}px`;
+    };
+    const an = () => {
+      dang?.classList.remove('dang');
+      dang = null;
+      noi.hidden = true;
+    };
+
+    fig.addEventListener('pointerdown', (e) => { cham = e.pointerType === 'touch' || e.pointerType === 'pen'; });
+    fig.addEventListener('pointerover', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const a = (e.target as Element).closest<HTMLAnchorElement>('.lan a');
+      if (a) hien(a, false);
+    });
+    fig.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !fig.contains(document.activeElement)) an(); });
+    fig.addEventListener('focusin', (e) => {
+      const a = (e.target as Element).closest<HTMLAnchorElement>('.lan a');
+      if (a && !cham) hien(a, false);
+    });
+    fig.addEventListener('focusout', (e) => { if (!fig.contains(e.relatedTarget as Node)) an(); });
+    fig.addEventListener('click', (e) => {
+      const a = (e.target as Element).closest<HTMLAnchorElement>('.lan a');
+      if (!a || !cham) return;
+      if (dang !== a || noiMo.hidden) {
+        e.preventDefault();
+        hien(a, true);
+      }
+    });
+    fig.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !noi.hidden) an(); });
+    document.addEventListener('pointerdown', (e) => { if (!fig.contains(e.target as Node)) an(); });
+    addEventListener('resize', an, { passive: true });
+  }
+</script>
+
+<style>
+  .thang-ts { margin: 1rem 0 0; max-width: 44rem; }
+  figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin-bottom: 0.6rem; }
+  .td { font: 500 1.1rem/1.3 var(--serif); }
+  .phu { font-size: 0.9rem; color: var(--phu); }
+  .mau-dut { display: inline-block; width: 1.4rem; height: 0.55rem; vertical-align: middle; border: 1.5px dashed var(--phu); border-radius: 2px; }
+
+  .khung { --buoc: 0.75rem; --cao: 0.5rem; position: relative; padding: 0.6rem 0.5rem 0; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
+  .khung { --so-lan: var(--lan-a); }
+  .dang-phong .khung { --so-lan: var(--lan-b); }
+  .lan li { --x: var(--xa); --w: var(--wa); --l: var(--la); }
+  .dang-phong .lan li { --x: var(--xb); --w: var(--wb); --l: var(--lb); }
+  .doan { --d: var(--da); --dd: var(--dw); }
+  .dang-phong .doan { --d: var(--db); --dd: var(--dbw); }
+  .truc-b, .dang-phong .truc-a { display: none; }
+  .dang-phong .truc-b { display: block; }
+  .lan { position: relative; list-style: none; margin: 0; padding: 0; height: calc(var(--so-lan) * var(--buoc)); }
+  .lan li { position: absolute; top: calc(var(--l) * var(--buoc)); left: calc(var(--x) * 1%); width: max(calc(var(--w) * 1%), 6px); height: var(--buoc); }
+  .lan a { display: block; position: relative; height: 100%; color: inherit; text-decoration: none; box-shadow: none; outline: none; }
+  .ray, .khoang { position: absolute; inset: 0; }
+  .doan {
+    position: absolute; top: calc((var(--buoc) - var(--cao)) / 2); left: calc(var(--d) * 1%); width: calc(var(--dd) * 1%); height: var(--cao); min-width: 6px;
+    background: var(--m); border-radius: 2px; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--m) 55%, #13212a);
+  }
+  .ca-nhom .doan { background: color-mix(in oklab, var(--m) 35%, var(--nhan)); box-shadow: none; outline: 1.5px dashed color-mix(in oklab, var(--m) 50%, #13212a); outline-offset: -1.5px; }
+  .lan a:hover .doan, .lan a.dang .doan { box-shadow: 0 0 0 2px var(--nhan), 0 0 0 4px var(--muc); z-index: 1; }
+  .lan a:focus-visible .doan { box-shadow: 0 0 0 2px var(--nhan), 0 0 0 4px var(--lien-ket); }
+  .lan li:has(a:hover, a.dang, a:focus-visible) { z-index: 2; }
+  /* Đá vượt mép trục đang xem: mũi nhọn ở mép đó */
+  .lan li .khoang::after { content: none; position: absolute; top: 50%; width: 0; height: 0; transform: translateY(-50%); border-block: 0.3rem solid transparent; }
+  .thang-ts:not(.dang-phong) li[data-tran-a='trai'] .khoang::after, .dang-phong li[data-tran-b='trai'] .khoang::after { content: ''; left: -0.4rem; border-right: 0.4rem solid var(--muc); }
+  .thang-ts:not(.dang-phong) li[data-tran-a='phai'] .khoang::after, .dang-phong li[data-tran-b='phai'] .khoang::after { content: ''; right: -0.4rem; border-left: 0.4rem solid var(--muc); }
+  .phong {
+    margin-left: auto; min-height: 2.75rem; padding: 0.3rem 1rem; font: 500 0.95rem var(--sans); color: var(--muc);
+    background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px; cursor: pointer;
+  }
+  .phong:hover { border-color: var(--lien-ket); }
+  .phong[aria-pressed='true'] { background: var(--muc); color: var(--nhan); border-color: var(--muc); }
+  .phong:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+
+  /* Mỗi đá một dòng: tên bên trái, cả dòng là link */
+  .moi-dong .khung { --buoc: 2.25rem; --cao: 0.6rem; --cot: clamp(7rem, 34%, 12rem); padding: 0.35rem 0.75rem 0; }
+  .moi-dong .lan { height: auto; }
+  .moi-dong .lan li { position: static; width: auto; height: auto; }
+  .moi-dong .lan a { display: grid; grid-template-columns: var(--cot) minmax(0, 1fr); align-items: center; gap: 0.75rem; min-height: var(--buoc); border-bottom: 1px solid color-mix(in oklab, var(--ke) 55%, transparent); }
+  .moi-dong .lan li:last-child a { border-bottom: 0; }
+  .moi-dong .ten { font-size: 0.95rem; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; padding: 0.25rem 0; }
+  .moi-dong .ray { position: relative; inset: auto; height: var(--buoc); }
+  .moi-dong .khoang { left: calc(var(--x) * 1%); right: auto; width: max(calc(var(--w) * 1%), 6px); }
+  .moi-dong .lan a:hover, .moi-dong .lan a.dang { background: color-mix(in oklab, var(--m) 10%, var(--nhan)); }
+  .moi-dong .lan a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: -2px; }
+  .moi-dong .truc { margin-left: calc(var(--cot) + 0.75rem); }
+
+  .truc { position: relative; height: 1.9rem; margin-top: 0.4rem; border-top: 1px solid var(--phu); font-size: 0.8rem; color: var(--phu); font-variant-numeric: tabular-nums; }
+  .truc span { position: absolute; top: 0; transform: translateX(-50%); padding-top: 0.35rem; white-space: nowrap; }
+  .truc span::before { content: ''; position: absolute; top: 0; left: 50%; width: 1px; height: 0.3rem; background: var(--phu); }
+  .truc span:first-child { transform: none; }
+  .truc span:first-child::before { left: 0; }
+  .truc span:last-child { transform: translateX(-100%); }
+  .truc span:last-child::before { left: auto; right: 0; }
+
+  .noi {
+    position: absolute; z-index: 5; display: grid; gap: 0.1rem; max-width: min(18rem, 100%); padding: 0.45rem 0.7rem;
+    background: var(--muc); color: var(--nhan); border-radius: 4px; font-size: 0.9rem; line-height: 1.35; pointer-events: none;
+  }
+  .noi[hidden] { display: none; }
+  .noi-ten { font-weight: 600; }
+  .noi-so { font-variant-numeric: tabular-nums; color: color-mix(in oklab, var(--nhan) 80%, var(--muc)); }
+  .noi-mo {
+    pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; margin-top: 0.35rem;
+    padding: 0 1rem; border-radius: 999px; background: var(--nhan); color: var(--muc); font-weight: 500; text-decoration: none; box-shadow: none;
+  }
+  .noi-mo[hidden] { display: none; }
+  .an-mat { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  @media (max-width: 40rem) {
+    .moi-dong .khung { --buoc: 2.75rem; --cot: 38%; padding-inline: 0.5rem; }
+    .moi-dong .lan a { gap: 0.5rem; }
+    .moi-dong .ten { font-size: 0.9rem; }
+    /* Hẹp: chỉ ghi số ở vạch chia lẻ (vẫn giữ vạch), tránh chữ dính nhau */
+    .truc span:nth-child(even):not(:last-child) { font-size: 0; }
+    .truc span:nth-last-child(2):nth-child(odd):not(:first-child) { font-size: 0; }
+  }
+</style>

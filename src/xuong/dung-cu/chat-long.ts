@@ -6,7 +6,7 @@
 import type { DungCuXuong, KhaiDo, NguCanhXuong, PhienDungCu, VungXuong } from '../hop-dong.ts';
 import type { ChatLong, DaGame } from '../../game/kiem-dinh.ts';
 import { noiChim, TEN_NOI, type KetQuaNoi } from '../../game/ban.ts';
-import { baoThay } from '../khung.ts';
+import { baoThay, soDocTuCacLo } from '../khung.ts';
 import { chonMot, napCss, nut, soViet, tao, thoat, tyTrongDaiDien, vienDa } from '../can-do-2d.ts';
 import { giamCD, moSanKhau, nhanMinhHoa, taoDaPhu, taoKhung, type DaPhu } from '../ba-chieu-x1.ts';
 import type { SanKhau } from '../../3d/xuong/san-khau.ts';
@@ -57,6 +57,9 @@ const dungCu: DungCuXuong = {
     let dangTha = false;
     let daHuy = false;
     let cauCu = '';
+    /** 2.9: các lần thả đá chính (lọ, kết quả) để suy ra số người dùng đọc được; xoá khi đổi đá chính. */
+    let lanTha: { tyTrong: number; ket: KetQuaNoi }[] = [];
+    const baoSo = () => nc.baoSoDoc?.(soDocTuCacLo(lanTha));
 
     // ---------- A ----------
     const kh = taoKhung(vung.nhin, 'Lọ chất lỏng nặng và đá.');
@@ -285,6 +288,7 @@ const dungCu: DungCuXuong = {
       }).filter(Boolean).join(', ');
       dsGhi.append(tao('li', { text: `${cl.ten} ${so2(cl.tyTrong)}: ${tom}` }));
       mucGhi.hidden = false;
+      if (ks[0]) { lanTha.push({ tyTrong: cl.tyTrong, ket: ks[0].ket }); baoSo(); }
       nc.baoTrangThai({ daTha: true, coKetQua: !!ks[0] } satisfies TrangThaiChatLong,
         ks[0] ? `${cl.ten} ${so2(cl.tyTrong)}: ${TEN_NOI[ks[0].ket]}${ks[0].tuyMau ? ' (tuỳ mẫu)' : ''}` : null);
     }
@@ -305,11 +309,13 @@ const dungCu: DungCuXuong = {
     return {
       doiDa(d, s) {
         const doi = d.slug !== da.slug || (s?.slug ?? null) !== (so?.slug ?? null);
+        const doiDaChinh = d.slug !== da.slug;
         da = d;
         so = s ?? null;
         daTha = false;
         dangTha = false;
         if (doi) void dung3D();
+        if (doiDaChinh) { lanTha = []; baoSo(); }
         capNhat();
       },
       huy() {

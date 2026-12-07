@@ -7,6 +7,9 @@ import { getCollection } from 'astro:content';
 import { loatChua, duongDan } from '../loat-bai';
 import { tenDayDu } from '../ten-da';
 import { lanCan, type ViTri, type Buoc } from '../trang-chu-de';
+import { DANH_MUC, coTrenMuc } from '../xuong/hop-dong';
+import { coDungCu } from '../xuong/nap';
+import { urlXuong } from '../game/lien-ket-url';
 interface Props { loai: 'da' | 'chuDe' | 'nhom'; id: string; viTri?: ViTri }
 const { loai, id, viTri } = Astro.props;
 // Tên Việt của đá và nhóm (PD-1): "Ruby (Hồng ngọc)" trong danh sách và nút bài trước / bài sau.
@@ -24,9 +27,20 @@ type O = { href: string; ten: string; nhan: string; chang?: string };
 const tuBuoc = (b?: Buoc): O | undefined => (b ? { href: b.bai.href, ten: b.bai.ten, nhan: b.nhan, chang: b.chang } : undefined);
 // Loạt dài hơn GAP bài: trên điện thoại danh sách gập sau nút Bài trước / Bài sau (script dưới gập lúc tải trang).
 const GAP = 5;
+// "Tự đo ở Xưởng": dụng cụ Xưởng có `bai.href` trỏ về bài đang xem (ngược lại của link "Đọc bài" ở Xưởng), chỉ dụng cụ
+// đã lên trang mục. Tính lúc build, designer không nhập gì. Hiện một lần, ở khối loạt đầu tiên.
+const hrefBai = duongDan(loai, id);
+const troVe = loat.length ? DANH_MUC.filter((t) => t.bai.href === hrefBai && !t.sapCo && coDungCu(t.ma)) : [];
+const xuong = troVe.length
+  ? await (async () => {
+    const { taoDuLieuGame } = await import('../game/xuat-du-lieu');
+    const { da } = await taoDuLieuGame();
+    return troVe.filter((t) => coTrenMuc(t, da));
+  })()
+  : [];
 const khoiLoTrinh = viTri && viTri.vai !== 'chang' && loat.length === 0 ? viTri.khu : undefined;
 ---
-{loat.map((l) => {
+{loat.map((l, i) => {
   const laChang = l.id === loatChang && ke;
   const truoc: O | undefined = laChang ? tuBuoc(ke!.truoc) : l.bai[l.vt - 1] && { ...l.bai[l.vt - 1], nhan: 'Bài trước' };
   const sau: O | undefined = laChang ? tuBuoc(ke!.sau) : l.bai[l.vt + 1] && { ...l.bai[l.vt + 1], nhan: 'Bài sau' };
@@ -52,6 +66,12 @@ const khoiLoTrinh = viTri && viTri.vai !== 'chang' && loat.length === 0 ? viTri.
           {ds}
         </details>
       ) : ds}
+      {i === 0 && xuong.length > 0 && (
+        <p class="xuong">
+          <span class="xuong-nhan">Tự đo ở Xưởng</span>
+          {xuong.map((t) => <a href={urlXuong(t.ma)}>{t.ten}</a>)}
+        </p>
+      )}
     </nav>
   );
 })}
@@ -118,4 +138,12 @@ const khoiLoTrinh = viTri && viTri.vai !== 'chang' && loat.length === 0 ? viTri.
   .chuyen a .chang { color: var(--vang); }
   .chuyen .sau { text-align: right; }
   a:focus-visible { outline-color: var(--vang); }
+  /* Dụng cụ Xưởng của bài: hàng nút bo tròn dưới danh sách, vùng chạm 44px */
+  .xuong { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 1.25rem 0 0; padding-top: 1rem; border-top: 1px solid rgb(255 255 255 / 0.15); }
+  .xuong-nhan { color: #c9d3d6; }
+  .xuong a {
+    display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border-radius: 999px;
+    color: #fff; background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.3);
+  }
+  .xuong a:hover { background: rgb(255 255 255 / 0.12); }
 </style>

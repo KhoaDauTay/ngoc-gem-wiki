@@ -255,3 +255,32 @@ test('v8 GD-6: đếm lần mở ca tập', () => {
   kho.setItem('pkd-lan-tap', '"hỏng"');
   assert.equal(L.docLanTap(), 2, 'giá trị hỏng thì dùng số trong phiên');
 });
+
+test('docDaThu: dấu "đã thử" cho thẻ Thử dụng cụ, ưu tiên đúng đá, hai bàn khớp theo trò', (t) => {
+  let bay = GOC;
+  t.mock.method(Date, 'now', () => bay);
+  assert.equal(L.docDaThu('khuc-xa-ke', 'hong-ngoc'), null, 'sổ trống');
+  L.ghiDoXuong({ tro: 'xuong', dungCu: 'khuc-xa-ke', da: 'hong-ngoc', tom: 'n 1,762–1,770' });
+  bay += 60_000;
+  L.ghiDoXuong({ tro: 'xuong', dungCu: 'khuc-xa-ke', da: 'lam-ngoc', tom: 'n 1,760' });
+  // Ca kiểm định và dụng cụ khác không tính.
+  L.ghiMau(mau(1));
+  L.ghiDoXuong({ tro: 'xuong', dungCu: 'phan-cuc', da: 'hong-ngoc', tom: 'sáng tối 4 lần' });
+  assert.deepEqual(L.docDaThu('khuc-xa-ke', 'hong-ngoc'), { tom: 'n 1,762–1,770', cuoi: GOC, cungDa: true });
+  assert.deepEqual(L.docDaThu('khuc-xa-ke'), { tom: 'n 1,760', cuoi: GOC + 60_000, cungDa: true }, 'thẻ không gắn đá: lần mới nhất');
+  assert.equal(L.docDaThu('khuc-xa-ke', 'spinel')?.cungDa, false, 'chỉ thử đá khác');
+  assert.equal(L.docDaThu('uv', 'hong-ngoc'), null);
+  L.ghiDoXuong({ tro: 'phan-loai', dungCu: 'kinh-lup', da: 'hong-ngoc', tom: 'Kính lúp, khay tổng hợp, Ruby: vân cong' });
+  assert.equal(L.docDaThu('phan-loai', 'hong-ngoc')?.cungDa, true);
+  assert.equal(L.docDaThu('kinh-lup', 'hong-ngoc'), null, 'lần dùng kính lúp trên bàn phân loại không tính cho thẻ kính lúp');
+});
+
+test('rutGon cắt ở ranh giới chữ, thêm dấu ba chấm', () => {
+  assert.equal(L.rutGon('n 1,762–1,770'), 'n 1,762–1,770');
+  const dai = 'Kính lúp, khay tổng hợp, Ruby: vân cong, bọt khí tròn, vết trợ dung, đường sinh trưởng thẳng góc cạnh rõ';
+  const r = L.rutGon(dai);
+  assert.ok(r.length <= L.TOM_NGAN, r);
+  assert.ok(r.endsWith('…'));
+  assert.ok(dai.startsWith(r.slice(0, -1)));
+  assert.ok(!/[, ]…$/.test(r));
+});

@@ -84,7 +84,19 @@ export type NguCanhXuong = {
   ghiDo(tom: string): void;
   /** Xin trang đổi đá (cập nhật URL ?da=, vùng D); trang sẽ gọi lại doiDa() hoặc gan() lại. */
   doiDa(slug: string): void;
+  /**
+   * Tuỳ chọn (2.9): số người dùng vừa TỰ đọc ra trên dụng cụ (sợi chỉ ở ranh giới, lọ đá lơ lửng, tỷ trọng vừa bấm
+   * Tính), không phải số bài ghi. Trang hiện link "Đá nào có số này" tới Kho (/da/?cs=&tt=). null = chưa đọc ra số
+   * hoặc số cũ không còn đúng (đổi đá, đổi dầu…): trang ẩn link.
+   */
+  baoSoDoc?(so: SoDoc | null): void;
 };
+
+/**
+ * Số người dùng tự đọc (2.9). cs = chiết suất; tt = tỷ trọng một số; ttTu/ttDen = tỷ trọng nằm giữa hai lọ
+ * (nổi ở lọ ttDen, chìm ở lọ ttTu).
+ */
+export type SoDoc = { cs?: number; tt?: number; ttTu?: number; ttDen?: number };
 
 export type PhienDungCu = {
   /** Gỡ sự kiện, huỷ renderer, giải phóng bộ nhớ. Trang gọi khi rời trang hoặc đổi dụng cụ. */

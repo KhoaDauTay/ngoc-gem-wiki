@@ -148,6 +148,7 @@ const dungCu: DungCuXuong = {
       }
       daTinh = false;
       ketQua.textContent = '';
+      nc.baoSoDoc?.(null);
       veLai();
       baoDo();
     }
@@ -170,6 +171,8 @@ const dungCu: DungCuXuong = {
       ketQua.textContent = `${so2(ghiA)} ÷ ${so2(hieu)} = ${soViet(Math.round(sg * 1000) / 1000)} ≈ ${so2(sg)}`;
       if (!daTinh) so_.them(`Tỷ trọng: ${so2(sg)}`);
       daTinh = true;
+      // 2.9: số người dùng vừa tính (từ hai lần cân của chính họ, kể cả khi còn bọt) cho link "Đá nào có số này".
+      nc.baoSoDoc?.({ tt: r2(sg) });
       baoDo();
       veViSao();
     }
@@ -327,6 +330,7 @@ const dungCu: DungCuXuong = {
       d = dMoi;
       so = soMoi;
       if (!d.thongSo.tyTrong) {
+        nc.baoSoDoc?.(null);
         soDoc.huy();
         chuaCoDuLieu(vung, `Bài chưa ghi tỷ trọng cho ${d.ten}.`);
         return;
@@ -336,6 +340,7 @@ const dungCu: DungCuXuong = {
       ghiA = ghiW = null;
       ghiWBot = daTinh = false;
       ketQua.textContent = '';
+      nc.baoSoDoc?.(null);
       so_.xoa();
       vung.nhin.replaceChildren(nhin);
       vung.num.replaceChildren(num);

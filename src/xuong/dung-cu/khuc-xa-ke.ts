@@ -99,6 +99,8 @@ const dungCu: DungCuXuong = {
     let daKeoChi = false;
     /** Số người dùng đã đọc bằng sợi chỉ (phần nghìn), cho Lịch sử; xoá khi đổi đá, hàng, dầu. */
     const daDoc = new Set<number>();
+    /** Lần gần nhất sợi chỉ trùng ranh giới (2.9). */
+    let soCuoi: number | null = null;
     let den: Den = 'trang';
     let goc = 0;
     let pc: number | null = null;
@@ -454,8 +456,9 @@ const dungCu: DungCuXuong = {
     function xong() {
       if (!daThaoTac) return;
       const t = trangThai();
-      if (t.trungRanhGioi) daDoc.add(Math.round(chi * 1000));
+      if (t.trungRanhGioi) { daDoc.add(Math.round(chi * 1000)); soCuoi = chi; }
       const diem = cach === 'diem';
+      baoSo();
       const ds = [...daDoc].sort((a, b) => a - b);
       const hai = ds.length > 2 ? [ds[0]!, ds[ds.length - 1]!] : ds;
       const s = !t.dau || !coSo(da) ? null
@@ -464,6 +467,16 @@ const dungCu: DungCuXuong = {
             : hai.length === 2 ? `Sợi chỉ ở ranh giới: ${soViet(hai[0]! / 1000, 3)} và ${soViet(hai[1]! / 1000, 3)}${ds.length > 2 ? ' (thấp nhất, cao nhất)' : ''}`
               : null;
       nc.baoTrangThai(t, s && `${s} (${den === 'natri' ? 'đèn natri' : 'ánh trắng'}, xoay ${goc}°)`);
+    }
+
+    /**
+     * 2.9: số người dùng vừa đọc bằng sợi chỉ (lần trùng ranh giới gần nhất) cho link "Đá nào có số này".
+     * Không còn số đã đọc (đổi đá, hàng, dầu, bỏ dầu) thì ẩn link. Đo điểm đọc tới 0,01.
+     */
+    function baoSo() {
+      if (!daDoc.size || soCuoi == null || !dau || !coSo(da)) { soCuoi = null; nc.baoSoDoc?.(null); return; }
+      const cs = cach === 'diem' ? Math.round(soCuoi * 100) / 100 : Math.round(soCuoi * 1000) / 1000;
+      nc.baoSoDoc?.({ cs });
     }
 
     function capNhat() {
@@ -503,6 +516,7 @@ const dungCu: DungCuXuong = {
       if (doiKieu) { cach = KIEU_DO_DIEM.has(da.kieu) ? 'diem' : 'giac'; chonCach.dat(cach); }
       if (kx3) void kx3.datDa(da);
       capNhat();
+      baoSo();
     }
 
     dungHang();

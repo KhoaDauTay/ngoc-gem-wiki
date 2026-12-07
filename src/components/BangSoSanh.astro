@@ -5,25 +5,151 @@ import type { CollectionEntry } from 'astro:content';
 import GemSprite from './GemSprite.astro';
 import { layHang } from '../so-sanh';
 import { tenHaiDong } from '../ten-da';
+import { docThongSo } from '../game/doc-thong-so';
+import { docBangKiemDinh } from '../game/bang-kiem-dinh';
 // chuThich: tên bảng cho trình đọc màn hình (<caption>, ẩn khỏi mắt vì khối chèn đã có tiêu đề hiện).
 // boHang: khoá hàng bỏ đi (vd. ['nhom'] trên trang nhóm). duHang: giữ cả hàng không đá nào có số liệu
 // (trang /so-sanh/ cần đủ ô để script điền khi đổi đá).
-interface Props { ds: CollectionEntry<'da'>[]; chuThich?: string; boHang?: string[]; duHang?: boolean }
-const { ds, boHang = [], duHang = false } = Astro.props;
+// dai: thêm dưới hàng chiết suất, tỷ trọng một dải ngang cùng trục cho mọi đá (thấy chồng lấn). Chỉ /so-sanh/ bật.
+// kiemDinh: thêm các hàng trích bảng "Nhận biết & kiểm định" của bài (lưỡng chiết, đa sắc, phát quang, cát khai)
+// và một hàng link về mục đó. Không in nguồn (nguồn ở bài). Chỉ /so-sanh/ bật.
+interface Props { ds: CollectionEntry<'da'>[]; chuThich?: string; boHang?: string[]; duHang?: boolean; dai?: boolean; kiemDinh?: boolean }
+const { ds, boHang = [], duHang = false, dai = false, kiemDinh = false } = Astro.props;
 const chuThich = Astro.props.chuThich ?? 'Bảng so sánh thông số các loại đá';
 const hang = (await layHang()).filter((h) => !boHang.includes(h.khoa));
 const ten = new Map(ds.map((d) => [d.id, tenHaiDong(d.data)]));
 const coDuLieu = duHang ? hang : hang.filter((h) => ds.some((d) => h.lay(d)));
+
+// Hàng kiểm định: khoá trùng khoá trong dữ liệu nhúng của /so-sanh/ (script điền lại khi đổi đá).
+const bangKD = new Map(kiemDinh ? ds.map((d) => [d.id, docBangKiemDinh(d.body)]) : []);
+const HANG_KD = [
+  { khoa: 'luongChiet', nhan: 'Lưỡng chiết', lay: (id: string) => bangKD.get(id)?.luongChiet?.goc },
+  { khoa: 'daSac', nhan: 'Đa sắc', lay: (id: string) => bangKD.get(id)?.daSac?.chu },
+  { khoa: 'phatQuang', nhan: 'Phát quang', lay: (id: string) => bangKD.get(id)?.phatQuang?.chu },
+  { khoa: 'catKhai', nhan: 'Cát khai', lay: (id: string) => bangKD.get(id)?.catKhai?.chu },
+];
+const hangKD = kiemDinh ? (duHang ? HANG_KD : HANG_KD.filter((h) => ds.some((d) => h.lay(d.id)))) : [];
+
+// Dải cùng trục: khoảng số đọc bằng docThongSo (như game, Xưởng). Phần tử <dai-so> vẽ từ data-ds.
+const DAI: Record<string, string> = { chietSuat: 'Chiết suất', tyTrong: 'Tỷ trọng' };
+const duLieuDai = (khoa: string) =>
+  JSON.stringify(ds.map((d) => ({
+    ten: ten.get(d.id)!.chinh,
+    mau: d.data.mau,
+    doan: (docThongSo(khoa === 'chietSuat' ? d.data.thongSo.chietSuat : d.data.thongSo.tyTrong).giaTri?.doan ?? []).map((x) => [x.min, x.max]),
+  })));
 ---
 {ds.length > 0 && (
   <div class="cuon">
     <table class="so-sanh">
       <caption class="an-mat">{chuThich}</caption>
       <thead><tr><td></td>{ds.map((d) => <th scope="col" data-da={d.id} style={`--gem:${d.data.mau}`}><a href={`/da/${d.id}/`}><GemSprite mau={d.data.mau} kieu={d.data.kieu} size={40} />{ten.get(d.id)!.chinh}{ten.get(d.id)!.phu && <span class="ten-viet">{ten.get(d.id)!.phu}</span>}</a></th>)}</tr></thead>
-      <tbody>{coDuLieu.map((h) => <tr data-hang={h.khoa}><th scope="row">{h.nhan}</th>{ds.map((d) => { const o = h.lay(d); return <td data-da={d.id} class={o?.ghiChu ? 'ghi-chu' : undefined}>{o?.chu ?? '—'}</td>; })}</tr>)}</tbody>
+      <tbody>
+        {coDuLieu.map((h) => (
+          <Fragment>
+            <tr data-hang={h.khoa}><th scope="row">{h.nhan}</th>{ds.map((d) => { const o = h.lay(d); return <td data-da={d.id} class={o?.ghiChu ? 'ghi-chu' : undefined}>{o?.chu ?? '—'}</td>; })}</tr>
+            {dai && DAI[h.khoa] && (
+              <tr class="hang-dai" data-dai={h.khoa}>
+                <th scope="row"><span class="an-mat">{DAI[h.khoa]} trên cùng trục</span></th>
+                <td colspan={ds.length}><dai-so data-ten={DAI[h.khoa]} data-ds={duLieuDai(h.khoa)} style={`--so-lan:${ds.length}`}></dai-so></td>
+              </tr>
+            )}
+          </Fragment>
+        ))}
+        {hangKD.map((h, i) => <tr data-hang={h.khoa} class={i === 0 ? 'dau-kd' : undefined}><th scope="row">{h.nhan}</th>{ds.map((d) => <td data-da={d.id}>{h.lay(d.id) ?? '—'}</td>)}</tr>)}
+        {kiemDinh && <tr data-hang="bai"><th scope="row">Trong bài</th>{ds.map((d) => <td data-da={d.id}><a class="link-bai" href={`/da/${d.id}/#nhan-biet-kiem-dinh`}>Nhận biết & kiểm định</a></td>)}</tr>}
+      </tbody>
     </table>
   </div>
 )}
+<script>
+  // <dai-so data-ds='[{ten, mau, doan:[[min,max],…]}]' data-ten="Chiết suất">: mỗi đá một làn, mọi làn chung một trục.
+  // Chỉ là toán vẽ (không thêm số liệu): trục bao mọi đoạn, nới mỗi bên 8%, vạch chia bước 1/2/5 × 10^k.
+  // Làn có tên đá (hiện) và khoảng số (cho trình đọc màn hình); vạch trục ẩn khỏi trình đọc màn hình.
+  const soViet = (x: number, chuSo: number) => x.toFixed(chuSo).replace('.', ',');
+  const buocDep = (tho: number) => {
+    const mu = 10 ** Math.floor(Math.log10(tho));
+    return ([1, 2, 5, 10].find((k) => k * mu >= tho) ?? 10) * mu;
+  };
+  /** Bước đẹp liền dưới: 5 → 2 → 1 → 0,5… */
+  const nhoHon = (b: number) => {
+    const mu = 10 ** Math.floor(Math.log10(b) + 1e-9);
+    const k = Math.round(b / mu);
+    return (k >= 5 ? 2 : k >= 2 ? 1 : 0.5) * mu;
+  };
+  const chuSoCua = (x: number) => Math.max(0, -Math.floor(Math.log10(x) + 1e-9));
+  type Lan = { ten: string; mau: string; doan: [number, number][] };
+
+  class DaiSo extends HTMLElement {
+    static observedAttributes = ['data-ds'];
+    #soVach = 0;
+    #quan?: ResizeObserver;
+    connectedCallback() {
+      this.ve();
+      // Số vạch trục theo bề rộng: đổi bề rộng (xoay máy, đổi số cột) thì vẽ lại khi số vạch tối đa đổi.
+      this.#quan ??= new ResizeObserver(() => { if (this.soVachToiDa() !== this.#soVach) this.ve(); });
+      this.#quan.observe(this);
+    }
+    disconnectedCallback() { this.#quan?.disconnect(); }
+    soVachToiDa() { return Math.min(8, Math.max(3, Math.floor((this.clientWidth - 120) / 56))); }
+    attributeChangedCallback() { if (this.isConnected) this.ve(); }
+    ve() {
+      let ds: Lan[] = [];
+      try { ds = JSON.parse(this.dataset.ds ?? '[]'); } catch { /* để trống */ }
+      const coSo = ds.filter((d) => d.doan.length);
+      const tr = this.closest('tr');
+      if (tr) tr.hidden = coSo.length === 0;
+      this.style.setProperty('--so-lan', String(ds.length));
+      if (!coSo.length) { this.replaceChildren(); return; }
+      const tatCa = coSo.flatMap((d) => d.doan.flat());
+      const lo = Math.min(...tatCa), hi = Math.max(...tatCa);
+      const rong = hi - lo || Math.max(Math.abs(lo) * 0.02, 0.01);
+      const tu = lo - rong * 0.08 - (hi === lo ? rong / 2 : 0);
+      const den = hi + rong * 0.08 + (hi === lo ? rong / 2 : 0);
+      this.#soVach = this.soVachToiDa();
+      let buoc = buocDep((den - tu) / this.#soVach);
+      const dem = (b: number) => Math.floor(den / b + 1e-9) - Math.ceil(tu / b - 1e-9) + 1;
+      while (dem(buoc) < 2) buoc = nhoHon(buoc);
+      const chuSo = chuSoCua(buoc);
+      const pt = (x: number) => ((x - tu) / (den - tu)) * 100;
+      const vach: number[] = [];
+      for (let v = Math.ceil(tu / buoc) * buoc; v <= den + 1e-12; v += buoc) vach.push(Math.round(v / buoc) * buoc);
+      const chuDoan = (d: Lan) => d.doan.map(([a, b]) => {
+        const cs = Math.max(2, chuSo, ...[a, b].map((x) => (String(x).split('.')[1] ?? '').length));
+        return a === b ? soViet(a, cs) : `${soViet(a, cs)}–${soViet(b, cs)}`;
+      }).join('; ');
+
+      const ul = document.createElement('ul');
+      ul.className = 'lan-ds';
+      ul.setAttribute('aria-label', `${this.dataset.ten ?? ''} trên cùng trục`);
+      const luoi = vach.map((v) => `<span class="luoi" style="left:${pt(v)}%"></span>`).join('');
+      for (const d of ds) {
+        const li = document.createElement('li');
+        li.className = 'lan';
+        li.style.setProperty('--gem', d.mau);
+        const tenEl = document.createElement('span');
+        tenEl.className = 'lan-ten';
+        tenEl.textContent = d.ten;
+        const so = document.createElement('span');
+        so.className = 'an-mat';
+        so.textContent = d.doan.length ? `: ${chuDoan(d)}` : ': chưa có số liệu';
+        tenEl.append(so);
+        const ray = document.createElement('span');
+        ray.className = 'ray';
+        ray.setAttribute('aria-hidden', 'true');
+        ray.innerHTML = luoi + d.doan.map(([a, b]) => `<span class="vach" style="left:${pt(a)}%;width:${pt(b) - pt(a)}%"></span>`).join('');
+        li.append(tenEl, ray);
+        ul.append(li);
+      }
+      const truc = document.createElement('div');
+      truc.className = 'truc';
+      truc.setAttribute('aria-hidden', 'true');
+      truc.innerHTML = `<span></span><span class="truc-so">${vach.map((v) => `<span style="left:${pt(v)}%">${soViet(v, chuSo)}</span>`).join('')}</span>`;
+      this.replaceChildren(ul, truc);
+    }
+  }
+  if (!customElements.get('dai-so')) customElements.define('dai-so', DaiSo);
+</script>
 <style>
   .an-mat { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .cuon { overflow-x: auto; scrollbar-width: thin; margin: 1.75rem 0; }
@@ -44,12 +170,38 @@ const coDuLieu = duHang ? hang : hang.filter((h) => ds.some((d) => h.lay(d)));
   td.ghi-chu { color: var(--phu); font-style: italic; }
   /* Cột đầu dính trái khi bảng cuộn ngang; nền đặc để chữ các cột khác không lộ qua */
   tbody th, thead td { position: sticky; left: 0; z-index: 1; background: var(--nhan); box-shadow: inset -1px 0 0 var(--ke); }
+
+  /* Hàng kiểm định trích bài: tách khỏi khối thongSo bằng một đường đậm hơn; chữ dài nên cỡ nhỏ hơn chút */
+  tr.dau-kd > * { border-top: 2px solid var(--ke); }
+  tr[data-hang='luongChiet'] td, tr[data-hang='daSac'] td, tr[data-hang='phatQuang'] td, tr[data-hang='catKhai'] td { font-size: 0.93rem; line-height: 1.55; }
+  /* Ô link về bài: script /so-sanh/ tạo lại link khi đổi đá nên chọn bằng :global */
+  td :global(.link-bai) { display: inline-flex; align-items: center; min-height: 2.75rem; margin: -0.6rem 0; font-size: 0.93rem; }
+
+  /* Dải cùng trục: hàng phụ ngay dưới hàng số, ô gộp mọi cột đá. Phần trong do <dai-so> dựng nên chọn bằng :global */
+  tr.hang-dai > td { padding-top: 0.25rem; padding-bottom: 0.75rem; }
+  tr.hang-dai :global(dai-so) { display: block; min-height: calc(var(--so-lan, 2) * 1.6rem + 1.4rem); }
+  tr.hang-dai :global(.an-mat) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  tr.hang-dai :global(.lan-ds) { list-style: none; margin: 0; padding: 0; }
+  /* Cột tên cố định cho mọi làn và hàng số trục, để các làn và vạch trục thẳng hàng */
+  tr.hang-dai :global(:is(.lan, .truc)) { display: grid; grid-template-columns: 7rem minmax(8rem, 1fr); column-gap: 0.75rem; align-items: center; min-height: 1.6rem; }
+  tr.hang-dai :global(.lan-ten) { font-size: 0.85rem; color: var(--muc); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  tr.hang-dai :global(.ray) { position: relative; height: 1.1rem; }
+  tr.hang-dai :global(.luoi) { position: absolute; top: -0.25rem; bottom: -0.25rem; width: 1px; background: color-mix(in oklab, var(--ke) 70%, transparent); }
+  /* Mỗi đoạn nới 3px hai đầu để giá trị một điểm vẫn thấy được */
+  tr.hang-dai :global(.vach) { position: absolute; top: 0.2rem; height: 0.7rem; margin-left: -3px; padding-right: 6px; box-sizing: content-box; border-radius: 0.35rem; background: var(--gem); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gem) 55%, var(--muc)); opacity: 0.9; }
+  tr.hang-dai :global(.truc-so) { position: relative; height: 1.2rem; font-size: 0.78rem; color: var(--phu); font-variant-numeric: tabular-nums; }
+  tr.hang-dai :global(.truc-so > span) { position: absolute; top: 0.1rem; transform: translateX(-50%); white-space: nowrap; }
+
   /* Màn hẹp: cột đầu dính được xuống dòng để chừa chỗ cho cột số liệu, cột số liệu không bóp còn một chữ mỗi dòng */
   @media (max-width: 30rem) {
     tbody th { white-space: normal; width: 5.75rem; min-width: 5.75rem; padding-inline: 0.6rem; }
     td, thead th { padding-inline: 0.6rem; overflow-wrap: anywhere; }
     /* Hai đá vừa khung, không đặt bề rộng tối thiểu; từ ba đá trở lên mới cuộn ngang */
     .so-sanh:has(thead th:nth-of-type(3)) :is(tbody td, thead th) { min-width: 8.5rem; }
+    /* Ô gộp của dải không cần bề rộng tối thiểu từng cột */
+    .so-sanh tr.hang-dai > td { min-width: 0; overflow-wrap: normal; }
+    tr.hang-dai :global(:is(.lan, .truc)) { grid-template-columns: 4.75rem minmax(6rem, 1fr); column-gap: 0.5rem; }
+    tr.hang-dai :global(.lan-ten) { font-size: 0.8rem; }
     /* Từ ba đá bảng rộng hơn khung: một dòng gợi ý (dính trái, không cuộn theo) báo còn cột bên phải */
     .cuon:has(thead th:nth-of-type(3))::before { content: 'Vuốt ngang để xem hết'; position: sticky; left: 0; display: block; width: max-content; margin-bottom: 0.25rem; font-size: 0.85rem; color: var(--phu); }
   }

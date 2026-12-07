@@ -435,6 +435,40 @@ export function ghiDoXuong(d: { tro: 'xuong' | 'phan-loai' | 'phan-cap'; dungCu:
   });
 }
 
+/** Lần đo gần nhất của một dụng cụ Xưởng, cho thẻ "Thử dụng cụ" trong bài. */
+export type DaThuDungCu = {
+  /** Kết quả đo cuối, đã rút gọn (≤ TOM_NGAN ký tự). */
+  tom: string;
+  cuoi: number;
+  /** true = lần đo trên đúng đá của thẻ (hoặc thẻ không gắn đá). */
+  cungDa: boolean;
+};
+export const TOM_NGAN = 80;
+/** Cắt chuỗi ở ranh giới chữ, thêm "…" khi dài hơn `n`. */
+export function rutGon(s: string, n = TOM_NGAN): string {
+  const t = s.replace(/\s+/g, ' ').trim();
+  if (t.length <= n) return t;
+  const cat = t.slice(0, n - 1);
+  const o = cat.lastIndexOf(' ');
+  return `${(o > n / 2 ? cat.slice(0, o) : cat).replace(/[\s,;:.]+$/u, '')}…`;
+}
+/**
+ * Đã thử dụng cụ `ma` ở Xưởng chưa (đọc Lịch sử chung). Bàn phân loại, bàn phân cấp khớp theo trò (dòng ghi của hai bàn
+ * mang mã dụng cụ con trong rieng.dungCu); dụng cụ khác khớp `rieng.dungCu`. Thẻ gắn đá: ưu tiên lần đo trên đá đó,
+ * không có thì lần đo trên đá khác (cungDa false). Chưa thử thì null.
+ */
+export function docDaThu(ma: string, da?: string, so: BanGhi[] = docSo()): DaThuDungCu | null {
+  const khop = (b: BanGhi) => (ma === 'phan-loai' || ma === 'phan-cap' ? b.tro === ma : b.tro === 'xuong' && b.rieng?.dungCu === ma);
+  let khac: BanGhi | undefined;
+  for (let i = so.length - 1; i >= 0; i--) {
+    const b = so[i]!;
+    if (!khop(b)) continue;
+    if (!da || b.da === da) return { tom: rutGon(b.tom), cuoi: b.cuoi, cungDa: true };
+    khac ??= b;
+  }
+  return khac ? { tom: rutGon(khac.tom), cuoi: khac.cuoi, cungDa: false } : null;
+}
+
 /** Ca kiểm định trong sổ chung, cũ trước mới sau (chữ ký V15 giữ nguyên). */
 export function docLichSu(): MauDaQua[] {
   return docSo().filter((b) => b.tro === 'ca-kiem-dinh').map((b) => b.rieng).filter(hopLe);

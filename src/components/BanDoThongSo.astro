@@ -1,0 +1,182 @@
+---
+// Bản đồ thông số: chiết suất (ngang) × tỷ trọng (dọc), mỗi đá một hộp theo khoảng bài ghi.
+// Khung tĩnh lúc build (link chạy khi tắt JS); script src/thong-so/ban-do.ts vẽ lại theo cỡ thật và thêm vùng đo, phóng, lọc.
+import type { HopDa, KhungNhin } from '../thong-so/hop';
+import { coKhung, sapVe, veSvg } from '../thong-so/ve';
+
+interface Props {
+  ds: HopDa[];
+  khung: Record<'vung-dong' | 'thuong-gap' | 'toan-canh', KhungNhin>;
+}
+const { ds, khung } = Astro.props;
+const svgTinh = veSvg(sapVe(ds, khung['toan-canh']), khung['thuong-gap'], coKhung(800, 520), new Set());
+const coCaNhom = ds.some((h) => h.caNhom);
+const duLieu = JSON.stringify({ ds, khung }).replace(/</g, '\\u003c');
+---
+<div class="bd" id="ban-do-thong-so">
+  <script type="application/json" set:html={duLieu} />
+  <div class="bd-dieu-khien" data-can-js hidden>
+    <div class="bd-nhom" role="group" aria-labelledby="bd-nhan-khung">
+      <span class="bd-nhan-nhom" id="bd-nhan-khung">Khung nhìn</span>
+      <button type="button" data-khung="thuong-gap" aria-pressed="true">Thường gặp</button>
+      <button type="button" data-khung="vung-dong" aria-pressed="false">Vùng đông</button>
+      <button type="button" data-khung="toan-canh" aria-pressed="false">Toàn cảnh</button>
+      <button type="button" class="bd-phong" data-phong="0.6" aria-label="Phóng to" title="Phóng to">+</button>
+      <button type="button" class="bd-phong" data-phong="1.6" aria-label="Thu nhỏ" title="Thu nhỏ">−</button>
+    </div>
+    <div class="bd-nhom" role="group" aria-labelledby="bd-nhan-quang">
+      <span class="bd-nhan-nhom" id="bd-nhan-quang">Quang tính</span>
+      <button type="button" data-quang="tat-ca" aria-pressed="true">Tất cả</button>
+      <button type="button" data-quang="dang-huong" aria-pressed="false">Đẳng hướng</button>
+      <button type="button" data-quang="don-truc" aria-pressed="false">Đơn trục</button>
+      <button type="button" data-quang="luong-truc" aria-pressed="false">Lưỡng trục</button>
+    </div>
+    <label class="bd-o-cung"><input type="checkbox" /> Độ đậm theo độ cứng</label>
+  </div>
+
+  <div class="bd-than">
+    <div class="bd-khung">
+      <svg class="bd-svg" viewBox="0 0 800 520" role="group" aria-label="Bản đồ chiết suất và tỷ trọng; mỗi hộp là một loại đá, bấm để mở bài" set:html={svgTinh} />
+      <div class="bd-goi" role="tooltip" hidden></div>
+    </div>
+
+    <aside class="bd-ben" aria-label="Vùng đo">
+      <form class="bd-form" data-can-js hidden novalidate>
+        <h2>Vùng đo của tôi</h2>
+        <fieldset>
+          <legend>Chiết suất</legend>
+          <label>Từ <input name="cs1" inputmode="decimal" autocomplete="off" spellcheck="false" /></label>
+          <label>đến <input name="cs2" inputmode="decimal" autocomplete="off" spellcheck="false" /></label>
+        </fieldset>
+        <fieldset>
+          <legend>Tỷ trọng</legend>
+          <label>Từ <input name="tt1" inputmode="decimal" autocomplete="off" spellcheck="false" /></label>
+          <label>đến <input name="tt2" inputmode="decimal" autocomplete="off" spellcheck="false" /></label>
+        </fieldset>
+        <div class="bd-nut">
+          <button type="submit" class="bd-chinh">Áp dụng</button>
+          <button type="button" class="bd-xoa">Xoá vùng</button>
+        </div>
+        <button type="button" class="bd-ve-vung" aria-pressed="false">Vẽ vùng bằng tay trên biểu đồ</button>
+        <p class="bd-loi" role="alert"></p>
+      </form>
+      <div class="bd-kq" data-can-js hidden>
+        <p class="bd-dem" role="status"></p>
+        <ul class="bd-ds-kq"></ul>
+        <p class="bd-lk-kq" hidden></p>
+      </div>
+      <p class="bd-ngoai" hidden><span></span> <button type="button">Xem toàn cảnh</button></p>
+    </aside>
+  </div>
+  <p class="bd-ghi">
+    <span data-can-js hidden>Kéo trên biểu đồ để vẽ vùng đo; kéo dọc một trục để phóng vào khoảng đó.</span>
+    {coCaNhom && <span>Nét đứt: khoảng của cả nhóm.</span>}
+    Số lấy từ thông số của từng bài; khoảng rộng là khoảng bài ghi.
+  </p>
+</div>
+
+<script>
+  import { khoiDong } from '../thong-so/ban-do';
+  const goc = document.getElementById('ban-do-thong-so');
+  if (goc) khoiDong(goc);
+</script>
+
+<style>
+  .bd { --toi: #13212a; margin: 1rem 0 2rem; }
+  .bd-dieu-khien { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; margin-bottom: 0.75rem; }
+  .bd-nhom { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+  .bd-nhan-nhom { font-size: 0.875rem; color: var(--phu); margin-right: 0.25rem; }
+  .bd button {
+    font: 500 0.9rem/1.2 var(--sans); color: var(--muc); background: var(--nhan);
+    border: 1px solid var(--ke); border-radius: 999px; padding: 0.4rem 0.8rem; min-height: 36px; cursor: pointer;
+  }
+  .bd button:hover { border-color: var(--phu); }
+  .bd button:focus-visible, .bd input:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .bd button[aria-pressed='true'] { background: var(--muc); border-color: var(--muc); color: #fff; }
+  .bd .bd-phong { min-width: 36px; padding-inline: 0.5rem; font-size: 1.1rem; }
+  .bd-o-cung { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.9rem; min-height: 36px; cursor: pointer; }
+  .bd-o-cung input { width: 1.1rem; height: 1.1rem; accent-color: var(--muc); }
+
+  .bd-than { display: grid; gap: 1rem; }
+  @media (min-width: 60rem) { .bd-than { grid-template-columns: minmax(0, 1fr) 17rem; align-items: start; } }
+  .bd-khung { position: relative; background: var(--nhan); border: 1px solid var(--ke); border-radius: 12px; padding: 0.5rem; min-width: 0; }
+  .bd-svg { display: block; width: 100%; height: auto; font: 12px/1 var(--sans); -webkit-user-select: none; user-select: none; touch-action: pan-y pinch-zoom; }
+  .dang-ve .bd-svg { touch-action: none; }
+  .bd-ben { min-width: 0; }
+
+  /* Hình vẽ: phần tử do veSvg sinh ra (innerHTML) nên dùng :global */
+  .bd-svg :global(.bd-nen) { fill: #fbfcfb; }
+  .bd-svg :global(.bd-luoi line) { stroke: var(--ke); stroke-width: 1; opacity: 0.6; }
+  .bd-svg :global(.bd-luoi text) { fill: var(--phu); font-variant-numeric: tabular-nums; }
+  .bd-svg :global(.bd-luoi .bd-ten-truc) { fill: var(--muc); font-size: 13px; font-weight: 500; }
+  .bd-svg :global(.bd-hop) { cursor: pointer; outline: none; transition: opacity 0.15s; }
+  .bd-svg :global(.bd-hop :is(rect, circle:not(.bd-cham))) {
+    fill: var(--c); fill-opacity: 0.32; stroke: color-mix(in oklab, var(--c) 55%, var(--toi)); stroke-width: 1;
+  }
+  .bd-svg :global(.bd-hop .bd-cham) { fill: none; stroke: none; pointer-events: all; }
+  .lop-cung .bd-svg :global(.bd-hop :is(rect, circle:not(.bd-cham))) { fill-opacity: var(--dam); }
+  .bd-svg :global(.bd-hop.ca-nhom rect) { stroke-dasharray: 4 3; }
+  .bd-svg :global(.bd-hop.mo) { opacity: 0.13; }
+  .bd-svg :global(.bd-hop.noi.mo) { opacity: 0.6; }
+  .bd-svg :global(.bd-hop.sang :is(rect, circle:not(.bd-cham))) { stroke-width: 1.75; fill-opacity: 0.55; }
+  .bd-svg :global(.bd-hop.noi :is(rect, circle:not(.bd-cham))) { stroke: var(--toi); stroke-width: 2.25; }
+  .bd-svg :global(.bd-hop:is(:hover, :focus-visible, .dang)) { opacity: 1; }
+  .bd-svg :global(.bd-hop:is(:hover, :focus-visible, .dang) :is(rect, circle:not(.bd-cham))) { stroke: var(--toi); stroke-width: 2.5; fill-opacity: 0.6; }
+  .bd-svg :global(.bd-nhan text) { fill: var(--muc); font-size: 12px; font-weight: 500; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+  .bd-svg :global(.bd-truc) { fill: transparent; cursor: col-resize; touch-action: none; }
+  .bd-svg :global(.bd-truc-y) { cursor: row-resize; }
+  .bd-svg :global(.bd-truc:hover) { fill: color-mix(in oklab, var(--lien-ket) 6%, transparent); }
+  .bd-svg :global(.bd-vung) { fill: color-mix(in oklab, var(--lien-ket) 10%, transparent); stroke: var(--lien-ket); stroke-width: 1.5; pointer-events: none; }
+  .bd-svg :global(.bd-quet) { fill: color-mix(in oklab, var(--lien-ket) 14%, transparent); stroke: var(--lien-ket); stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
+  @media (pointer: fine) { .bd-svg :global(.bd-nen) { cursor: crosshair; } }
+  .dang-ve .bd-svg :global(.bd-nen) { fill: color-mix(in oklab, var(--lien-ket) 4%, #fbfcfb); }
+
+  .bd-goi {
+    position: absolute; z-index: 2; width: max-content; max-width: min(17rem, calc(100% - 1rem));
+    background: var(--toi); color: #fff; border-radius: 6px; padding: 0.5rem 0.75rem; font-size: 0.875rem; line-height: 1.45;
+    box-shadow: 0 4px 14px rgb(19 33 42 / 0.2); pointer-events: none;
+  }
+  .bd-goi:has(a) { pointer-events: auto; }
+  .bd-goi :global(.bd-goi-ten) { display: block; font: 500 1rem/1.3 var(--serif); color: #fff; margin-bottom: 0.25rem; }
+  .bd-goi :global(a.bd-goi-ten) { display: inline-flex; align-items: center; min-height: 44px; color: var(--vang); }
+  .bd-goi :global(dl) { display: grid; grid-template-columns: auto 1fr; gap: 0 0.6rem; margin: 0; }
+  .bd-goi :global(dt) { color: #c9d3d6; }
+  .bd-goi :global(dd) { margin: 0; font-variant-numeric: tabular-nums; }
+  .bd-goi :global(p) { margin: 0.25rem 0 0; color: #c9d3d6; }
+
+  .bd-form { background: var(--nhan); border: 1px solid var(--ke); border-radius: 12px; padding: 0.75rem 1rem 1rem; }
+  .bd-form h2 { font-size: 1.15rem; margin: 0.25rem 0 0.5rem; }
+  .bd-form fieldset { border: 0; padding: 0; margin: 0 0 0.6rem; display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; }
+  .bd-form legend { font-size: 0.9rem; font-weight: 500; padding: 0; margin-bottom: 0.25rem; }
+  .bd-form label { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; color: var(--phu); }
+  .bd-form input {
+    width: 5.25rem; min-height: 44px; padding: 0.35rem 0.5rem; font: 1rem/1.2 var(--sans); color: var(--muc);
+    background: var(--nen); border: 1px solid var(--ke); border-radius: 6px; font-variant-numeric: tabular-nums;
+  }
+  .bd-nut { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.25rem; }
+  .bd .bd-chinh { background: var(--lien-ket); border-color: var(--lien-ket); color: #fff; }
+  .bd .bd-ve-vung { display: none; margin-top: 0.6rem; }
+  @media (pointer: coarse) { .bd .bd-ve-vung { display: inline-flex; } .bd-o-cung { min-height: 44px; } .bd button { min-height: 44px; } .bd .bd-phong { min-width: 44px; } }
+  .bd-loi { margin: 0.4rem 0 0; color: #a3341f; font-size: 0.9rem; }
+  .bd-loi:empty { display: none; }
+
+  .bd-kq { margin-top: 0.75rem; }
+  .bd-dem { margin: 0 0 0.4rem; font-size: 0.95rem; }
+  .bd-ds-kq { list-style: none; margin: 0; padding: 0; max-height: 24rem; overflow-y: auto; border-radius: 6px; }
+  .bd-ds-kq:empty { display: none; }
+  .bd-ds-kq :global(a) {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; min-height: 44px; padding: 0.35rem 0.5rem 0.35rem 0.85rem;
+    color: var(--muc); border-radius: 6px; position: relative; line-height: 1.35; align-content: center;
+  }
+  .bd-ds-kq :global(a::before) { content: ''; position: absolute; left: 0.2rem; top: 0.6rem; bottom: 0.6rem; width: 4px; border-radius: 2px; background: var(--c); }
+  .bd-ds-kq :global(a:hover) { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }
+  .bd-ds-kq :global(.bd-so) { font-size: 0.8rem; color: var(--phu); font-variant-numeric: tabular-nums; }
+  .bd-lk-kq { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.5rem 0 0; }
+  .bd-lk-kq :global(a) { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+  .bd-lk-kq[hidden] { display: none; }
+  .bd-ngoai { font-size: 0.9rem; color: var(--phu); display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+  .bd-ngoai[hidden] { display: none; }
+  .bd-ghi { font-size: 0.875rem; color: var(--phu); margin: 0.75rem 0 0; max-width: 46rem; }
+  .bd-ghi span::after { content: ' '; }
+  @media (prefers-reduced-motion: reduce) { .bd-svg :global(.bd-hop) { transition: none; } }
+</style>

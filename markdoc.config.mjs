@@ -26,6 +26,28 @@ const theHang = (bang) => {
   return bang;
 };
 
+// Trang đá truyền biến doHang(nhan) → { href, aria } | null qua <Content doHang={…} />: bảng ≥ 2 cột thì ô tên hàng
+// đo được có thêm nút nhỏ "Đo" sang dụng cụ Xưởng. Trang khác không truyền biến nên bảng giữ nguyên.
+const chuCuaTag = (n) => (typeof n === 'string' ? n : Markdoc.Tag.isTag(n) ? n.children.map(chuCuaTag).join('') : '');
+const nutDo = (bang, doHang) => {
+  if (typeof doHang !== 'function') return bang;
+  const thead = bang.children.find((c) => Markdoc.Tag.isTag(c) && c.name === 'thead');
+  const dauBang = thead?.children.find((c) => Markdoc.Tag.isTag(c) && c.name === 'tr');
+  if (!dauBang || dauBang.children.length < 2) return bang;
+  const tbody = bang.children.find((c) => Markdoc.Tag.isTag(c) && c.name === 'tbody');
+  for (const tr of tbody?.children ?? []) {
+    const o = Markdoc.Tag.isTag(tr) ? tr.children[0] : null;
+    if (!Markdoc.Tag.isTag(o) || o.name !== 'th') continue;
+    const nhan = chuCuaTag(o).trim();
+    const den = nhan && doHang(nhan);
+    if (!den) continue;
+    o.children = [...o.children, ' ', new Markdoc.Tag('a', {
+      class: 'nut-do', href: den.href, 'aria-label': den.aria, 'data-pagefind-ignore': '',
+    }, ['Đo'])];
+  }
+  return bang;
+};
+
 // Ảnh trong thân bài → <figure> có chú thích, bấm để phóng to (xem src/components/AnhBai.astro).
 export default defineMarkdocConfig({
   // Khối chèn trong Keystatic (keystatic.config.ts > khoiChen) — tên thẻ phải trùng.
@@ -52,7 +74,7 @@ export default defineMarkdocConfig({
     table: {
       ...nodes.table,
       transform(node, config) {
-        const bang = theHang(new Markdoc.Tag('table', node.transformAttributes(config), node.transformChildren(config)));
+        const bang = nutDo(theHang(new Markdoc.Tag('table', node.transformAttributes(config), node.transformChildren(config))), config.variables?.doHang);
         return new Markdoc.Tag('div', { class: 'cuon-bang' }, [bang]);
       },
     },

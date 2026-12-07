@@ -1,0 +1,54 @@
+---
+// /ban-do-thong-so/: chiết suất × tỷ trọng của mọi loại đá trên một biểu đồ. ?cs=&tt= (một số hoặc "a-b") đánh dấu
+// vùng đo, ?da=a,b làm nổi đá. Trang khoa học, không in nguồn (mỗi hộp link về bài), không link từ trong ca kiểm định.
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import BanDoThongSo from '../components/BanDoThongSo.astro';
+import { dungHop, khungToanCanh, type HopDa, type LopQuang } from '../thong-so/hop';
+import { docQuangTinh, quangTinhKhongApDungTuBai } from '../game/bang-kiem-dinh';
+import { quangTinhCua } from '../game/kiem-dinh';
+import { tenDayDu, soTenChinh } from '../ten-da';
+
+const tatCa = (await getCollection('da')).sort((a, b) => soTenChinh(a.data, b.data));
+const ds: HopDa[] = [];
+const thieu: { id: string; ten: string }[] = [];
+for (const e of tatCa) {
+  const t = e.data.thongSo;
+  // Quang tính: hàng "Quang tính" của bài, thiếu thì suy từ hệ tinh thể; thể tập hợp ("Không áp dụng") để ngoài lọc.
+  let quang: LopQuang = 'khac';
+  if (!quangTinhKhongApDungTuBai(e.body)) {
+    const qt = quangTinhCua({ quangTinh: docQuangTinh(e.body) ?? undefined, thongSo: { heTinhThe: t.heTinhThe || undefined } } as Parameters<typeof quangTinhCua>[0]);
+    if (qt) quang = qt.loai;
+  }
+  const h = dungHop({ id: e.id, ten: tenDayDu(e.data), mau: e.data.mau, chietSuat: t.chietSuat, tyTrong: t.tyTrong, doCung: t.doCung, quang });
+  if (h) ds.push(h);
+  else thieu.push({ id: e.id, ten: tenDayDu(e.data) });
+}
+const khung = {
+  'vung-dong': { cs: { min: 1.5, max: 1.8 }, tt: { min: 2.4, max: 4.4 } },
+  'thuong-gap': { cs: { min: 1.4, max: 2.1 }, tt: { min: 1, max: 5.4 } },
+  'toan-canh': khungToanCanh(ds),
+};
+---
+<Base title="Bản đồ thông số — Ngọc" description="Chiết suất và tỷ trọng của mọi loại đá trên một biểu đồ: thấy đá nào chồng lấn, đá nào nằm trong vùng số đo của bạn.">
+  <div class="wrap">
+    <h1>Bản đồ thông số</h1>
+    <p class="dan">Mỗi hộp là khoảng chiết suất (ngang) và tỷ trọng (dọc) của một loại đá, tô màu nhận diện. Hai hộp chồng nhau là hai đá mà hai phép đo này chưa tách được.</p>
+    <BanDoThongSo ds={ds} khung={khung} />
+    {thieu.length > 0 && (
+      <details class="thieu">
+        <summary>{thieu.length} đá chưa đặt được lên bản đồ (bài thiếu chiết suất hoặc tỷ trọng)</summary>
+        <ul>{thieu.map((d) => <li><a href={`/da/${d.id}/`}>{d.ten}</a></li>)}</ul>
+      </details>
+    )}
+  </div>
+</Base>
+
+<style>
+  .dan { max-width: 46rem; color: var(--phu); margin-top: -0.25rem; }
+  .thieu { margin: 0 0 3rem; font-size: 0.95rem; }
+  .thieu summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--phu); }
+  .thieu summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; border-radius: 4px; }
+  .thieu ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; list-style: none; padding: 0; margin: 0.25rem 0 0; }
+  .thieu a { display: inline-flex; align-items: center; min-height: 44px; }
+</style>

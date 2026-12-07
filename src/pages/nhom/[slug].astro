@@ -9,6 +9,7 @@ import HopMucLuc from '../../components/HopMucLuc.astro';
 import LoatBai from '../../components/LoatBai.astro';
 import BangSoSanh from '../../components/BangSoSanh.astro';
 import GemSprite from '../../components/GemSprite.astro';
+import ThangThongSo from '../../components/ThangThongSo.astro';
 import { tenDayDu } from '../../ten-da';
 import { taoDuLieuGame } from '../../game/xuat-du-lieu';
 import { luyenNhomDuoc, urlLuyenNhom } from '../../game/luyen-mo';
@@ -40,7 +41,15 @@ const conLai = theoDoQuen.slice(TOI_DA);
 const linkConLai = conLai.length >= 2 ? `/so-sanh/?a=${conLai[0].id}&b=${conLai[1].id}` : conLai.length === 1 ? `/so-sanh/?a=${conLai[0].id}&b=${bang[0].id}` : undefined;
 const motDa = da.length === 1 ? da[0] : undefined;
 // Nút luyện (v8 GD-2): cùng điều kiện với ô Luyện của ca kiểm định và nút ở Sổ mẫu.
-const luyen = luyenNhomDuoc(await taoDuLieuGame(), entry.id);
+const duLieuGame = await taoDuLieuGame();
+const luyen = luyenNhomDuoc(duLieuGame, entry.id);
+// Thang chiết suất, tỷ trọng (2.3): đá trực thuộc nhóm và đá của nhóm con, đủ 2 đá có số mới vẽ.
+const slugThang = new Set([...da, ...nhomCon.flatMap((n) => n.da)].map((d) => d.id));
+const daThang = duLieuGame.da.filter((d) => slugThang.has(d.slug));
+const coThang = (lay: (d: (typeof daThang)[number]) => unknown) => daThang.filter(lay).length >= 2;
+const thangCS = coThang((d) => d.thongSo.chietSuat);
+const thangTT = coThang((d) => d.thongSo.tyTrong);
+const coKhuThang = thangCS || thangTT;
 // "Ở Việt Nam": gom mỏ của đá trực thuộc nhóm và đá của nhóm con, mỗi mỏ kèm tên các đá ở đó.
 const tatCaMo = await getCollection('mo');
 const daTheoMo = new Map<string, string[]>();
@@ -60,6 +69,7 @@ const moVN = tatCaMo
 const mucTrang = [
   da.length > 1 && { slug: 'da-trong-nhom', text: 'Đá trong nhóm' },
   ...nhomCon.map((n) => ({ slug: `nhom-con-${n.id}`, text: `Nhóm con: ${n.data.ten}` })),
+  coKhuThang && { slug: 'theo-so-do', text: 'Theo số đo' },
   moVN.length > 0 && { slug: 'o-viet-nam', text: 'Ở Việt Nam' },
   da.length > 1 && { slug: 'dat-canh-nhau', text: 'Đặt cạnh nhau' },
 ].filter(Boolean) as { slug: string; text: string }[];
@@ -102,6 +112,17 @@ const coMucLuc = mucLuc.filter((h) => h.depth === 2).length >= 3;
         {n.da.length > 0 && <LuoiDa ds={n.da} />}
       </section>
     ))}
+
+    {coKhuThang && (
+      <section aria-labelledby="theo-so-do" class="da theo-so" data-pagefind-ignore>
+        <h2 id="theo-so-do">Theo số đo</h2>
+        <div class="hai-thang">
+          {thangCS && <ThangThongSo ds={daThang} truong="chietSuat" tieuDe="Chiết suất" id="thang-cs" />}
+          {thangTT && <ThangThongSo ds={daThang} truong="tyTrong" tieuDe="Tỷ trọng" id="thang-tt" />}
+        </div>
+        <p class="ghi ban-do"><a href={`/ban-do-thong-so/?da=${daThang.map((d) => d.slug).join(',')}`}>Xem trên bản đồ thông số</a></p>
+      </section>
+    )}
 
     {moVN.length > 0 && (
       <section aria-labelledby="o-viet-nam" class="da o-vn" data-pagefind-ignore>
@@ -153,6 +174,9 @@ const coMucLuc = mucLuc.filter((h) => h.depth === 2).length >= 3;
   .chip a:hover, .chip a:focus-visible { color: var(--muc); border-color: var(--phu); background: color-mix(in oklab, var(--ke) 30%, var(--nhan)); }
   .chip .da-mo { font-weight: 400; color: var(--phu); }
   .them-vn { margin-top: 0.75rem; }
+  .hai-thang { display: grid; gap: 1.5rem; }
+  .ban-do { margin-top: 0.75rem; }
+  .ban-do a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 500; }
   /* Nút luyện: như nút ở trang mỏ (bo tròn, nền tối), không gạch chân, không mũi tên */
   .luyen { margin: 1.25rem 0 0; }
   .nut-luyen { box-shadow: none; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.5rem 1.15rem; border-radius: 1.5rem; background: var(--muc); color: var(--nhan); font-weight: 500; text-decoration: none; }

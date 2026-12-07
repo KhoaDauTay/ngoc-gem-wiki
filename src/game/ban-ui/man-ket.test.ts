@@ -18,7 +18,7 @@ const taoNut = (the: string): Nut & Record<string, unknown> => {
 };
 (globalThis as Record<string, unknown>).document = { createElement: taoNut };
 
-const { taoTongKet, taoManKet, dongNham, dongBac, nhanDongDau, kenhNham } = await import('./man-ket.ts');
+const { taoTongKet, taoManKet, dongNham, dongBac, nhanDongDau, kenhNham, linkSoSanh } = await import('./man-ket.ts');
 const { DANH_MUC, coTrenMuc } = await import('../../xuong/hop-dong.ts');
 const { chonCaTruc, prng, phepDoDuocDung, khopQuanSat, taoCaBan } = await import('../ban.ts');
 type DongCa = import('./hop-dong.ts').DongCa;
@@ -149,4 +149,37 @@ test('GD-5: dòng Bậc 2 thêm đúng một <p>, số link không đổi', () =
   assert.ok(chu(sau).includes('Bậc 2: 1/3 ca trực liền đúng từ 4/5.'));
   assert.equal(dongBac({ ...td, bac: 2, lien: 3 }), 'Đang ở Bậc 2: mẫu nào cũng cần ít nhất hai phép đo.');
   assert.equal(dongBac({ ...td, lien: 0, caTruoc: null }), 'Bậc 2: 0/3 ca trực liền đúng từ 4/5.');
+});
+
+test('Màn kết: chọn sai thì có link "So sánh X và Y", không nhắc dụng cụ; không sai thì không có', canDl, () => {
+  const d = dl!;
+  const r = prng(11);
+  const ten = DANH_MUC.map((t) => t.ten.toLocaleLowerCase('vi'));
+  for (let i = 0; i < 40; i++) {
+    const ca = chonCaTruc(d, r, { viTri: 1 + (i % 5) })!;
+    const sai = ca.nghiVan.find((x) => x.slug !== ca.dapAn.slug)!;
+    const man = (doanSai: string[], ket: 'dung' | 'sai') => taoManKet({
+      ca, dc: d.dungCu, thuTu: [], doanSai, loaiTay: [], ket, diem: 0, thu: false, chonNguonGoc: null,
+    }, { tiep() {}, hetCa: false }) as unknown as Nut;
+    const can = `/so-sanh/?a=${sai.slug}&b=${ca.dapAn.slug}`;
+    for (const ket of ['dung', 'sai'] as const) {
+      const goc = man([sai.slug], ket);
+      assert.ok(link(goc).includes(can), `${ket}: ${can}`);
+      let a: Nut | undefined;
+      duyet(goc, (x) => { if (x.the === 'a' && x.tt.href === can) a = x; });
+      const c = chu(a!);
+      assert.equal(c, `So sánh ${sai.ten} và ${ca.dapAn.ten}`);
+      assert.ok(!ten.some((t) => c.toLocaleLowerCase('vi').includes(t)), c);
+    }
+    assert.ok(!link(man([], 'dung')).some((h) => h.startsWith('/so-sanh/')), 'không sai thì không có link so sánh');
+  }
+});
+
+test('linkSoSanh: X là nghi vấn chọn sai đầu tiên; slug lạ hay trùng đáp án thì null', () => {
+  const dapAn = { slug: 'hong-ngoc', ten: 'Ruby' };
+  const ca = { dapAn, nghiVan: [dapAn, { slug: 'spinel', ten: 'Spinel' }, { slug: 'granat', ten: 'Garnet' }] } as never;
+  assert.deepEqual(linkSoSanh(ca, ['la', 'granat', 'spinel']), { href: '/so-sanh/?a=granat&b=hong-ngoc', chu: 'So sánh Garnet và Ruby' });
+  assert.equal(linkSoSanh(ca, []), null);
+  assert.equal(linkSoSanh(ca, ['hong-ngoc']), null);
+  assert.equal(linkSoSanh(ca, ['khong-co']), null);
 });

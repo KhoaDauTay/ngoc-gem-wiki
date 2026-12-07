@@ -88,7 +88,8 @@ const nhung = {
 
     <aside class="pc-phieu" aria-labelledby="pc-phieu-tieu-de">
       <h2 id="pc-phieu-tieu-de">Phiếu luyện tập</h2>
-      <p class="pc-phieu-luu">Không phải chứng thư. Ghi điều bạn vừa đặt ở mỗi trạm trong lần mở trang này.</p>
+      <p class="pc-phieu-luu">Không phải chứng thư. Ghi điều bạn vừa đặt ở mỗi trạm, lưu trên trình duyệt này.</p>
+      <p class="pc-phieu-ngay" data-phieu-ngay hidden></p>
       <dl data-phieu>
         {TRAM.map((t) => (
           <div data-phieu-dong={t.ma}>
@@ -97,7 +98,8 @@ const nhung = {
           </div>
         ))}
       </dl>
-      <p class="pc-hang">
+      <p class="pc-hang pc-phieu-nut">
+        <button type="button" class="xg-nut xg-nut-nho" data-in-phieu>In phiếu</button>
         <button type="button" class="xg-nut xg-nut-nho" data-xoa-phieu>Xoá phiếu</button>
         <a class="pc-link-nut" href="/lich-su/?tro=phan-cap">Mở Lịch sử</a>
       </p>
@@ -191,6 +193,17 @@ const nhung = {
   .pc-phieu dt { font-weight: 500; }
   .pc-phieu dd { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
   .pc-phieu dd[data-trong] { color: var(--phu); }
+  .pc-phieu dd ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
+  .pc-phieu dd li + li { color: var(--phu); }
+  .pc-phieu-ngay[hidden] { display: none; }
+  .pc-phieu-ngay { margin: 0 0 0.6rem; font-size: 0.9rem; }
+  /* In: trang này chỉ in phiếu (đầu trang, chân trang đã bỏ ở Base.astro). */
+  @media print {
+    .pc > :not(.pc-phieu), .pc-phieu-nut { display: none !important; }
+    .pc-phieu { max-width: none; border-color: #000; outline-color: #000; }
+    .pc-phieu-ngay[hidden] { display: block; }
+    .pc-phieu dl > div { break-inside: avoid; }
+  }
   .pc-link-nut { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.5rem; font-weight: 500; }
   @media (max-width: 30rem) { .pc-phieu dl > div { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; } }
 </style>
@@ -198,7 +211,10 @@ const nhung = {
 <script>
   import { docUrl, ganOChonDa, SU_KIEN_THAY, type DaChon } from '../../../xuong/khung';
   import { napDuLieu, napDungCu } from '../../../xuong/nap';
-  import { THEO_TRAM, TRAM, TRAM_RIENG, hoat, laMaTram, type MaTram, type VungTram } from '../../../xuong/phan-cap';
+  import {
+    THEO_TRAM, TRAM, TRAM_RIENG, KHOA_PHIEU, docPhieu, ghiPhieu, hoat, laMaTram,
+    type MaTram, type PhieuPhanCap, type VungTram,
+  } from '../../../xuong/phan-cap';
   import { ghiDoXuong } from '../../../game/luu';
   import type { MaXuong, PhienDungCu } from '../../../xuong/hop-dong';
   import { taoTheoDoiDo } from '../../../xuong/hop-dong';
@@ -220,31 +236,53 @@ const nhung = {
   const gapVs = $<HTMLDetailsElement>('[data-visao-gap]');
   if (matchMedia('(min-width: 64rem)').matches) gapVs.open = true;
 
-  // ---------- Phiếu (giữ trong phiên trình duyệt) ----------
-  const KHOA_PHIEU = 'ngoc-phieu-phan-cap';
-  let phieu: Record<string, string> = {};
-  try { phieu = JSON.parse(sessionStorage.getItem(KHOA_PHIEU) || '{}'); } catch { phieu = {}; }
+  // ---------- Phiếu (lưu localStorage theo trạm; trạm theo đá giữ một dòng cho mỗi đá) ----------
+  let phieu: PhieuPhanCap = {};
+  try {
+    // Bản cũ giữ trong phiên (sessionStorage): đọc một lần nếu chưa có bản lưu.
+    phieu = docPhieu(localStorage.getItem(KHOA_PHIEU) ?? sessionStorage.getItem(KHOA_PHIEU));
+  } catch { phieu = {}; }
+  const luuPhieu = () => {
+    try {
+      if (Object.keys(phieu).length) localStorage.setItem(KHOA_PHIEU, JSON.stringify(phieu));
+      else localStorage.removeItem(KHOA_PHIEU);
+      sessionStorage.removeItem(KHOA_PHIEU);
+    } catch { /* bộ nhớ đầy hoặc bị chặn: phiếu chỉ sống trong lần mở trang */ }
+  };
+  const nutXoaPhieu = $<HTMLButtonElement>('[data-xoa-phieu]');
   let phieuDaVe = false;
   function vePhieu() {
     for (const dong of document.querySelectorAll<HTMLElement>('[data-phieu-dong]')) {
       const dd = dong.querySelector<HTMLElement>('[data-phieu-chu]')!;
-      const chu = phieu[dong.dataset.phieuDong!];
-      const moi = chu || 'Chưa thử';
-      if (phieuDaVe && dd.textContent !== moi) {
+      const ds = phieu[dong.dataset.phieuDong as MaTram] ?? [];
+      const moi = ds.length ? ds.map((d) => d.chu).join('\n') : 'Chưa thử';
+      const cu = dd.dataset.chu ?? dd.textContent;
+      if (phieuDaVe && cu !== moi) {
         // Dòng vừa ghi: chữ mới nhích lên, nền dòng sáng rồi tắt.
         hoat(dd, [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 240);
-        if (chu) hoat(dong, [{ backgroundColor: 'rgb(246 240 25 / 0.4)' }, { backgroundColor: 'rgb(246 240 25 / 0)' }], 900);
+        if (ds.length) hoat(dong, [{ backgroundColor: 'rgb(246 240 25 / 0.4)' }, { backgroundColor: 'rgb(246 240 25 / 0)' }], 900);
       }
-      dd.textContent = moi;
-      dd.toggleAttribute('data-trong', !chu);
+      dd.dataset.chu = moi;
+      if (ds.length > 1) {
+        const ul = document.createElement('ul');
+        for (const d of ds) { const li = document.createElement('li'); li.textContent = d.chu; ul.append(li); }
+        dd.replaceChildren(ul);
+      } else dd.textContent = moi;
+      dd.toggleAttribute('data-trong', !ds.length);
     }
     phieuDaVe = true;
   }
-  $('[data-xoa-phieu]').addEventListener('click', () => {
+  nutXoaPhieu.addEventListener('click', () => {
     phieu = {};
-    try { sessionStorage.removeItem(KHOA_PHIEU); } catch { /* bộ nhớ bị chặn */ }
+    luuPhieu();
     vePhieu();
+    thay.textContent = 'Đã xoá phiếu.';
   });
+  const ngayEl = $<HTMLElement>('[data-phieu-ngay]');
+  addEventListener('beforeprint', () => {
+    ngayEl.textContent = `Ngày in: ${new Date().toLocaleDateString('vi-VN')}`;
+  });
+  $('[data-in-phieu]').addEventListener('click', () => print());
   vePhieu();
 
   // ---------- Trạng thái ----------
@@ -290,8 +328,9 @@ const nhung = {
     const info = THEO_TRAM.get(tram)!;
     const tenDc = dc && (info.dungCu?.length ?? 0) > 1 ? `${nd.tenDungCu[dc] ?? dc}, ` : '';
     const tenDa = info.dungCu && !info.daCoDinh && da ? `${dsDa(tram).find((d) => d.slug === da)?.ten ?? da}, ` : '';
-    phieu[tram] = `${tenDc}${tenDa}${tom}`;
-    try { sessionStorage.setItem(KHOA_PHIEU, JSON.stringify(phieu)); } catch { /* bộ nhớ bị chặn */ }
+    const khoa = info.dungCu && !info.daCoDinh ? `${dc ?? ''}|${da ?? ''}` : '';
+    phieu = ghiPhieu(phieu, tram, { khoa, chu: `${tenDc}${tenDa}${tom}`, luc: Date.now() });
+    luuPhieu();
     vePhieu();
     ghiDoXuong({
       tro: 'phan-cap', dungCu: dc && info.dungCu ? `${tram}:${dc}` : tram,

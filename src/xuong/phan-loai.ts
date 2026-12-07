@@ -210,6 +210,15 @@ export function dungBan(d: DaGame, theoSlug: ReadonlyMap<string, DaGame>, khongD
   return THU_TU_KHAY.map((k) => ({ ...KHAY[k], mau: mau.filter((x) => x.khay === k) })).filter((k) => k.mau.length > 0);
 }
 
+/**
+ * Dụng cụ mà bài không ghi gì cho cả bàn: mọi mẫu của mọi khay đều 'khong-ghi'. Giá dụng cụ hiện mờ sẵn những
+ * dụng cụ này (vẫn bấm được). Chỉ nói "bài chưa ghi", không suy ra dụng cụ nào tách được nhóm nào.
+ */
+export function hangKhongGhi(ban: readonly KhayBan[]): Set<HangDungCu> {
+  const mau = ban.flatMap((k) => k.mau);
+  return new Set(mau.length ? HANG.map((h) => h.ma).filter((h) => mau.every((m) => m.ketQua[h].kieu === 'khong-ghi')) : []);
+}
+
 /** Một dòng ngắn cho ô bảng và dòng Lịch sử. */
 export function tomO(kq: KetQuaO, toiDa = 110): string {
   if (kq.kieu !== 'thay') return CHU_KIEU[kq.kieu];

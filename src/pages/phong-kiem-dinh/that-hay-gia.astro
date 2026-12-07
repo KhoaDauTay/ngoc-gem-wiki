@@ -2,6 +2,13 @@
 // Chế độ "Tự nhiên, tổng hợp, giả hay xử lý?" (U25: "Thật" đối lập "Giả" ngụ ý đá xử lý không thật).
 // Mục đề tính sẵn lúc build từ deNham và bao thể (src/game/cau-hoi.ts mucThatGia → du-lieu-that-gia.json).
 import KhungDoVui from '../../game/KhungDoVui.astro';
+import { taoDuLieuGame } from '../../game/xuat-du-lieu';
+import { THEO_MA, coTrenMuc } from '../../xuong/hop-dong';
+import { coDungCu } from '../../xuong/nap';
+// Đá kính hiển vi Xưởng có dữ liệu (bao thể): link "Soi ở kính hiển vi" sau câu trả lời.
+const { da } = await taoDuLieuGame();
+const hv = THEO_MA.get('hien-vi')!;
+const daHienVi = coDungCu(hv.ma) && coTrenMuc(hv, da) ? da.filter((d) => hv.canDuLieu(d)).map((d) => d.slug) : [];
 ---
 <KhungDoVui
   title="Tự nhiên, tổng hợp, giả hay xử lý?"
@@ -21,19 +28,31 @@ import KhungDoVui from '../../game/KhungDoVui.astro';
       <dt>Đã xử lý</dt><dd>Đúng loài nhưng bị nung, nhuộm, tẩm, chiếu xạ…</dd>
     </dl>
   </details>
+  <template data-hien-vi={JSON.stringify(daHienVi)}></template>
 </KhungDoVui>
 
 <script>
   import { khoiDongDoVui } from '../../game/do-vui';
   import { taoCauThatGia, type MucThatGia } from '../../game/cau-hoi';
+  import { urlXuong } from '../../game/lien-ket-url';
   const goc = document.querySelector<HTMLElement>('[data-pkd]');
+  let hienVi = new Set<string>();
+  try { hienVi = new Set(JSON.parse(document.querySelector<HTMLElement>('[data-hien-vi]')?.dataset.hienVi ?? '[]')); } catch { /* bỏ qua */ }
+  // Câu tả dấu hiệu nhìn thấy (bao thể, vân, vết…): sau khi trả lời, thêm link soi đá đó ở kính hiển vi Xưởng.
+  const NHIN_THAY = /bao thể|bọt khí|(?<!\p{L})vân(?!\p{L})|vết nứt|vết lấp|(?<!\p{L})sợi|dạng kim|hình kim|kim rutil|vi tinh thể|ống tăng trưởng|dải màu|vằn|lơ lửng|phóng đại|kính lúp|kính hiển vi/iu;
   if (goc) {
     khoiDongDoVui<{ phienBan: number; mucThatGia: MucThatGia[] }>(goc, {
       cheDo: 'thatGia',
       // Đoạn trích đã hiện trong đề: phản hồi không lặp lại nó trong mục "Trích bài".
       taoCau: (dl, rand, boQua) => {
         const cau = taoCauThatGia(null, rand, dl.mucThatGia, boQua);
-        if (cau) delete cau.giaiThich.trich;
+        if (!cau) return cau;
+        delete cau.giaiThich.trich;
+        // id câu: "tg:<slug>:<tên mục>" (cau-hoi.ts). Link nằm trong giaiThich nên chỉ hiện sau khi trả lời.
+        const slug = cau.id.split(':')[1] ?? '';
+        if (hienVi.has(slug) && (cau.dung === 'tu-nhien' || NHIN_THAY.test((cau.trich ?? []).join(' ')))) {
+          cau.giaiThich.lienKet.push({ href: urlXuong('hien-vi', slug), chu: 'Soi ở kính hiển vi' });
+        }
         return cau;
       },
     });

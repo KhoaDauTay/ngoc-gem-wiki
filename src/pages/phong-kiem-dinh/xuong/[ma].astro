@@ -45,6 +45,9 @@ const nhung = {
     slug: d.slug, ten: d.ten, mau: d.mau, ...(d.tenViet ? { tenViet: d.tenViet } : {}),
     deNham: [...new Set(d.deNham.flatMap((n) => n.daKhop))].filter((s) => s !== d.slug && coSlug.has(s)),
   })),
+  // 2.9: đá chưa có dữ liệu cho dụng cụ này: không chọn được, gom trong mục gập dưới ô chọn (link về bài).
+  ngoai: dl.da.filter((d) => !coSlug.has(d.slug)).sort((a, b) => a.ten.localeCompare(b.ten, 'vi'))
+    .map((d) => ({ slug: d.slug, ten: d.ten, mau: d.mau, ...(d.tenViet ? { tenViet: d.tenViet } : {}) })),
 };
 ---
 <Base title={`${t.ten} — Xưởng dụng cụ — Ngọc`} description={`${t.ten}: ${t.choBiet.toLowerCase()}. Tự tay thử với đá mẫu trong Xưởng dụng cụ của Phòng kiểm định.`}>
@@ -66,6 +69,8 @@ const nhung = {
           </p>
         </div>
         <p class="xg-thay" data-ban-dang-thay aria-live="polite"></p>
+        {/* 2.9: hiện khi người dùng đã tự đọc ra một số trên dụng cụ (NguCanhXuong.baoSoDoc). */}
+        <p class="xg-tra-so" data-tra-so hidden><a href="/da/">Đá nào có số này</a></p>
       </div>
 
       <div class="xg-cot-phai">
@@ -119,7 +124,7 @@ const nhung = {
 </Base>
 
 <script>
-  import { docUrl, ghiUrl, ganOChonDa, ghiLichSuXuong, SU_KIEN_THAY, type DaChon } from '../../../xuong/khung';
+  import { docUrl, ghiUrl, ganOChonDa, ghiLichSuXuong, SU_KIEN_THAY, urlTraSo, type DaChon } from '../../../xuong/khung';
   import { tenDayDu } from '../../../ten-da';
   import { napDuLieu, napDungCu } from '../../../xuong/nap';
   import type { DaGame } from '../../../game/kiem-dinh';
@@ -127,7 +132,7 @@ const nhung = {
 
   type DaTrang = DaChon & { deNham: string[] };
   const nd = JSON.parse(document.getElementById('xg-du-lieu')!.textContent!) as {
-    ma: MaXuong; ten: string; macDinh: string | null; coModule: boolean; da: DaTrang[];
+    ma: MaXuong; ten: string; macDinh: string | null; coModule: boolean; da: DaTrang[]; ngoai: DaChon[];
   };
   const theoSlug = new Map(nd.da.map((d) => [d.slug, d]));
   const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s);
@@ -188,7 +193,10 @@ const nhung = {
   // ?da= không khớp đá nào có số đo cho dụng cụ này: nói rõ đang đặt đá nào thay vì đổi im lặng.
   const khongThay = $<HTMLElement>('[data-khong-thay]');
   if (khongThay && url.da && !theoSlug.has(url.da) && da) {
-    khongThay.textContent = `Không có đá “${url.da}” cho dụng cụ này, đang đặt ${tenDayDu(theoSlug.get(da)!)}.`;
+    const ngoai = nd.ngoai.find((d) => d.slug === url.da);
+    khongThay.textContent = ngoai
+      ? `Chưa có dữ liệu cho ${tenDayDu(ngoai)} ở dụng cụ này, đang đặt ${tenDayDu(theoSlug.get(da)!)}.`
+      : `Không có đá “${url.da}” cho dụng cụ này, đang đặt ${tenDayDu(theoSlug.get(da)!)}.`;
     khongThay.hidden = false;
   }
 
@@ -211,7 +219,10 @@ const nhung = {
 
   const goc = $<HTMLElement>('[data-chon-da]');
   const gocSo = $<HTMLElement>('[data-chon-so]');
-  const oDa = goc ? ganOChonDa(goc, nd.da, { nhan: 'Tìm đá mẫu', dangChon: da, khiChon: (s) => { datDa(s, so === s ? null : so); veSanKhau(); } }) : null;
+  const oDa = goc ? ganOChonDa(goc, nd.da, {
+    nhan: 'Tìm đá mẫu', dangChon: da, khiChon: (s) => { datDa(s, so === s ? null : so); veSanKhau(); },
+    ngoai: { ds: nd.ngoai, tieuDe: (n) => `Chưa có dữ liệu cho dụng cụ này (${n} đá)` },
+  }) : null;
   const oSo = gocSo ? ganOChonDa(gocSo, nd.da, { nhan: 'Tìm đá để so', dangChon: so, khiChon: (s) => { datDa(da, s); veSanKhau(); } }) : null;
 
   /** Chọn đá xong: sân khấu không lọt màn thì cuộn về (mượt, trừ khi người dùng muốn giảm chuyển động). */
@@ -270,6 +281,14 @@ const nhung = {
     return theoDoi;
   }
 
+  // 2.9: link "Đá nào có số này" dùng số người dùng tự đọc, dụng cụ báo qua nc.baoSoDoc.
+  const traSo = $<HTMLElement>('[data-tra-so]')!;
+  const linkTraSo = traSo.querySelector('a')!;
+  function datTraSo(href: string | null) {
+    traSo.hidden = !href;
+    if (href) linkTraSo.href = href;
+  }
+
   thay.textContent = '';
   nhin.addEventListener(SU_KIEN_THAY, (e) => {
     const chu = (e as CustomEvent<string>).detail;
@@ -318,6 +337,7 @@ const nhung = {
       vung.num.replaceChildren();
       vung.viSao.replaceChildren();
       thay.textContent = '';
+      datTraSo(null);
       phien = await dc.gan(vung, {
         da: d,
         so: s,
@@ -326,6 +346,7 @@ const nhung = {
         // Dụng cụ đã khai khaiDo thì chỉ ghi qua baoTrangThai, ghiDo cũ bỏ qua để không ghi hai lần.
         ghiDo: (tom) => { if (!td) ghiVao(tom); },
         doiDa: (slug) => { if (theoSlug.has(slug)) datDa(slug, so === slug ? null : so); },
+        baoSoDoc: (sd) => datTraSo(urlTraSo(sd)),
       });
     } catch (err) {
       console.error(err);
@@ -338,7 +359,7 @@ const nhung = {
   function datDa(moiDa: string | null, moiSo: string | null) {
     if (khongThay) khongThay.hidden = true;
     // Đổi đá: bỏ lần ghi đang chờ của đá cũ, để nó không rơi vào dòng Lịch sử của đá mới.
-    if (moiDa !== da) { theoDoi?.datLai(); daTheoDoi = moiDa; }
+    if (moiDa !== da) { theoDoi?.datLai(); daTheoDoi = moiDa; datTraSo(null); }
     da = moiDa;
     so = moiSo && moiSo !== moiDa ? moiSo : null;
     ghiUrl(da, so);

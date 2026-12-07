@@ -40,6 +40,42 @@ export const TRAM: ThongTinTram[] = [
 export const THEO_TRAM = new Map(TRAM.map((t) => [t.ma, t])) as ReadonlyMap<MaTram, ThongTinTram>;
 export const laMaTram = (s: string | null): s is MaTram => !!s && THEO_TRAM.has(s as MaTram);
 
+// ---------- Phiếu luyện tập (lưu localStorage, theo trạm; trạm theo đá giữ một dòng cho mỗi đá/dụng cụ) ----------
+export const KHOA_PHIEU = 'ngoc-phieu-phan-cap';
+/** Số dòng tối đa giữ cho một trạm (mới nhất trước). */
+export const PHIEU_TOI_DA = 4;
+export type DongPhieu = {
+  /** Gộp dòng: cùng khoá thì dòng mới thay dòng cũ (vd. "can-carat|ruby"; trạm không theo đá: ""). */
+  khoa: string;
+  chu: string;
+  /** Thời điểm ghi (ms). */
+  luc: number;
+};
+export type PhieuPhanCap = Partial<Record<MaTram, DongPhieu[]>>;
+
+/** Đọc phiếu đã lưu; chuỗi hỏng hay sai kiểu thì bỏ. Nhận cả dạng cũ { trạm: "chữ" } (bản lưu trong phiên). */
+export function docPhieu(raw: string | null | undefined): PhieuPhanCap {
+  let v: unknown;
+  try { v = JSON.parse(raw || '{}'); } catch { return {}; }
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  const ra: PhieuPhanCap = {};
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    if (!laMaTram(k)) continue;
+    const ds = typeof x === 'string' ? [{ khoa: '', chu: x, luc: 0 }] : Array.isArray(x) ? x : [];
+    const tot = ds.filter((d): d is DongPhieu =>
+      !!d && typeof d === 'object' && typeof d.chu === 'string' && !!d.chu.trim() && typeof d.khoa === 'string'
+      && typeof d.luc === 'number').slice(0, PHIEU_TOI_DA);
+    if (tot.length) ra[k] = tot.map((d) => ({ khoa: d.khoa, chu: d.chu.slice(0, 300), luc: d.luc }));
+  }
+  return ra;
+}
+
+/** Ghi một dòng vào trạm: dòng cùng khoá bị thay, dòng mới lên đầu, giữ tối đa PHIEU_TOI_DA. Không đổi phiếu cũ. */
+export function ghiPhieu(p: PhieuPhanCap, tram: MaTram, dong: DongPhieu): PhieuPhanCap {
+  const cu = (p[tram] ?? []).filter((d) => d.khoa !== dong.khoa);
+  return { ...p, [tram]: [dong, ...cu].slice(0, PHIEU_TOI_DA) };
+}
+
 /** Vùng của trạm riêng: ba vùng như dụng cụ Xưởng, thêm `them` (dải rộng dưới vùng nhìn) cho sơ đồ, chuỗi ngọc. */
 export type VungTram = VungXuong & { them: HTMLElement };
 

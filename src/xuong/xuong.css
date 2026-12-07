@@ -204,3 +204,20 @@
 /* Số trên thanh trượt không đổi bề rộng khi kéo */
 .xg-num output { display: inline-block; min-width: 4ch; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .xg-khong-thay { margin: 0 0 0.25rem; font-size: 0.9rem; color: var(--phu); }
+
+/* 2.9: link "Đá nào có số này" dưới dòng "Bạn đang thấy" (chỉ hiện khi người dùng đã tự đọc ra số). */
+.xg-tra-so { margin: -0.35rem 0 0; font-size: 0.9rem; }
+.xg-tra-so[hidden] { display: none; }
+.xg-tra-so a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+/* 2.9: đá chưa có dữ liệu cho dụng cụ, gập dưới ô chọn đá; mỗi đá là link về bài, không phải nút chọn. */
+.xg-ngoai[hidden] { display: none; }
+.xg-ngoai > summary { display: flex; align-items: center; min-height: 44px; width: max-content; max-width: 100%; cursor: pointer; font-size: 0.92rem; font-weight: 500; color: var(--phu); }
+.xg-ngoai > summary:hover { color: var(--muc); }
+.xg-ngoai[open] > summary { margin-bottom: 0.4rem; }
+.xg-ngoai-ds { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.xg-ngoai-ds a {
+  display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0.25rem 0.75rem;
+  border: 1px dashed var(--ke); border-left: 4px solid var(--gem, var(--ke)); border-radius: 22px;
+  background: var(--nen); color: var(--phu); font: 400 0.92rem/1.2 var(--sans);
+}
+.xg-ngoai-ds a:hover { color: var(--muc); background: var(--nhan); }

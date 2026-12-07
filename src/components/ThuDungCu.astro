@@ -1,6 +1,8 @@
 ---
 // Thẻ Markdoc {% thuDungCu ma="kinh-lup" da="sapphire" /%}: nút mở dụng cụ trong Xưởng, đặt sẵn đá.
 // Mã hoặc đá sai thì không hiện gì (npm run kiem chặn build trước đó).
+// Phía trình duyệt: đã đo bằng dụng cụ này ở Xưởng (Lịch sử chung, docDaThu của luu.ts) thì chấm thành dấu tích và
+// thêm dòng "Đã thử" kèm kết quả đo gần nhất ngay dưới nút. Chưa đo hay bị chặn lưu trữ thì thẻ như cũ.
 import { getEntry } from 'astro:content';
 import { thongTinMa, urlXuong, giuaCau } from '../xuong/lien-ket-bai';
 interface Props { ma: string; da?: string }
@@ -10,13 +12,25 @@ const d = da ? await getEntry('da', da) : undefined;
 const hien = t && !t.sapCo && (!da || d);
 ---
 {hien && (
-  <p class="thu-dung-cu" data-pagefind-ignore style={d ? `--gem:${d.data.mau}` : undefined}>
+  <p class="thu-dung-cu" data-pagefind-ignore data-ma={t.ma} data-da={d?.id} style={d ? `--gem:${d.data.mau}` : undefined}>
     <a href={urlXuong(t.ma, d?.id)}>
       <span class="dau" aria-hidden="true"></span>
       <span>Thử {giuaCau(t.ten)}{d && <> với {giuaCau(d.data.ten)}</>}</span>
     </a>
+    <span class="da-thu" data-da-thu hidden></span>
   </p>
 )}
+<script>
+  import { docDaThu } from '../game/luu';
+  for (const p of document.querySelectorAll<HTMLElement>('.thu-dung-cu[data-ma]')) {
+    const o = p.querySelector<HTMLElement>('[data-da-thu]');
+    const t = o && docDaThu(p.dataset.ma!, p.dataset.da || undefined);
+    if (!o || !t) continue;
+    o.textContent = t.cungDa ? `Đã thử. Lần gần nhất: ${t.tom}` : 'Đã thử với đá khác.';
+    o.hidden = false;
+    p.dataset.daThu = '';
+  }
+</script>
 <style>
   .thu-dung-cu { margin: 1.5rem 0; }
   .thu-dung-cu a {
@@ -29,6 +43,13 @@ const hien = t && !t.sapCo && (!da || d);
     flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #2b3a46;
     box-shadow: inset 0 0 0 0.3rem #2b3a46, inset 0 0 0 1rem var(--gem, var(--lien-ket));
   }
+  /* Đã thử: chấm thành dấu tích trắng trên nền tối */
+  .thu-dung-cu[data-da-thu] .dau { box-shadow: none; display: grid; place-items: center; }
+  .thu-dung-cu[data-da-thu] .dau::after {
+    content: ''; width: 0.3rem; height: 0.55rem; margin-top: -0.12rem;
+    border: solid #fff; border-width: 0 2px 2px 0; rotate: 45deg;
+  }
+  .da-thu { display: block; margin: 0.35rem 0 0 0.9rem; font-size: 0.875rem; line-height: 1.5; color: var(--phu); overflow-wrap: anywhere; }
   .thu-dung-cu a:hover { border-color: color-mix(in oklab, var(--gem, var(--lien-ket)) 60%, var(--ke)); background: color-mix(in oklab, var(--gem, var(--lien-ket)) 10%, var(--nhan)); }
   .thu-dung-cu a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
 </style>

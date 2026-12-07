@@ -68,6 +68,7 @@ const nhung = {
                 </h3>
                 <p>{t.choBiet}</p>
                 {!t.coLink && <p class="xg-nhan-nho">Sắp có</p>}
+                {t.coLink && <p class="xg-nhan-nho">{t.co.length} đá có số đo</p>}
                 <p class="xg-nhan-nho xg-thieu">Bài chưa có số đo cho đá này</p>
               </article>
             </li>
@@ -75,6 +76,19 @@ const nhung = {
         </ul>
       </section>
     ))}
+
+    <section class="xg-nhom" aria-labelledby="xg-nhom-o-nha">
+      <h2 id="xg-nhom-o-nha">Ở nhà</h2>
+      <ul class="xg-the-ds">
+        <li>
+          <article class="xg-the">
+            <img src="/xuong/can-thuy-tinh.svg" alt="" width="64" height="64" loading="lazy" decoding="async" />
+            <h3><a href="/phong-kiem-dinh/xuong/o-nha/">Đo ở nhà</a></h3>
+            <p>Tính tỷ trọng viên đá của bạn từ hai lần cân, kèm sai số. Màn trắng để tập kính quang phổ.</p>
+          </article>
+        </li>
+      </ul>
+    </section>
 
     <section class="xg-theo-da" aria-labelledby="xg-theo-da-tieu-de">
       <h2 id="xg-theo-da-tieu-de">Thử theo đá</h2>

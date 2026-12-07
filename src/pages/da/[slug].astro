@@ -17,7 +17,8 @@ import { layAnhThuVien } from '../../thu-vien';
 import { neo } from '../../noi-xuat-hien';
 import { chonAnhMoDau, khopDeNham, sapChuDe } from '../../trang-da';
 import { slugChoiDuoc, urlThu } from '../../game/lien-ket-game';
-import { dungCuCuaDa, urlXuong } from '../../xuong/lien-ket-bai';
+import { dungCuCuaDa, giuaCau, urlXuong } from '../../xuong/lien-ket-bai';
+import { chonDungCuHang, maCoHang, xepTheoHang } from '../../xuong/anh-xa-hang';
 import { tenVietRieng } from '../../ten-da';
 
 export async function getStaticPaths() {
@@ -55,8 +56,19 @@ const thuBan = (await slugChoiDuoc()).has(entry.id) ? urlThu(entry.id) : null;
 // Xưởng: dụng cụ có số đo cho đá này (đã lên trang mục, đã có file dụng cụ). Script dưới dời cả khối thử (Xưởng +
 // "Thử kiểm định viên này") xuống cuối mục "Nhận biết & kiểm định" (trước h2 kế tiếp); không có JS hoặc bài không
 // có mục đó thì khối nằm ngay sau thân bài.
-const thuXuong = await dungCuCuaDa(entry.id);
-const XUONG_TOI_DA = 6;
+// Dụng cụ có hàng trong bảng của bài (chiết suất, đa sắc, quang phổ…) lên trước. Cùng ánh xạ cho nút "Đo"
+// ở ô tên hàng: markdoc.config.mjs đọc biến doHang, chỉ trỏ tới dụng cụ đã có dữ liệu cho đá này.
+const xuongCoSan = await dungCuCuaDa(entry.id);
+const theoMaXuong = new Map(xuongCoSan.map((t) => [t.ma, t]));
+const xuongCoHang = maCoHang(entry.body ?? '', theoMaXuong.keys());
+const thuXuong = xepTheoHang(xuongCoSan, xuongCoHang);
+const doHang = (nhan: string) => {
+  const ma = chonDungCuHang(nhan, theoMaXuong.keys());
+  const tt = ma && theoMaXuong.get(ma);
+  return tt ? { href: urlXuong(tt.ma, entry.id), aria: `Đo bằng ${giuaCau(tt.ten)} trong Xưởng` } : null;
+};
+// Hiện đủ mọi dụng cụ có hàng trong bảng (quang phổ, Chelsea không bị gom vào "Thêm dụng cụ"), tối thiểu 6.
+const XUONG_TOI_DA = Math.max(6, xuongCoHang.size);
 
 // v7 PD-2: "Đọc tiếp" cuối bài: đá cùng nhóm, rồi đá chung một mỏ Việt Nam. Bỏ chính bài này và đá đã có trong
 // "Dễ nhầm với"; đá đã ở hàng nhóm không lặp ở hàng mỏ. Mỗi hàng tối đa 6, xếp theo tên (hàng mỏ: chung nhiều mỏ trước).
@@ -154,7 +166,7 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
     {anhMoDau && <HopAnh mau={data.mau} />}
   </header>
 
-  <div class="wrap bai">
+  <div class="wrap bai" style={`--gem:${data.mau}`}>
     <!-- Điện thoại (PD-4): một thanh hai nút Mục lục / Thông số. Không JS thì thanh ẩn, dùng mục lục gập
          và hộp Thông số mở sẵn như cũ. Màn rộng dùng bản mục lục trong cột bên. -->
     <div class="thanh-bai" hidden>
@@ -208,7 +220,7 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
 
     <article class="noi-dung" data-pagefind-body>
       <ChiMucTen ten={data.ten} tenEn={data.tenEn} them={[...(data.tenViet ? [data.tenViet] : []), ...tenKhac]} />
-      <div data-bo-anh><Content /><HopAnh mau={data.mau} /></div>
+      <div data-bo-anh><Content doHang={doHang} /><HopAnh mau={data.mau} /></div>
       {(thuXuong.length > 0 || thuBan) && (
         <div class="khoi-thu" data-pagefind-ignore>
           {thuXuong.length > 0 && (
@@ -246,7 +258,12 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
                   : d.nhomLink ? <>{d.chuTruoc}<a href={`/nhom/${d.nhomLink.id}/`}>{d.chuLink}</a>{d.chuSau}</>
                   : d.thuatNgu ? <>{d.chuTruoc}<a href={`/thuat-ngu/${d.thuatNgu.id}/`}>{d.chuLink}</a>{d.chuSau}</>
                   : d.ten}
-                {d.trang && <a class="nut-so-sanh" href={`/so-sanh/?a=${entry.id}&b=${d.trang.id}`} aria-label={`So sánh ${data.ten} với ${d.trang.ten}`} data-pagefind-ignore>So sánh</a>}
+                {d.trang && (
+                  <span class="nut-cap" data-pagefind-ignore>
+                    <a class="nut-so-sanh" href={`/so-sanh/?a=${entry.id}&b=${d.trang.id}`} aria-label={`So sánh ${data.ten} với ${d.trang.ten}`}>So sánh</a>
+                    <a class="nut-so-sanh" href={`/so-sanh/?a=${entry.id}&b=${d.trang.id}#dat-len`} aria-label={`Đặt cạnh nhau trong Xưởng: ${data.ten} và ${d.trang.ten}`}>Đặt cạnh nhau trong Xưởng</a>
+                  </span>
+                )}
                 {d.nhomLink && <small class="xem-nhom" data-pagefind-ignore>Xem nhóm {d.nhomLink.ten}</small>}
               {' '}</dt>
               <dd>{d.cachPhanBiet}{' '}</dd>
@@ -476,8 +493,10 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
   .de-nham dt > a:not(.nut-so-sanh) { box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--lien-ket) 18%, transparent); }
   .de-nham dt > a:not(.nut-so-sanh):hover { box-shadow: inset 0 -1.15em 0 color-mix(in oklab, var(--lien-ket) 14%, transparent); }
   /* Nút nhỏ mở trang /so-sanh/ với hai đá đã chọn sẵn */
+  /* "So sánh" và "Đặt cạnh nhau trong Xưởng": cùng hàng nếu đủ chỗ, không thì xếp dưới nhau */
+  .de-nham .nut-cap { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; }
   .de-nham .nut-so-sanh {
-    display: table; margin: 0.35rem 0 0; padding: 0.2rem 0.7rem; font-size: 0.8rem; font-weight: 500; line-height: 1.6;
+    display: inline-block; margin: 0; padding: 0.2rem 0.7rem; font-size: 0.8rem; font-weight: 500; line-height: 1.6;
     color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px; white-space: nowrap;
   }
   .de-nham .nut-so-sanh:hover { border-color: color-mix(in oklab, var(--gem) 70%, var(--muc)); background: color-mix(in oklab, var(--gem) 10%, var(--nhan)); color: var(--muc); }
@@ -517,7 +536,8 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
   @media (max-width: 40rem) {
     :is(.vet a, .du-kien dd a, .de-nham dt > a:not(.nut-so-sanh), .dau-hang a, .mo a) { position: relative; }
     :is(.vet a, .du-kien dd a, .de-nham dt > a:not(.nut-so-sanh), .dau-hang a, .mo a)::after { content: ''; position: absolute; inset: -0.6rem -0.2rem; }
-    .de-nham .nut-so-sanh { display: flex; align-items: center; width: fit-content; min-height: 2.75rem; margin-top: 0.6rem; padding-inline: 0.9rem; }
+    .de-nham .nut-cap { gap: 0.5rem; margin-top: 0.6rem; }
+    .de-nham .nut-so-sanh { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 0.9rem; }
     .chip a { display: inline-flex; align-items: center; min-height: 2.75rem; }
   }
   /* U6. Bảng trong thân bài (bảng "Thông số phòng giám định đo"): khi bảng phải cuộn ngang,
@@ -532,4 +552,17 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
     box-shadow: inset -1px 0 0 var(--ke);
   }
   .noi-dung :global(.cuon-bang tbody tr:nth-child(even) > :first-child) { background: color-mix(in oklab, var(--ke) 22%, var(--nen)); }
+  /* Nút "Đo" ở ô tên hàng (markdoc.config.mjs, biến doHang): viên nhỏ sát mép phải ô, ngang dòng đầu của tên, cùng một cột dọc ở mọi hàng
+     dù tên dài hay ngắn (ô đầu luôn sticky trong .cuon-bang nên làm khung định vị được); vùng chạm 44px bằng ::after */
+  .noi-dung :global(th:has(> a.nut-do)) { padding-right: 3.1rem; }
+  @media (min-width: 40rem) { .noi-dung :global(th:has(> a.nut-do)) { min-width: 10.5rem; } }
+  .noi-dung :global(a.nut-do) {
+    position: absolute; top: 0.65rem; right: 0.5rem; padding: 0 0.55rem;
+    font: 500 0.78rem/1.55 var(--sans); color: var(--muc); white-space: nowrap;
+    background: var(--nhan); border: 1px solid color-mix(in oklab, var(--gem) 45%, var(--ke)); border-radius: 999px;
+    box-shadow: none;
+  }
+  .noi-dung :global(a.nut-do::after) { content: ''; position: absolute; inset: -0.75rem -0.35rem; }
+  .noi-dung :global(a.nut-do:hover) { color: var(--muc); background: color-mix(in oklab, var(--gem) 14%, var(--nhan)); border-color: color-mix(in oklab, var(--gem) 70%, var(--muc)); }
+  .noi-dung :global(a.nut-do:focus-visible) { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
 </style>

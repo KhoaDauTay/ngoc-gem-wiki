@@ -4,6 +4,14 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-07 — Cải tiến theo review sản phẩm: nối Đọc–Xưởng–Ca, tra theo số đo, bản đồ thông số
+- **Nguồn:** báo cáo agent Product (`docs/nang-cap/review-san-pham.md`), không review nội dung. Hai nút thắt: ba phần Đọc bài, Xưởng, Ca kiểm định đứng rời; không tra ngược từ số đo ra đá. 10 agent làm theo nhóm file tách rời, main khớp chỗ nối và kiểm.
+- **Quy ước URL chung:** `/da/?cs=&tt=` (dấu chấm), dung sai mặc định ±0,01 (chiết suất) / ±0,05 (tỷ trọng), cùng giá trị ở `src/tra-so.ts` và `src/thong-so/ban-do.ts`. Khoảng `a-b` = số giữa ± nửa khoảng (link chất lỏng nặng). Dung sai không vào URL.
+- **Giữ luật không giải hộ:** nút "Đặt cả hai lên…" theo thứ tự `DANH_MUC`, không đánh dấu dụng cụ nào tách được cặp; "Đá nào có số này" dùng số người dùng tự đọc, không lấy số của bài; bàn phân loại chỉ làm mờ dụng cụ bài chưa ghi, vẫn bấm được.
+- **Nút "Đo" ở bảng:** dựng lúc build qua biến Markdoc `doHang` chỉ trang đá truyền, nên bảng ở trang chủ đề không đổi. Ánh xạ nhãn hàng → dụng cụ ở `src/xuong/anh-xa-hang.ts`; hàng tán sắc, vết vỡ không có nút (Xưởng không có dụng cụ). Cát khai → kính lúp kể cả khi bài ghi "Không có".
+- **Đo ở nhà:** chỉ làm cân thuỷ tĩnh tại nhà (có nguồn); kính phân cực bằng màn LCD và an toàn đèn UV chưa làm vì chưa có nguồn.
+- **Để đợt sau:** hồ sơ mẫu vật (3.1), mẫu giả định (3.4), bàn đôi (3.5), dụng cụ phụ trên bàn thẩm định; dữ liệu kiểm định của /so-sanh/ đang nhúng trong HTML (~20 KB), có thể chuyển vào `du-lieu.json.ts`.
+
 ### 2026-12-07 — Sửa UI/UX theo lượt review toàn site; bao thể nằm trong đá
 - **Review:** 7 agent Sonnet soát 7 vùng ở 1280 và 375, báo 61 lỗi (2 cao, 28 vừa, 31 thấp). Lỗi chung: phản hồi hiện xa chỗ thao tác. 6 agent sửa theo nhóm file tách rời; main đọc diff, kiểm lại trên trình duyệt.
 - **Nguyên tắc chốt:** phản hồi hiện ngay cạnh chỗ bấm; Xưởng: sân khấu desktop cao vừa một màn cùng dòng kết quả, mobile sân khấu dính đầu màn (≈ 36svh) khi đang thao tác núm, chọn đá thì cuộn về sân khấu; nút bật/tắt đổi nhãn hoặc gợi ý theo trạng thái.

@@ -13,6 +13,7 @@ import { luyenNhomDuoc, TIEN_TO_LUYEN_NHOM } from '../game/ban';
 import { taoDuLieuGame } from '../game/xuat-du-lieu';
 import { URL_CA } from '../game/lien-ket-url';
 import { tenDayDu, tenHaiDong } from '../ten-da';
+import { dungCuCuaDa } from '../xuong/lien-ket-bai';
 import '../game/phong-kiem-dinh.css';
 
 const choi = await slugChoiDuoc();
@@ -25,6 +26,11 @@ const tenGo = daAll.flatMap((d) => [d.data.ten, d.data.tenViet ?? ''].filter(Boo
 const tro = Object.keys(TEN_TRO) as LoaiTro[];
 // Tên dụng cụ Xưởng cho nhãn "Xưởng: Khúc xạ kế"; nhúng lúc build để script không kéo hop-dong.ts vào trình duyệt.
 const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
+// Kiểu xem "Theo đá": slug → dụng cụ thử được với đá (đã lên trang mục và có dữ liệu cho đá, cùng thứ tự khối
+// "Thử trong Xưởng" ở trang đá). Đá không có dụng cụ nào thì bỏ.
+const dungCuTheoDa = Object.fromEntries(
+  (await Promise.all(daAll.map(async (d) => [d.id, (await dungCuCuaDa(d.id)).map((t) => t.ma)] as const))).filter(([, ds]) => ds.length),
+);
 
 // Sổ mẫu xếp theo nhóm và theo mỏ (v5 GD-11): khối dựng sẵn lúc build, script chỉ đổi trạng thái và số "n/m".
 type Khoi = { slug: string; ten: string; phu?: string; da: typeof daChoi };
@@ -55,6 +61,11 @@ const soMoKhac = moAll.length - khoiMo.length;
       <p class="pkd-mo-dau">Mọi ca, lượt và lần đo bạn đã làm, lưu trên trình duyệt này.</p>
     </header>
 
+    <div class="ls-chip-hang ls-kieu-xem" role="group" aria-label="Kiểu xem" data-kieu-xem>
+      <button type="button" class="ls-chip" data-kieu="" aria-pressed="true">Dòng thời gian</button>
+      <button type="button" class="ls-chip" data-kieu="da" aria-pressed="false">Theo đá</button>
+    </div>
+
     <div class="ls-loc">
       <div class="ls-chip-hang" role="group" aria-label="Lọc theo trò" data-chip-hang>
         <button type="button" class="ls-chip" data-tro="" aria-pressed="true">Tất cả <span data-dem-tro></span></button>
@@ -72,7 +83,7 @@ const soMoKhac = moAll.length - khoiMo.length;
     </div>
 
     <section aria-labelledby="ls-dong-thoi-gian" class="ls-khu">
-      <h2 id="ls-dong-thoi-gian" class="visually-hidden">Dòng thời gian</h2>
+      <h2 id="ls-dong-thoi-gian" class="visually-hidden" data-tieu-de-khu>Dòng thời gian</h2>
       <p class="ls-dem" data-dem aria-live="polite"></p>
       <p class="ls-trong" data-trong hidden>
         Chưa có gì. Thử <a href="/phong-kiem-dinh/ca-kiem-dinh/">Ca kiểm định</a> hoặc <a href="/phong-kiem-dinh/xuong/">Xưởng dụng cụ</a>.
@@ -81,6 +92,7 @@ const soMoKhac = moAll.length - khoiMo.length;
         Không có dòng nào khớp. <button type="button" class="pkd-nut" data-bo-loc>Bỏ lọc</button>
       </p>
       <div data-dong-thoi-gian></div>
+      <div class="ls-theo-da" data-theo-da hidden></div>
       <p data-them-khung hidden><button type="button" class="pkd-nut" data-them>Hiện thêm</button></p>
     </section>
 
@@ -178,6 +190,8 @@ const soMoKhac = moAll.length - khoiMo.length;
   <script type="application/json" data-ten-da set:html={JSON.stringify(tenDa)} />
   <script type="application/json" data-ten-go set:html={JSON.stringify(tenGo)} />
   <script type="application/json" data-ten-dung-cu set:html={JSON.stringify(tenDungCu)} />
+  <script type="application/json" data-dung-cu-theo-da set:html={JSON.stringify(dungCuTheoDa)} />
+  <script type="application/json" data-choi set:html={JSON.stringify(daChoi.map((d) => d.id))} />
 </Base>
 
 <style is:global>
@@ -243,6 +257,55 @@ const soMoKhac = moAll.length - khoiMo.length;
     .ls-dong { grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; }
     .ls-mo { grid-column: 3; grid-row: 1; margin: 0; justify-content: flex-end; }
   }
+
+  /* Kiểu xem: hai nút liền nhau trên bộ lọc. */
+  .ls-kieu-xem { margin: 0 0 0.75rem; }
+
+  /* Lượt bỏ dở liền nhau gộp một dòng (review 2.11). */
+  .ls-gop { display: block; padding: 0; background: var(--nen); border-style: dashed; }
+  .ls-gop summary {
+    display: list-item; padding: 0.55rem 0.75rem; min-height: 44px; box-sizing: border-box; cursor: pointer;
+    color: var(--muc); font-weight: 500; line-height: 1.9;
+  }
+  .ls-gop summary::marker { color: var(--phu); }
+  .ls-gop summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; border-radius: 4px; }
+  .ls-gop summary .ls-phu { font-weight: 400; margin-left: 0.5rem; }
+  .ls-gop .ls-ds { padding: 0 0.5rem 0.5rem; }
+
+  /* Theo đá: mỗi đá một thẻ; ô đã đo trong lưới, dụng cụ chưa thử là chip nét đứt. */
+  .ls-theo-da { display: grid; gap: 1rem; }
+  .ls-the { background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; padding: 0.75rem; min-width: 0; }
+  .ls-the-dau { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 0.75rem; align-items: center; margin: 0 0 0.6rem; }
+  .ls-the-dau img { width: 40px; height: 40px; }
+  .ls-the-dau h3 { margin: 0; font: 500 1.1rem/1.3 var(--serif); }
+  .ls-the-dau h3 a { color: var(--muc); display: inline-flex; align-items: center; min-height: 44px; }
+  .ls-the-dau h3 a:hover { color: var(--lien-ket); }
+  .ls-the-dau .ls-phu { margin: 0; }
+  .ls-o-ds { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr)); }
+  .ls-o {
+    display: flex; flex-direction: column; gap: 0.2rem; padding: 0.55rem 0.65rem; min-width: 0;
+    background: var(--nen); border: 1px solid var(--ke); border-radius: 4px;
+  }
+  .ls-o p { margin: 0; line-height: 1.4; }
+  .ls-o-ten { font-weight: 500; }
+  .ls-o-tom { font-size: 0.9rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .ls-o-cuoi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.5rem; margin-top: auto; padding-top: 0.2rem; }
+  .ls-o-cuoi .pkd-nut { padding-block: 0.3rem; text-decoration: none; }
+  .ls-chua-thu { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.5rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+  .ls-chua-thu > li:first-child { font-size: 0.875rem; color: var(--phu); margin-right: 0.15rem; }
+  .ls-chua-thu a {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.8rem; box-sizing: border-box;
+    border: 1px dashed var(--ke); border-radius: 999px; color: var(--muc); font-size: 0.9rem; text-decoration: none;
+  }
+  .ls-chua-thu a:hover { border-color: var(--muc); border-style: solid; }
+  .ls-chua-thu a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .ls-the-game { margin: 0.6rem 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; font-size: 0.9rem; }
+  .ls-the-game a:not(.pkd-nut) { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+  .ls-the-chan { margin: 0.4rem 0 0; }
+  .ls-the-chan button {
+    min-height: 44px; padding: 0; border: 0; background: none; color: var(--lien-ket); font: 500 0.9rem/1.3 var(--sans); cursor: pointer;
+  }
+  .ls-the-chan button:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
 
   .ls-tong, .ls-so-mau { margin: 0 0 2rem; }
   .ls-tong summary, .ls-so-mau summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; min-height: 44px; cursor: pointer; color: var(--lien-ket); font-weight: 500; }
@@ -316,7 +379,9 @@ const soMoKhac = moAll.length - khoiMo.length;
     daThamDinh, demThamDinh, docCo, docLichSu, docSo, docSoMau, docTienDo, xoaLichSu, TEN_TRO,
     type BanGhi, type CheDo, type LoaiTro,
   } from '../game/luu';
-  import { urlCaMoi } from '../game/lien-ket-url';
+  import { urlCaMoi, urlXuong } from '../game/lien-ket-url';
+  import { gomTheoDa, gopLienNhau, laBoDo, thoiGianTuongDoi, tomNgan, type TheDa } from '../game/lich-su-theo-da';
+  import type { MaXuong } from '../xuong/hop-dong';
 
   const MOI_LAN = 30;
   const DON_VI: Record<LoaiTro, string> = {
@@ -337,6 +402,8 @@ const soMoKhac = moAll.length - khoiMo.length;
   const tenDa: Record<string, string> = JSON.parse(document.querySelector('[data-ten-da]')?.textContent || '{}');
   const tenDungCu: Record<string, string> = JSON.parse(document.querySelector('[data-ten-dung-cu]')?.textContent || '{}');
   const tenGo: [string, string][] = JSON.parse(document.querySelector('[data-ten-go]')?.textContent || '[]');
+  const dungCuTheoDa: Record<string, string[]> = JSON.parse(document.querySelector('[data-dung-cu-theo-da]')?.textContent || '{}');
+  const choi = new Set<string>(JSON.parse(document.querySelector('[data-choi]')?.textContent || '[]'));
   const chuan = (t: string) => t.normalize('NFC').toLocaleLowerCase('vi');
   const slugTheoTen = new Map([...tenGo, ...Object.entries(tenDa).map(([s, t]) => [t, s] as const)].map(([t, s]) => [chuan(t), s]));
   const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-chip-hang] [data-tro]')];
@@ -345,6 +412,9 @@ const soMoKhac = moAll.length - khoiMo.length;
   const boLocDa = document.querySelector<HTMLButtonElement>('[data-bo-loc-da]')!;
   const goiYDa = document.querySelector<HTMLElement>('[data-goi-y-da]')!;
   const khung = document.querySelector<HTMLElement>('[data-dong-thoi-gian]')!;
+  const khungDa = document.querySelector<HTMLElement>('[data-theo-da]')!;
+  const tieuDeKhu = document.querySelector<HTMLElement>('[data-tieu-de-khu]')!;
+  const nutKieu = [...document.querySelectorAll<HTMLButtonElement>('[data-kieu-xem] [data-kieu]')];
   const dem = document.querySelector<HTMLElement>('[data-dem]')!;
   const trong = document.querySelector<HTMLElement>('[data-trong]')!;
   const khongKhop = document.querySelector<HTMLElement>('[data-khong-khop]')!;
@@ -387,6 +457,12 @@ const soMoKhac = moAll.length - khoiMo.length;
   let locDa = thamSo.get('da') ?? '';
   // Cách xếp Sổ mẫu: '' theo vần, 'nhom', 'mo'.
   let xep = ['nhom', 'mo'].includes(thamSo.get('xep') ?? '') ? thamSo.get('xep')! : '';
+  // Kiểu xem: '' dòng thời gian, 'da' theo đá. ?xem= trên URL thắng lựa chọn đã nhớ.
+  const KHOA_XEM = 'ngoc-ls-xem';
+  const docXemNho = () => { try { return localStorage.getItem(KHOA_XEM) === 'da' ? 'da' : ''; } catch { return ''; } };
+  let kieuXem: '' | 'da' = thamSo.has('xem') ? (thamSo.get('xem') === 'da' ? 'da' : '') : docXemNho();
+  /** Nhóm lượt bỏ dở đang mở (id dòng đầu), để vẽ lại không gập mất. */
+  const moGop = new Set<string>();
   if (locDa) oDa.value = tenDa[locDa] ?? locDa;
 
   function capNhatUrl() {
@@ -395,6 +471,7 @@ const soMoKhac = moAll.length - khoiMo.length;
     if (locTro) u.searchParams.set('tro', locTro); else u.searchParams.delete('tro');
     if (locDa) u.searchParams.set('da', locDa); else u.searchParams.delete('da');
     if (xep) u.searchParams.set('xep', xep); else u.searchParams.delete('xep');
+    if (kieuXem) u.searchParams.set('xem', kieuXem); else u.searchParams.delete('xem');
     history.replaceState(null, '', u);
   }
 
@@ -493,6 +570,132 @@ const soMoKhac = moAll.length - khoiMo.length;
     return li;
   }
 
+  /** Các lượt bỏ dở liền nhau: một dòng gập, mở ra thấy từng lượt. */
+  function dongGop(ds: BanGhi[]): HTMLLIElement {
+    const li = tao('li', 'ls-dong ls-gop');
+    const chi = tao('details');
+    const khoa = ds[0].id;
+    chi.open = moGop.has(khoa);
+    chi.addEventListener('toggle', () => { if (chi.open) moGop.add(khoa); else moGop.delete(khoa); });
+    const tom = tao('summary', '', `${ds.length} lượt bỏ dở`);
+    const tenTro = [...new Set(ds.map((b) => TEN_TRO[b.tro]))].join(', ');
+    // ds xếp mới trước: giờ sớm nhất ở dòng cuối.
+    const dau = gioFmt.format(ds.at(-1)!.cuoi);
+    const cuoi = gioFmt.format(ds[0].cuoi);
+    tom.append(tao('span', 'ls-phu', `${tenTro}, ${dau === cuoi ? dau : `${dau}–${cuoi}`}`));
+    const con = tao('ul', 'ls-ds');
+    con.append(...ds.map(dongMot));
+    chi.append(tom, con);
+    li.append(chi);
+    return li;
+  }
+
+  /** Thời gian tương đối; quá 30 ngày thì in ngày. */
+  const luc = (t: number) => thoiGianTuongDoi(t, Date.now()) ?? ngayFmt.format(t);
+  const tenO = (ma: string) => tenDungCu[ma] ?? ma;
+  /** Tóm tắt trong ô: bỏ phần đầu "Dụng cụ, …" của bàn phân loại (phần đó thành tên phụ của ô). */
+  const tomO = (b: BanGhi) => tomNgan(tachDauBan(b)?.[1] ?? b.tom);
+
+  function theMot(t: TheDa): HTMLElement {
+    const the = tao('article', 'ls-the');
+    const ten = tenHoacSlug(t.slug);
+    const dau = tao('div', 'ls-the-dau');
+    const img = tao('img');
+    img.src = `/icon-da/${t.slug}.svg`;
+    img.alt = '';
+    img.width = img.height = 40;
+    img.loading = 'lazy';
+    const khoiTen = tao('div');
+    const h = tao('h3');
+    h.append(linkDa(t.slug));
+    khoiTen.append(h);
+    if (t.cuoi) khoiTen.append(tao('p', 'ls-phu', `Lần cuối: ${luc(t.cuoi).toLocaleLowerCase('vi')}`));
+    dau.append(img, khoiTen);
+    the.append(dau);
+
+    const daDo = t.o.filter((o) => o.moi);
+    if (daDo.length) {
+      const ul = tao('ul', 'ls-o-ds');
+      ul.setAttribute('aria-label', `Đã đo trên ${ten}`);
+      for (const o of daDo) {
+        const b = o.moi!;
+        const li = tao('li', 'ls-o');
+        const phuBan = tachDauBan(b)?.[0];
+        const tenDong = tao('p', 'ls-o-ten', tenO(o.ma));
+        if (phuBan) tenDong.append(tao('span', 'ls-phu', ` ${phuBan}`));
+        li.append(tenDong);
+        const tom = tao('p', 'ls-o-tom', tomO(b));
+        const du = tachDauBan(b)?.[1] ?? b.tom;
+        if (tom.textContent !== du) tom.title = du;
+        li.append(tom);
+        const chan = tao('p', 'ls-o-cuoi');
+        const ghi = luc(b.cuoi) + (o.soPhien > 1 ? `, ${o.soPhien} phiên` : '');
+        const lai = link(b.moLai ?? (o.ma in tenDungCu ? urlXuong(o.ma as MaXuong, t.slug) : TRANG_TRO[b.tro]), 'Đo lại', 'pkd-nut');
+        lai.append(anChu(`: ${tenO(o.ma)}, ${ten}`));
+        chan.append(tao('span', 'ls-phu', ghi), lai);
+        li.append(chan);
+        ul.append(li);
+      }
+      the.append(ul);
+    }
+
+    const chua = t.o.filter((o) => !o.moi && o.ma in tenDungCu);
+    if (chua.length) {
+      const ul = tao('ul', 'ls-chua-thu');
+      ul.setAttribute('aria-label', `Chưa thử trên ${ten}`);
+      ul.append(tao('li', '', daDo.length ? 'Chưa thử:' : 'Thử với:'));
+      for (const o of chua) {
+        const li = tao('li');
+        const a = link(urlXuong(o.ma as MaXuong, t.slug), tenO(o.ma));
+        a.append(anChu(` với ${ten}`));
+        li.append(a);
+        ul.append(li);
+      }
+      the.append(ul);
+    }
+
+    if (t.game.length) {
+      const p = tao('p', 'ls-the-game');
+      const chu = t.game.map((g) => `${TEN_TRO[g.tro]}: ${g.so} ${DON_VI[g.tro]}${g.tro === 'ca-kiem-dinh' ? `, đúng ${g.dung}` : ''}`).join('. ');
+      p.append(tao('span', '', `${chu}.`));
+      if (choi.has(t.slug)) {
+        const moi = link(urlCaMoi(t.slug), 'Luyện với đá này');
+        moi.append(anChu(`: ${ten}`));
+        p.append(moi);
+      }
+      the.append(p);
+    }
+
+    if (t.cuoi) {
+      const chan = tao('p', 'ls-the-chan');
+      const nut = tao('button', '', 'Xem các dòng của đá này');
+      nut.type = 'button';
+      nut.addEventListener('click', () => {
+        datKieuXem('');
+        datLocDa(t.slug);
+        khung.querySelector<HTMLElement>('a, summary')?.focus();
+      });
+      chan.append(nut);
+      the.append(chan);
+    }
+    return the;
+  }
+
+  function datKieuXem(k: '' | 'da') {
+    kieuXem = k;
+    for (const b of nutKieu) b.setAttribute('aria-pressed', String((b.dataset.kieu ?? '') === k));
+    try { localStorage.setItem(KHOA_XEM, k || 'dong'); } catch { /* bộ nhớ bị chặn */ }
+  }
+  for (const b of nutKieu) {
+    b.addEventListener('click', () => {
+      datKieuXem(b.dataset.kieu === 'da' ? 'da' : '');
+      soHien = MOI_LAN;
+      capNhatUrl();
+      ve();
+    });
+  }
+  for (const b of nutKieu) b.setAttribute('aria-pressed', String((b.dataset.kieu ?? '') === kieuXem));
+
   function ve() {
     const so = docSo();
     const ls = docLichSu();
@@ -514,21 +717,32 @@ const soMoKhac = moAll.length - khoiMo.length;
     const hien = khop.slice(0, soHien);
     const nhom: HTMLElement[] = [];
     let ngayTruoc = '';
-    let ds: HTMLUListElement | null = null;
+    const theoNgay: BanGhi[][] = [];
     for (const b of hien) {
       const ngay = tenNgay(b.cuoi);
-      if (ngay !== ngayTruoc || !ds) {
+      if (ngay !== ngayTruoc || !theoNgay.length) {
         ngayTruoc = ngay;
-        ds = tao('ul', 'ls-ds');
-        nhom.push(tao('h3', 'ls-ngay', ngay), ds);
+        theoNgay.push([]);
       }
-      ds.append(dongMot(b));
+      theoNgay.at(-1)!.push(b);
     }
-    khung.replaceChildren(...nhom);
-    trong.hidden = !!so.length;
-    khongKhop.hidden = !so.length || !!khop.length;
-    themKhung.hidden = khop.length <= soHien;
-    dem.textContent = so.length ? (locTro || locDa ? `${khop.length}/${so.length} dòng khớp bộ lọc.` : `${so.length} dòng.`) : '';
+    for (const ngayDs of theoNgay) {
+      const ds = tao('ul', 'ls-ds');
+      for (const m of gopLienNhau(ngayDs, laBoDo)) ds.append('mot' in m ? dongMot(m.mot) : dongGop(m.gop));
+      nhom.push(tao('h3', 'ls-ngay', tenNgay(ngayDs[0].cuoi)), ds);
+    }
+    const theDa = kieuXem === 'da' ? gomTheoDa(so, dungCuTheoDa, { tro: locTro, da: locDa }) : [];
+    khung.replaceChildren(...(kieuXem ? [] : nhom));
+    khungDa.replaceChildren(...theDa.map(theMot));
+    khung.hidden = !!kieuXem;
+    khungDa.hidden = !kieuXem;
+    tieuDeKhu.textContent = kieuXem ? 'Theo đá' : 'Dòng thời gian';
+    const soMuc = kieuXem ? theDa.length : khop.length;
+    trong.hidden = !!so.length || (!!kieuXem && !!theDa.length);
+    khongKhop.hidden = !so.length || !!soMuc;
+    themKhung.hidden = !!kieuXem || khop.length <= soHien;
+    dem.textContent = !so.length ? '' : kieuXem ? (theDa.length ? `${theDa.length} đá.` : '')
+      : locTro || locDa ? `${khop.length}/${so.length} dòng khớp bộ lọc.` : `${so.length} dòng.`;
     boLocDa.hidden = !locDa;
 
     // Điểm cộng dồn (ngoc-pkd-v2): gồm cả lượt chơi trước khi có lịch sử.

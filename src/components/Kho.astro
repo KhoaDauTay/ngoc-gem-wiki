@@ -13,6 +13,7 @@ import { MAU_SAC } from '../lua-chon';
 import { tenDayDu, tenHaiDong, soTenChinh } from '../ten-da';
 import { anhLabradorTuBai, banTrongTuBai, doiMauTuBai, tanSacTuBai } from '../game/bang-kiem-dinh';
 import { slugChoiDuoc, urlThu } from '../game/lien-ket-game';
+import { doanCuaDa } from '../tra-so';
 
 const da = (await getCollection('da')).sort((a, b) => soTenChinh(a.data, b.data));
 // Nhóm: tên ngắn cho nhãn trên tờ giấy, tên đầy đủ ("Quartz (Thạch anh)") cho cây thư mục và cột Nhóm.
@@ -109,6 +110,9 @@ const tep = da.map((d) => {
     mo: d.data.mo,
     tenMo: d.data.mo.map((m) => mo.get(m)).filter(Boolean) as string[],
     moTa: d.data.moTa ?? '',
+    tenKhac: d.data.tenKhac,
+    // Tra theo số đo: đoạn chiết suất, tỷ trọng đọc từ thongSo (src/tra-so.ts), gọn thành [min, max].
+    doan: doanCuaDa(t),
   };
 });
 // JSON cho JS chỉ giữ trường lọc, sắp và vẽ 3D; chữ hiển thị (tên, thông số, mô tả) JS đọc lại từ các ô đã dựng.
@@ -118,6 +122,9 @@ const duLieu = {
   ds: tep.map((t) => ({
     id: t.id, en: t.tenEn, vi: t.tenViet, nhom: t.nhom, mauSac: t.mauSac, mo: t.mo, mucCung: t.mucCung, heId: t.heId,
     cungSo: t.cungSo, csSo: t.csSo, ttSo: t.ttSo, mau: t.mau, kieu: t.kieu, tanSac: t.tanSac, thu: t.thu,
+    ...(t.tenKhac.length ? { kh: t.tenKhac.join('\n') } : {}),
+    ...(t.doan.cs ? { dcs: t.doan.cs.map((x) => [x.min, x.max]) } : {}),
+    ...(t.doan.tt ? { dtt: t.doan.tt.map((x) => [x.min, x.max]) } : {}),
     ...(t.banTrong ? { banTrong: true } : {}),
     ...(t.doiMau ? { doiMau: t.doiMau } : {}),
     ...(t.anhLabrador ? { anhLabrador: true } : {}),
@@ -211,6 +218,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
           <ul class="cay-ds" id="cay-ds" role="tree" aria-label="Thư mục đá">
             <li role="none"><a class="tm" role="treeitem" href={tm('')} data-tm="" aria-current={ht('')}><i class="o-tm" style="--c:#5f8f86"></i><span>Tất cả đá</span><small>{tep.length}</small></a></li>
             {noiBat.length > 0 && <li role="none"><a class="tm" role="treeitem" href={tm('noi-bat')} data-tm="noi-bat" aria-current={ht('noi-bat')}><i class="o-tm" style="--c:#c9a227"></i><span>Nổi bật</span><small>{noiBat.length}</small></a></li>}
+            <li role="none"><a class="tm" role="treeitem" href={tm('so-do')} data-tm="so-do" aria-current={ht('so-do')}><i class="o-tm" style="--c:#b0663f"></i><span>Tra theo số đo</span></a></li>
             {NHANH.map((n) => (
               <li class="nhanh" role="treeitem" aria-expanded={String(n.mo)} aria-labelledby={`nhanh-${n.ma}`}>
                 <span class="nhanh-ten" id={`nhanh-${n.ma}`}>{n.ten}</span>
@@ -220,9 +228,34 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
               </li>
             ))}
           </ul>
+          <p class="cay-tieu" id="cay-trang-khac">Trang khác</p>
+          <ul class="cay-lk" aria-labelledby="cay-trang-khac">
+            <li><a href="/ban-do-thong-so/">Bản đồ thông số</a></li>
+            <li><a href="/so-sanh/">So sánh hai đá</a></li>
+            <li><a href="/thuat-ngu/">Thuật ngữ</a></li>
+          </ul>
         </nav>
 
         <div class="giua" id="giua">
+          <form class="tra-so" id="tra-so" aria-label="Tra theo số đo" hidden>
+            <div class="tra-o">
+              <label for="tra-cs">Chiết suất</label>
+              <span class="tra-hang">
+                <input id="tra-cs" class="tra-so-o" inputmode="decimal" autocomplete="off" placeholder="vd. 1,76" aria-describedby="tra-ghi" />
+                <span aria-hidden="true">±</span>
+                <input id="tra-dcs" class="tra-ds" inputmode="decimal" autocomplete="off" value="0,01" aria-label="Dung sai chiết suất" />
+              </span>
+            </div>
+            <div class="tra-o">
+              <label for="tra-tt">Tỷ trọng</label>
+              <span class="tra-hang">
+                <input id="tra-tt" class="tra-so-o" inputmode="decimal" autocomplete="off" placeholder="vd. 4,00" aria-describedby="tra-ghi" />
+                <span aria-hidden="true">±</span>
+                <input id="tra-dtt" class="tra-ds" inputmode="decimal" autocomplete="off" value="0,05" aria-label="Dung sai tỷ trọng" />
+              </span>
+            </div>
+            <p class="tra-ghi" id="tra-ghi">Gõ chiết suất, tỷ trọng hoặc cả hai. Đá khớp khi khoảng số trong bài chạm vào số ± dung sai.</p>
+          </form>
           <div class="dau-cot" id="dau-cot" role="group" aria-label="Sắp xếp theo cột">
             {COT.map(([k, t]) => (COT_SAP.has(k)
               ? <button type="button" class={`k-${k}`} data-cot={k}>{t}<span class="mui" aria-hidden="true"></span><span class="an trang-sap"></span></button>
@@ -253,8 +286,9 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
             ))}
           </ul>
           <div class="trong" id="trong" hidden>
-            <p>Không có đá nào khớp.</p>
+            <p id="trong-chu">Không có đá nào khớp.</p>
             <p class="trong-loi">
+              <button type="button" class="nut nut-vien" id="trong-noi" hidden>Nới dung sai gấp đôi</button>
               <button type="button" class="nut nut-vien" id="trong-tat-ca">Lọc trong Tất cả đá</button>
               <a class="nut nut-vien" id="trong-tim" href="/tim-kiem/">Tìm trong cả sổ tay</a>
             </p>
@@ -277,12 +311,13 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
 <script>
   import { coWebGL2 } from '../3d/nen/kha-nang';
   import { dangThoCua, TEN_DANG_THO } from '../3d/da/dang-tho.ts';
+  import { khopDa, coSoTra, docSoTruong, docTraSoUrl, soUrl, DUNG_SAI, type DoanDa, type DungSai, type SoTra } from '../tra-so';
   type Du = {
     id: string; en: string; vi?: string; nhom: string; mauSac: string[]; mo: string[]; mucCung: string; heId: string;
     cungSo: number | ''; csSo: number | ''; ttSo: number | ''; mau: string; kieu: string; tanSac: number | null; thu: string; banTrong?: boolean;
-    doiMau?: { ngay: string; vang: string }; anhLabrador?: boolean;
+    doiMau?: { ngay: string; vang: string }; anhLabrador?: boolean; kh?: string; dcs?: [number, number][]; dtt?: [number, number][];
   };
-  type Tep = Du & { li: HTMLLIElement; a: HTMLAnchorElement; ten: string; tenNhom: string; tim: string };
+  type Tep = Du & { li: HTMLLIElement; a: HTMLAnchorElement; ten: string; tenNhom: string; tim: string; doan: DoanDa };
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const duLieu = JSON.parse($('du-lieu').textContent!) as { ds: Du[]; noiBat: string[]; mau: Record<string, string> };
   const kho = $('kho'), ul = $<HTMLUListElement>('tep'), cay = $('cay');
@@ -299,8 +334,10 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     const li = ul.querySelector<HTMLLIElement>(`li[data-id="${CSS.escape(d.id)}"]`)!;
     const ten = chuO(li, 'ten'), tenNhom = chuO(li, 'c-nhom');
     const mau = d.mauSac.map((m) => duLieu.mau[m] ?? '').join(' ');
-    const tim = bo([ten, d.en, d.vi ?? '', tenNhom, chuO(li, 'c-he'), chuO(li, 'c-mo'), chuO(li, 'mo-ta'), mau].join('\n'));
-    return { ...d, li, a: li.querySelector<HTMLAnchorElement>('a.o')!, ten, tenNhom, tim };
+    // tenKhac (tên ở chợ, mỗi tên một dòng) cũng là trường lọc: "phỉ thuý" ra Jadeite.
+    const tim = bo([ten, d.en, d.vi ?? '', d.kh ?? '', tenNhom, chuO(li, 'c-he'), chuO(li, 'c-mo'), chuO(li, 'mo-ta'), mau].join('\n'));
+    const doan = (x?: [number, number][]) => x?.map(([min, max]) => ({ min, max })) ?? null;
+    return { ...d, li, a: li.querySelector<HTMLAnchorElement>('a.o')!, ten, tenNhom, tim, doan: { cs: doan(d.dcs), tt: doan(d.dtt) } };
   });
   const theoId = new Map(ds.map((t) => [t.id, t]));
   const noiBat = new Set(duLieu.noiBat);
@@ -333,6 +370,32 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   });
 
   const st = { tm: MAC_DINH, q: '', chon: '', focus: '', xep: 'ten', giam: false };
+  // Tra theo số đo (thư mục "so-do"): số đang tra và dung sai. URL chỉ mang số (?cs=&tt=, dấu chấm), dung sai giữ trong trang.
+  const tra: SoTra = { cs: null, tt: null };
+  const dungSai: DungSai = { ...DUNG_SAI };
+  const oTra = {
+    cs: $<HTMLInputElement>('tra-cs'), tt: $<HTMLInputElement>('tra-tt'),
+    dcs: $<HTMLInputElement>('tra-dcs'), dtt: $<HTMLInputElement>('tra-dtt'),
+  };
+  const soVi = (x: number) => soUrl(x).replace('.', ',');
+  // Dung sai: số không âm, tối đa 0,5 (chiết suất) hay 2 (tỷ trọng); ô trống về mặc định.
+  const docDungSai = (o: HTMLInputElement, toiDa: number, macDinh: number) => {
+    const v = o.value.trim().replace(',', '.');
+    if (!v) return { x: macDinh, sai: false };
+    const x = /^\d*\.?\d+$/.test(v) ? Number(v) : NaN;
+    return Number.isFinite(x) && x <= toiDa ? { x, sai: false } : { x: macDinh, sai: true };
+  };
+  function docOTra() {
+    for (const k of ['cs', 'tt'] as const) {
+      const o = oTra[k];
+      tra[k] = docSoTruong(k, o.value);
+      o.setAttribute('aria-invalid', String(!!o.value.trim() && tra[k] == null));
+    }
+    const dcs = docDungSai(oTra.dcs, 0.5, DUNG_SAI.cs), dtt = docDungSai(oTra.dtt, 2, DUNG_SAI.tt);
+    dungSai.cs = dcs.x; dungSai.tt = dtt.x;
+    oTra.dcs.setAttribute('aria-invalid', String(dcs.sai));
+    oTra.dtt.setAttribute('aria-invalid', String(dtt.sai));
+  }
   const doc = (k: string) => { try { return localStorage.getItem('kho-' + k); } catch { return null; } };
   const ghi = (k: string, v: string) => { try { localStorage.setItem('kho-' + k, v); } catch {} };
 
@@ -353,6 +416,18 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     const cu = p.get('nhom') ? `nhom:${p.get('nhom')}` : p.get('mau') ? `mau:${p.get('mau')}` : p.get('he') ? `he:${p.get('he')}` : cung ? `cung:${cung}` : '';
     if (cu) st.tm = cu;
   }
+  {
+    // ?cs=&tt= (src/tra-so.ts urlTraSo): mở thẳng thư mục Tra theo số đo, điền sẵn ô.
+    const s = docTraSoUrl(p);
+    if (s.cs != null || s.tt != null) {
+      st.tm = 'so-do';
+      if (s.cs != null) oTra.cs.value = soVi(s.cs);
+      if (s.tt != null) oTra.tt.value = soVi(s.tt);
+      if (s.dungSai.cs != null) oTra.dcs.value = soVi(Math.min(0.5, s.dungSai.cs));
+      if (s.dungSai.tt != null) oTra.dtt.value = soVi(Math.min(2, s.dungSai.tt));
+      docOTra();
+    }
+  }
   if (!cay.querySelector(`[data-tm="${CSS.escape(st.tm)}"]`)) st.tm = '';
   st.q = (p.get('q') ?? p.get('ten') ?? '').trim();
   tim.value = st.q;
@@ -367,6 +442,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   function tenThuMuc(tm: string): [string | null, string] {
     if (!tm) return [null, 'Tất cả đá'];
     if (tm === 'noi-bat') return [null, 'Nổi bật'];
+    if (tm === 'so-do') return [null, 'Tra theo số đo'];
     const [loai, id] = tm.split(':');
     const ten = cay.querySelector<HTMLElement>(`[data-tm="${CSS.escape(tm)}"] span`)?.textContent ?? id;
     return [({ nhom: 'Nhóm khoáng vật', mau: 'Màu', mo: 'Mỏ Việt Nam', cung: 'Độ cứng', he: 'Hệ tinh thể' } as Record<string, string>)[loai] ?? loai, ten];
@@ -376,6 +452,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     if (st.tm) {
       const [loai, id] = st.tm.split(':');
       if (loai === 'noi-bat' && !noiBat.has(t.id)) return false;
+      if (loai === 'so-do' && !khopDa(t.doan, tra, dungSai)) return false;
       if (loai === 'nhom' && t.nhom !== id) return false;
       if (loai === 'mau' && !t.mauSac.includes(id)) return false;
       if (loai === 'mo' && !t.mo.includes(id)) return false;
@@ -409,6 +486,10 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     ul.dataset.xem = xem;
     ul.dataset.thuMuc = st.tm;
     kho.dataset.xem = xem;
+    const laSo = st.tm === 'so-do', coSo = laSo && coSoTra(tra);
+    kho.dataset.thuMuc = st.tm;
+    ul.dataset.tra = [tra.cs != null ? 'cs' : '', tra.tt != null ? 'tt' : ''].join(' ').trim();
+    $('tra-so').hidden = !laSo;
     const huong = st.giam ? -1 : 1;
     const sx = (a: Tep, b: Tep) => {
       const x = giaTri(a, st.xep), y = giaTri(b, st.xep);
@@ -428,8 +509,11 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     }
 
     const trong = $('trong');
-    trong.hidden = hien.length > 0;
-    $('trong-tat-ca').hidden = !st.tm;
+    // Tra số mà chưa gõ số nào: không có gì để so, dòng ghi dưới hai ô nhập đã hướng dẫn.
+    trong.hidden = hien.length > 0 || (laSo && !coSo);
+    $('trong-tat-ca').hidden = !st.tm || laSo;
+    $('trong-noi').hidden = !coSo;
+    $('trong-chu').textContent = coSo && !st.q ? 'Không đá nào trong sổ tay có số này. Thử nới dung sai.' : 'Không có đá nào khớp.';
     $<HTMLAnchorElement>('trong-tim').href = st.q ? `/tim-kiem/?q=${encodeURIComponent(st.q)}` : '/tim-kiem/';
 
     // Tiêu đề cột: chỉ cột đang sắp có mũi tên và chữ cho trình đọc màn hình.
@@ -472,13 +556,15 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     const dangO = document.activeElement as HTMLElement | null;
     datTabCay(dangO && cayDs.contains(dangO) && dangO.getAttribute('role') === 'treeitem' ? dangO : tmDangXem ?? mucThay()[0]);
 
-    const tt = `${hien.length} đá${st.tm ? ` trong ${ten}` : ''}`;
+    const tt = laSo && !coSo ? 'Gõ số đo để lọc' : `${hien.length} đá${st.tm ? ` trong ${ten}` : ''}`;
     const ttEl = $('trang-thai');
     if (ttEl.textContent !== tt) ttEl.textContent = tt;
 
     const u = new URL(location.href);
-    for (const k of ['mau', 'nhom', 'he', 'cung', 'ten', 'sap']) u.searchParams.delete(k);
-    st.tm === MAC_DINH ? u.searchParams.delete('thu-muc') : u.searchParams.set('thu-muc', st.tm || 'tat-ca');
+    for (const k of ['mau', 'nhom', 'he', 'cung', 'ten', 'sap', 'cs', 'tt']) u.searchParams.delete(k);
+    // Đang tra có số: ?cs=&tt= đã đủ mở thư mục, không ghi thêm thu-muc.
+    st.tm === MAC_DINH || coSo ? u.searchParams.delete('thu-muc') : u.searchParams.set('thu-muc', st.tm || 'tat-ca');
+    if (coSo) for (const k of ['cs', 'tt'] as const) if (tra[k] != null) u.searchParams.set(k, soUrl(tra[k]!));
     st.q ? u.searchParams.set('q', st.q) : u.searchParams.delete('q');
     xem !== 'luoi' ? u.searchParams.set('xem', xem) : u.searchParams.delete('xem');
     history.replaceState(history.state, '', u);
@@ -585,6 +671,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     const lk = Object.assign(document.createElement('p'), { className: 'xt-lien-ket' });
     lk.append(Object.assign(document.createElement('a'), { className: 'mo-hs', href: t.a.href, textContent: `Mở trang ${t.ten}` }));
     if (t.thu) lk.append(Object.assign(document.createElement('a'), { className: 'thu-ban', href: t.thu, textContent: 'Đặt lên bàn thẩm định' }));
+    lk.append(Object.assign(document.createElement('a'), { className: 'thu-ban', href: `/phong-kiem-dinh/xuong/?da=${encodeURIComponent(t.id)}`, textContent: 'Thử trong Xưởng' }));
     nd.append(lk);
     $('xt-noi-dung').replaceChildren(nd);
     if (bao) $('xt-bao').textContent = `Xem trước ${t.ten}. ${tomTat.join('. ')}`;
@@ -659,6 +746,8 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     e.preventDefault();
     datTabCay(b);
     moThuMuc(b.dataset.tm!);
+    // Bấm chuột/chạm vào "Tra theo số đo": đưa con trỏ vào ô chiết suất. Phím (Enter, phím cách) thì focus ở lại cây.
+    if (b.dataset.tm === 'so-do' && e.detail > 0) oTra.cs.focus();
   });
 
   // Phím trong cây (mẫu tree của APG): lên/xuống tới mục thấy được kế bên, phải mở nhánh hoặc vào mục con đầu, trái gập
@@ -738,6 +827,15 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     datXep(map[k], st.xep === map[k] ? !st.giam : map[k].endsWith('So'));
   });
   $('trong-tat-ca').addEventListener('click', () => { moThuMuc(''); tim.focus(); });
+  $('tra-so').addEventListener('input', () => { docOTra(); veDanhSach(); });
+  $('tra-so').addEventListener('submit', (e) => e.preventDefault());
+  $('trong-noi').addEventListener('click', () => {
+    oTra.dcs.value = soVi(Math.min(0.5, dungSai.cs * 2));
+    oTra.dtt.value = soVi(Math.min(2, dungSai.tt * 2));
+    docOTra();
+    veDanhSach();
+    oTra.dcs.focus();
+  });
 
   // Khung xem trước (máy bàn): khi bật mà chưa chọn đá thì chọn sẵn ô đầu để khung không trống.
   function khoiDongXemTruoc() {
@@ -903,6 +1001,39 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   .o-tm { position: relative; flex: none; width: 1.1rem; height: 0.8rem; margin-top: 0.15rem; border-radius: 1px 3px 3px 3px; background: var(--c); }
   .o-tm::before { content: ''; position: absolute; left: 0; top: -0.2rem; width: 0.5rem; height: 0.25rem; border-radius: 2px 2px 0 0; background: var(--c); }
 
+  /* Trang khác: link thường (không phải thư mục), dưới cây */
+  .cay-tieu { margin: 0.9rem 0 0.2rem; padding: 0 0.5rem; color: var(--phu); font-weight: 500; }
+  .cay-lk { list-style: none; margin: 0; padding: 0; }
+  .cay-lk a { display: flex; align-items: center; padding: 0.3rem 0.5rem 0.3rem 1.4rem; border-radius: 6px; color: var(--lien-ket); }
+  .cay-lk a:hover { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }
+  .cay-lk a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: -2px; }
+
+  /* Tra theo số đo: hai ô số + dung sai, nằm ngay trên lưới kết quả */
+  .tra-so {
+    display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1.25rem;
+    margin: 0 0 1rem; padding: 0.75rem 0.9rem; border: 1px solid var(--ke-toi); border-radius: 8px; background: rgb(255 255 255 / 0.04);
+  }
+  .tra-so[hidden] { display: none; }
+  .tra-o { display: grid; gap: 0.3rem; }
+  .tra-o label { color: var(--chu-toi); font-weight: 500; }
+  .tra-hang { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--phu-toi); }
+  .tra-so input {
+    font: inherit; font-variant-numeric: tabular-nums; color: var(--muc); background: var(--nhan);
+    border: 1px solid var(--vien-o); border-radius: 6px; height: 2.25rem; padding: 0 0.5rem;
+  }
+  .tra-so-o { width: 6.5rem; }
+  .tra-ds { width: 4.25rem; }
+  .tra-so input:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }
+  .tra-so input[aria-invalid='true'] { border-color: #e0a199; box-shadow: 0 0 0 2px #c0392b; }
+  .tra-ghi { flex: 1 1 14rem; margin: 0; color: var(--phu-toi); font-size: 0.82rem; line-height: 1.5; }
+  /* Kết quả tra: dưới tên hiện số của trường đang tra (lưới, danh sách) */
+  .tep[data-thu-muc='so-do']:not([data-xem='bang'])[data-tra~='cs'] .c-cs,
+  .tep[data-thu-muc='so-do']:not([data-xem='bang'])[data-tra~='tt'] .c-tt {
+    display: block; margin-top: 0.15rem; color: var(--phu-toi); font-size: 0.75rem; line-height: 1.35; font-variant-numeric: tabular-nums;
+  }
+  .tep[data-thu-muc='so-do']:not([data-xem='bang']) .c-cs::before { content: 'Chiết suất '; }
+  .tep[data-thu-muc='so-do']:not([data-xem='bang']) .c-tt::before { content: 'Tỷ trọng '; }
+
   .giua { position: relative; overflow: auto; background: var(--toi); color: var(--chu-toi); padding: 1rem; scrollbar-color: #5b6f7c var(--toi); }
   .trong { color: var(--phu-toi); }
   .trong p { margin: 0 0 0.75rem; }
@@ -993,6 +1124,13 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   .co-xt .dau-cot :is(.k-cong, .k-cs, .k-tt, .k-he, .k-mo),
   .co-xt .tep[data-xem='bang'] :is(.c-cong, .c-cs, .c-tt, .c-he, .c-mo) { display: none; }
 
+  /* Bảng gọn khi tra số: Tên, Chiết suất, Tỷ trọng thay cho Nhóm, Độ cứng */
+  .co-xt[data-thu-muc='so-do'] .dau-cot, .co-xt[data-thu-muc='so-do'] .tep[data-xem='bang'] .chu { grid-template-columns: minmax(7rem, 1.3fr) minmax(6rem, 1fr) 5.5rem; }
+  .co-xt[data-thu-muc='so-do'] .dau-cot :is(.k-nhom, .k-cung),
+  .co-xt[data-thu-muc='so-do'] .tep[data-xem='bang'] :is(.c-nhom, .c-cung) { display: none; }
+  .co-xt[data-thu-muc='so-do'] .dau-cot :is(.k-cs, .k-tt),
+  .co-xt[data-thu-muc='so-do'] .tep[data-xem='bang'] :is(.c-cs, .c-tt) { display: block; }
+
   /* Khung xem trước */
   .xem-truoc { position: relative; overflow: auto; padding: 1rem; background: var(--nen); border-left: 1px solid var(--ke); }
   .san {
@@ -1079,7 +1217,8 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     .nut, select, .tim input { height: 2.75rem; min-width: 2.75rem; }
     .duong { height: auto; min-height: 2.75rem; padding-block: 0; }
     .duong :global(button) { min-height: 44px; padding-inline: 0.4rem; }
-    .tm, .nhanh-ten { min-height: 44px; }
+    .tm, .nhanh-ten, .cay-lk a { min-height: 44px; }
+    .tra-so input { height: 2.75rem; font-size: 16px; }
     .dau-cot button { min-height: 44px; }
     .tep[data-xem='bang'] .o { min-height: 44px; }
     .nut-chu, .xem-truoc { display: none; }

@@ -1,0 +1,232 @@
+---
+// Đo ở nhà (docs/nang-cap/review-san-pham.md mục 3.3 phần 1 và 2a). Route riêng, không phải mã dụng cụ của [ma].astro.
+// (1) Cân thuỷ tĩnh với cân của người đọc: A ÷ (A − W) kèm khoảng sai số từ bước cân (src/xuong/ty-trong-nha.ts).
+//     Hướng dẫn chỉ lấy ý bài "Kiểm định 4: Tỷ trọng"; không in nguồn, link bài. Không gọi tên đá: chỉ link sang Kho ?tt=.
+// (2a) Màn trắng tĩnh cho kính quang phổ (bài "Kiểm định 5" có ý nhìn màn hình máy tính). Không nhấp nháy, không camera.
+import Base from '../../../layouts/Base.astro';
+import { DO_PHAN_GIAI } from '../../../xuong/ty-trong-nha';
+import '../../../xuong/xuong.css';
+
+const BAI_TT = '/chu-de/kiem-dinh-4-ty-trong/';
+const BAI_QP = '/chu-de/kiem-dinh-5-quang-pho-va-uv/';
+const tenBuoc = (r: number) => `${String(r).replace('.', ',')} g`;
+---
+<Base title="Đo ở nhà — Xưởng dụng cụ — Ngọc" description="Tính tỷ trọng viên đá của bạn từ hai lần cân, kèm khoảng sai số theo độ phân giải cân. Màn trắng toàn màn hình để tập kính quang phổ.">
+  <div class="wrap xg on">
+    <header class="xg-dau">
+      <p class="xg-ve"><a href="/phong-kiem-dinh/xuong/">Xưởng dụng cụ</a></p>
+      <h1>Đo ở nhà</h1>
+      <p class="xg-mo-dau">Dụng cụ là của bạn, phép tính là của trang. Kết quả chỉ thu hẹp danh sách đá, không đủ để gọi tên một viên.</p>
+    </header>
+
+    <section class="on-khoi" aria-labelledby="on-can">
+      <h2 id="on-can">Cân thuỷ tĩnh với cân của bạn</h2>
+      <ol class="on-buoc">
+        <li>Lau sạch viên đá rời. Cân trong không khí: <strong>A</strong>.</li>
+        <li>Treo đá bằng dây thật mảnh hoặc giỏ không thấm nước, ngập hẳn trong cốc nước, không chạm thành cốc. Nước cất hoặc nước đun sôi để nguội, thêm một giọt nước rửa chén.</li>
+        <li>Gạt hết bọt khí bám trên đá. Để cân đứng yên, không chạm bàn. Cân trong nước: <strong>W</strong>.</li>
+      </ol>
+      <p class="on-phu">Không đo được đá đang gắn trên trang sức hay đá ghép. Đá xốp như opal, ngọc lam cho số dao động. Đọc kỹ ở bài <a href={BAI_TT}>Kiểm định 4: Tỷ trọng</a>.</p>
+
+      <form class="on-may" data-may novalidate>
+        <fieldset class="on-buoc-can">
+          <legend>Bước cân (số lẻ nhỏ nhất cân hiện)</legend>
+          <div class="on-chon">
+            {DO_PHAN_GIAI.map((r) => (
+              <label>
+                <input type="radio" name="r" value={String(r)} checked={r === 0.01} />
+                <span>{tenBuoc(r)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div class="on-o-ds">
+          <div class="on-o">
+            <label for="on-a">Trong không khí, A (g)</label>
+            <input id="on-a" name="a" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="on-a-loi" />
+            <p class="on-loi" id="on-a-loi" data-loi="a"></p>
+          </div>
+          <div class="on-o">
+            <label for="on-w">Trong nước, W (g)</label>
+            <input id="on-w" name="w" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="on-w-loi" />
+            <p class="on-loi" id="on-w-loi" data-loi="w"></p>
+          </div>
+        </div>
+
+        <div class="on-kq" data-kq aria-live="polite">
+          <p class="on-kq-cho" data-kq-cho>Nhập A và W, kết quả hiện ở đây.</p>
+          <div data-kq-co hidden>
+            <p class="on-kq-so"><span class="on-kq-nhan">Tỷ trọng</span> <output data-sg></output></p>
+            <p class="on-kq-khoang">Trong khoảng <span data-khoang></span></p>
+            <p class="on-kq-phep" data-phep></p>
+            <p class="on-canh" data-canh hidden></p>
+            <p class="on-kq-di">
+              <a class="xg-nut" data-den-kho href="/da/">Đá nào có tỷ trọng này</a>
+              <a class="xg-nut" data-den-ban-do href="/ban-do-thong-so/">Xem trên bản đồ thông số</a>
+            </p>
+          </div>
+          <p class="on-canh" data-loi-chung hidden></p>
+        </div>
+        <p class="on-phu">Khoảng tính theo trường hợp xấu nhất: mỗi lần đọc có thể lệch một bước cân. Chưa tính bọt khí, bao thể hay nhiệt độ nước.</p>
+      </form>
+      <p class="on-phu">Muốn tập trước với đá mẫu: <a href="/phong-kiem-dinh/xuong/can-thuy-tinh/">cân thuỷ tĩnh trong Xưởng</a>.</p>
+    </section>
+
+    <section class="on-khoi" aria-labelledby="on-man-tieu-de">
+      <h2 id="on-man-tieu-de">Màn trắng cho kính quang phổ</h2>
+      <p>Bài <a href={BAI_QP}>Kiểm định 5</a> gợi ý tập kính quang phổ bằng cách nhìn màn hình máy tính. Nút dưới đây phủ trắng cả màn hình, ánh sáng đứng yên.</p>
+      <p><button type="button" class="xg-nut" data-mo-man>Màn trắng</button></p>
+      <p class="on-phu">Thoát bằng phím Esc hoặc nút Thoát ở góc dưới.</p>
+    </section>
+  </div>
+
+  <dialog class="on-man" data-man aria-label="Màn trắng">
+    <button type="button" class="on-man-thoat" data-dong-man>Thoát</button>
+  </dialog>
+</Base>
+
+<style>
+  .on-khoi { max-width: 46rem; margin: 0 0 2.5rem; }
+  .on-khoi > p, .on-buoc { line-height: 1.65; }
+  .on-khoi a:not(.xg-nut) { font-weight: 500; box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--lien-ket) 18%, transparent); }
+  .on-buoc { margin: 0 0 0.75rem; padding-left: 1.4rem; }
+  .on-buoc li + li { margin-top: 0.35rem; }
+  .on-phu { font-size: 0.9rem; color: var(--phu); line-height: 1.55; margin: 0.5rem 0; }
+
+  .on-may { margin: 1rem 0 0.5rem; padding: 1rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
+  .on-buoc-can { border: 0; margin: 0 0 1rem; padding: 0; min-width: 0; }
+  .on-buoc-can legend { padding: 0; margin-bottom: 0.4rem; font-weight: 500; }
+  .on-chon { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .on-chon label { position: relative; }
+  .on-chon input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .on-chon span {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; box-sizing: border-box;
+    border: 1px solid var(--muc); border-radius: 999px; background: var(--nhan); font-variant-numeric: tabular-nums;
+  }
+  .on-chon input:checked + span { background: var(--muc); color: #fff; }
+  .on-chon input:focus-visible + span { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .on-chon label:hover input:not(:checked) + span { background: color-mix(in oklab, var(--lien-ket) 10%, var(--nhan)); }
+
+  .on-o-ds { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+  .on-o label { display: block; font-weight: 500; margin-bottom: 0.3rem; }
+  .on-o input {
+    width: 100%; box-sizing: border-box; min-height: 48px; padding: 0.4rem 0.75rem;
+    font: 500 1.25rem/1.2 var(--sans); font-variant-numeric: tabular-nums;
+    border: 1px solid var(--phu); border-radius: 6px; background: #fff; color: var(--muc);
+  }
+  .on-o input[aria-invalid='true'] { border-color: #a3341f; }
+  .on-loi { margin: 0.3rem 0 0; min-height: 1.4em; font-size: 0.875rem; color: #a3341f; }
+
+  .on-kq { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--ke); }
+  .on-kq p { margin: 0 0 0.4rem; }
+  .on-kq-cho { color: var(--phu); }
+  .on-kq-so { font-family: var(--serif); font-size: 2.25rem; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .on-kq-nhan { font-family: var(--sans); font-size: 1rem; color: var(--phu); font-weight: 400; margin-right: 0.25rem; }
+  .on-kq-khoang { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+  .on-kq-phep { font-size: 0.9rem; color: var(--phu); font-variant-numeric: tabular-nums; }
+  .on-canh { padding: 0.6rem 0.75rem; border-left: 3px solid #b5651d; background: color-mix(in oklab, #b5651d 10%, var(--nhan)); line-height: 1.5; }
+  .on-kq-di { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem !important; }
+
+  .on-man {
+    position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none;
+    margin: 0; padding: 0; border: 0; background: #fff; cursor: none;
+  }
+  .on-man::backdrop { background: #fff; }
+  .on-man-thoat {
+    position: absolute; right: 1rem; bottom: 1rem; min-height: 44px; min-width: 44px; padding: 0 1rem;
+    border: 1px solid #d4d4d4; border-radius: 8px; background: #fff; color: #767676; font: 500 0.95rem var(--sans); cursor: pointer;
+  }
+  .on-man:hover, .on-man:focus-within { cursor: default; }
+  .on-man-thoat:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+</style>
+
+<script>
+  import { docSo, tinhTyTrong, soViet, soUrl, chenhToiThieu, type KetQuaTyTrong } from '../../../xuong/ty-trong-nha';
+
+  const may = document.querySelector<HTMLFormElement>('[data-may]')!;
+  const oA = may.querySelector<HTMLInputElement>('#on-a')!;
+  const oW = may.querySelector<HTMLInputElement>('#on-w')!;
+  const loiA = may.querySelector<HTMLElement>('[data-loi="a"]')!;
+  const loiW = may.querySelector<HTMLElement>('[data-loi="w"]')!;
+  const cho = may.querySelector<HTMLElement>('[data-kq-cho]')!;
+  const co = may.querySelector<HTMLElement>('[data-kq-co]')!;
+  const sgEl = may.querySelector<HTMLElement>('[data-sg]')!;
+  const khoang = may.querySelector<HTMLElement>('[data-khoang]')!;
+  const phep = may.querySelector<HTMLElement>('[data-phep]')!;
+  const canh = may.querySelector<HTMLElement>('[data-canh]')!;
+  const loiChung = may.querySelector<HTMLElement>('[data-loi-chung]')!;
+  const denKho = may.querySelector<HTMLAnchorElement>('[data-den-kho]')!;
+  const denBanDo = may.querySelector<HTMLAnchorElement>('[data-den-ban-do]')!;
+
+  const LOI: Record<string, string> = {
+    'so-sai': 'Chỉ nhập số, vd. 2,35.',
+    'a-khong-duong': 'A phải lớn hơn 0.',
+    'w-am': 'W không âm. Kiểm lại: đã trừ bì khi giỏ hay dây ngập trong nước chưa?',
+    'w-khong-nho-hon-a': 'W phải nhỏ hơn A: trong nước đá nhẹ đi.',
+  };
+
+  const buoc = () => Number(may.querySelector<HTMLInputElement>('input[name="r"]:checked')!.value);
+  const soLeCan = (r: number) => Math.max(0, -Math.floor(Math.log10(r) + 1e-9));
+
+  function datLoi(o: HTMLInputElement, el: HTMLElement, chu: string) {
+    el.textContent = chu;
+    if (chu) o.setAttribute('aria-invalid', 'true');
+    else o.removeAttribute('aria-invalid');
+  }
+
+  function tinh() {
+    const r = buoc();
+    const a = docSo(oA.value);
+    const w = docSo(oW.value);
+    const k: KetQuaTyTrong = tinhTyTrong(a, w, r);
+    datLoi(oA, loiA, !k.ok && k.o === 'a' && k.loi !== 'thieu' ? LOI[k.loi] : '');
+    // Lỗi so A với W chỉ hiện khi cả hai ô đã có số.
+    datLoi(oW, loiW, !k.ok && k.o === 'w' && k.loi !== 'thieu' ? LOI[k.loi] : '');
+    loiChung.hidden = true;
+    canh.hidden = true;
+    if (!k.ok) {
+      co.hidden = true;
+      cho.hidden = k.loi !== 'thieu';
+      if (k.loi === 'qua-nho') {
+        loiChung.hidden = false;
+        loiChung.textContent = `A − W chỉ ${soViet(a! - w!, soLeCan(r))} g, quá nhỏ so với bước cân ${String(r).replace('.', ',')} g: không tính được. Cần cân có bước nhỏ hơn hoặc viên lớn hơn.`;
+      }
+      return;
+    }
+    cho.hidden = true;
+    co.hidden = false;
+    sgEl.textContent = soViet(k.sg, k.soLe);
+    khoang.textContent = `${soViet(k.thap, k.soLe)}–${soViet(k.cao, k.soLe)}`;
+    const n = soLeCan(r);
+    phep.textContent = `${soViet(a!, n)} ÷ (${soViet(a!, n)} − ${soViet(w!, n)})`;
+    if (k.rong) {
+      canh.hidden = false;
+      const can = chenhToiThieu(r, k.sg);
+      canh.textContent = `Khoảng rộng: viên này nhỏ so với bước cân. Với cân này, A − W nên từ khoảng ${soViet(can, n)} g trở lên.`;
+    }
+    const tt = soUrl(k.sg);
+    denKho.href = `/da/?tt=${tt}`;
+    denBanDo.href = `/ban-do-thong-so/?tt=${tt}`;
+  }
+
+  may.addEventListener('input', tinh);
+  may.addEventListener('submit', (e) => e.preventDefault());
+  tinh();
+
+  // Màn trắng: <dialog> modal (bẫy focus, Esc đóng) + Fullscreen API nếu trình duyệt cho.
+  const man = document.querySelector<HTMLDialogElement>('[data-man]')!;
+  const moMan = document.querySelector<HTMLButtonElement>('[data-mo-man]')!;
+  moMan.addEventListener('click', () => {
+    man.showModal();
+    man.requestFullscreen?.().catch(() => {});
+  });
+  document.querySelector('[data-dong-man]')!.addEventListener('click', () => man.close());
+  man.addEventListener('close', () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    moMan.focus();
+  });
+  // Esc khi đang toàn màn: trình duyệt thoát toàn màn trước, đóng luôn màn trắng.
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && man.open) man.close();
+  });
+</script>

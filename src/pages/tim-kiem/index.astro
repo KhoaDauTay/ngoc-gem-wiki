@@ -10,6 +10,8 @@ const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
   <div class="wrap">
     <h1>Tìm kiếm</h1>
     <div id="tim"></div>
+    {/* Truy vấn là một số đo ("1,76", "tỷ trọng 4"): lối tra đá theo số trong Kho, đặt ngay dưới ô tìm. */}
+    <p class="tra-so" hidden></p>
     {/* Pagefind đổi dòng "N kết quả cho …" trong khung của nó; chép sang đây để trình đọc màn hình báo. */}
     <p class="an-mat" role="status" id="tim-bao"></p>
     <noscript><p class="chua-js">Ô tìm cần bật JavaScript. Có thể duyệt theo <a href="/da/">Đá quý</a>, <a href="/chu-de/">Chủ đề</a> và <a href="/thuat-ngu/">Thuật ngữ</a>.</p></noscript>
@@ -26,6 +28,7 @@ const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
 <script>
   import { catTrich } from '../../tim-kiem/cat-trich.ts';
   import { duongBoc, type DuLieuKetQua } from '../../tim-kiem/nap-pagefind.ts';
+  import { nhanDangSo, tenTruong, urlTraSo, type TraSo } from '../../tim-kiem/tra-so.ts';
   // Pagefind tự sinh vào /pagefind/ sau khi build. Chữ giao diện ghi đè bản dịch có sẵn của Pagefind
   // cho đúng chính tả site (xoá, hoá…).
   // Bộ lọc "Loại trang" lấy từ <meta data-pagefind-filter="Loại trang[content]"> trong Base.astro.
@@ -73,6 +76,23 @@ const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
   };
   // Xếp lại (sapLai trong nap-pagefind.ts): Pagefind có khi đưa bài chủ đề lên trên bài đá cùng tên ("hong ngoc" ra
   // "Địa chất hồng ngọc Lục Yên" trước "Hồng ngọc"), và gõ hai chữ thì ra cả bài chỉ có một chữ: chỉ giữ bài có nguyên cụm.
+  // Dòng "Tra đá có chiết suất quanh 1,76": chạy cả khi Pagefind chưa nạp được (npm run dev), theo ?q= và theo ô gõ.
+  const traSo = document.querySelector<HTMLElement>('.tra-so')!;
+  const linkTra = (t: TraSo, chu: string) => {
+    const a = document.createElement('a');
+    a.href = urlTraSo(t);
+    a.textContent = chu;
+    return a;
+  };
+  const capNhatTraSo = (q: string | null) => {
+    const k = nhanDangSo(q);
+    traSo.hidden = !k;
+    if (!k) return traSo.replaceChildren();
+    const nut = [linkTra(k.chinh, `Tra đá có ${tenTruong(k.chinh.truong)} quanh ${k.chinh.chu}`)];
+    if (k.khac) nut.push(linkTra(k.khac, `hay ${tenTruong(k.khac.truong)} quanh ${k.khac.chu}`));
+    traSo.replaceChildren(...nut);
+  };
+  capNhatTraSo(new URLSearchParams(location.search).get('q'));
   const boc = duongBoc();
   const s = document.createElement('script');
   s.src = '/pagefind/pagefind-ui.js';
@@ -86,7 +106,10 @@ const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
     });
     // Dòng "Thử tìm" chỉ hiện khi ô tìm trống; bấm gợi ý thì tìm ngay, không tải lại trang.
     const o = document.querySelector<HTMLInputElement>('#tim input');
-    const capNhat = () => { if (goiY) goiY.hidden = !!o?.value.trim(); };
+    const capNhat = () => { if (goiY) goiY.hidden = !!o?.value.trim(); capNhatTraSo(o?.value ?? ''); };
+    // Đặt dòng tra số ngay dưới ô gõ, trước bộ lọc và kết quả của Pagefind.
+    const ngan = document.querySelector('#tim .pagefind-ui__drawer');
+    if (ngan) ngan.before(traSo); else o?.closest('form')?.append(traSo);
     o?.addEventListener('input', capNhat);
     // Nút "Xoá" của Pagefind không phát sự kiện input: chờ nó xoá ô rồi hiện lại gợi ý.
     document.querySelector('#tim')?.addEventListener('click', (e) => {
@@ -97,6 +120,7 @@ const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
       ui.triggerSearch(a.dataset.q ?? '');
+      capNhatTraSo(a.dataset.q ?? '');
       history.replaceState(null, '', a.href);
       if (goiY) goiY.hidden = true;
     });
@@ -128,6 +152,15 @@ const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
   .goi-y a { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.2rem 0.8rem; font-weight: 500; color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px; }
   .goi-y a:hover { border-color: var(--lien-ket); color: var(--lien-ket); }
   .chua { color: var(--phu); }
+  .tra-so { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; max-width: 44rem; margin: 0.75rem 0 0; }
+  .tra-so[hidden] { display: none; }
+  /* link do script tạo, không mang mã phạm vi của Astro */
+  .tra-so :global(a) {
+    display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.3rem 1rem; font-weight: 500; color: var(--muc);
+    background: var(--nhan); border: 1px solid var(--lien-ket); border-radius: 999px; text-decoration: none; box-shadow: none;
+  }
+  .tra-so :global(a + a) { border-color: var(--ke); font-weight: 400; }
+  .tra-so :global(a:hover) { background: color-mix(in oklab, var(--lien-ket) 8%, var(--nhan)); }
   /* Pagefind UI mặc định đậm 700; site không dùng 700 (font chỉ nạp tới 600, 700 sẽ thành đậm giả). */
   #tim :global(:is(.pagefind-ui__result-link, .pagefind-ui__result-title, .pagefind-ui__message, .pagefind-ui__filter-name, .pagefind-ui__search-input, .pagefind-ui__button)) { font-weight: 600; }
   /* meta "ten" (ChiMucTen) chỉ để xếp hạng, không hiện thành nhãn dưới kết quả */
