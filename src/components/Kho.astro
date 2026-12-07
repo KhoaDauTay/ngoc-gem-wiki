@@ -232,8 +232,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
                   </span>
                   <img class="icon-nho" src={`/icon-da/${t.id}-nho.svg`} alt="" width="20" height="20" loading="lazy" decoding="async" />
                   <span class="chu">
-                    <span class="ten">{t.ten}</span>
-                    {t.tenViet && <span class="ten-vi">{t.tenViet}</span>}
+                    <span class="o-ten"><span class="ten">{t.ten}</span>{t.tenViet && <span class="ten-vi">{t.tenViet}</span>}</span>
                     <span class="cot c-nhom">{t.tenNhom}</span>
                     <span class="cot c-cong">{t.cong}</span>
                     <span class="cot c-cung">{t.cung}</span>
@@ -889,7 +888,9 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   .o:focus-visible { outline: 2px solid var(--vang); }
   .chu { min-width: 0; }
   .ten { overflow-wrap: anywhere; }
-  .cot, .mo-ta, .icon-nho, .ten-vi { display: none; }
+  .cot, .mo-ta, .icon-nho { display: none; }
+  .o-ten { display: block; min-width: 0; }
+  .ten-vi { display: block; margin-top: 0.1rem; color: var(--phu-toi); font-size: 0.78rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dau-cot { display: none; }
 
   /* Tờ tệp: giấy trắng gập góc phải trên, nhãn màu đá dán lệch ra mép trái (như nhãn đuôi tệp) */
@@ -918,7 +919,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   /* Lưới: tờ ở trên, tên ở dưới */
   .tep[data-xem='luoi'] { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.75rem 0.5rem; }
   .tep[data-xem='luoi'] .o { flex-direction: column; align-items: center; gap: 0.45rem; padding: 0.6rem 0.25rem 0.5rem; text-align: center; }
-  .tep[data-xem='luoi'] .ten-vi { display: block; margin-top: 0.1rem; color: var(--phu-toi); font-size: 0.8rem; line-height: 1.3; }
+  .tep[data-xem='luoi'] .ten-vi { white-space: normal; }
 
   /* Danh sách: icon nhỏ + tên, xếp theo cột dọc */
   .tep:is([data-xem='danh-sach'], [data-xem='bang']) .to { display: none; }
