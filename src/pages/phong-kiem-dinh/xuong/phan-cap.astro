@@ -10,7 +10,7 @@ import '../../../xuong/xuong.css';
 
 const dl = await taoDuLieuGame();
 const da = [...dl.da].sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
-const gon = (ds: typeof da) => ds.map((d) => ({ slug: d.slug, ten: d.ten, mau: d.mau }));
+const gon = (ds: typeof da) => ds.map((d) => ({ slug: d.slug, ten: d.ten, mau: d.mau, ...(d.tenViet ? { tenViet: d.tenViet } : {}) }));
 const coDl = (ma: Parameters<typeof THEO_MA.get>[0], boKc = false) => {
   const t = THEO_MA.get(ma)!;
   return gon(da.filter((d) => t.canDuLieu(d) && !(boKc && d.slug === 'kim-cuong')));
@@ -24,7 +24,7 @@ const nhung = {
     'khoi-luong': coDl('can-carat'),
   },
   macDinh: { 'mau-da': 'sapphire', 'giac-cat': 'kim-cuong', 'khoi-luong': 'kim-cuong' },
-  kc: kc ? { slug: kc.slug, ten: kc.ten, mau: kc.mau } : null,
+  kc: kc ? { slug: kc.slug, ten: kc.ten, mau: kc.mau, ...(kc.tenViet ? { tenViet: kc.tenViet } : {}) } : null,
   tenDungCu: { 'can-carat': THEO_MA.get('can-carat')!.ten, 'thuoc-kep': THEO_MA.get('thuoc-kep')!.ten },
 };
 ---

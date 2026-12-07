@@ -11,6 +11,7 @@ Mỗi `vN.md` là kế hoạch duy nhất của đợt đó: mục tiêu, việc
 | v5 | Đầu trang, bàn phím, in, ca trực tăng dần, luyện theo mỏ, Sổ mẫu theo mỏ, opal và đổi màu alexandrite, thuật ngữ và link chéo | 10 | Chưa làm |
 | v6 | Dọn việc treo v2–v5 (draw call, cờ ánh labrador trên bàn, cảnh báo WebGL, tương phản màu đá, quy ước `trang`, NC-15, đa sắc 6 đá, thuật ngữ), tìm không dấu, "Đánh giá chất lượng" cho người mua, vùng bấm Sổ mẫu, lưới `/chu-de/` 768 | 10 | Chưa làm |
 | v7 | Tên ở chợ tìm ra bài (`tenKhac`), "Đọc tiếp" và neo đọc được ở trang đá, mục lục nổi bài chủ đề, luyện mỏ không đoán được, ca khó cần nhiều phép đo hơn, mắt mèo và hiện tượng theo đèn thật, ảnh mốc hiện tượng, số đầu trang khớp bảng, quang phổ và UV | 10 | Đã qua kiểm ở worktree (07/12/2026); chưa commit, chưa xem deploy |
+| v8 | Tên Việt ở mọi chỗ chọn đá (so sánh, mỏ, game, Xưởng, Sổ mẫu), "Dễ nhầm với" lấy lại link sau đổi tên, luyện một đá và luyện nhóm không biết trước đáp án, ca tập chơi lại, tiến độ Bậc 2, mục lục nổi và chip đá ở trang nhóm, mỏ, đoạn trích tìm kiếm, 404, menu 375, đá thô ra nhanh và không vẽ lại bóng, ảnh mốc v7, hướng đèn ở Xưởng, bao thể và trường `mo` có nguồn | 10 | Đã qua kiểm ở worktree (07/12/2026); chưa commit, chưa xem deploy; ảnh mốc v7 chưa chụp |
 
 ## Cách chạy một đợt
 

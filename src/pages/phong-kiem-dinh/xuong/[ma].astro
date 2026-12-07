@@ -42,7 +42,7 @@ const nhung = {
   macDinh,
   coModule,
   da: coDl.map((d) => ({
-    slug: d.slug, ten: d.ten, mau: d.mau,
+    slug: d.slug, ten: d.ten, mau: d.mau, ...(d.tenViet ? { tenViet: d.tenViet } : {}),
     deNham: [...new Set(d.deNham.flatMap((n) => n.daKhop))].filter((s) => s !== d.slug && coSlug.has(s)),
   })),
 };
@@ -117,6 +117,7 @@ const nhung = {
 
 <script>
   import { docUrl, ghiUrl, ganOChonDa, ghiLichSuXuong, SU_KIEN_THAY, type DaChon } from '../../../xuong/khung';
+  import { tenDayDu } from '../../../ten-da';
   import { napDuLieu, napDungCu } from '../../../xuong/nap';
   import type { DaGame } from '../../../game/kiem-dinh';
   import { taoTheoDoiDo, type DungCuXuong, type MaXuong, type PhienDungCu, type VungXuong } from '../../../xuong/hop-dong';
@@ -182,10 +183,10 @@ const nhung = {
   function veNhan() {
     const d = da ? theoSlug.get(da) : null;
     const s = so ? theoSlug.get(so) : null;
-    if (linkDa && d) { linkDa.href = `/da/${d.slug}/`; linkDa.textContent = d.ten; }
+    if (linkDa && d) { linkDa.href = `/da/${d.slug}/`; linkDa.textContent = tenDayDu(d); }
     if (dongSo && linkSo) {
       dongSo.hidden = !s;
-      if (s) { linkSo.href = `/da/${s.slug}/`; linkSo.textContent = s.ten; }
+      if (s) { linkSo.href = `/da/${s.slug}/`; linkSo.textContent = tenDayDu(s); }
     }
     if (d) nhin.style.setProperty('--gem', d.mau);
   }

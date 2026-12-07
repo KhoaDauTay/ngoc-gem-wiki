@@ -4,10 +4,12 @@
 //
 // v7 3D-5: thêm nhóm "hiện tượng" (mắt mèo, sao, opal, alexandrite, đá thô) đo trên hàm thuần của src/3d.
 //
-// Dùng: node scripts/game/do-3d/kiem-tieu-chi.mts [--khong-chan] [--ghi moc/<ten>.json]
+// v8 3D-6: hướng đèn bút của kính lúp Xưởng (xuong/thuan.ts huongDenButXuong).
+//
+// Dùng: node scripts/game/do-3d/kiem-tieu-chi.mts [--khong-chan] [--ghi moc/<ten>.json] [--moc moc/<ten>.json]
 // Mỗi tiêu chí: ĐẠT / TRƯỢT / CHƯA CÓ (hàm chưa viết hoặc đổi tên: không tính trượt, in để biết).
-// Thoát mã 1 khi có TRƯỢT (trừ --khong-chan).
-import { readFileSync, writeFileSync } from 'node:fs';
+// Thoát mã 1 khi có TRƯỢT (trừ --khong-chan). Có --moc (v8): chỉ chặn TRƯỢT MỚI, tức tiêu chí trượt mà ở mốc không trượt.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { deltaE2000, hexSangRgb, rgbSangLab } from './mau.mts';
 import { docTatCaBai, kyVong, layHang } from './doc-bai.mts';
 import { ganNapTs } from './nap-ts.mts';
@@ -16,6 +18,8 @@ const doiSo = process.argv.slice(2);
 const khongChan = doiSo.includes('--khong-chan');
 const iGhi = doiSo.indexOf('--ghi');
 const fileGhi = iGhi >= 0 ? doiSo[iGhi + 1] : null;
+const iMoc = doiSo.indexOf('--moc');
+const fileMoc = iMoc >= 0 ? doiSo[iMoc + 1] : null;
 
 type Ket = { nhom: string; ten: string; trangThai: 'dat' | 'truot' | 'chua-co'; chiTiet?: string };
 const ket: Ket[] = [];
@@ -533,6 +537,16 @@ const bkd = await nap('../../../src/game/bang-kiem-dinh.ts');
   });
 }
 
+// ---------- v8 3D-6: hướng đèn bút ở kính lúp Xưởng ----------
+const xt = await nap('../../../src/3d/xuong/thuan.ts');
+tc('hiện tượng', 'Xưởng kính lúp: đổi trường sáng / tối thì hướng đèn bút đổi, vector đơn vị, không NaN', [xt.huongDenButXuong], () => {
+  const qs = [[0, 0, 0, 1], [0, Math.SQRT1_2, 0, Math.SQRT1_2], [0.2, 0.5, -0.1, 0.83], [0, 0, 0, 0], [Number.NaN, 0, 0, 1]];
+  const ra = qs.map((q) => ({ toi: xt.huongDenButXuong('toi', q) as number[], sang: xt.huongDenButXuong('sang', q) as number[] }));
+  const don = (v: number[]) => v.every(Number.isFinite) && Math.abs(Math.hypot(v[0]!, v[1]!, v[2]!) - 1) < 1e-9;
+  const cos = ra.map(({ toi, sang }) => toi[0]! * sang[0]! + toi[1]! * sang[1]! + toi[2]! * sang[2]!);
+  return [ra.every(({ toi, sang }) => don(toi) && don(sang)) && cos.every((c) => c < 0.9), `cos(tối, sáng) ${cos.map((c) => so(c, 2)).join(' / ')}`];
+});
+
 // ---------- In ----------
 const KY = { dat: 'ĐẠT   ', truot: 'TRƯỢT ', 'chua-co': 'CHƯA CÓ' };
 let nhomTruoc = '';
@@ -547,4 +561,14 @@ if (fileGhi) {
   writeFileSync(fileGhi, JSON.stringify({ taoLuc: new Date().toISOString(), dem, ket }, null, 1));
   console.log(`Đã ghi ${fileGhi}`);
 }
-process.exit(dem.truot && !khongChan ? 1 : 0);
+let chan = dem.truot > 0;
+if (fileMoc) {
+  const moc: { ket: Ket[] } = JSON.parse(readFileSync(existsSync(fileMoc) ? fileMoc : new URL(fileMoc, import.meta.url), 'utf8'));
+  const truocTruot = new Set(moc.ket.filter((k) => k.trangThai === 'truot').map((k) => `${k.nhom} · ${k.ten}`));
+  const moi = ket.filter((k) => k.trangThai === 'truot' && !truocTruot.has(`${k.nhom} · ${k.ten}`));
+  console.log(moi.length
+    ? [`Trượt mới so với ${fileMoc}: ${moi.length}`, ...moi.map((k) => `  ${k.nhom} · ${k.ten}`)].join('\n')
+    : `Không có trượt mới so với ${fileMoc}.`);
+  chan = moi.length > 0;
+}
+process.exit(chan && !khongChan ? 1 : 0);

@@ -32,7 +32,7 @@ const menu = [
   { href: '/chu-de/', ten: 'Chủ đề', khop: ['/chu-de/', '/loat-bai'] },
   { href: '/mo/', ten: 'Mỏ', khop: ['/mo/'] },
   { href: '/thuat-ngu/', ten: 'Thuật ngữ', khop: ['/thuat-ngu/'] },
-  { href: '/phong-kiem-dinh/', ten: 'Phòng kiểm định', khop: ['/phong-kiem-dinh/', '/lich-su/'] },
+  { href: '/phong-kiem-dinh/', ten: 'Phòng kiểm định', ngan: 'Kiểm định', khop: ['/phong-kiem-dinh/', '/lich-su/'] },
 ];
 // Tìm kiếm không nằm trong menu cuộn: nút tìm (màn hẹp) hoặc ô tìm (từ 64rem) luôn ở mép phải đầu trang.
 const oTrangTim = duongChuan.startsWith('/tim-kiem/');
@@ -85,7 +85,11 @@ const loaiTrang = (
     <header class="site-header">
       <a class="logo" href="/"><img src="/logo.svg" alt="" width="49" height="40" /><span class="ten-logo">Ngọc</span></a>
       <nav class="menu-chinh" aria-label="Chính">
-        {menu.map((m) => <a href={m.href} aria-current={m.khop.some((k) => duongChuan.startsWith(k)) ? 'page' : undefined}>{m.ten}</a>)}
+        {menu.map((m) => (
+          <a href={m.href} aria-current={m.khop.some((k) => duongChuan.startsWith(k)) ? 'page' : undefined}>
+            {m.ngan ? <><span class="nhan-dai">{m.ten}</span><span class="nhan-ngan" aria-hidden="true">{m.ngan}</span></> : m.ten}
+          </a>
+        ))}
       </nav>
       <script is:inline>(() => {
         // Menu một dòng cuộn ngang: mục đang xem vào giữa khi nạp; mép mờ báo phía đó còn mục. Không JS vẫn vuốt được.
@@ -247,6 +251,7 @@ const loaiTrang = (
   .menu-chinh a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0.35rem 0.85rem; border-radius: 999px; color: var(--muc); font-weight: 500; white-space: nowrap; }
   .menu-chinh a:hover { background: color-mix(in oklab, var(--lien-ket) 10%, transparent); color: var(--muc); }
   .menu-chinh a[aria-current='page'] { background: var(--muc); color: #fff; }
+  .menu-chinh .nhan-ngan { display: none; }
   /* Thân bài Markdoc: bảng thông số (ảnh trong bài: kiểu nằm ở AnhBai.astro) */
   .cuon-bang { margin: 1.5rem 0; border-radius: 2px; }
   /* Chưa đo (script chưa chạy hoặc tắt JS): cứ cho cuộn để bảng không đẩy trang tràn. Đo xong chỉ cuộn khi tràn. */
@@ -334,8 +339,11 @@ const loaiTrang = (
   @media (max-width: 30rem) {
     .site-header { gap: 0.5rem; }
     .site-header .ten-logo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .menu-chinh { gap: 0.2rem; }
-    .menu-chinh a { padding: 0.3rem 0.65rem; font-size: 0.95rem; }
+    .menu-chinh { gap: 0.15rem; }
+    .menu-chinh a { padding: 0.3rem 0.5rem; font-size: 0.95rem; }
+    /* Nhãn ngắn "Kiểm định" (v8 PD-5): menu 375 tràn 210 px; tên truy cập vẫn là chữ đầy đủ */
+    .menu-chinh .nhan-dai { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .menu-chinh .nhan-ngan { display: inline; }
   }
 
   /* Bản in: chỉ còn bài. Bỏ đầu trang, chân trang, mục lục, nút Xưởng, hộp xem ảnh; link trong bài in kèm URL. */

@@ -9,12 +9,19 @@ import { slugChoiDuoc } from '../game/lien-ket-game';
 import { TEN_TRO, type LoaiTro } from '../game/luu';
 import { DANH_MUC } from '../xuong/hop-dong';
 import { daChoiDuocCuaMo, luyenDuocMo, urlLuyenMo } from '../game/luyen-mo';
+import { luyenNhomDuoc, TIEN_TO_LUYEN_NHOM } from '../game/ban';
+import { taoDuLieuGame } from '../game/xuat-du-lieu';
+import { URL_CA } from '../game/lien-ket-url';
+import { tenDayDu, tenHaiDong } from '../ten-da';
 import '../game/phong-kiem-dinh.css';
 
 const choi = await slugChoiDuoc();
 const daAll = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
 const daChoi = daAll.filter((d) => choi.has(d.id));
-const tenDa = Object.fromEntries(daAll.map((d) => [d.id, d.data.ten]));
+// v8 PD-1: tên đầy đủ "Ruby (Hồng ngọc)" cho dòng thời gian và ô lọc; tên chính và tên Việt riêng để gõ tên nào cũng lọc được.
+const tenDa = Object.fromEntries(daAll.map((d) => [d.id, tenDayDu(d.data)]));
+const ten2 = Object.fromEntries(daAll.map((d) => [d.id, tenHaiDong(d.data)]));
+const tenGo = daAll.flatMap((d) => [d.data.ten, d.data.tenViet ?? ''].filter(Boolean).map((t) => [t, d.id] as const));
 const tro = Object.keys(TEN_TRO) as LoaiTro[];
 // Tên dụng cụ Xưởng cho nhãn "Xưởng: Khúc xạ kế"; nhúng lúc build để script không kéo hop-dong.ts vào trình duyệt.
 const tenDungCu = Object.fromEntries(DANH_MUC.map((t) => [t.ma, t.ten]));
@@ -28,6 +35,9 @@ const khoiNhom: Khoi[] = nhomAll
   .map((n) => ({ slug: n.id, ten: n.data.ten, da: daChoi.filter((d) => d.data.nhom === n.id) }))
   .filter((k) => k.da.length)
   .sort(soSanhTen);
+// v8 GD-2: nút "Luyện nhóm này" chỉ ở nhóm đạt luyenNhomDuoc (cùng điều kiện với ô Luyện của ca kiểm định).
+const dl = await taoDuLieuGame();
+const urlLuyenNhom = (slug: string) => `${URL_CA}?luyen=${TIEN_TO_LUYEN_NHOM}${slug}`;
 const ngoaiNhom = daChoi.filter((d) => !d.data.nhom || !maNhom.has(d.data.nhom));
 // Chỉ mỏ có đá chơi được (mỏ không có đá nào chơi được thì khối luôn 0/0); nhiều đá trước.
 const moAll = await getCollection('mo');
@@ -56,7 +66,7 @@ const soMoKhac = moAll.length - khoiMo.length;
           <input id="ls-da" name="da" list="ls-ds-da" autocomplete="off" placeholder="Gõ tên đá" />
           <button type="button" class="pkd-nut" data-bo-loc-da hidden>Bỏ lọc đá</button>
         </span>
-        <datalist id="ls-ds-da">{daAll.map((d) => <option value={d.data.ten} />)}</datalist>
+        <datalist id="ls-ds-da">{daAll.map((d) => <option value={tenDa[d.id]} />)}</datalist>
         <span class="ls-goi-y" data-goi-y-da aria-live="polite"></span>
       </form>
     </div>
@@ -99,7 +109,7 @@ const soMoKhac = moAll.length - khoiMo.length;
           {daChoi.map((d) => (
             <li class="sm-o sm-chua" data-slug={d.id}>
               <img src={`/icon-da/${d.id}.svg`} alt="" width="40" height="40" loading="lazy" decoding="async" />
-              <button type="button" data-chon-da={d.id}>{d.data.ten}</button>
+              <button type="button" data-chon-da={d.id}><span>{ten2[d.id].chinh}</span>{ten2[d.id].phu && <>{' '}<span class="sm-ten-viet">{ten2[d.id].phu}</span></>}</button>
               <span class="sm-trang-thai" data-trang-thai>Chưa thẩm định</span>
             </li>
           ))}
@@ -114,12 +124,15 @@ const soMoKhac = moAll.length - khoiMo.length;
                 {k.slug ? <a href={`/nhom/${k.slug}/`}>{k.ten}</a> : <span>{k.ten}</span>}
                 <span class="sm-dem" data-dem-khoi>0/{k.da.length}</span>
               </h3>
+              {k.slug && luyenNhomDuoc(dl, k.slug) && (
+                <a class="pkd-nut sm-luyen" href={urlLuyenNhom(k.slug)}>Luyện nhóm này<span class="visually-hidden">: {k.ten}</span></a>
+              )}
             </div>
             <ul class="sm-luoi">
               {k.da.map((d) => (
                 <li class="sm-o sm-chua" data-slug={d.id} data-o-khoi>
                   <img src={`/icon-da/${d.id}.svg`} alt="" width="40" height="40" loading="lazy" decoding="async" />
-                  <a href={`/da/${d.id}/`}>{d.data.ten}</a>
+                  <a href={`/da/${d.id}/`}><span>{ten2[d.id].chinh}</span>{ten2[d.id].phu && <>{' '}<span class="sm-ten-viet">{ten2[d.id].phu}</span></>}</a>
                   <span class="sm-trang-thai" data-trang-thai>Chưa thẩm định</span>
                 </li>
               ))}
@@ -146,7 +159,7 @@ const soMoKhac = moAll.length - khoiMo.length;
               {k.da.map((d) => (
                 <li class="sm-o sm-chua" data-slug={d.id} data-o-khoi>
                   <img src={`/icon-da/${d.id}.svg`} alt="" width="40" height="40" loading="lazy" decoding="async" />
-                  <a href={`/da/${d.id}/`}>{d.data.ten}</a>
+                  <a href={`/da/${d.id}/`}><span>{ten2[d.id].chinh}</span>{ten2[d.id].phu && <>{' '}<span class="sm-ten-viet">{ten2[d.id].phu}</span></>}</a>
                   <span class="sm-trang-thai" data-trang-thai>Chưa thẩm định</span>
                 </li>
               ))}
@@ -163,6 +176,7 @@ const soMoKhac = moAll.length - khoiMo.length;
     </p>
   </div>
   <script type="application/json" data-ten-da set:html={JSON.stringify(tenDa)} />
+  <script type="application/json" data-ten-go set:html={JSON.stringify(tenGo)} />
   <script type="application/json" data-ten-dung-cu set:html={JSON.stringify(tenDungCu)} />
 </Base>
 
@@ -284,7 +298,9 @@ const soMoKhac = moAll.length - khoiMo.length;
 
   /* PD-4 (v6): tên đá trong ô là vùng bấm đo được, cao tối thiểu 24px với chuột, 32px với cảm ứng
      (WCAG 2.5.8). ::after vẫn phủ cả ô. Ô cảm ứng cao thêm khoảng 8px nên ước lượng lưới tăng theo. */
-  .sm-o button, .sm-o a { display: flex; align-items: center; min-height: 1.5rem; }
+  .sm-o button, .sm-o a { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: 1.5rem; }
+  /* v8 GD-3: tên Việt dòng nhỏ dưới tên chính, cùng màu với chữ trạng thái. */
+  .sm-ten-viet { font: 400 0.8125rem/1.25 var(--sans); color: var(--phu); }
   @media (pointer: coarse) {
     .sm-o button, .sm-o a { min-height: 2rem; }
     .sm-luoi { contain-intrinsic-size: auto 21rem; }
@@ -317,7 +333,9 @@ const soMoKhac = moAll.length - khoiMo.length;
   const CHE_DO: [CheDo, string][] = [['kiemDinh', 'Ca kiểm định'], ['thatGia', 'Thật hay giả'], ['thuatNgu', 'Ôn thuật ngữ'], ['nguonGoc', 'Đá này từ đâu']];
   const tenDa: Record<string, string> = JSON.parse(document.querySelector('[data-ten-da]')?.textContent || '{}');
   const tenDungCu: Record<string, string> = JSON.parse(document.querySelector('[data-ten-dung-cu]')?.textContent || '{}');
-  const slugTheoTen = new Map(Object.entries(tenDa).map(([s, t]) => [t.normalize('NFC').toLocaleLowerCase('vi'), s]));
+  const tenGo: [string, string][] = JSON.parse(document.querySelector('[data-ten-go]')?.textContent || '[]');
+  const chuan = (t: string) => t.normalize('NFC').toLocaleLowerCase('vi');
+  const slugTheoTen = new Map([...tenGo, ...Object.entries(tenDa).map(([s, t]) => [t, s] as const)].map(([t, s]) => [chuan(t), s]));
   const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-chip-hang] [data-tro]')];
   const formDa = document.querySelector<HTMLFormElement>('[data-loc-da]')!;
   const oDa = formDa.querySelector<HTMLInputElement>('input')!;
@@ -438,8 +456,8 @@ const soMoKhac = moAll.length - khoiMo.length;
     const mo = tao('p', 'ls-mo');
     const tenDong = daChinh ? tenHoacSlug(daChinh) : TEN_TRO[b.tro];
     if (b.tro === 'ca-kiem-dinh' && b.ket === 'tra') {
-      // Trả mẫu: không mở lại ca hỏng, chỉ ca mới (hạt giống mới) với cùng đá.
-      const moi = link(b.da && b.da in tenDa ? urlCaMoi(b.da) : TRANG_TRO[b.tro], 'Ca mới với đá này', 'pkd-nut');
+      // Trả mẫu: không mở lại ca hỏng, chỉ ca luyện mới (hạt giống mới) có đá này trong nghi vấn (v8 GD-1).
+      const moi = link(b.da && b.da in tenDa ? urlCaMoi(b.da) : TRANG_TRO[b.tro], 'Luyện với đá này', 'pkd-nut');
       moi.append(anChu(`: ${tenDong}`));
       mo.append(moi);
     } else if (b.tro === 'ca-kiem-dinh' && b.moLai) {
@@ -447,7 +465,7 @@ const soMoKhac = moAll.length - khoiMo.length;
       lai.append(anChu(`: ${tenDong}, ${gioFmt.format(b.cuoi)}`));
       mo.append(lai);
       if (b.da && b.da in tenDa) {
-        const moi = link(urlCaMoi(b.da), 'Ca mới với đá này');
+        const moi = link(urlCaMoi(b.da), 'Luyện với đá này');
         moi.append(anChu(`: ${tenDong}`));
         mo.append(moi);
       }

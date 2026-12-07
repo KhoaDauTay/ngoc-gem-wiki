@@ -295,3 +295,52 @@ test('v7 trong-trang.js: linkProgram lúc chuẩn bị (cờ __chuanBi3d) không
     Object.assign(g, { devicePixelRatio: cu.dpr, location: cu.loc, innerWidth: cu.w, innerHeight: cu.h });
   }
 });
+
+// ---------- v8 3D-1, 3D-6: mốc pixel hiện tượng v7, so với mốc, kính lúp Xưởng đổi trường ----------
+test('v8 canhMocV7: ≥ 24 cảnh, có kính lúp sapphire bậc Cao, opal đổi trường ở Xưởng, cảnh hiện tượng và đá thô', async () => {
+  const { canhMocV7, HIEN_TUONG, DA_THO } = await import('./anh-moc.mts');
+  const ds = canhMocV7();
+  const id = new Set(ds.map((c) => c.id));
+  assert.ok(ds.length >= 24, `${ds.length} cảnh`);
+  assert.ok(id.has('sapphire/cao/xuong-kinh-lup'), 'kính lúp sapphire bậc Cao');
+  assert.ok(id.has('opal/vua/xuong-kinh-lup-den-but') && id.has('opal/cao/xuong-kinh-lup-den-but'));
+  for (const h of HIEN_TUONG) for (const noi of ['kho', 'ban']) for (const bac of ['vua', 'thap']) assert.ok(id.has(`${h.da}/${bac}/ht-${noi}`));
+  for (const da of DA_THO) assert.ok(id.has(`${da}/vua/tho-lup`));
+  assert.ok(!id.has('hong-ngoc/cao/nghi'), 'không gồm ảnh mốc màu của A10');
+});
+
+test('v8 chamKetQua: opal ở kính lúp Xưởng, đổi trường chấm theo sắc độ, loé chỉ in', async () => {
+  const { chamKetQua } = await import('./anh-moc.mts');
+  const toi = luoiGia(32, () => 0.3, (x) => (x < 0 ? 30 : 200)), sang = luoiGia(32, () => 0.3, () => 200);
+  const ds = chamKetQua({ canh: { 'opal/vua/xuong-kinh-lup-den-but': { chup: { 'truong-toi': { vung: {}, luoi: { da: toi } }, 'truong-sang': { vung: {}, luoi: { da: sang } } } } } } as any);
+  const sac = ds.find((d) => d.id.endsWith('[đổi trường: sắc độ]'));
+  assert.equal(sac?.ok, true, sac?.chu);
+  assert.equal(ds.find((d) => d.id.endsWith('[đổi trường: loé]'))?.ok, null);
+  const khong = chamKetQua({ canh: { 'opal/vua/xuong-kinh-lup-den-but': { chup: { 'truong-toi': { vung: {}, luoi: { da: sang } }, 'truong-sang': { vung: {}, luoi: { da: sang } } } } } } as any);
+  assert.equal(khong.find((d) => d.id.endsWith('[đổi trường: sắc độ]'))?.ok, false);
+});
+
+test('v8 rutGonMoc bỏ ảnh, giữ lưới; soHienTuong bắt trượt mới, hết trượt, cảnh chưa đo lại', async () => {
+  const { rutGonMoc } = await import('./anh-moc.mts');
+  const { soHienTuong } = await import('./so-moc.mts');
+  const meo = (x0: number, w = 0.03) => ({
+    'xoay-0': { vung: { tam: { choi: 0.3, hex: '#c8a040' } }, luoi: { da: luoiGia(32, daiGia(0, 0, w)) }, anh: 'data:image/webp;base64,AAAA' },
+    'xoay-20': { vung: { tam: { choi: 0.3, hex: '#c8a040' } }, luoi: { da: luoiGia(32, daiGia(x0, 0, w)) } },
+  });
+  const moc = rutGonMoc({ canh: { 'chrysoberyl-mat-meo/vua/ht-ban': { chup: meo(0.15) }, 'opal/vua/ht-kho': { chup: {} } } } as any, { ghiChu: 'thử' });
+  assert.equal(moc.soCanh, 2);
+  assert.ok(!JSON.stringify(moc).includes('base64'), 'không giữ ảnh');
+  assert.ok(moc.canh['chrysoberyl-mat-meo/vua/ht-ban']!.chup!['xoay-0']!.luoi!.da, 'giữ lưới');
+  assert.ok(moc.cham.some((d) => d.id.includes('[mắt mèo: bề rộng dải]') && d.ok === true));
+  // Lần sau: dải rộng gấp mấy lần (lỗi kiểu v5) → trượt mới ở bề rộng; opal chưa đo lại.
+  const sau = { canh: { 'chrysoberyl-mat-meo/vua/ht-ban': { chup: meo(0.15, 0.2) } } };
+  const r = soHienTuong(moc as any, sau as any);
+  assert.ok(r.truotMoi >= 1, r.dong.join('\n'));
+  assert.ok(r.dong.some((d) => d.includes('TRƯỢT MỚI') && d.includes('bề rộng dải')));
+  assert.ok(r.dong[0]!.includes('chưa đo lại 1'));
+  // Cùng số: không trượt mới, ngược lại thì "hết trượt".
+  assert.equal(soHienTuong(moc as any, { canh: { 'chrysoberyl-mat-meo/vua/ht-ban': { chup: meo(0.15) } } } as any).truotMoi, 0);
+  const nguoc = soHienTuong(rutGonMoc(sau as any) as any, { canh: { 'chrysoberyl-mat-meo/vua/ht-ban': { chup: meo(0.15) } } } as any);
+  assert.equal(nguoc.truotMoi, 0);
+  assert.ok(nguoc.dong.some((d) => d.includes('hết trượt')));
+});

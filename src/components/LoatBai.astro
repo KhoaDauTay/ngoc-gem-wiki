@@ -3,11 +3,21 @@
 // Bài thuộc khu kiểu "Lộ trình" (Trang Chủ đề): nút cuối chặng nối sang chặng sau ("Chặng sau", "Học tiếp"),
 // nút đầu chặng 1 lùi về "Mở đầu". Vị trí trong lộ trình chỉ hiện ở đầu bài (ThanhLoTrinh); bài mở đầu /
 // Học tiếp (không thuộc loạt nào) chỉ có cặp nút bài trước / bài sau ở cuối.
-import { loatChua } from '../loat-bai';
+import { getCollection } from 'astro:content';
+import { loatChua, duongDan } from '../loat-bai';
+import { tenDayDu } from '../ten-da';
 import { lanCan, type ViTri, type Buoc } from '../trang-chu-de';
 interface Props { loai: 'da' | 'chuDe' | 'nhom'; id: string; viTri?: ViTri }
 const { loai, id, viTri } = Astro.props;
-const loat = await loatChua(loai, id);
+// Tên Việt của đá và nhóm (PD-1): "Ruby (Hồng ngọc)" trong danh sách và nút bài trước / bài sau.
+const tenViet = new Map<string, string | undefined>([
+  ...(await getCollection('da')).map((d) => [duongDan('da', d.id), d.data.tenViet] as const),
+  ...(await getCollection('nhom')).map((n) => [duongDan('nhom', n.id), n.data.tenViet] as const),
+]);
+const loat = (await loatChua(loai, id)).map((l) => ({
+  ...l,
+  bai: l.bai.map((b) => ({ ...b, ten: tenDayDu({ ten: b.ten, tenViet: tenViet.get(b.href) }) })),
+}));
 const ke = viTri ? lanCan(viTri) : undefined;
 const loatChang = viTri?.vai === 'chang' ? viTri.khu.chang[viTri.chang!].id : undefined;
 type O = { href: string; ten: string; nhan: string; chang?: string };

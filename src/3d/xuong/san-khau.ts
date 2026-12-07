@@ -137,6 +137,12 @@ export type SanKhau = {
   /** 'quy-dao': người dùng vừa xoay/phóng máy quay. 'xoay-da': người dùng vừa xoay đá (rad). */
   on(su: 'quy-dao', cb: (q: QuyDao) => void): () => void;
   on(su: 'xoay-da', cb: (rad: number) => void): () => void;
+  /**
+   * v8 3D-6: hướng tới đèn chủ đạo cho hiện tượng của đá (mắt mèo, opal, ánh trăng…), ghi vào out (thế giới). null =
+   * đèn rọi của sân khấu (xem thường). Kính lúp truyền hướng đèn bút. Sân khấu gọi vatLieu.datHuongDen mỗi khung:
+   * chỉ đổi uniform, không biên dịch lại. Đổi nguồn (vd. trường sáng/tối) thì gọi ve().
+   */
+  datNguonDen(f: ((out: THREE.Vector3) => THREE.Vector3) | null): void;
   huy(): void;
 };
 
@@ -405,6 +411,11 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
     nc.yeuCauBong();
   }
 
+  // ---- Hướng đèn cho hiện tượng (v8 3D-6) ----
+  let nguonDen: ((out: THREE.Vector3) => THREE.Vector3) | null = null;
+  const vHuongDen = new THREE.Vector3();
+  const vTamDa = new THREE.Vector3();
+
   // ---- Vòng vẽ: một phần gộp (máy quay, xoay đá, vật liệu đá, dụng cụ, phần thêm) ----
   const phanTong: PhanCanh = {
     capNhat(dt, t, dtTho) {
@@ -427,6 +438,10 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
         if (Math.abs(yawHien - yawDich) > 1e-4) dong = true;
         else yawHien = yawDich;
         if (daHien.xoay.rotation.y !== yawHien) { daHien.xoay.rotation.y = yawHien; nc.yeuCauBong(); }
+        // v8 3D-6: hiện tượng theo đèn chủ đạo (đèn bút khi soi kính lúp, đèn rọi khi xem thường), sau apMay().
+        if (nguonDen) nguonDen(vHuongDen);
+        else den.huongChinh(daHien.mesh.getWorldPosition(vTamDa), vHuongDen);
+        daHien.vatLieu.datHuongDen(vHuongDen);
         if (daHien.vatLieu.capNhat?.(dt, t, dtTho)) dong = true;
       }
       if (dc?.capNhat?.(dt, t, dtTho)) dong = true;
@@ -642,6 +657,7 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
       datTouchAction();
     },
     datChanKeo(f) { chanKeo = f; },
+    datNguonDen(f) { nguonDen = f; nc.yeuCauVe(); },
     trung(x, y, vat) {
       const r = canvas.getBoundingClientRect();
       if (!r.width || !r.height) return null;

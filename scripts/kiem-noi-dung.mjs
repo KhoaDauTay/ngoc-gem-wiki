@@ -398,6 +398,41 @@ function kiemThongSoBang(f, du, than, chuFm = '') {
   }
 }
 
+// ---------- Link /mo/x trong bài đá mà `mo` không có x (v8 NC-4) ----------
+// Luật: `mo` chỉ ghi mỏ có đá này đạt chất lượng đá quý và được khai thác. Bài vẫn được nhắc mỏ khác bằng link;
+// cặp nào cố ý như vậy thì ghi vào đây kèm lý do, còn lại là cảnh báo.
+const MIEN_LINK_MO = {
+  'cassiterite:quy-chau': 'khoáng vật thiếc đi cùng hồng ngọc ở Quỳ Châu chưa rõ là cassiterite',
+  'fluorite:thuong-xuan': 'fluorite trong hốc pegmatit Thường Xuân chưa ghi nhận chất lượng đá quý',
+  'ngoc-hong-luu:ham-rong-bien-ho': 'pyrope Biển Hồ chỉ là ghi nhận năm 1991, chưa khai thác thương mại',
+  'pyrope:ham-rong-bien-ho': 'ghi nhận năm 1991, chưa khai thác thương mại',
+  'pyrope:bao-yen': 'đá Bảo Yên là pyrope–almandine (chiết suất 1,753–1,758), gắn mỏ ở ngoc-hong-luu',
+  'rhodolite:bao-yen': 'đá Bảo Yên đỏ thuần, đúng tên là pyrope–almandine, gắn mỏ ở ngoc-hong-luu',
+};
+const linkMo = { tong: 0, mien: 0, canhBao: 0, daDungMien: new Set() };
+function kiemLinkMo(file, chuFm, du, than, lechDong) {
+  const slug = tenSlug(file);
+  const mo = new Set(mang(du.mo));
+  const daBao = new Set();
+  for (const [noiDung, lech] of [[chuFm, 0], [than, lechDong]]) {
+    for (const m of noiDung.matchAll(LINK)) {
+      const [, loai, x] = m;
+      if (loai !== 'mo' || !MO.has(x) || mo.has(x) || daBao.has(x)) continue;
+      daBao.add(x);
+      linkMo.tong++;
+      const khoa = `${slug}:${x}`;
+      if (MIEN_LINK_MO[khoa]) {
+        linkMo.mien++;
+        linkMo.daDungMien.add(khoa);
+        continue;
+      }
+      linkMo.canhBao++;
+      const dong = noiDung.slice(0, m.index).split('\n').length + lech;
+      baoCanhBao(file, dong, `link /mo/${x}/ nhưng mo không có ${x}: thêm vào mo nếu đá này khai thác ở đó, không thì thêm vào MIEN_LINK_MO kèm lý do.`, 'link mỏ ngoài mo');
+    }
+  }
+}
+
 // ---------- Collection Markdoc ----------
 const DS_DE_NHAM = [];
 const NHOM_CHA = {};
@@ -420,6 +455,7 @@ for (const [thuMuc, ten] of [['da', 'da'], ['chu-de', 'chuDe'], ['nhom', 'nhom']
         kiemThuVien(f, chuFm, du.anhThe, 'anhThe');
         kiemGame3D(f, du, than, lechDong, chuFm);
         kiemThongSoBang(f, du, than, chuFm);
+        kiemLinkMo(f, chuFm, du, than, lechDong);
         DS_DE_NHAM.push({ slug: tenSlug(f), nhom: du.nhom, deNham: mang(du.deNham), f, chuFm });
 
       }
@@ -525,7 +561,14 @@ for (const f of dsFile('thu-vien', '.yaml')) {
   }
 }
 
+for (const khoa of Object.keys(MIEN_LINK_MO)) {
+  if (!linkMo.daDungMien.has(khoa)) {
+    baoCanhBao(join(GOC, 'scripts', 'kiem-noi-dung.mjs'), null, `MIEN_LINK_MO["${khoa}"] không còn dùng (bài đã bỏ link hoặc mo đã có mỏ này): xoá khỏi danh sách miễn.`, 'link mỏ ngoài mo');
+  }
+}
+
 // ---------- In kết quả ----------
+console.log(`Link /mo/ ngoài mo của bài đá: ${linkMo.tong} (${linkMo.mien} miễn có lý do, ${linkMo.canhBao} cảnh báo).`);
 console.log(`${daMienThongSo.size} đá được miễn cảnh báo thongSo lệch bảng${daMienThongSo.size ? ` (${[...daMienThongSo].sort().join(', ')})` : ''}.`);
 if (daMienNBeta.size) console.log(`${daMienNBeta.size} đá được miễn cảnh báo nβ lệch mép khoảng chiết suất (${[...daMienNBeta].sort().join(', ')}).`);
 const inDong = (x) => `  ${x.file}${x.dong ? `:${x.dong}` : ''}  ${x.thongDiep}`;

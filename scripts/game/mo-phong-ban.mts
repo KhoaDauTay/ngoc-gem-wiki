@@ -19,11 +19,17 @@
 //  v7: 10. (GD-1) mỗi mỏ 60 lượt = 300 ca: số ca có ≥ 2 nghi vấn thuộc mỏ (kể cả đáp án), phải 300/300 (MOC_MO_V7 ghi
 //      ngưỡng thấp hơn của từng mỏ, có lý do trong decision.md); ca luyện mỏ dựng lại đúng từ bản lưu và từ hạt giống + mỏ.
 //      3, 5. (GD-2) đoán bừa sau 1 phép đo theo vị trí ca trực, kiểm < 50 ở mẫu 3–5; mẫu 5 doKho ≥ 3 từ 35%.
+//  v8: 4. (GD-6) mẫu tập theo lan 0…3 (mauTap(dl, rand, lan)): mỗi lan 100% caTapDung, lan 0…3 ra ≥ 2 đáp án.
+//      10. (GD-2) Luyện nhóm: mỗi nhóm luyện được (nhomChoiDuoc) 60 lượt = 300 ca, ≥ 2 nghi vấn thuộc nhóm 300/300,
+//      dựng lại đúng; nhóm không luyện được trả null.
+//      11. (GD-1) Luyện một loại đá (phaiCo): 200 ca mỗi đá chơi được, X có trong nghi vấn 100%, đáp án là X ở 30–70% ca
+//      với mọi đá có đá đi cặp (daCapPhaiCo); đá không có đá đi cặp trả null (chế độ luyện).
 import fs from 'node:fs';
 import {
   taoCaBan, chonCaTruc, mauTap, caThanhLuu, caTuLuu, khopQuanSat, cauSoNgan, phepDoGhiDuoc, GIA_DUNG_CU, tuChoiCua,
   CHI_DUNG_TAP, DIEM, SAI_TOI_DA, goiHatGiong, hatGiongMoi, caTapDung, nhomHinhDang, moChoiDuoc, locMo, timMo,
-  laiLichMo, soNghiVanMo, NGHI_VAN_MO_TOI_THIEU, type CaBan, type HinhThuc,
+  laiLichMo, soNghiVanMo, NGHI_VAN_MO_TOI_THIEU, nhomChoiDuoc, soNghiVanNhom, NGHI_VAN_NHOM_TOI_THIEU, daCapPhaiCo, datPhaiCo,
+  type CaBan, type HinhThuc,
 } from '../../src/game/ban.ts';
 import { coTheLamDapAn, daDeNham, type DuLieuGame, type MaPhepDo } from '../../src/game/kiem-dinh.ts';
 
@@ -130,6 +136,19 @@ for (let i = 0; i < 200; i++) {
   bao(!!lai && lai.tap === true && JSON.stringify(lai.quanSat) === JSON.stringify(c.quanSat), 'mẫu tập không dựng lại được từ bản lưu');
 }
 console.log('4. Mẫu tập:', tap, 'lỗi:', tapLoi, JSON.stringify(daTap));
+// v8 GD-6: mở lại ca tập (lan = số lần đã mở) bắt đầu từ đá khác, vẫn chỉ nhận ca caTapDung.
+const daTapLan: Record<number, Record<string, number>> = {};
+for (let lan = 0; lan < 4; lan++) {
+  for (let i = 0; i < 50; i++) {
+    const c = mauTap(dl, Math.random, lan);
+    if (!c) { bao(false, `mẫu tập lan ${lan}: null`); continue; }
+    (daTapLan[lan] ??= {})[c.dapAn.slug] = (daTapLan[lan][c.dapAn.slug] ?? 0) + 1;
+    bao(caTapDung(c, dc) && c.hinhThuc === 'roi' && c.dapAnNguonGoc === null, `mẫu tập lan ${lan}: ${c.dapAn.slug} không đạt caTapDung`);
+  }
+}
+const dauLan = new Set(Object.values(daTapLan).flatMap((m) => Object.keys(m)));
+bao(dauLan.size >= 2, `mẫu tập lan 0…3 chỉ ra ${[...dauLan]}`);
+console.log('4. (GD-6) Mẫu tập theo lan:', JSON.stringify(daTapLan));
 
 // ---------- 5. ca trực ----------
 const pbKho: Record<number, Record<number, number>> = {};
@@ -278,6 +297,83 @@ for (const m of dsMo) {
   const [co, tongMo] = haiMo[m.slug] ?? [0, 0];
   console.log(`   ${m.slug}: ≥ 2 nghi vấn thuộc mỏ ${co}/${tongMo}; đáp án ${JSON.stringify(pbMo[m.slug])}`);
 }
+
+// ---------- 10. luyện nhóm (v8 GD-2) ----------
+const dsNhom = nhomChoiDuoc(dl);
+const loiTruocNhom = loi;
+const haiNhom: Record<string, [number, number]> = {};
+const pbNhom: Record<string, Record<string, number>> = {};
+for (const n of dsNhom) {
+  for (let lan = 0; lan < 60; lan++) {
+    const daCo = new Set<string>();
+    let truoc: string | undefined;
+    for (let vt = 1; vt <= 5; vt++) {
+      const c = chonCaTruc(dl, Math.random, { viTri: vt, nhom: n.slug, tranh: daCo, laiLichTruoc: truoc });
+      const dem = (haiNhom[n.slug] ??= [0, 0]);
+      dem[1]++;
+      if (!c) { bao(false, `nhóm ${n.slug}: không chọn được mẫu ${vt}`); continue; }
+      daCo.add(c.dapAn.slug);
+      const llTruoc = truoc;
+      truoc = c.laiLich;
+      bao(c.dapAn.nhom === n.slug, `nhóm ${n.slug}: đáp án ${c.dapAn.slug} không thuộc nhóm`);
+      if (soNghiVanNhom(c, n.slug) >= NGHI_VAN_NHOM_TOI_THIEU) dem[0]++;
+      (pbNhom[n.slug] ??= {})[c.dapAn.slug] = (pbNhom[n.slug][c.dapAn.slug] ?? 0) + 1;
+      const luu = caTuLuu(dl, JSON.parse(JSON.stringify(caThanhLuu(c))));
+      bao(van(luu) === van(c) && luu?.nhomLuyen === n.slug, `nhóm ${n.slug}: bản lưu dựng ra ca khác`);
+      // Câu lai lịch tránh câu mẫu trước (laiLichTruoc): dựng lại từ hạt giống cũng truyền câu đó, như bản lưu giữ chỉ số câu.
+      const lai = taoCaBan(dl, undefined, { hatGiong: c.hatGiong, dapAn: c.dapAn.slug, nhom: n.slug, laiLichTruoc: llTruoc });
+      bao(van(lai) === van(c), `nhóm ${n.slug}: hạt giống + nhóm dựng ra ca khác`);
+      kiemCa(c, `nhom-${n.slug}-${vt}`);
+    }
+  }
+}
+for (const n of dsNhom) {
+  const [co, tongN] = haiNhom[n.slug] ?? [0, 0];
+  bao(co === tongN && tongN === 300, `nhóm ${n.slug}: ${co}/${tongN} ca có ≥ 2 nghi vấn thuộc nhóm`);
+}
+const nhomBo = ((dl.nhom as { slug: string }[] | undefined) ?? []).map((n) => n.slug).filter((s) => !dsNhom.some((n) => n.slug === s));
+for (const s of nhomBo) bao(chonCaTruc(dl, Math.random, { viTri: 1, nhom: s }) === null, `nhóm ${s} không luyện được mà vẫn ra ca`);
+console.log(`10. (GD-2) Luyện nhóm: ${dsNhom.length} nhóm × 60 lượt, lỗi: ${loi - loiTruocNhom}; không luyện được: ${nhomBo.join(', ')}`);
+for (const n of dsNhom) {
+  const [co, tongN] = haiNhom[n.slug] ?? [0, 0];
+  console.log(`   ${n.slug}: ≥ 2 nghi vấn thuộc nhóm ${co}/${tongN}; đáp án ${JSON.stringify(pbNhom[n.slug])}`);
+}
+
+// ---------- 11. luyện một loại đá (v8 GD-1) ----------
+const loiTruocPc = loi;
+const khongCap: string[] = [];
+const tiLeX: number[] = [];
+let caPc = 0;
+for (const x of choi) {
+  const cap = daCapPhaiCo(dl, x.slug);
+  if (!cap.length) {
+    khongCap.push(x.slug);
+    bao(chonCaTruc(dl, Math.random, { viTri: 1, phaiCo: x.slug }) === null, `phaiCo ${x.slug}: không có đá đi cặp mà vẫn ra ca`);
+    continue;
+  }
+  let laX = 0, co = 0;
+  for (let i = 0; i < 200; i++) {
+    const c = chonCaTruc(dl, Math.random, { viTri: 1 + (i % 5), phaiCo: x.slug });
+    if (!c) { bao(false, `phaiCo ${x.slug}: không chọn được mẫu ${1 + (i % 5)}`); continue; }
+    co++;
+    caPc++;
+    if (c.dapAn.slug === x.slug) laX++;
+    bao(datPhaiCo(dl, c, x.slug, cap), `phaiCo ${x.slug}: X hay đá đi cặp không có trong ${c.nghiVan.map((d) => d.slug)}`);
+    if (i % 20 === 0) {
+      const luu = caTuLuu(dl, JSON.parse(JSON.stringify(caThanhLuu(c))));
+      bao(van(luu) === van(c) && luu?.phaiCo === x.slug, `phaiCo ${x.slug}: bản lưu dựng ra ca khác`);
+      const lai = taoCaBan(dl, undefined, { hatGiong: c.hatGiong, dapAn: c.dapAn.slug, phaiCo: x.slug });
+      bao(van(lai) === van(c), `phaiCo ${x.slug}: hạt giống + phaiCo dựng ra ca khác`);
+    }
+    kiemCa(c, `phaiCo-${x.slug}`);
+  }
+  const p = co ? laX / co : 0;
+  tiLeX.push(p);
+  bao(p >= 0.3 && p <= 0.7, `phaiCo ${x.slug}: đáp án là X ở ${(100 * p).toFixed(0)}% ca (mốc 30–70%)`);
+}
+const tlMin = Math.min(...tiLeX), tlMax = Math.max(...tiLeX);
+console.log(`11. (GD-1) Luyện một loại đá: ${choi.length - khongCap.length} đá × 200 ca = ${caPc} ca, đáp án là X ${(100 * tlMin).toFixed(0)}–${(100 * tlMax).toFixed(0)}%, lỗi: ${loi - loiTruocPc}`);
+console.log(`   không có đá đi cặp (chế độ luyện, không điểm): ${khongCap.length} đá: ${khongCap.join(', ')}`);
 
 console.log(loi ? `\n${loi} LỖI` : '\n0 lỗi');
 process.exitCode = loi ? 1 : 0;

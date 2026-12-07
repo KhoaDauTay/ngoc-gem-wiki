@@ -7,6 +7,9 @@
 //       in ma trận cảnh (URL + thao tác + phép đo của trong-trang.js).
 //   node scripts/game/do-3d/anh-moc.mts --cham moc/<ket-qua>.json [--truoc moc/<truoc>.json]
 //       chấm kết quả: { canh: { [id]: { ketQua: __do3d.ketQua(), dungYen?: …, chup?: { [ten]: __do3d.chup(...) } } } }.
+//   node scripts/game/do-3d/anh-moc.mts --chon v7 [--goc …]       chỉ in các cảnh của mốc hiện tượng v7 (v8 3D-1).
+//   node scripts/game/do-3d/anh-moc.mts --cham <kq.json> --ghi-moc moc/v7-hien-tuong.json [--chi-v7] [--ghi-chu "…"]
+//       ghi bản gọn làm mốc (không ảnh, kèm dòng chấm).
 //
 // Cảnh dùng ?ca=<hạt giống>&da=<slug>: cùng hạt giống → cùng ca (cùng giá trị đo, cùng hình thức). Hạt giống chia hết
 // cho 8 → hình thức 'roi' (đá rời), không bật ca khó (ban.ts moHatGiong). &dc=<mã> cầm sẵn dụng cụ.
@@ -14,6 +17,9 @@
 // đá thô ?hinh=tho ở kính lúp 1,0×; 4 cảnh 375×812 (3D-6: chuẩn bị tới khung đầu, khung chặn lúc chuẩn bị); opal ở kính
 // lúp đổi đèn bút (3D-2, bậc Vừa và Cao). Số đo từ lưới điểm ảnh (chup({ luoi })) là hàm thuần ở cuối mục "Chấm".
 // Sao: chưa đá nào mang kiểu 'sao' (3D-4 để đợt sau), nên chỉ chấm bằng hàm thuần ở kiem-tieu-chi.mts.
+// v8 3D-1: mốc pixel của cảnh hiện tượng v7 (moc/v7-hien-tuong.json): `--chon v7` in riêng các cảnh đó (canhMocV7),
+// `--cham <kq> --ghi-moc moc/v7-hien-tuong.json` ghi bản gọn (rutGonMoc: số đo, lưới, dòng chấm; bỏ ảnh). So lần sau
+// với mốc: so-moc.mts --hien-tuong. v8 3D-6: thêm opal ở kính lúp Xưởng, đổi trường tối ↔ sáng (xuong-kinh-lup-den-but).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { deltaEHex } from './mau.mts';
 
@@ -159,6 +165,14 @@ export function maTran(): Canh[] {
       do: [`chup({ ${LUOI}, anh: true })`, 'chấm: ≥ 30% ô đổi trạng thái loé; đoạn "doi-den-but" programMoi 0'],
     });
   }
+  // v8 3D-6: opal ở kính lúp Xưởng, đèn bút theo trường (san-khau.ts datNguonDen): đổi trường đổi ô loé, không biên dịch.
+  for (const bac of ['vua', 'cao'] as const) {
+    ds.push({
+      id: `opal/${bac}/xuong-kinh-lup-den-but`, url: `${GOC}/phong-kiem-dinh/xuong/kinh-lup/?da=opal&bac=${bac}&debug=hieu-nang`,
+      thaoTac: ['__do3d.batDau() sau khi sân khấu hiện đá', 'chọn trường tối, chup "truong-toi"', 'danhDau("doi-truong") rồi chọn trường sáng, chup "truong-sang"'],
+      do: [`chup({ ${LUOI} })`, 'chấm: ≥ 30% ô đổi sắc độ ≥ 60° giữa hai trường (in kèm phần ô đổi loé); đoạn "doi-truong" programMoi 0'],
+    });
+  }
   // Giảm chuyển động: ảnh cuối phải trùng bản có hoạt cảnh (mục 1).
   for (const da of ['hong-ngoc', 'kim-cuong'] as const) {
     ds.push({
@@ -168,6 +182,18 @@ export function maTran(): Canh[] {
     });
   }
   return ds;
+}
+
+/**
+ * v8 3D-1: cảnh của mốc pixel v7 (moc/v7-hien-tuong.json): hiện tượng × Kho/bàn × Vừa/Thấp, đá thô ở kính lúp, 4 cảnh
+ * 375, opal đèn bút (bàn) và đổi trường (Xưởng), kính lúp Xưởng bậc Cao.
+ */
+export function canhMocV7(ds: Canh[] = maTran()): Canh[] {
+  return ds.filter((c) => {
+    const [, bac, dc = ''] = c.id.split('/');
+    return /^ht-/.test(dc) || dc === 'tho-lup' || dc.startsWith('375-') || dc === 'kinh-lup-den-but'
+      || dc === 'xuong-kinh-lup-den-but' || (dc === 'xuong-kinh-lup' && bac === 'cao');
+  });
 }
 
 // ---------- Chấm ----------
@@ -190,7 +216,7 @@ export type KetQuaCanh = {
 export type Dong = { id: string; ok: boolean | null; chu: string };
 
 /** Dụng cụ có RT riêng khi đang dùng (mục 1 "Ngân sách": Vừa ≤ 1 RT ngoài RT của dụng cụ đang dùng). */
-const RT_DUNG_CU: Record<string, number> = { 'kinh-lup': 1, 'xuong-kinh-lup': 1, 'luong-sac': 1, 'chat-long': 1 };
+const RT_DUNG_CU: Record<string, number> = { 'kinh-lup': 1, 'xuong-kinh-lup': 1, 'xuong-kinh-lup-den-but': 1, 'kinh-lup-den-but': 1, 'luong-sac': 1, 'chat-long': 1 };
 /** GPU ms thêm tối đa khi bật (đoạn "truoc-<k>" so với "<k>"), theo 3.4, 3.5 và yêu cầu A3. ms null = chỉ in. */
 const GPU_THEM: Record<string, { bac: string | null; ms: number | null }> = {
   'thi-kinh': { bac: null, ms: 0.5 }, 'phan-cuc': { bac: 'vua', ms: 1.5 }, 'bvh-lup': { bac: 'cao', ms: 2.5 }, 'luong-sac-rt': { bac: null, ms: null },
@@ -265,6 +291,15 @@ export function chamKetQua(kq: { canh: Record<string, KetQuaCanh> }, truoc?: { c
     if (dc === 'kinh-lup-den-but') {
       const a = ch['den-but-toi']?.luoi?.da, b = ch['den-but-sang']?.luoi?.da;
       if (a && b) { const f = phanODoiLoe([a, b]); bao(`${id} [đèn bút đổi loé]`, f >= 0.3, `${(f * 100).toFixed(0)}% ô đổi trạng thái loé (≥ 30%)`); }
+    }
+    // v8 3D-6: Xưởng, trường tối ↔ sáng: tiêu chí là sắc độ (docs/nang-cap/v8.md), phần ô đổi loé chỉ in.
+    if (dc === 'xuong-kinh-lup-den-but') {
+      const a = ch['truong-toi']?.luoi?.da, b = ch['truong-sang']?.luoi?.da;
+      if (a && b) {
+        const f = phanODoiSac([a, b]);
+        bao(`${id} [đổi trường: sắc độ]`, f >= 0.3, `${(f * 100).toFixed(0)}% ô đổi sắc độ ≥ 60° (≥ 30%)`);
+        bao(`${id} [đổi trường: loé]`, null, `${(phanODoiLoe([a, b]) * 100).toFixed(0)}% ô đổi trạng thái loé`);
+      }
     }
     // Giảm chuyển động: ảnh cuối trùng bản có hoạt cảnh.
     for (const vung of ['tam', 'quanh']) {
@@ -483,6 +518,25 @@ export function chamDaTho(ch: Record<string, Chup>): DongHt[] {
   return ra;
 }
 
+/**
+ * v8 3D-1: bản gọn của một lần đo để làm mốc: giữ số đo (ketQua, dungYen), vùng và lưới của mỗi lần chụp, bỏ ảnh
+ * (giuAnh: giữ), kèm các dòng chấm lúc ghi. Chỉ giữ cảnh có trong `chon` (mặc định mọi cảnh).
+ */
+export function rutGonMoc(kq: { canh: Record<string, KetQuaCanh & { chup?: Record<string, Chup & { anh?: string }> }> }, o: { ghiChu?: string; chon?: Set<string>; giuAnh?: boolean } = {}) {
+  const canh: Record<string, KetQuaCanh> = {};
+  for (const [id, c] of Object.entries(kq.canh)) {
+    if (o.chon && !o.chon.has(id)) continue;
+    const chup: Record<string, Chup> = {};
+    for (const [ten, a] of Object.entries(c.chup ?? {})) {
+      const { anh, ...con } = a as Chup & { anh?: string; w?: number; h?: number; luc?: number };
+      chup[ten] = o.giuAnh && anh ? { ...con, anh } as Chup : con;
+    }
+    canh[id] = { ...(c.ketQua ? { ketQua: c.ketQua } : {}), ...(c.dungYen ? { dungYen: c.dungYen } : {}), ...(c.chup ? { chup } : {}) };
+  }
+  const gon = { canh };
+  return { ghiChu: o.ghiChu ?? '', soCanh: Object.keys(canh).length, cham: chamKetQua(gon), ...gon };
+}
+
 function cham(fileKq: string, fileTruoc?: string) {
   const kq = JSON.parse(readFileSync(fileKq, 'utf8'));
   const truoc = fileTruoc ? JSON.parse(readFileSync(fileTruoc, 'utf8')) : null;
@@ -496,9 +550,15 @@ function cham(fileKq: string, fileTruoc?: string) {
 // Chỉ chạy CLI khi gọi thẳng (test import chamKetQua, maTran).
 if (import.meta.main) {
   const fileCham = lay('--cham');
-  if (fileCham) cham(fileCham, lay('--truoc'));
+  const fileMoc = lay('--ghi-moc');
+  if (fileCham && fileMoc) {
+    const kq = JSON.parse(readFileSync(fileCham, 'utf8'));
+    const m = rutGonMoc(kq, { ghiChu: lay('--ghi-chu') ?? kq.ghiChu, chon: doiSo.includes('--chi-v7') ? new Set(canhMocV7().map((c) => c.id)) : undefined });
+    writeFileSync(fileMoc, JSON.stringify(m, null, 1));
+    console.log(`Đã ghi mốc ${m.soCanh} cảnh vào ${fileMoc}`);
+  } else if (fileCham) cham(fileCham, lay('--truoc'));
   else {
-    const ds = maTran();
+    const ds = lay('--chon') === 'v7' ? canhMocV7() : maTran();
     const fileGhi = lay('--ghi');
     if (fileGhi) { writeFileSync(fileGhi, JSON.stringify(ds, null, 1)); console.log(`Đã ghi ${ds.length} cảnh vào ${fileGhi}`); }
     else {

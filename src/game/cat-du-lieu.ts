@@ -13,7 +13,8 @@ const vo = (dl: DuLieuGame) => ({ phienBan: dl.phienBan, taoLuc: dl.taoLuc, canh
 /**
  * Ca kiểm định: bỏ trường bàn không đọc (xuLy, noiXuatHien, nuocNhac, baoTheGoc) và mục deNham không khớp
  * trang đá nào (daDeNham, doanPhanBiet chỉ đọc mục có daKhop). Giữ `mo` của đá và danh sách `dl.mo` cho ô Luyện mỏ
- * (v5 GD-10). Thứ tự đá giữ nguyên để mã ca dựng lại đúng. Cờ hình (banTrong, anhLabrador) đi theo `con`.
+ * (v5 GD-10). Thứ tự đá giữ nguyên để mã ca dựng lại đúng. Cờ hình (banTrong, anhLabrador) đi theo `con`, cả `tenViet`
+ * (v8 GD-3: dòng tên Việt ở thẻ nghi vấn, lời khách khai, màn kết).
  */
 export function catBan(dl: DuLieuGame): DuLieuGame {
   const da = dl.da.map((d): DaGame => {

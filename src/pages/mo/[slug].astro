@@ -6,7 +6,10 @@ import LuoiDa from '../../components/LuoiDa.astro';
 import NguonSach from '../../components/NguonSach.astro';
 import HopAnh from '../../components/HopAnh.astro';
 import ChiMucTen from '../../components/ChiMucTen.astro';
+import MucLuc from '../../components/MucLuc.astro';
+import HopMucLuc from '../../components/HopMucLuc.astro';
 import { KIEU_MO } from '../../lua-chon';
+import { tenDayDu } from '../../ten-da';
 import { slugChoiDuoc } from '../../game/lien-ket-game';
 import { daChoiDuocCuaMo, luyenDuocMo, urlLuyenMo } from '../../game/luyen-mo';
 
@@ -16,7 +19,7 @@ export async function getStaticPaths() {
 }
 const { entry, mo } = Astro.props;
 const { data } = entry;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 const da = await getCollection('da', (d) => d.data.mo.includes(entry.id));
 // Nút luyện (v7 PD-7): cùng điều kiện với "Luyện mỏ này" ở Sổ mẫu và ô Luyện của ca kiểm định.
 const luyen = luyenDuocMo(daChoiDuocCuaMo(entry.id, da, await slugChoiDuoc()).length);
@@ -42,9 +45,16 @@ const chuDe = (await getCollection('chuDe'))
   .sort((a, b) => b.n - a.n || a.c.data.ten.localeCompare(b.c.data.ten, 'vi'))
   .map((x) => x.c);
 const CHIP_TOI_DA = 6;
+// Mục lục (v8 PD-3): tiêu đề thân bài rồi hai khối khung trang theo thứ tự trên trang, neo theo chữ.
+// Cột bên là bản đồ nên mục lục gập dưới đầu trang và nút dính đáy hiện ở mọi bề rộng.
+const mucThem = [
+  da.length > 0 && { slug: 'da-khai-thac-o-day', text: 'Đá khai thác ở đây' },
+  { slug: 'doc-them-ve-mo-nay', text: 'Đọc thêm về mỏ này' },
+].filter(Boolean) as { slug: string; text: string }[];
+const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >= 3;
 ---
 <Base title={`Mỏ ${data.ten} — Ngọc`} description={data.moTa}>
-  <article class="wrap">
+  <article class:list={['wrap', { 'chua-nut': coMucLuc }]}>
     <header class="dau">
       <p class="loai"><a href="/mo/">Mỏ đá quý</a> / Việt Nam</p>
       <!-- Nhãn mỏ: cùng kiểu nhãn mẫu vật của trang đá (viền kép, hàng dữ kiện) -->
@@ -53,25 +63,33 @@ const CHIP_TOI_DA = 6;
         {(nhanMo.length > 0 || da.length > 0) && (
           <dl class="du-kien">
             {nhanMo.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
-            {da.length > 0 && <div><dt>Đá</dt><dd><a href="#dk">{da.length} loại</a></dd></div>}
+            {da.length > 0 && (
+              <div class="hang-da">
+                <dt>Đá</dt>
+                <dd><ul class="chip-da">{da.map((d) => (
+                  <li><a href={`/da/${d.id}/`} style={`--gem:${d.data.mau}`}><img src={`/icon-da/${d.id}-nho.svg`} alt="" width="20" height="20" decoding="async" />{tenDayDu(d.data)}</a></li>
+                ))}</ul></dd>
+              </div>
+            )}
           </dl>
         )}
       </div>
       {data.moTa && <p class="mo-ta">{data.moTa}</p>}
     </header>
+    <MucLuc headings={headings} them={mucThem} mo={false} demSo class="ml-hep" />
     <div class="than">
       <div class="noi-dung" data-bo-anh data-pagefind-body><ChiMucTen ten={data.ten} them={[data.tinh, data.tinhNay]} /><Content /><HopAnh /></div>
       <aside><BanDoMo mo={mo} dangXem={entry.id} /></aside>
     </div>
     {da.length > 0 && (
-      <section aria-labelledby="dk">
-        <h2 id="dk">Đá khai thác ở đây</h2>
+      <section aria-labelledby="da-khai-thac-o-day">
+        <h2 id="da-khai-thac-o-day">Đá khai thác ở đây</h2>
         <LuoiDa ds={da} />
         {luyen && <p class="luyen" data-pagefind-ignore><a class="nut-luyen" href={urlLuyenMo(entry.id)}>Luyện kiểm định đá mỏ này</a></p>}
       </section>
     )}
-    <section class="doc-them" aria-labelledby="dt" data-pagefind-ignore>
-      <h2 id="dt">Đọc thêm về mỏ này</h2>
+    <section class="doc-them" aria-labelledby="doc-them-ve-mo-nay" data-pagefind-ignore>
+      <h2 id="doc-them-ve-mo-nay">Đọc thêm về mỏ này</h2>
       {chuDe.length > 0 && (
         <ul class="chip">{chuDe.slice(0, CHIP_TOI_DA).map((c) => <li><a class="the-chip" href={`/chu-de/${c.id}/`}>{c.data.ten}</a></li>)}</ul>
       )}
@@ -85,6 +103,7 @@ const CHIP_TOI_DA = 6;
     </section>
     <div data-pagefind-ignore><NguonSach nguon={data.nguon} /></div>
   </article>
+  {coMucLuc && <HopMucLuc headings={headings} them={mucThem} moc=".dau + .ml-hep" anTu={0} />}
 </Base>
 <style>
   /* Mỏ không có màu nhận diện như đá: viền nhãn và chip lấy màu liên kết */
@@ -106,11 +125,24 @@ const CHIP_TOI_DA = 6;
   .du-kien dd a { color: var(--muc); box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--gem) 30%, transparent); }
   .du-kien dd a:hover { color: var(--muc); box-shadow: inset 0 -1.15em 0 color-mix(in oklab, var(--gem) 22%, transparent); }
   .mo-ta { max-width: 42rem; font-size: 1.15rem; margin: 1.25rem 0 0; }
+  /* Hàng "Đá" (v8 PD-4): chip icon + tên, cùng thứ tự với lưới "Đá khai thác ở đây"; viền chip theo màu đá */
+  .du-kien .hang-da { grid-column: 1 / -1; }
+  .chip-da { list-style: none; padding: 0; margin: 0.2rem 0 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .du-kien .chip-da a {
+    box-shadow: none; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.25rem; padding: 0.2rem 0.8rem 0.2rem 0.45rem;
+    color: var(--muc); font-weight: 500; font-size: 0.95rem; line-height: 1.25;
+    background: color-mix(in oklab, var(--gem) 8%, var(--nhan)); border: 1px solid color-mix(in oklab, var(--gem) 35%, var(--ke)); border-radius: 1.25rem;
+  }
+  .du-kien .chip-da a:hover { color: var(--muc); box-shadow: none; border-color: color-mix(in oklab, var(--gem) 70%, var(--muc)); background: color-mix(in oklab, var(--gem) 16%, var(--nhan)); }
+  .chip-da a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .chip-da img { flex: none; }
   @media (max-width: 40rem) {
     .nhan { padding: 1rem 1.25rem 1.25rem; }
     .du-kien { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1rem; margin-top: 0.9rem; padding-top: 0.75rem; }
     .mo-ta { font-size: 1.05rem; margin-top: 1rem; }
   }
+  .wrap > :global(.ml-hep) { margin-top: 1.5rem; padding: 0.5rem 0.9rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; max-width: 38rem; }
+  .wrap.chua-nut { padding-bottom: 4.5rem; }
   .than { display: grid; gap: 2rem; }
   @media (min-width: 60rem) { .than { grid-template-columns: minmax(0, 42rem) 18rem; justify-content: space-between; } aside { position: sticky; top: 1.5rem; align-self: start; padding-top: 2rem; } }
   .noi-dung :global(h2), h2 { font-size: 1.6rem; margin-top: 2.5rem; }

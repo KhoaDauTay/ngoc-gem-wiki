@@ -3,10 +3,12 @@ import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import BanDoTheGioi from '../../components/BanDoTheGioi.astro';
 import { layDiem, theoQuocGia, neo, VIET_NAM } from '../../noi-xuat-hien';
+import { tenDayDu, soTenChinh } from '../../ten-da';
 
 const diem = await layDiem();
-const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
-const tenDa = Object.fromEntries(da.map((d) => [d.id, d.data.ten]));
+const da = (await getCollection('da')).sort((a, b) => soTenChinh(a.data, b.data));
+// Tên đầy đủ "Ruby (Hồng ngọc)" cho nút lọc, chip, chú giải chấm bản đồ (PD-1).
+const tenDa: Record<string, string> = Object.fromEntries(da.map((d) => [d.id, tenDayDu(d.data)]));
 const nuoc = theoQuocGia(diem);
 // Chỉ hiện nút lọc cho đá có ít nhất một nơi trên bản đồ.
 const daCoNoi = da
@@ -27,11 +29,11 @@ const moVN = (await getCollection('mo'))
     id: m.id,
     ten: m.data.ten,
     tinh: m.data.tinh && m.data.tinh !== m.data.ten ? m.data.tinh : undefined,
-    da: da.filter((d) => d.data.mo.includes(m.id)).map((d) => ({ ten: d.data.ten, mau: d.data.mau })),
+    da: da.filter((d) => d.data.mo.includes(m.id)).map((d) => ({ ten: tenDa[d.id], mau: d.data.mau })),
   }))
   .sort((a, b) => b.da.length - a.da.length || a.ten.localeCompare(b.ten, 'vi'));
 // Đá chưa có nơi nào trên bản đồ: trang đá vẫn có thể dẫn tới /mo/?da=…, khi đó báo rõ thay vì im lặng.
-const daKhongNoi = Object.fromEntries(da.filter((d) => !diem.some((p) => p.da.includes(d.id))).map((d) => [d.id, d.data.ten]));
+const daKhongNoi = Object.fromEntries(da.filter((d) => !diem.some((p) => p.da.includes(d.id))).map((d) => [d.id, tenDa[d.id]]));
 
 // Nguồn: một danh sách đánh số chung cho cả trang, mỗi tài liệu (cùng tên sách + tác giả) một lần, giữ đủ
 // các số trang; mỗi nơi ghi số tài liệu sau mô tả, vd. [3, 17]. Gom theo từng nước vẫn lặp lại cùng một
@@ -92,8 +94,8 @@ const cssLoc = daCoNoi
           <label><input type="radio" name="da" value="" id="loc-tat-ca" checked /><span>Tất cả <small>{diem.length}</small></span></label>
           {nutDau.map(({ d, n }) => (
             <label style={`--gem:${d.data.mau}`}>
-              <input type="radio" name="da" value={d.id} id={`loc-${d.id}`} data-ten={d.data.ten} />
-              <span><i aria-hidden="true" />{d.data.ten} <small>{n}</small></span>
+              <input type="radio" name="da" value={d.id} id={`loc-${d.id}`} data-ten={tenDa[d.id]} />
+              <span><i aria-hidden="true" />{tenDa[d.id]} <small>{n}</small></span>
             </label>
           ))}
         </div>
@@ -103,8 +105,8 @@ const cssLoc = daCoNoi
             <div class="chon chon-them">
               {nutThem.map(({ d, n }) => (
                 <label style={`--gem:${d.data.mau}`}>
-                  <input type="radio" name="da" value={d.id} id={`loc-${d.id}`} data-ten={d.data.ten} />
-                  <span><i aria-hidden="true" />{d.data.ten} <small>{n}</small></span>
+                  <input type="radio" name="da" value={d.id} id={`loc-${d.id}`} data-ten={tenDa[d.id]} />
+                  <span><i aria-hidden="true" />{tenDa[d.id]} <small>{n}</small></span>
                 </label>
               ))}
             </div>
@@ -260,6 +262,9 @@ const cssLoc = daCoNoi
     .trang-mo .chon span { white-space: nowrap; }
   }
   .trang-mo .chon-them { flex-wrap: wrap !important; overflow: visible !important; padding-top: 0.6rem !important; }
+  /* Tên đầy đủ dài nhất ("Cat's-eye chrysoberyl (Chrysoberyl mắt mèo)") rộng hơn 375 px: hàng tự xuống dòng nên cho chữ gãy */
+  .trang-mo .chon-them label { flex-shrink: 1; min-width: 0; }
+  .trang-mo .chon-them span { white-space: normal; }
   .trang-mo .them summary { display: inline-flex; align-items: center; min-height: 2.25rem; margin-top: 0.4rem; padding: 0.3rem 0.75rem; border-radius: 999px; cursor: pointer; color: var(--lien-ket); font-weight: 500; }
   .trang-mo .them summary:hover { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }
   .trang-mo .them summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }

@@ -16,6 +16,7 @@ import { duongDan, type Diem } from '../noi-xuat-hien';
 
 interface Props {
   diem: Diem[];
+  /** Mã đá → tên hiện trong chú giải chấm; trang gọi truyền tên đầy đủ (`tenDayDu`, "Ruby (Hồng ngọc)"). */
   tenDa: Record<string, string>;
   /** Trang /mo/ dẫn chấm tới mục trong danh sách cùng trang (#noi-…); trang khác dẫn sang /mo/. */
   cungTrang?: boolean;

@@ -509,3 +509,153 @@ test('3D-6: trongChuanBi bật cờ chung trong lúc chạy, trả cờ cả khi
   assert.equal(dangBienDichTruoc(), false);
   assert.equal((globalThis as { __chuanBi3d?: number }).__chuanBi3d, 0, 'trong-trang.js đọc cùng biến');
 });
+
+// ---- v8 3D-2, 3D-4: đá thô ra nhanh, đứng yên không vẽ lại bóng ----
+import { canBanRt, laChuanBiDau, tongBong } from './hieu-nang.ts';
+
+/** Bàn giả đá thô: mẫu thô đang hiện (vá `tho:<vanMat>`), bao thể ẩn (chuanBiDau) có vật liệu loé đăng ký biến thể. */
+function banTho() {
+  const canh = new THREE.Scene();
+  const mau = new THREE.Group();
+  mau.userData.ten = 'mau';
+  const vlTho = new THREE.MeshPhysicalMaterial({ name: 'da-tho', transmission: 0.35 });
+  vlTho.customProgramCacheKey = () => 'da2::::tho:soc-ngang';
+  const da = new THREE.Mesh(new THREE.BoxGeometry(), vlTho);
+  const baoThe = new THREE.Group();
+  baoThe.visible = false;
+  baoThe.userData.chuanBiDau = true;
+  const vlLoe = new THREE.MeshBasicMaterial({ name: 'loe', transparent: true, depthWrite: false });
+  vlLoe.customProgramCacheKey = () => 'bao-the-v2|0|0.150|12.0|0|0|0';
+  const loe = new THREE.Mesh(new THREE.PlaneGeometry(), vlLoe);
+  baoThe.add(loe);
+  const vlLoeSang = new THREE.MeshBasicMaterial({ name: 'loe-sang', transparent: true });
+  dangKyBienThe(loe, vlLoeSang);
+  mau.add(da, baoThe);
+  const vlBan = new THREE.MeshStandardMaterial({ name: 'ban' });
+  canh.add(mau, new THREE.Mesh(new THREE.BoxGeometry(), vlBan));
+  return { canh, vlTho, vlLoe, vlLoeSang, vlBan, baoThe };
+}
+
+test('v8 3D-2: biến thể thô và bao thể ẩn (chuanBiDau) đăng ký trước mốc: biên dịch ở phần đầu, không cần ?dc=', async () => {
+  const b = banTho();
+  const r = rendererGia();
+  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, b.canh, may, { uuTien: [] });
+  // chuanBiCanh trả sau phần đầu (mốc đặt ở đó); phần nền chưa chạy.
+  assert.ok(coVl(r, b.vlTho).length >= 1, 'vật liệu thô (khoá tho:<vanMat>) có trước mốc');
+  assert.ok(coVl(r, b.vlLoe).length >= 1, 'vật liệu loé của bao thể ẩn có trước mốc');
+  assert.ok(coVl(r, b.vlLoeSang).length >= 1, 'biến thể đăng ký của bao thể có trước mốc');
+  assert.ok(r.lan.every((l) => l.canh !== b.canh), 'phần đầu vẫn chỉ biên dịch trên bản sao');
+  assert.equal(b.baoThe.visible, false, 'bao thể giữ trạng thái ẩn');
+  assert.equal(laChuanBiDau(b.baoThe.children[0]), true);
+  assert.equal(laChuanBiDau(b.canh), false);
+  await choChuanBiNen(b.canh);
+});
+
+const dichCua = (r: ReturnType<typeof rendererGia>, vl: THREE.Material, chon: (l: Lan) => boolean = () => true) =>
+  [...new Set(r.lan.filter((l) => chon(l) && l.vl.some((x) => x.vl === vl)).map((l) => l.dich))].sort();
+
+test('v8 3D-2: không composer: phần đầu chỉ biên dịch bản RT cho vật đục; phần nền vẫn đủ hai đích', async () => {
+  const b = banTho();
+  const r = rendererGia();
+  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, b.canh, may, { uuTien: [] });
+  assert.deepEqual(dichCua(r, b.vlTho), ['man'], 'đá truyền qua: không vẽ vào RT khúc xạ');
+  assert.deepEqual(dichCua(r, b.vlLoe), ['man'], 'bao thể trong suốt: không cần bản RT ở phần đầu');
+  assert.deepEqual(dichCua(r, b.vlBan), ['man', 'rt'], 'vật đục: RT khúc xạ cần bản RT');
+  await choChuanBiNen(b.canh);
+  assert.deepEqual(dichCua(r, b.vlTho), ['man', 'rt'], 'phần nền (cả cảnh) biên dịch đủ hai đích');
+});
+
+test('v8 3D-2: có composer thì phần đầu biên dịch hai đích cho mọi vật liệu', async () => {
+  const b = banTho();
+  const r = rendererGia();
+  const R = r as unknown as THREE.WebGLRenderer;
+  datBienDichHaiDich(R, true);
+  try {
+    await chuanBiCanh(R, b.canh, may, { uuTien: [], nen: false });
+    for (const vl of [b.vlTho, b.vlLoe]) assert.deepEqual(dichCua(r, vl, (l) => l.canh !== b.canh), ['man', 'rt']);
+  } finally {
+    datBienDichHaiDich(R, false);
+  }
+});
+
+test('canBanRt: vật đục cần, trong suốt và truyền qua không (trừ khi có composer)', () => {
+  assert.equal(canBanRt(new THREE.MeshStandardMaterial(), false), true);
+  assert.equal(canBanRt(new THREE.MeshBasicMaterial({ transparent: true }), false), false);
+  assert.equal(canBanRt(new THREE.MeshPhysicalMaterial({ transmission: 0.5 }), false), false);
+  assert.equal(canBanRt(new THREE.MeshPhysicalMaterial({ transmission: 0 }), false), true);
+  assert.equal(canBanRt(new THREE.MeshBasicMaterial({ transparent: true }), true), true);
+});
+
+type LanVe = { bong: boolean; anHien: boolean; dich: unknown; cat: boolean };
+/** Renderer giả có bóng: ghi mỗi lần render (cờ needsUpdate, vật `an` có đang hiện, đích, vùng cắt). */
+function rendererBong(o: { bat: boolean; manHinh?: boolean; an?: THREE.Object3D }) {
+  const ve: LanVe[] = [];
+  let rt: THREE.WebGLRenderTarget | null = null;
+  let vp = new THREE.Vector4(0, 0, 300, 200);
+  let sc = new THREE.Vector4(0, 0, 300, 200);
+  let cat = false;
+  const v4 = (x: THREE.Vector4 | number, y: number, w: number, h: number) =>
+    (typeof x === 'number' ? new THREE.Vector4(x, y, w, h) : x.clone());
+  const shadowMap = { enabled: o.bat, needsUpdate: false, autoUpdate: false };
+  const r = {
+    ve, shadowMap,
+    layVp: () => vp,
+    layCat: () => cat,
+    getContext: () => ({ isContextLost: () => false }),
+    getRenderTarget: () => rt,
+    setRenderTarget: (x: THREE.WebGLRenderTarget | null) => { rt = x; },
+    compileAsync: () => Promise.resolve(),
+    render() { ve.push({ bong: shadowMap.needsUpdate, anHien: !!o.an?.visible, dich: rt, cat }); },
+    info: { autoReset: true, programs: [] },
+    ...(o.manHinh ? {
+      getViewport: (v: THREE.Vector4) => v.copy(vp),
+      setViewport: (x: THREE.Vector4 | number, y = 0, w = 0, h = 0) => { vp = v4(x, y, w, h); },
+      getScissor: (v: THREE.Vector4) => v.copy(sc),
+      setScissor: (x: THREE.Vector4 | number, y = 0, w = 0, h = 0) => { sc = v4(x, y, w, h); },
+      getScissorTest: () => cat,
+      setScissorTest: (b: boolean) => { cat = b; },
+    } : {}),
+  };
+  return r;
+}
+
+test('v8 3D-4: vẽ thử xong thì nướng lại bóng ở trạng thái hiện/ẩn thật và tắt cờ (khung đầu không vẽ bóng)', async () => {
+  const b = banTho();
+  const an = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  an.visible = false;
+  an.castShadow = true;
+  b.canh.add(an);
+  const r = rendererBong({ bat: true, an });
+  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, b.canh, may, { uuTien: [], nen: false });
+  assert.ok(r.ve.some((v) => v.bong && v.anHien), 'lượt vẽ thử phần nền vẫn bật vật ẩn (vật liệu bóng)');
+  const iCuoi = r.ve.length - 1;
+  assert.ok(r.ve[iCuoi].bong && !r.ve[iCuoi].anHien, 'lượt cuối nướng bóng với trạng thái thật');
+  assert.equal(r.ve.length, 4, 'mỗi lượt vẽ thử (phần đầu, phần nền) thêm đúng một lần nướng');
+  assert.ok(r.ve.every((v) => v.bong), 'lần nào cũng vẽ bóng (cờ bật trước khi vẽ)');
+  assert.equal(r.shadowMap.needsUpdate, false, 'không còn cờ vẽ lại bóng cho khung đầu');
+  assert.equal(an.visible, false);
+});
+
+test('v8 3D-4: không có shadow map thì giữ luật cũ (cờ bật, không nướng thêm)', async () => {
+  const b = banTho();
+  const r = rendererBong({ bat: false });
+  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, b.canh, may, { uuTien: [], nen: false });
+  assert.equal(r.ve.length, 2, 'một lượt vẽ thử ở phần đầu, một ở phần nền');
+  assert.equal(r.shadowMap.needsUpdate, true);
+});
+
+test('v8 3D-2: không composer, renderer có khung nhìn: vẽ thử ra màn hình trong vùng cắt 1×1, rồi trả khung nhìn, vùng cắt', async () => {
+  const b = banTho();
+  const r = rendererBong({ bat: false, manHinh: true });
+  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, b.canh, may, { uuTien: [], nen: false });
+  assert.ok(r.ve.length >= 1);
+  assert.ok(r.ve.every((v) => v.dich === null && v.cat), 'màn hình, có vùng cắt');
+  assert.deepEqual(r.layVp().toArray(), [0, 0, 300, 200], 'trả khung nhìn');
+  assert.equal(r.layCat(), false, 'trả cờ vùng cắt');
+  assert.equal(r.getRenderTarget(), null);
+});
+
+test('tongBong: cộng cột bóng của bảng calls theo vật', () => {
+  assert.equal(tongBong([]), 0);
+  assert.equal(tongBong([{ ten: 'mau', ve: 3, bong: 2 }, { ten: 'ban', ve: 5, bong: 0 }, { ten: 'kinh-lup', ve: 1, bong: 4 }]), 6);
+});

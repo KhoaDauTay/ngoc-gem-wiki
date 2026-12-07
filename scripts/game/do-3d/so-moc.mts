@@ -4,7 +4,11 @@
 //
 // Dùng: node scripts/game/do-3d/so-moc.mts [--truoc moc/truoc] [--sau moc/sau]
 //   đọc <tiền tố>-tieu-chi.json, <tiền tố>-hang-so.json, <tiền tố>-du-lieu.json (thiếu file nào thì bỏ phần đó).
+// v8 3D-1: node scripts/game/do-3d/so-moc.mts --hien-tuong moc/v7-hien-tuong.json --sau-ht <kq.json>
+//   so một lần đo cảnh hiện tượng (sau khi sửa shader) với mốc pixel v7: chấm lại cả hai bằng anh-moc.mts chamKetQua,
+//   in dòng đổi đạt ↔ trượt, dòng mới, cảnh thiếu. Thoát mã 1 khi có dòng trượt mới (mốc đạt hay chưa có mà nay trượt).
 import { existsSync, readFileSync } from 'node:fs';
+import { chamKetQua, type Dong, type KetQuaCanh } from './anh-moc.mts';
 
 type Ket = { nhom: string; ten: string; trangThai: 'dat' | 'truot' | 'chua-co'; chiTiet?: string };
 type TieuChi = { dem: Record<string, number>; ket: Ket[] };
@@ -49,9 +53,43 @@ export function soDuLieu(a: DuLieu, b: DuLieu): string[] {
   return ra;
 }
 
+type DoHienTuong = { canh: Record<string, KetQuaCanh> };
+const CHU_OK = (ok: boolean | null) => (ok === null ? 'in' : ok ? 'đạt' : 'trượt');
+
+/**
+ * v8 3D-1: so lần đo `sau` với mốc pixel (cùng dạng { canh }, mốc ghi bằng anh-moc.mts --ghi-moc). Chỉ so cảnh có ở cả
+ * hai; cảnh của mốc không đo lại thì báo thiếu. truotMoi: dòng nay trượt mà ở mốc đạt, chỉ in hay không có.
+ */
+export function soHienTuong(moc: DoHienTuong, sau: DoHienTuong): { dong: string[]; truotMoi: number } {
+  const chung = Object.keys(sau.canh).filter((id) => id in moc.canh);
+  const chon = (x: DoHienTuong) => ({ canh: Object.fromEntries(chung.map((id) => [id, x.canh[id]!])) });
+  const a = new Map(chamKetQua(chon(moc)).map((d) => [d.id, d] as [string, Dong]));
+  const b = chamKetQua(chon(sau));
+  const dong: string[] = [];
+  let truotMoi = 0, giu = 0;
+  for (const d of b) {
+    const t = a.get(d.id);
+    if (d.ok === false && t?.ok !== false) { truotMoi++; dong.push(`  TRƯỢT MỚI ${d.id}: ${d.chu} (mốc: ${t ? `${CHU_OK(t.ok)}, ${t.chu}` : 'không có'})`); }
+    else if (t && t.ok === false && d.ok === true) dong.push(`  hết trượt ${d.id}: ${t.chu} → ${d.chu}`);
+    else if (t && t.chu !== d.chu) dong.push(`  đổi số    ${d.id}: ${t.chu} → ${d.chu}`);
+    else giu++;
+  }
+  const thieu = Object.keys(moc.canh).filter((id) => !(id in sau.canh));
+  dong.unshift(`Hiện tượng: so ${chung.length} cảnh với mốc, ${truotMoi} trượt mới, ${giu} dòng giữ nguyên${thieu.length ? `; chưa đo lại ${thieu.length}: ${thieu.join(', ')}` : ''}.`);
+  return { dong, truotMoi };
+}
+
 if (import.meta.main) {
   const doiSo = process.argv.slice(2);
   const lay = (k: string, mac: string) => { const i = doiSo.indexOf(k); return i >= 0 ? doiSo[i + 1]! : mac; };
+  if (doiSo.includes('--hien-tuong')) {
+    const fMoc = lay('--hien-tuong', 'moc/v7-hien-tuong.json'), fSau = lay('--sau-ht', '');
+    const docF = (f: string) => JSON.parse(readFileSync(existsSync(f) ? f : new URL(f, new URL('./', import.meta.url)), 'utf8'));
+    if (!fSau) { console.log('Thiếu --sau-ht <kq.json>.'); process.exit(2); }
+    const r = soHienTuong(docF(fMoc), docF(fSau));
+    for (const d of r.dong) console.log(d);
+    process.exit(r.truotMoi ? 1 : 0);
+  }
   const goc = new URL('./', import.meta.url);
   const tTruoc = lay('--truoc', 'moc/truoc'), tSau = lay('--sau', 'moc/sau');
   const doc = (tien: string, loai: string) => {

@@ -7,10 +7,12 @@ import {
   kieuBaoThe, kim3Huong, nBetaCa, cauSoNgan, LAI_LICH, CAC_HINH, chonLaiLich, lopHinhDang, nhomHinhDang, tenHinhThucCa,
   giaTriNgan, giaTriMau, PHAN_CUC_THAY, mauTap, prng, caTapDung, caThanhLuu, caTuLuu, chonCaTruc, taoCaBan, cotCua,
   phepDoGhiDuoc, GIA_DUNG_CU, tuChoiCua, moChoiDuoc, locMo, timMo, laiLichMo, tenNoiMo, soNghiVanMo, NGHI_VAN_MO_TOI_THIEU,
-  goiHatGiong, type CaBan,
+  goiHatGiong, daCapPhaiCo, datPhaiCo, luyenMotDaDuoc, nhomChoiDuoc, luyenNhomDuoc, daLuyenNhom, soNghiVanNhom,
+  NGHI_VAN_NHOM_TOI_THIEU, duoiLamLai, type CaBan,
 } from './ban.ts';
+import { luyenNhomDuoc as luyenNhomDuocMo, nhomLuyenDuoc, urlLuyenNhom } from './luyen-mo.ts';
 import { docThongSo } from './doc-thong-so.ts';
-import { daDeNham, type DaGame, type DuLieuGame, type DungCu, type MaPhepDo } from './kiem-dinh.ts';
+import { coTheLamDapAn, daDeNham, type DaGame, type DuLieuGame, type DungCu, type MaPhepDo } from './kiem-dinh.ts';
 
 // Chữ bao thể trích nguyên từ các bài (src/content/da/*.mdoc, mục Nhận biết & kiểm định).
 const SAPPHIRE = ['Các bao thể thường gặp: kim rutil đan chéo (gọi là tơ rutil), tinh thể khoáng vật khác, vết nứt đã lành hình "dấu vân tay", vân màu và dải màu thẳng.'];
@@ -354,4 +356,100 @@ test('v7 GD-2: mẫu 5 (ca khó) doKho ≥ 3 từ 35% trở lên, vẫn là ca k
 test('v5: ca tập ra spinel khi spinel dựng được', canDl, () => {
   const d = dl!;
   for (let i = 0; i < 30; i++) assert.equal(mauTap(d, prng(100 + i))?.dapAn.slug, 'spinel');
+});
+
+// ---------- v8 ----------
+const tenNv = (c: CaBan | null | undefined) => c?.nghiVan.map((x) => x.slug);
+
+test('v8 GD-1: phaiCo, X luôn có trong nghi vấn, đáp án X khoảng 50/50; dựng lại từ bản lưu và hạt giống + phaiCo', canDl, () => {
+  const d = dl!;
+  const r = prng(81);
+  for (const x of ['hong-ngoc', 'spinel', 'ngoc-bich-jadeite', 'ngoc-trai']) {
+    assert.ok(luyenMotDaDuoc(d, x), `${x}: không luyện được`);
+    const cap = daCapPhaiCo(d, x);
+    let laX = 0;
+    const N = 100;
+    for (let i = 0; i < N; i++) {
+      const c = chonCaTruc(d, r, { viTri: 1 + (i % 5), phaiCo: x });
+      assert.ok(c, `${x} lần ${i}: null`);
+      assert.ok(c.nghiVan.some((v) => v.slug === x), `${x}: X không có trong ${tenNv(c)}`);
+      assert.ok(datPhaiCo(d, c, x), `${x}: thiếu đá đi cặp trong ${tenNv(c)}`);
+      assert.ok(c.dapAn.slug === x || cap.includes(c.dapAn.slug), `${x}: đáp án ${c.dapAn.slug} ngoài cặp`);
+      assert.equal(c.phaiCo, x);
+      if (c.dapAn.slug === x) laX++;
+      if (i % 10 === 0) {
+        const lai = caTuLuu(d, JSON.parse(JSON.stringify(caThanhLuu(c))));
+        assert.deepEqual(tenNv(lai), tenNv(c), `${x}: bản lưu dựng ra nghi vấn khác`);
+        assert.equal(lai?.phaiCo, x);
+        const hg = taoCaBan(d, undefined, { hatGiong: c.hatGiong, dapAn: c.dapAn.slug, phaiCo: x });
+        assert.deepEqual(tenNv(hg), tenNv(c), `${x}: hạt giống + phaiCo dựng ra ca khác`);
+        assert.deepEqual(hg?.quanSat, c.quanSat);
+        assert.equal(duoiLamLai(c), `&pc=${x}`);
+      }
+    }
+    assert.ok(laX >= 30 && laX <= 70, `${x}: đáp án là X ${laX}/${N}`);
+  }
+});
+
+test('v8 GD-1: đá không có đá đi cặp thì chonCaTruc({ phaiCo }) trả null (bên gọi chạy chế độ luyện)', canDl, () => {
+  const d = dl!;
+  const khong = d.da.filter(coTheLamDapAn).filter((x) => !daCapPhaiCo(d, x.slug).length);
+  assert.ok(khong.length > 0);
+  for (const x of khong.slice(0, 3)) {
+    assert.equal(luyenMotDaDuoc(d, x.slug), false);
+    assert.equal(chonCaTruc(d, prng(1), { viTri: 1, phaiCo: x.slug }), null);
+  }
+  assert.equal(chonCaTruc(d, prng(1), { viTri: 1, phaiCo: 'khong-co-da-nay' }), null);
+});
+
+test('v8 GD-2: nhóm luyện được, mỗi ca ≥ 2 nghi vấn thuộc nhóm; corundum, chrysoberyl, spodumene không có', canDl, () => {
+  const d = dl!;
+  const ds = nhomChoiDuoc(d).map((n) => n.slug);
+  assert.deepEqual(nhomLuyenDuoc(d), ds);
+  for (const n of ['corundum', 'chrysoberyl', 'spodumene']) {
+    assert.ok(!ds.includes(n), `${n} vẫn trong ô Luyện`);
+    assert.equal(luyenNhomDuocMo(d, n), false);
+    assert.equal(chonCaTruc(d, prng(2), { viTri: 1, nhom: n }), null);
+  }
+  assert.ok(ds.length >= 3, `chỉ ${ds.length} nhóm`);
+  assert.equal(urlLuyenNhom('beryl'), '/phong-kiem-dinh/ca-kiem-dinh/?luyen=nhom:beryl');
+  const r = prng(82);
+  for (const n of ds) {
+    assert.equal(luyenNhomDuoc(d, n), true);
+    const duoc = new Set(daLuyenNhom(d, n));
+    const daCo = new Set<string>();
+    for (let i = 0; i < 30; i++) {
+      const vt = 1 + (i % 5);
+      if (vt === 1) daCo.clear();
+      const c = chonCaTruc(d, r, { viTri: vt, nhom: n, tranh: daCo });
+      assert.ok(c, `${n} ca ${i}: null`);
+      daCo.add(c.dapAn.slug);
+      assert.ok(duoc.has(c.dapAn.slug), `${n}: đáp án ${c.dapAn.slug}`);
+      assert.ok(soNghiVanNhom(c, n) >= NGHI_VAN_NHOM_TOI_THIEU, `${n}: ${tenNv(c)}`);
+      assert.equal(c.nhomLuyen, n);
+      if (i % 6 === 0) {
+        const lai = caTuLuu(d, JSON.parse(JSON.stringify(caThanhLuu(c))));
+        assert.deepEqual(tenNv(lai), tenNv(c), `${n}: bản lưu dựng ra nghi vấn khác`);
+        const hg = taoCaBan(d, undefined, { hatGiong: c.hatGiong, dapAn: c.dapAn.slug, nhom: n });
+        assert.deepEqual(tenNv(hg), tenNv(c), `${n}: hạt giống + nhóm dựng ra ca khác`);
+      }
+    }
+  }
+});
+
+test('v8 GD-6: mauTap theo lan bắt đầu từ đá khác; 500 hạt giống mỗi lan đều caTapDung', canDl, () => {
+  const d = dl!;
+  const dau = new Set<string>();
+  for (let lan = 0; lan < 4; lan++) {
+    dau.add(mauTap(d, prng(7), lan)!.dapAn.slug);
+    for (let i = 0; i < 500; i++) {
+      const c = mauTap(d, prng(1000 * lan + i), lan);
+      assert.ok(c, `lan ${lan} hạt giống ${i}: null`);
+      assert.ok(c.tap && caTapDung(c, d.dungCu), `lan ${lan} hạt giống ${i}: ${c.dapAn.slug} không cần đủ hai dụng cụ`);
+      assert.equal(c.hinhThuc, 'roi');
+      assert.equal(c.dapAnNguonGoc, null);
+      assert.equal(c.phaiCo, undefined);
+    }
+  }
+  assert.ok(dau.size >= 2, `lan 0…3 chỉ ra ${[...dau]}`);
 });

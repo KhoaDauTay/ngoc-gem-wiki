@@ -10,6 +10,8 @@ import {
   phepDoDuocDung, tenKenh, type CaBan, type KetLuanNguonGoc, type MaDungCu, type QuanSat,
 } from '../ban.ts';
 import { URL_LICH_SU } from '../lien-ket-url.ts';
+import { tenDayDu, tenHaiDong } from '../../ten-da.ts';
+import type { TienDoBac } from '../luu.ts';
 import type { DongCa, KetQuaMau, TaoManKet, TaoTongKet } from './hop-dong.ts';
 
 /** Như tao của do-vui.ts. */
@@ -27,6 +29,11 @@ const NEO_NHAN_BIET = '#nhan-biet-kiem-dinh';
 const thuong = (s: string) => s.toLocaleLowerCase('vi');
 const hoa = (s: string) => s.charAt(0).toLocaleUpperCase('vi') + s.slice(1);
 const an = (chu: string) => tao('span', { class: 'visually-hidden' }, chu);
+/** v8 GD-3: tên ở hàng bảng; có tên Việt thì thêm dòng nhỏ (kiểu .mk-viet ở ca-kiem-dinh.astro). */
+const tenHang = (d: Pick<DaGame, 'ten' | 'tenViet'>, chinh: Node | string = tenHaiDong(d).chinh): (Node | string)[] => {
+  const phu = tenHaiDong(d).phu;
+  return phu ? [chinh, tao('span', { class: 'mk-viet' }, phu)] : [chinh];
+};
 
 // ---------- Bảng đối chiếu ----------
 /** Một cột của bảng = một nhóm kênh (mọi cốc chất lỏng gộp thành cột "Tỷ trọng"). */
@@ -109,9 +116,9 @@ function bangDoiChieu(ca: CaBan, dc: DungCu, cot: Cot[]): HTMLElement {
       tao('tr', { class: 'mk-hang-mau' }, tao('th', { scope: 'row' }, 'Mẫu'), ...cot.map((c) => tao('td', {}, oMau(c, qs, dc, dapAn)))),
       ...ca.nghiVan.map((d) => {
         const la = d.slug === dapAn.slug;
-        const ten = d.ten; // không link: màn kết chỉ một link (Đọc bài) ở dòng cuối
+        // Không link: màn kết chỉ một link (Đọc bài) ở dòng cuối.
         return tao('tr', la ? { class: 'mk-dap-an' } : {},
-          tao('th', { scope: 'row' }, ten, la ? an(' (đáp án)') : ''),
+          tao('th', { scope: 'row' }, ...tenHang(d), la ? an(' (đáp án)') : ''),
           ...cot.map((c) => {
             const loai = !la && loaiO(c, d, qs, dc);
             return tao('td', loai ? { class: 'mk-loai' } : {}, oBai(c, d), loai ? tao('span', { 'aria-hidden': 'true', class: 'mk-x' }, ' ✕') : '', loai ? an(' loại') : '');
@@ -206,12 +213,13 @@ export const taoManKet: TaoManKet = (k: KetQuaMau, hd) => {
   const { ca, dc } = k;
   const dapAn = ca.dapAn;
   const ten = dapAn.ten;
+  const tenTieuDe = tenDayDu(dapAn); // v8 GD-3: "Ruby (Hồng ngọc)"
 
   const diem = k.thu ? '' : k.diem > 0 ? ` +${k.diem}` : ' 0 điểm';
   const ng = k.chonNguonGoc;
-  const tieuDe = k.ket === 'sai' ? `Đáp án: ${ten}.${diem}`
-    : k.ket === 'sai-ng' ? `Đúng loài ${ten}, sai nguồn gốc.${diem}`
-    : `Đúng: ${ten}${ng ? `, ${thuong(TEN_KET_LUAN_NG[ng])}` : ''}.${diem}`;
+  const tieuDe = k.ket === 'sai' ? `Đáp án: ${tenTieuDe}.${diem}`
+    : k.ket === 'sai-ng' ? `Đúng loài ${tenTieuDe}, sai nguồn gốc.${diem}`
+    : `Đúng: ${tenTieuDe}${ng ? `, ${thuong(TEN_KET_LUAN_NG[ng])}` : ''}.${diem}`;
   const h = tao('h3', { tabindex: '-1' }, tieuDe);
   const khoi = tao('div', { class: 'pkd-ket mk' }, h);
 
@@ -294,7 +302,16 @@ function docTiep(dc: MaDungCu | null): HTMLElement {
     : tao('a', { href: '/chu-de/kiem-dinh-da-quy/', class: 'pkd-lien' }, 'Đọc bài Kiểm định đá quý');
 }
 
-export const taoTongKet: TaoTongKet = (caTruc: DongCa[], hd) => {
+/**
+ * v8 GD-5: một dòng tiến độ Bậc 2 ở tổng kết (luật BAC_2 của luu.ts: 3 ca trực liền, mỗi ca đúng từ 4/5). Không huy
+ * hiệu, không link. Ca vừa xong đã nằm trong lịch sử nên không nhắc lại số đúng của nó (đã có ở hàng "Đúng").
+ */
+export function dongBac(td: TienDoBac): string {
+  if (td.bac === 2) return 'Đang ở Bậc 2: mẫu nào cũng cần ít nhất hai phép đo.';
+  return `Bậc 2: ${Math.min(td.lien, td.can)}/${td.can} ca trực liền đúng từ 4/5.`;
+}
+
+export const taoTongKet = (caTruc: DongCa[], hd: Parameters<TaoTongKet>[1], bac?: TienDoBac): HTMLElement => {
   const dung = caTruc.filter((d) => d.dung).length;
   const khaiSai = caTruc.filter((d) => d.khach.slug !== d.da.slug).length;
   const batSai = caTruc.filter((d) => d.dung && d.khach.slug !== d.da.slug).length;
@@ -309,7 +326,7 @@ export const taoTongKet: TaoTongKet = (caTruc: DongCa[], hd) => {
     tao('thead', {}, tao('tr', {}, ...['Mẫu', 'Đá', 'Khách khai', 'Kết luận', 'Nguồn gốc', 'Đo / tối thiểu', 'Điểm'].map((t) => tao('th', { scope: 'col' }, t)))),
     tao('tbody', {}, ...caTruc.map((d, i) => tao('tr', {},
       tao('td', {}, String(i + 1)),
-      tao('th', { scope: 'row' }, tao('a', { href: `/da/${d.da.slug}/` }, d.da.ten)),
+      tao('th', { scope: 'row' }, ...tenHang(d.da, tao('a', { href: `/da/${d.da.slug}/` }, d.da.ten))),
       tao('td', {}, d.khach.slug === d.da.slug ? 'đúng' : `sai (${d.khach.ten})`),
       tao('td', {}, d.dungLoai ? (d.doanSai ? `đúng, sai ${d.doanSai} lần` : 'đúng') : 'trả mẫu'),
       tao('td', {}, chuNguonGoc(d)),
@@ -321,6 +338,7 @@ export const taoTongKet: TaoTongKet = (caTruc: DongCa[], hd) => {
   tiep.addEventListener('click', () => hd.moi());
   return tao('div', { class: 'pkd-ket mk' }, h, so,
     tao('div', { class: 'mk-cuon', tabindex: '0', role: 'region', 'aria-label': 'Bảng tổng kết, cuộn ngang được' }, bang),
+    ...(bac ? [tao('p', { class: 'mk-bac' }, dongBac(bac))] : []),
     // v7 GD-4: một dòng khi có mẫu nhầm, link Xưởng của dụng cụ tách được (lớp mk-xuong: vùng bấm 44px).
     ...(nham ? [tao('p', { class: 'mk-nham mk-xuong' }, nham.chu,
       ...(nham.dungCu ? [' ', tao('a', { href: `${XUONG}${nham.dungCu}/` }, 'Thử ở Xưởng')] : []))] : []),

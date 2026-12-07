@@ -203,3 +203,55 @@ test('GD-9: viTri và mo ghi vào sổ, đọc lại qua docLichSu; viTri sai b�
   L.ghiMau({ ...mau(2), viTri: 7 });
   assert.equal(L.docLichSu().length, 1);
 });
+
+test('v8 GD-5: tienDoBac khớp bacCaTruc với 0, 1, 2, 3 ca đạt; ca bỏ dở không cắt chuỗi', () => {
+  let i = 0;
+  const ca = (dung: number, du = 5): MauDaQua[] => Array.from({ length: du }, (_, k) => ({
+    ...mau(i++), ketQua: k < dung ? 'dung' : 'tra', viTri: k + 1,
+  }));
+  const kiem = (ls: MauDaQua[]) => {
+    const t = L.tienDoBac(ls);
+    assert.equal(t.bac, L.bacCaTruc(ls));
+    assert.equal(t.can, 3);
+    return t;
+  };
+  assert.deepEqual(kiem([]), { bac: 1, lien: 0, can: 3, caTruoc: null });
+  assert.deepEqual(kiem(ca(5, 3)), { bac: 1, lien: 0, can: 3, caTruoc: null }, 'ca dở chưa có ca trước');
+  assert.deepEqual(kiem(ca(4)), { bac: 1, lien: 1, can: 3, caTruoc: { dung: 4, tong: 5 } });
+  assert.deepEqual(kiem([...ca(5), ...ca(4)]), { bac: 1, lien: 2, can: 3, caTruoc: { dung: 4, tong: 5 } });
+  assert.deepEqual(kiem([...ca(5), ...ca(5), ...ca(5, 2), ...ca(4)]), { bac: 2, lien: 3, can: 3, caTruoc: { dung: 4, tong: 5 } });
+  assert.deepEqual(kiem([...ca(5), ...ca(5), ...ca(3)]), { bac: 1, lien: 0, can: 3, caTruoc: { dung: 3, tong: 5 } });
+  // Đã lên Bậc 2 thì giữ, kể cả ca sau 0/5.
+  assert.equal(kiem([...ca(5), ...ca(5), ...ca(5), ...ca(0)]).bac, 2);
+});
+
+test('v8 GD-1: ca luyện một đá (phaiCo) không có viTri, không đẩy bậc; link mở lại mang phaiCo', () => {
+  const ds: MauDaQua[] = Array.from({ length: 15 }, (_, k) => ({
+    ...mau(k * 3), ketQua: 'dung', viTri: (k % 5) + 1, phaiCo: 'hong-ngoc',
+  }));
+  for (const m of ds) L.ghiMau(m);
+  const ls = L.docLichSu();
+  assert.equal(ls.length, 15);
+  assert.ok(ls.every((m) => m.viTri === undefined && m.phaiCo === 'hong-ngoc'));
+  assert.equal(L.bacCaTruc(), 1);
+  assert.equal(L.tienDoBac().lien, 0);
+  assert.ok(L.docSo().every((b) => b.moLai?.endsWith('&pc=hong-ngoc')));
+  L.ghiMau({ ...mau(5), phaiCo: '' });
+  assert.equal(L.docLichSu().length, 15, 'phaiCo rỗng bị bỏ');
+});
+
+test('v8 GD-2: ca luyện nhóm ghi nhom, link mở lại mang &nhom=', () => {
+  L.ghiMau({ ...mau(1), nhom: 'garnet' });
+  assert.equal(L.docLichSu()[0].nhom, 'garnet');
+  assert.ok(L.docSo()[0].moLai?.endsWith('&nhom=garnet'));
+});
+
+test('v8 GD-6: đếm lần mở ca tập', () => {
+  kho.removeItem('pkd-lan-tap');
+  assert.equal(L.docLanTap(), 0);
+  assert.equal(L.tangLanTap(), 1);
+  assert.equal(L.tangLanTap(), 2);
+  assert.equal(L.docLanTap(), 2);
+  kho.setItem('pkd-lan-tap', '"hỏng"');
+  assert.equal(L.docLanTap(), 2, 'giá trị hỏng thì dùng số trong phiên');
+});

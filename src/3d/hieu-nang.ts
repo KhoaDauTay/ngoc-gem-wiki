@@ -20,6 +20,9 @@
 // cũ. Mọi lời biên dịch trước (chuanBiCanh, bienDichTruoc, renderer.ts) chạy trong trongChuanBi: cờ chung
 // globalThis.__chuanBi3d > 0 và khoá chương trình gộp ngay vào mốc, nên HUD và __do3d (trong-trang.js) cùng không tính
 // chương trình sinh ra lúc chuẩn bị là "mới sau chuẩn bị".
+// v8 3D-2: vật có userData.chuanBiDau (bao thể của mẫu) vào phần đầu dù ẩn. Không có composer thì phần đầu chỉ biên dịch
+// bản RT cho vật đục (canBanRt) và vẽ thử ra màn hình trong vùng 1×1. 3D-4: vẽ thử xong thì nướng lại bóng ở trạng
+// thái hiện/ẩn thật và tắt cờ, khung thật đầu tiên không vẽ lại bóng; HUD ghi riêng số lần vẽ bóng (callsBong).
 //
 // taoBoDieuTiet: hạ pixelRatio từng bậc 0,25 khi khung dài hơn 20 ms liên tục, nâng lại khi ổn lâu; bỏ qua
 // khung khi tab ẩn hay canvas ra khỏi màn hình. Dưới ?debug=1 (hoặc ?debug=hieu-nang) in khung dài
@@ -276,6 +279,27 @@ export function khoaGanNhat(moi: string, ten: string, daCo: Map<string, string>)
 const laVatLieuTruyenQua = (m: THREE.Material): m is THREE.MeshPhysicalMaterial =>
   !!(m as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial && (m as THREE.MeshPhysicalMaterial).transmission > 0;
 
+/** Có composer (bậc Cao, hau-ky.ts bật datBienDichHaiDich): đường vẽ chính đi qua render target. */
+const coComposer = (r: THREE.WebGLRenderer) => !!HAI_DICH.get(r)?.bat;
+
+/**
+ * v8 3D-2: vật liệu có cần bản render target không. Có composer thì mọi vật liệu cần. Không có composer (Vừa, Thấp) thì
+ * RT duy nhất của lượt chính là RT khúc xạ của three, chỉ vẽ vật đục (renderTransmissionPass: opaqueObjects, three
+ * r181); vật trong suốt (transparent) và vật truyền qua (transmission > 0) không cần bản RT ở phần đầu. Lượt RT riêng
+ * (bao thể nhoè, khúc xạ chất lỏng) tự biên dịch; phần nền ("cả cảnh") vẫn biên dịch đủ hai đích.
+ */
+export function canBanRt(vl: THREE.Material, composer: boolean): boolean {
+  if (composer) return true;
+  if (vl.transparent) return false;
+  return !laVatLieuTruyenQua(vl);
+}
+
+/** v8 3D-2: vật hay một tổ tiên có userData.chuanBiDau (bao thể của mẫu): biên dịch ở phần đầu dù đang ẩn. */
+export function laChuanBiDau(o: THREE.Object3D): boolean {
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.userData?.chuanBiDau) return true;
+  return false;
+}
+
 /** Bản sao tối thiểu để biên dịch: cùng loại vật, cùng hình, cùng cờ ảnh hưởng tới khoá chương trình. */
 function banSao(o: THREE.Object3D, vl: THREE.Material): THREE.Object3D | null {
   const x = o as unknown as Record<string, unknown> & { geometry?: THREE.BufferGeometry };
@@ -331,22 +355,76 @@ function veThu(
   });
   const bongCu = renderer.shadowMap.needsUpdate;
   const tuDongCu = renderer.info.autoReset;
+  const ve = veMotDiem(renderer, rt, rtCu);
+  let loi = false;
   try {
     renderer.shadowMap.needsUpdate = true;
     renderer.info.autoReset = false;
-    renderer.setRenderTarget(rt);
-    renderer.render(canh, camera);
+    ve(canh, camera);
   } catch (e) {
+    loi = true;
     // Báo cả khi không debug: lỗi này cũng sẽ làm hỏng khung thật khi vật đó hiện.
     console.warn('[hieu-nang] vẽ thử lỗi (một vật trong cảnh ném lỗi khi vẽ):', e);
   } finally {
     renderer.setRenderTarget(rtCu);
-    renderer.info.autoReset = tuDongCu;
-    // Bóng cần vẽ lại ở khung thật đầu tiên với đúng trạng thái hiện/ẩn.
-    renderer.shadowMap.needsUpdate = renderer.shadowMap.autoUpdate ? bongCu : true;
     for (const o of catKhung) o.frustumCulled = true;
     for (const o of an) o.visible = false;
   }
+  // v8 3D-4: lượt trên vẽ bóng với mọi vật ẩn đang hiện. Nướng lại bóng ngay ở trạng thái hiện/ẩn thật rồi tắt cờ,
+  // để khung thật đầu tiên (thường là khung cuối khi bàn đứng yên) không vẽ lại bóng. Vật dịch chuyển sau đó tự gọi
+  // yeuCauBong như cũ.
+  const sm = renderer.shadowMap as THREE.WebGLShadowMap;
+  if (!loi && sm.enabled && !sm.autoUpdate) {
+    try {
+      sm.needsUpdate = true;
+      ve(canh, camera);
+      sm.needsUpdate = false;
+    } catch (e) {
+      ghiLog('nướng bóng sau vẽ thử lỗi', e);
+      sm.needsUpdate = true;
+    } finally {
+      renderer.setRenderTarget(rtCu);
+    }
+  } else {
+    // Bóng cần vẽ lại ở khung thật đầu tiên với đúng trạng thái hiện/ẩn.
+    sm.needsUpdate = sm.autoUpdate ? bongCu : true;
+  }
+  renderer.info.autoReset = tuDongCu;
+}
+
+/**
+ * Hàm vẽ thử một điểm ảnh. Có composer: vào RT 1×1 (đường vẽ chính đi qua RT). Không có composer (Vừa, Thấp): vẽ ra màn
+ * hình, khung nhìn và vùng cắt 1×1 (gl.clear cũng theo vùng cắt), để lượt vẽ thử dùng đúng chương trình màn hình, không
+ * buộc biên dịch đồng bộ bản RT của vật trong suốt (v8 3D-2, canBanRt). Renderer không có setViewport (test): vào RT.
+ */
+function veMotDiem(renderer: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget, rtCu: THREE.WebGLRenderTarget | null) {
+  const r = renderer as Partial<THREE.WebGLRenderer>;
+  const manHinh = !coComposer(renderer) && typeof r.setViewport === 'function' && typeof r.getViewport === 'function'
+    && typeof r.setScissor === 'function' && typeof r.getScissor === 'function' && typeof r.setScissorTest === 'function'
+    && typeof r.getScissorTest === 'function';
+  return (canh: THREE.Scene, camera: THREE.Camera) => {
+    if (!manHinh) {
+      renderer.setRenderTarget(rt);
+      renderer.render(canh, camera);
+      return;
+    }
+    const vp = renderer.getViewport(new THREE.Vector4());
+    const sc = renderer.getScissor(new THREE.Vector4());
+    const cat = renderer.getScissorTest();
+    try {
+      renderer.setRenderTarget(null);
+      renderer.setViewport(0, 0, 1, 1);
+      renderer.setScissor(0, 0, 1, 1);
+      renderer.setScissorTest(true);
+      renderer.render(canh, camera);
+    } finally {
+      renderer.setRenderTarget(null);
+      renderer.setViewport(vp);
+      renderer.setScissor(sc);
+      renderer.setScissorTest(cat);
+      renderer.setRenderTarget(rtCu);
+    }
+  };
 }
 
 /** Đặt o và mọi tổ tiên hiện; ghi lại cái nào đã đổi để trả về. */
@@ -441,6 +519,24 @@ function canhBanSao(canh: THREE.Scene, chon: (o: THREE.Object3D, hien: boolean) 
 }
 
 /**
+ * Phần của `s` cần biên dịch bản RT (v8 3D-2). Cảnh thật và vật lẻ: cả `s`. Cảnh tạm (bản sao) khi không có composer:
+ * chuyển bản sao có vật liệu cần bản RT (canBanRt) sang một cảnh tạm khác (gọi SAU lần biên dịch màn hình, lúc chương
+ * trình đã tạo); không còn bản nào thì null.
+ */
+function phanCanRt(renderer: THREE.WebGLRenderer, s: THREE.Object3D, canh: THREE.Scene): THREE.Object3D | null {
+  if (s === canh || !(s as THREE.Scene).isScene || coComposer(renderer)) return s;
+  const giu = s.children.filter((c) => {
+    const ds = vatLieuCua(c);
+    return !ds.length || ds.some((m) => canBanRt(m, false));
+  });
+  if (giu.length === s.children.length) return s;
+  if (!giu.length) return null;
+  const t = new THREE.Scene();
+  for (const c of giu) t.add(c);
+  return t;
+}
+
+/**
  * Biên dịch `s` (cảnh thật, hay cảnh tạm / một vật với đèn, môi trường của `canh`) cho cả đích màn hình và đích render
  * target, dưới cờ chuẩn bị. Promise đẩy vào `cho`.
  */
@@ -454,8 +550,11 @@ function haiDich(
       const dich = s === canh ? null : canh;
       renderer.setRenderTarget(null);
       cho.push(renderer.compileAsync(s, camera, dich));
-      renderer.setRenderTarget(rt); // biến thể không tone mapping, không sRGB: đường vẽ qua composer
-      cho.push(renderer.compileAsync(s, camera, dich));
+      const sRt = phanCanRt(renderer, s, canh);
+      if (sRt) {
+        renderer.setRenderTarget(rt); // biến thể không tone mapping, không sRGB: đường vẽ qua composer, RT khúc xạ
+        cho.push(renderer.compileAsync(sRt, camera, dich));
+      }
     } catch (e) {
       ghiLog('compileAsync lỗi', e);
     } finally {
@@ -516,6 +615,8 @@ export async function chuanBiCanh(
   const uu = new Set(tc.uuTien ?? dcTuUrl());
   if (uu.size) uu.add(NHOM_MAU);
   const trongUu = (o: THREE.Object3D) => uu.size > 0 && uu.has(nhomCua(o));
+  // v8 3D-2: vật đánh dấu chuanBiDau (bao thể, loé của mẫu) vào phần đầu dù đang ẩn: chương trình có trước mốc.
+  const dau = (o: THREE.Object3D) => trongUu(o) || laChuanBiDau(o);
 
   doiDangChuanBi(renderer, 1);
   let daTraDem = false;
@@ -528,9 +629,9 @@ export async function chuanBiCanh(
     const cho: Promise<unknown>[] = [];
     // A0. Biến thể, bản transmission 0, việc riêng của nhóm ưu tiên (trước A1: chương trình hiện hành của vật liệu
     //     đang gắn phải là bản đang dùng, A3 kiemBienDich đọc nó).
-    if (uu.size) bienDichBienThe(renderer, canh, camera, rt, rtCu, cho, trongUu);
-    // A1. Vật đang hiện và mọi vật của nhóm ưu tiên, trên bản sao, đèn đang bật.
-    haiDichBanSao(renderer, canh, camera, rt, rtCu, cho, (o, hien) => hien || trongUu(o));
+    bienDichBienThe(renderer, canh, camera, rt, rtCu, cho, dau);
+    // A1. Vật đang hiện, mọi vật của nhóm ưu tiên và vật chuanBiDau, trên bản sao, đèn đang bật.
+    haiDichBanSao(renderer, canh, camera, rt, rtCu, cho, (o, hien) => hien || dau(o));
     // A2. Từng đèn đang tắt của nhóm ưu tiên bật riêng.
     for (const d of denTat(canh, trongUu).slice(0, DEN_THU_TOI_DA)) {
       hienCaNhanh(d, daDoi);
@@ -996,6 +1097,13 @@ export function taoDemCalls() {
   };
 }
 
+/** Tổng lần vẽ trong lượt bóng (cột "bóng" của bảng calls theo vật). */
+export function tongBong(ds: readonly CallsVat[]): number {
+  let n = 0;
+  for (const d of ds) n += d.bong;
+  return n;
+}
+
 export type SoLieuHieuNang = {
   bac: Bac;
   dpr: number;
@@ -1008,6 +1116,8 @@ export type SoLieuHieuNang = {
   /** GPU ms mỗi khung theo lượt (LUOT_GPU); rỗng khi không đo được. */
   gpuLuot: Partial<Record<LuotGpu, number>>;
   calls: number;
+  /** v8 3D-4: lần vẽ trong lượt bóng của khung vừa vẽ (tổng cột bóng của callsTheoVat); đứng yên thì 0. */
+  callsBong: number;
   tamGiac: number;
   rtKhung: number;
   programs: number;
@@ -1161,7 +1271,7 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
 
   const so: SoLieuHieuNang = {
     bac: layBac(), dpr: renderer.getPixelRatio(), frame: 0, soKhungVe: 0, trungVi: 0, p95: 0, gpuMs: null, gpuLuot: {},
-    calls: 0, tamGiac: 0, rtKhung: 0, programs: 0, textures: 0, geometries: 0, khungDai: 0, khungDaiMaxMs: 0,
+    calls: 0, callsBong: 0, tamGiac: 0, rtKhung: 0, programs: 0, textures: 0, geometries: 0, khungDai: 0, khungDaiMaxMs: 0,
     programsMoc: null, mocLuc: null, msChuanBi: null, msChuanBiNen: null, msToiKhungDau: null, khungDaiChuanBi: 0,
     programsMoi: [], programsMoiLech: [], callsTheoVat: [],
   };
@@ -1232,7 +1342,7 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
       `GPU ${gpuChu}`,
       // Theo lượt (3D-Đ6): ms mỗi khung, trung bình 30 khung đo gần nhất.
       ...(so.gpuMs === null ? [] : [`  ${LUOT_GPU.filter((t) => so.gpuLuot[t] !== undefined).map((t) => `${t} ${(so.gpuLuot[t] as number).toFixed(2)}`).join(', ')}`]),
-      `calls ${so.calls}  tam giác ${(so.tamGiac / 1000).toFixed(1)}k`,
+      `calls ${so.calls} (bóng ${so.callsBong})  tam giác ${(so.tamGiac / 1000).toFixed(1)}k`,
       // Calls theo vật (3D-Đ9): 8 vật nhiều nhất của khung vừa vẽ; "+n bóng" là lần vẽ trong lượt bóng.
       ...so.callsTheoVat.slice(0, 8).map((d) => `  ${d.ten} ${d.ve}${d.bong ? ` +${d.bong} bóng` : ''}`),
       `RT/khung ${so.rtKhung}  programs ${so.programs}${so.programsMoc === null ? '' : `  mới sau chuẩn bị ${so.programsMoi.length}`}`,
@@ -1276,6 +1386,7 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
       so.rtKhung = rtKhung.size;
       so.calls = renderer.info.render.calls;
       callsKhung = demCalls.chot();
+      so.callsBong = tongBong(callsKhung);
       so.tamGiac = renderer.info.render.triangles;
       if (dtMs > 0 && dtMs <= 100) {
         mau[iMau] = dtMs;

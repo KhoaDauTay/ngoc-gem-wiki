@@ -1,4 +1,4 @@
-// v7 GD-4 (dòng nhầm ở tổng kết ca trực), GD-7 (nhãn nút đóng dấu khi sổ trống).
+// v7 GD-4 (dòng nhầm ở tổng kết ca trực), GD-7 (nhãn nút đóng dấu khi sổ trống); v8 GD-3 (tên Việt), GD-5 (dòng Bậc 2).
 // Chạy: node --experimental-strip-types --test src/game/ban-ui/man-ket.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,9 +18,9 @@ const taoNut = (the: string): Nut & Record<string, unknown> => {
 };
 (globalThis as Record<string, unknown>).document = { createElement: taoNut };
 
-const { taoTongKet, dongNham, nhanDongDau, kenhNham } = await import('./man-ket.ts');
+const { taoTongKet, taoManKet, dongNham, dongBac, nhanDongDau, kenhNham } = await import('./man-ket.ts');
 const { DANH_MUC, coTrenMuc } = await import('../../xuong/hop-dong.ts');
-const { chonCaTruc, prng, phepDoDuocDung, khopQuanSat } = await import('../ban.ts');
+const { chonCaTruc, prng, phepDoDuocDung, khopQuanSat, taoCaBan } = await import('../ban.ts');
 type DongCa = import('./hop-dong.ts').DongCa;
 type DuLieuGame = import('../kiem-dinh.ts').DuLieuGame;
 
@@ -117,4 +117,36 @@ test('GD-7: nhãn nút đóng dấu', () => {
   // Không gợi ý dụng cụ.
   const ten = DANH_MUC.map((t) => t.ten.toLocaleLowerCase('vi'));
   for (const s of [trong.nut, trong.dong!]) assert.ok(!ten.some((t) => s.toLocaleLowerCase('vi').includes(t)), s);
+});
+
+test('GD-3: tổng kết có tên Việt dưới tên đá', () => {
+  const ruby = { slug: 'hong-ngoc', ten: 'Ruby', tenViet: 'Hồng ngọc' } as unknown as DongCa['da'];
+  const goc = taoTongKet([dong({ da: ruby, khach: ruby }), dong({})], { moi() {} }) as unknown as Nut;
+  assert.ok(chu(goc).includes('Hồng ngọc'));
+  assert.ok(link(goc).includes('/da/hong-ngoc/'));
+});
+
+test('GD-3: màn kết đáp án hong-ngoc có "Hồng ngọc"', canDl, () => {
+  const d = dl!;
+  const ca = taoCaBan(d, prng(7), { dapAn: 'hong-ngoc' });
+  assert.ok(ca, 'dựng được ca hong-ngoc');
+  for (const ket of ['dung', 'sai'] as const) {
+    const goc = taoManKet({
+      ca: ca!, dc: d.dungCu, thuTu: [], doanSai: [], loaiTay: [], ket, diem: 0, thu: false, chonNguonGoc: null,
+    }, { tiep() {}, hetCa: false }) as unknown as Nut;
+    assert.ok(chu(goc).includes('Hồng ngọc'), ket);
+  }
+});
+
+test('GD-5: dòng Bậc 2 thêm đúng một <p>, số link không đổi', () => {
+  const ds = [dong({}), dong({}), dong({}), dong({ doanSai: 1, kenhTach: 'chietSuat' }), dong({})];
+  const truoc = taoTongKet(ds, { moi() {} }) as unknown as Nut;
+  const td = { bac: 1 as const, lien: 1, can: 3 as const, caTruoc: { dung: 4, tong: 5 } };
+  const sau = taoTongKet(ds, { moi() {} }, td) as unknown as Nut;
+  const p = (g: Nut) => g.con.filter((c) => typeof c !== 'string' && c.the === 'p').length;
+  assert.equal(p(sau), p(truoc) + 1);
+  assert.deepEqual(link(sau), link(truoc));
+  assert.ok(chu(sau).includes('Bậc 2: 1/3 ca trực liền đúng từ 4/5.'));
+  assert.equal(dongBac({ ...td, bac: 2, lien: 3 }), 'Đang ở Bậc 2: mẫu nào cũng cần ít nhất hai phép đo.');
+  assert.equal(dongBac({ ...td, lien: 0, caTruoc: null }), 'Bậc 2: 0/3 ca trực liền đúng từ 4/5.');
 });

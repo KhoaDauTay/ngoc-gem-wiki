@@ -331,7 +331,7 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
       } satisfies ThemXuongDungCu),
     },
     da: dsDa,
-    nhom: nhom.map((n) => ({ slug: n.id, ten: n.data.ten, tenEn: n.data.tenEn, congThuc: n.data.congThuc })),
+    nhom: nhom.map((n) => ({ slug: n.id, ten: n.data.ten, tenEn: n.data.tenEn, ...(n.data.tenViet ? { tenViet: n.data.tenViet } : {}), congThuc: n.data.congThuc })),
     mo: mo.map((m) => ({ slug: m.id, ten: m.data.ten, tinh: m.data.tinh, viDo: m.data.viDo, kinhDo: m.data.kinhDo })),
     noiXuatHien: noi.map((n) => ({
       slug: n.id, ten: n.data.ten, quocGia: n.data.quocGia, viDo: n.data.viDo, kinhDo: n.data.kinhDo, da: n.data.da,

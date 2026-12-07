@@ -80,9 +80,9 @@ const tenCua = (d: Pick<DaGame, 'ten' | 'tenEn' | 'tenViet'>) => [d.ten, d.tenEn
 export function xepLoai(chu: DaGame, muc: DaGame['deNham'][number], dl: DuLieuGame): Loai | null {
   const t = thuong(muc.ten);
   if (/["“”'‘’]/u.test(muc.ten) || /(^|[^\p{L}])(khi|với|và|tự nhiên hoặc)($|[^\p{L}])/u.test(t)) return null;
-  const nhom = (dl.nhom as { slug: string; ten: string; tenEn?: string }[] | undefined)?.find((n) => n.slug === chu.nhom);
-  // "Cùng loài": tên mục chứa tên đá, tên nhóm của đá, hoặc khớp một trang đá cùng nhóm.
-  const cungLoai = [...tenCua(chu), nhom?.ten ?? '', nhom?.tenEn ?? ''].some((ten) => ten && t.includes(thuong(ten)))
+  const nhom = (dl.nhom as { slug: string; ten: string; tenEn?: string; tenViet?: string }[] | undefined)?.find((n) => n.slug === chu.nhom);
+  // "Cùng loài": tên mục chứa tên đá, tên nhóm của đá (cả tên Việt: "Quartz" / "Thạch anh"), hoặc khớp một trang đá cùng nhóm.
+  const cungLoai = [...tenCua(chu), nhom?.ten ?? '', nhom?.tenEn ?? '', nhom?.tenViet ?? ''].some((ten) => ten && t.includes(thuong(ten)))
     || (!!chu.nhom && muc.daKhop.some((s) => dl.da.find((d) => d.slug === s)?.nhom === chu.nhom));
   const loai = new Set<Loai>();
   if (TU_XU_LY.test(t)) {

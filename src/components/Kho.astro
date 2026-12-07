@@ -10,11 +10,13 @@
 // Màn hẹp hoặc cảm ứng: không có khung xem trước, bấm là mở trang.
 import { getCollection } from 'astro:content';
 import { MAU_SAC } from '../lua-chon';
+import { tenDayDu, tenHaiDong, soTenChinh } from '../ten-da';
 import { anhLabradorTuBai, banTrongTuBai, doiMauTuBai, tanSacTuBai } from '../game/bang-kiem-dinh';
 import { slugChoiDuoc, urlThu } from '../game/lien-ket-game';
 
-const da = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
-const nhom = new Map((await getCollection('nhom')).map((n) => [n.id, n.data.ten]));
+const da = (await getCollection('da')).sort((a, b) => soTenChinh(a.data, b.data));
+// Nhóm: tên ngắn cho nhãn trên tờ giấy, tên đầy đủ ("Quartz (Thạch anh)") cho cây thư mục và cột Nhóm.
+const nhom = new Map((await getCollection('nhom')).map((n) => [n.id, { ngan: n.data.ten, du: tenDayDu(n.data) }]));
 const mo = new Map((await getCollection('mo')).map((m) => [m.id, m.data.ten]));
 const noiBat = ((await getCollection('trangChu'))[0]?.data.noiBat ?? []).filter((id) => da.some((d) => d.id === id));
 const goc = Astro.url.pathname;
@@ -74,13 +76,15 @@ const mucCung = (c: number | '') => (c === '' ? 'chua-ro' : MUC_CUNG.find((m) =>
 
 const tep = da.map((d) => {
   const t = d.data.thongSo;
+  const { chinh: ten, phu: tenViet = '' } = tenHaiDong(d.data);
   return {
     id: d.id,
-    ten: d.data.ten,
-    tenEn: d.data.tenEn && d.data.tenEn !== d.data.ten ? d.data.tenEn : '',
-    tenViet: d.data.tenViet ?? '',
+    ten,
+    tenEn: d.data.tenEn && d.data.tenEn !== ten ? d.data.tenEn : '',
+    tenViet,
     nhom: d.data.nhom ?? '',
-    tenNhom: (d.data.nhom && nhom.get(d.data.nhom)) || '',
+    tenNhom: (d.data.nhom && nhom.get(d.data.nhom)?.du) || '',
+    nhomNgan: (d.data.nhom && nhom.get(d.data.nhom)?.ngan) || '',
     mau: d.data.mau,
     nhan: nhanNhom(d.data.mau),
     kieu: d.data.kieu,
@@ -121,7 +125,7 @@ const duLieu = {
 };
 
 const demNhom = [...nhom]
-  .map(([id, ten]) => ({ id, ten, so: tep.filter((t) => t.nhom === id).length }))
+  .map(([id, n]) => ({ id, ten: n.du, so: tep.filter((t) => t.nhom === id).length }))
   .filter((n) => n.so)
   .sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
 const soLe = tep.filter((t) => !t.nhom).length;
@@ -188,6 +192,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
           <label>Sắp theo
             <select id="xep">
               <option value="ten">Tên</option>
+              <option value="tenViet">Tên Việt</option>
               <option value="nhom">Nhóm</option>
               <option value="cungSo">Độ cứng</option>
               <option value="csSo">Chiết suất</option>
@@ -227,7 +232,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
               <li data-id={t.id} hidden={!hienLuc(t.id)}>
                 <a class="o" href={`/da/${t.id}/`}>
                   <span class="to" style={`--g:${t.mau};--nn:${t.nhan.nen};--chu:${t.nhan.chu}`}>
-                    {t.tenNhom && <span class="nhan" aria-hidden="true">{t.tenNhom}</span>}
+                    {t.nhomNgan && <span class="nhan" aria-hidden="true">{t.nhomNgan}</span>}
                     <img class="icon-to" src={`/icon-da/${t.id}.svg`} alt="" width="64" height="64" loading="lazy" decoding="async" />
                   </span>
                   <img class="icon-nho" src={`/icon-da/${t.id}-nho.svg`} alt="" width="20" height="20" loading="lazy" decoding="async" />
@@ -381,7 +386,9 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     return true;
   }
 
-  const giaTri = (t: Tep, k: string): string | number => (k === 'ten' ? t.ten : k === 'nhom' ? t.tenNhom : (t as any)[k]);
+  // "Tên Việt": đá không có tên Việt xếp theo tên chính, chung một dãy chữ cái (như soTenViet của src/ten-da.ts).
+  const giaTri = (t: Tep, k: string): string | number =>
+    k === 'ten' ? t.ten : k === 'tenViet' ? t.vi || t.ten : k === 'nhom' ? t.tenNhom : (t as any)[k];
   const dangHien = () => ds.filter((t) => !t.li.hidden);
 
   // Lọc + sắp xếp: chỉ đổi thứ tự DOM khi thứ tự thật sự đổi, và trả focus nếu ô đang focus bị dời.

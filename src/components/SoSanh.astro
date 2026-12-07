@@ -4,14 +4,15 @@
 import { getEntry } from 'astro:content';
 import BangSoSanh from './BangSoSanh.astro';
 import { noiTen } from '../trang-da';
+import { tenDayDu } from '../ten-da';
 interface Props { da?: string[] }
 const ds = (await Promise.all((Astro.props.da ?? []).map((id) => getEntry('da', id)))).filter((d) => d !== undefined);
 const hienTai = (Astro.locals as { daHienTai?: string }).daHienTai;
 const chinh = ds.find((d) => d.id === hienTai);
 const khac = ds.filter((d) => d !== chinh);
 // Tiêu đề hiện chỉ đặt trên trang đá; bài chủ đề/nhóm thường đã có câu dẫn ngay trên bảng.
-const tieuDe = chinh && khac.length ? `Đặt cạnh ${noiTen(khac.map((d) => d.data.ten))}` : undefined;
-const chuThich = chinh && khac.length ? `Thông số ${chinh.data.ten} đặt cạnh ${noiTen(khac.map((d) => d.data.ten))}` : `Thông số ${noiTen(ds.map((d) => d.data.ten))}`;
+const tieuDe = chinh && khac.length ? `Đặt cạnh ${noiTen(khac.map((d) => tenDayDu(d.data)))}` : undefined;
+const chuThich = chinh && khac.length ? `Thông số ${tenDayDu(chinh.data)} đặt cạnh ${noiTen(khac.map((d) => tenDayDu(d.data)))}` : `Thông số ${noiTen(ds.map((d) => tenDayDu(d.data)))}`;
 ---
 {ds.length > 0 && (
   <section class="khoi-so-sanh">

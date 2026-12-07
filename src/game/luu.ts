@@ -225,6 +225,13 @@ export type MauDaQua = {
    * &mo=: dòng ghi trước v7 dựng không mỏ.
    */
   moNghiVan?: boolean;
+  /**
+   * v8 GD-1: ca luyện một đá (`?da=` từ Sổ mẫu, ô Luyện "Một loại đá"): slug đá luôn có trong nghi vấn (chonCaTruc
+   * `phaiCo`). Không bao giờ có viTri (ghiMau tự bỏ); link mở lại thêm &pc=<slug> như duoiLamLai (ban.ts).
+   */
+  phaiCo?: string;
+  /** v8 GD-2: ca luyện một nhóm khoáng vật (slug nhóm, CaBan.nhomLuyen); link mở lại thêm &nhom=<slug>. */
+  nhom?: string;
 };
 /** Khoá cũ (V15), chỉ đọc để chuyển sang sổ chung. Chưa xoá ở bản này (docs/lab/lich-su-chung.md mục 4). */
 const KHOA_LICH_SU_CU = 'ngoc-pkd-lich-su';
@@ -239,7 +246,9 @@ function hopLe(m: unknown): m is MauDaQua {
     && HINH_THUC.has(x.hinhThuc as string) && laSo(x.hatGiong)
     && (x.nguonGoc === undefined || typeof x.nguonGoc === 'string') && (x.kho === undefined || typeof x.kho === 'boolean') && (x.nguonEp === undefined || typeof x.nguonEp === 'string')
     && (x.viTri === undefined || (laSo(x.viTri) && Number.isInteger(x.viTri) && x.viTri >= 1 && x.viTri <= 5))
-    && (x.mo === undefined || typeof x.mo === 'string') && (x.moNghiVan === undefined || typeof x.moNghiVan === 'boolean');
+    && (x.mo === undefined || typeof x.mo === 'string') && (x.moNghiVan === undefined || typeof x.moNghiVan === 'boolean')
+    && (x.phaiCo === undefined || (typeof x.phaiCo === 'string' && !!x.phaiCo))
+    && (x.nhom === undefined || (typeof x.nhom === 'string' && !!x.nhom));
 }
 
 // ---------- Lịch sử chung: một sổ cho mọi trò và mọi ca (docs/lab/lich-su-chung.md) ----------
@@ -309,7 +318,12 @@ function mauThanhBanGhi(m: MauDaQua): BanGhi {
     tom: `${TEN_KET_CA[m.ketQua]}, ${m.soDo} phép đo (tối thiểu ${m.toiThieu})`,
     diem: m.diem,
     // v7 GD-1: ca luyện mỏ dựng nghi vấn theo mỏ, nên link mở lại mang thêm &mo=<slug>.
-    ...(m.ketQua === 'tra' ? {} : { moLai: urlLamLai(m.hatGiong, m.slug, m.nguonEp) + (m.mo && m.moNghiVan ? `&mo=${encodeURIComponent(m.mo)}` : '') }),
+    // v8 GD-1, GD-2: ca luyện nhóm, luyện một đá dựng nghi vấn theo nhóm/đá, nên link mang thêm &nhom=, &pc= (cùng thứ
+    // tự với duoiLamLai của ban.ts; luu.ts không import ban.ts để trang lịch sử khỏi kéo cả luật ca).
+    ...(m.ketQua === 'tra' ? {} : {
+      moLai: urlLamLai(m.hatGiong, m.slug, m.nguonEp) + (m.mo && m.moNghiVan ? `&mo=${encodeURIComponent(m.mo)}` : '')
+        + (m.nhom ? `&nhom=${encodeURIComponent(m.nhom)}` : '') + (m.phaiCo ? `&pc=${encodeURIComponent(m.phaiCo)}` : ''),
+    }),
     rieng: { ...m },
   };
 }
@@ -414,7 +428,10 @@ export function docLichSu(): MauDaQua[] {
 }
 export function ghiMau(m: MauDaQua): void {
   if (!hopLe(m)) return;
-  const { luc: _l, cuoi, ...b } = mauThanhBanGhi({ ...m, ...(m.mo ? { moNghiVan: true } : {}) });
+  // v8 GD-1: ca luyện một đá biết trước một nghi vấn, không vào ca trực.
+  const { viTri: _v, ...khongViTri } = m;
+  const vao: MauDaQua = m.phaiCo ? khongViTri : m;
+  const { luc: _l, cuoi, ...b } = mauThanhBanGhi({ ...vao, ...(m.mo ? { moNghiVan: true } : {}) });
   ghiBanGhiDayDu({ ...b, luc: m.ngay }, cuoi);
 }
 /** Xoá toàn bộ lịch sử (mọi trò) và Sổ mẫu; trang lịch sử hỏi lại trước khi gọi. Điểm từng chế độ giữ nguyên. */
@@ -458,6 +475,55 @@ export function bacCaTruc(ls: MauDaQua[] = docLichSu()): 1 | 2 {
     if (lien >= BAC_2.soCa) return 2;
   }
   return 1;
+}
+
+/** v8 GD-5: tiến độ lên Bậc 2 cho dòng tổng kết. */
+export type TienDoBac = {
+  /** Bậc hiện tại, khớp bacCaTruc. */
+  bac: 1 | 2;
+  /** Số ca trực trọn vẹn liền nhau đúng ≥ 4/5 tính tới ca cuối (Bậc 2: số lúc vừa lên, ≥ 3). */
+  lien: number;
+  can: typeof BAC_2.soCa;
+  /** Ca trực trọn vẹn gần nhất; null khi chưa có ca nào đủ 5 mẫu. */
+  caTruoc: { dung: number; tong: number } | null;
+};
+/**
+ * v8 GD-5: cùng luật đếm với bacCaTruc (ca bỏ dở không tính, không cắt chuỗi; sai nguồn gốc và trả mẫu không đúng).
+ * Đã lên Bậc 2 thì `bac` giữ 2, `lien` giữ số lúc lên.
+ */
+export function tienDoBac(ls: MauDaQua[] = docLichSu()): TienDoBac {
+  let dang: MauDaQua[] = [];
+  let lien = 0;
+  let caTruoc: TienDoBac['caTruoc'] = null;
+  for (const m of ls) {
+    if (m.viTri === undefined) continue;
+    if (m.viTri === 1) dang = [m];
+    else if (dang.length && m.viTri === dang.length + 1) dang.push(m);
+    else { dang = []; continue; }
+    if (dang.length < BAC_2.soMau) continue;
+    const dung = dang.filter((x) => x.ketQua === 'dung').length;
+    caTruoc = { dung, tong: BAC_2.soMau };
+    lien = dung >= BAC_2.dungToiThieu ? lien + 1 : 0;
+    dang = [];
+    if (lien >= BAC_2.soCa) return { bac: 2, lien, can: BAC_2.soCa, caTruoc };
+  }
+  return { bac: 1, lien, can: BAC_2.soCa, caTruoc };
+}
+
+// --- Ca tập: đếm số lần đã mở (v8 GD-6), để mauTap(…, lan) xoay đá đầu tiên ---
+const KHOA_LAN_TAP = 'pkd-lan-tap';
+let lanTapPhien = 0;
+/** Số lần đã mở ca tập (0 khi chưa mở lần nào). */
+export function docLanTap(): number {
+  const v = docJson('local', KHOA_LAN_TAP);
+  return laSo(v) && v >= 0 ? Math.floor(v) : lanTapPhien;
+}
+/** Gọi mỗi lần mở ca tập, sau khi đã dựng ca bằng docLanTap(). Trả số lần mới. */
+export function tangLanTap(): number {
+  const n = docLanTap() + 1;
+  lanTapPhien = n;
+  ghiJson('local', KHOA_LAN_TAP, n);
+  return n;
 }
 
 // --- Cờ hướng dẫn (localStorage): ca tập đã xong, dụng cụ đã cầm lần đầu ---

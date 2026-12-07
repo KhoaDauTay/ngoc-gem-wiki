@@ -5,6 +5,8 @@ import type { DaSac3D, ThamSoPhanCuc, ThongSoDa, QuangTinh } from '../hop-dong.t
 import { quangTinhCua, type DaGame } from '../../game/kiem-dinh.ts';
 import { mauDaSacTheoMuc } from '../hieu-ung/cong-thuc.ts';
 import { dangThoCua } from '../da/dang-tho.ts';
+import { HUONG_DEN_BUT, type TruongSang } from '../da/lop-bao-the.ts';
+import { chuanHuongDen } from '../hop-dong.ts';
 
 /** Phần DaGame sân khấu cần (bản gọn du-lieu-ban.json đủ các trường này). */
 export type DaSanKhau = Pick<DaGame, 'slug' | 'mau' | 'kieu' | 'thongSo'> &
@@ -141,4 +143,24 @@ export function buocThang(a: number, b: number, px: number): { so: number; vach:
   const so = [0.01, 0.02, 0.05, 0.1].find((x) => x * pxMoi >= 18) ?? 0.1;
   const vach = [0.005, 0.01, 0.025, 0.05].find((x) => x <= so && x * pxMoi >= 4 && Math.abs(so / x - Math.round(so / x)) < 1e-6) ?? so;
   return { so, vach };
+}
+
+// ---------- Hướng đèn cho hiện tượng (v8 3D-6) ----------
+
+/**
+ * Hướng thế giới tới đèn bút của kính lúp Xưởng: HUONG_DEN_BUT[t] (hệ máy quay, cùng hằng với kính lúp của bàn,
+ * ban/dung-cu/kinh-lup.ts huongDenBut) quay theo quaternion máy quay qMay [x, y, z, w]. Trả vector đơn vị; quaternion
+ * hỏng (NaN, độ dài 0) thì trả hướng của trường trong hệ máy quay, không bao giờ NaN (shader đọc thẳng).
+ */
+export function huongDenButXuong(t: TruongSang, qMay: ArrayLike<number>): [number, number, number] {
+  const [vx, vy, vz] = HUONG_DEN_BUT[t];
+  const dq = Math.hypot(qMay[0]!, qMay[1]!, qMay[2]!, qMay[3]!);
+  if (!Number.isFinite(dq) || dq < 1e-6) return chuanHuongDen([vx, vy, vz]);
+  const x = qMay[0]! / dq, y = qMay[1]! / dq, z = qMay[2]! / dq, w = qMay[3]! / dq;
+  // v' = v + 2w (q × v) + 2 q × (q × v)
+  const cx = y * vz - z * vy, cy = z * vx - x * vz, cz = x * vy - y * vx;
+  const rx = vx + 2 * (w * cx + y * cz - z * cy);
+  const ry = vy + 2 * (w * cy + z * cx - x * cz);
+  const rz = vz + 2 * (w * cz + x * cy - y * cx);
+  return chuanHuongDen([rx, ry, rz], chuanHuongDen([vx, vy, vz]));
 }

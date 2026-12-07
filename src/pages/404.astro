@@ -1,5 +1,6 @@
 ---
 // Trang 404 tiếng Việt. Vercel trả tệp 404.html này kèm mã 404 cho mọi đường dẫn không có.
+// Đoạn cuối đường dẫn ("/da/hong-ngoc-x/" → "hong ngoc x") điền sẵn vào ô tìm, kèm 3 kết quả Pagefind đầu.
 import Base from '../layouts/Base.astro';
 ---
 <Base title="Không tìm thấy trang — Ngọc" description="Trang này không có hoặc đã đổi địa chỉ.">
@@ -13,9 +14,63 @@ import Base from '../layouts/Base.astro';
         <button type="submit">Tìm</button>
       </form>
     </search>
+    <section class="goi-y" aria-labelledby="goi-y-t" hidden>
+      <h2 id="goi-y-t">Có thể bạn tìm</h2>
+      <ul></ul>
+    </section>
     <p>Hoặc mở <a href="/da/">Đá quý</a>, <a href="/chu-de/">Chủ đề</a>, <a href="/">Trang chủ</a>.</p>
   </div>
 </Base>
+<script>
+  import { cumTuDuong } from '../tim-kiem/cat-trich.ts';
+  import { napPagefind, sapLai, type Pagefind } from '../tim-kiem/nap-pagefind.ts';
+
+  const SO_KQ = 3;
+  const o = document.querySelector<HTMLInputElement>('#tim-404');
+  const khoi = document.querySelector<HTMLElement>('.khong-thay .goi-y');
+  const ds = khoi?.querySelector('ul');
+  const cum = cumTuDuong(location.pathname);
+
+  // Gõ nhầm đuôi ("hong ngoc x") có thể ra 0 kết quả: bớt dần chữ cuối tới khi có.
+  const tim = async (pf: Pagefind, q: string) => {
+    const chu = q.split(' ');
+    for (let n = chu.length; n > 0; n--) {
+      const thu = chu.slice(0, n).join(' ');
+      const kq = await sapLai(thu, await pf.search(thu), true);
+      if (kq?.results.length) return kq.results.slice(0, SO_KQ);
+    }
+    return [];
+  };
+
+  if (o && cum) {
+    if (!o.value) o.value = cum;
+    // Lỗi, dev (không có chỉ mục) hay không có kết quả: im lặng, giữ form.
+    napPagefind()
+      .then(async (pf) => {
+        if (!pf || !khoi || !ds) return;
+        const kq = await tim(pf, cum);
+        const dl = await Promise.all(kq.map((r) => r.data()));
+        if (!dl.length) return;
+        ds.replaceChildren(...dl.map((d) => {
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          a.href = d.url;
+          a.textContent = (d.meta?.title ?? d.url).replace(/ — Ngọc$/, '');
+          li.append(a);
+          const loai = d.filters?.['Loại trang']?.[0];
+          if (loai) {
+            const nhan = document.createElement('span');
+            nhan.className = 'loai';
+            nhan.textContent = loai;
+            li.append(' ', nhan);
+          }
+          return li;
+        }));
+        khoi.hidden = false;
+      })
+      .catch(() => {});
+  }
+</script>
 <style>
   .khong-thay { max-width: 44rem; }
   h1 { font-size: clamp(2rem, 6vw, 3rem); margin: 2rem 0 0.75rem; }
@@ -30,4 +85,16 @@ import Base from '../layouts/Base.astro';
     font: 500 1rem/1.4 var(--sans); cursor: pointer;
   }
   button:hover { background: color-mix(in oklab, var(--muc) 85%, var(--lien-ket)); }
+  .goi-y { margin: 0 0 1.5rem; }
+  .goi-y[hidden] { display: none; }
+  .goi-y h2 { margin: 0 0 0.5rem; font: 400 1rem var(--sans); color: var(--phu); letter-spacing: 0; }
+  .goi-y ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+  .goi-y :global(li) {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem;
+    padding: 0.55rem 0.9rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px;
+  }
+  .goi-y :global(li:hover) { border-color: var(--lien-ket); }
+  .goi-y :global(a) { font-weight: 500; color: var(--muc); }
+  .goi-y :global(a:hover) { color: var(--lien-ket); }
+  .goi-y :global(.loai) { color: var(--phu); font-size: 0.9rem; }
 </style>

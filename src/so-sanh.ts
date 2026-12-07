@@ -3,6 +3,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { MAU_SAC } from './lua-chon';
 import { khopDeNham } from './trang-da';
+import { tenDayDu } from './ten-da';
 
 type Da = CollectionEntry<'da'>;
 /** Giá trị một ô. ghiChu = ô "không áp dụng" (chữ ghi chú thay cho số liệu), hiện khác ô thiếu số liệu. */
@@ -58,6 +59,8 @@ export async function layCapNham(ds: Da[]): Promise<CapNham[]> {
  */
 export function chonCapHayNham(cap: CapNham[], ds: Da[], soLuong = 8) {
   const ten = new Map(ds.map((d) => [d.id, d.data.ten]));
+  // Chữ trên chip: tên đầy đủ "Ruby (Hồng ngọc)" (v8 PD-1); thứ tự vẫn theo tên chính.
+  const tenChip = new Map(ds.map((d) => [d.id, tenDayDu(d.data)]));
   const nhom = new Map<string, { a: string; b: string; chieu: Set<string> }>();
   for (const c of cap) {
     const [a, b] = [c.tu, c.toi].sort();
@@ -83,5 +86,5 @@ export function chonCapHayNham(cap: CapNham[], ds: Da[], soLuong = 8) {
   for (const g of xep) if (chon.length < soLuong && !chon.includes(g)) chon.push(g);
   return chon
     .slice(0, soLuong)
-    .map((g) => ({ a: g.a, b: g.b, tenA: ten.get(g.a) ?? g.a, tenB: ten.get(g.b) ?? g.b }));
+    .map((g) => ({ a: g.a, b: g.b, tenA: tenChip.get(g.a) ?? g.a, tenB: tenChip.get(g.b) ?? g.b }));
 }

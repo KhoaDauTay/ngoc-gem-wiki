@@ -294,6 +294,8 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): Ca
   const baoThe = new THREE.Group(); // chứa lớp bao thể của mẫu đang bày
   const giaDo = dungGiaDo(nc, vl);
   const nhan = giaDo.nhomNhan; // ổ nhẫn
+  // v8 3D-2: bao thể (cả vật liệu loé) ẩn khi nghỉ nhưng biên dịch ở phần đầu của chuanBiCanh, trước mốc.
+  baoThe.userData.chuanBiDau = true;
   xoay.add(baoThe, nhan);
   let bt: CoV14<ReturnType<typeof taoBaoThe>> | null = null;
   canh.add(giaDo.de);
@@ -547,7 +549,7 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): Ca
     if (!choBienDich) {
       huaChuanBi = null;
       window.setTimeout(() => { void chuanBi(); }, 0);
-    }
+    } else chuanBiLai = true; // v8 3D-2: lần chuẩn bị đang chạy chưa có mẫu này: chạy lại khi xong
   }
 
   function dungNhan(h: HinhThuc) {
@@ -691,6 +693,8 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): Ca
   // ---- Biên dịch trước (P12) ----
   let huaChuanBi: Promise<void> | null = null;
   let choBienDich = false;
+  /** Có mẫu mới bày trong lúc đang chuẩn bị: chuẩn bị lại một lần khi lần đang chạy xong. */
+  let chuanBiLai = false;
   /** Chỉ lần chuẩn bị đầu (mở bàn) mới hoãn vẽ; mẫu sau vẫn vẽ trong lúc biên dịch vật liệu mới (thường đã có sẵn). */
   let chanVe = true;
   function chuanBi(): Promise<void> {
@@ -703,13 +707,21 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): Ca
       chuanBiCanh(nc.renderer, canh, nc.may).catch(() => undefined),
       (bt?.chuanBi?.() ?? Promise.resolve()).catch(() => undefined),
     ]);
-    huaChuanBi = Promise.race([viec, het]).then(() => {
+    huaChuanBi = Promise.race([viec, het]).then((): Promise<void> | void => {
+      // v8 3D-2: mẫu bày giữa lúc đang chuẩn bị (lần đầu chạy theo hẹn 400 ms trước khi có mẫu): chuẩn bị lại cho mẫu
+      // đó trước khi mở bàn, không để chương trình của mẫu biên dịch ở khung đầu. Lời gọi cũ chờ cả lần sau.
+      if (chuanBiLai && !daHuy) {
+        chuanBiLai = false;
+        huaChuanBi = null;
+        return chuanBi();
+      }
       // Shader vá của đá không chạy được trên GPU này: A3 bỏ vá, về MeshPhysical (không để đá đen/lỗi).
       try { vlDa?.kiemBienDich?.(nc.renderer); } catch { /* giữ nguyên */ }
       choBienDich = false;
       chanVe = false;
+      // v8 3D-4: không yeuCauBong ở đây. chuanBiCanh đã nướng bóng ở trạng thái thật sau lượt vẽ thử; vật dịch chuyển
+      // sau đó tự yêu cầu. Gọi thêm thì khung đầu (thường là khung cuối khi bàn đứng yên) vẽ lại bóng.
       nc.yeuCauVe();
-      nc.yeuCauBong();
     });
     return huaChuanBi;
   }

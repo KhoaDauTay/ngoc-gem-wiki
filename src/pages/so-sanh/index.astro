@@ -6,14 +6,15 @@ import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import BangSoSanh from '../../components/BangSoSanh.astro';
 import { layCapNham, chonCapHayNham } from '../../so-sanh';
+import { tenDayDu, soTenChinh } from '../../ten-da';
 
-const ds = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
+const ds = (await getCollection('da')).sort((a, b) => soTenChinh(a.data, b.data));
 const cap = await layCapNham(ds);
 const chip = chonCapHayNham(cap, ds);
 // Cặp mặc định = cặp hay nhầm đầu tiên, để khối "Cách phân biệt" có nội dung ngay khi mở trang.
 const a = ds.find((d) => d.id === chip[0]?.a) ?? ds[0];
 const b = ds.find((d) => d.id === chip[0]?.b && d.id !== a.id) ?? ds.find((d) => d.id !== a.id)!;
-const tenTheoId = new Map(ds.map((d) => [d.id, d.data.ten]));
+const tenTheoId = new Map(ds.map((d) => [d.id, tenDayDu(d.data)]));
 const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu === b.id && c.toi === a.id));
 ---
 <Base title="So sánh các loại đá — Ngọc" description="Đặt hai hoặc ba loại đá quý cạnh nhau: độ cứng, chiết suất, tỷ trọng, hệ tinh thể, màu, và cách phân biệt các cặp hay nhầm.">
@@ -35,8 +36,15 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
       </form>
     </details>
     <p class="an-mat" role="status" id="bao-doi"></p>
+    <script is:inline>
+      // PD-6: mở bằng ?a=&b= thì giấu cặp mặc định (giữ chỗ) tới khi script điền đúng cặp, khỏi in cặp sai.
+      (function () {
+        var q = new URLSearchParams(location.search);
+        if (q.get('a') && q.get('b')) document.getElementById('trang-so-sanh').classList.add('cho-cap');
+      })();
+    </script>
     <div id="bang" data-mac-dinh={`${a.id},${b.id}`}>
-      <BangSoSanh ds={[a, b]} chuThich={`Thông số ${a.data.ten} và ${b.data.ten}`} duHang />
+      <BangSoSanh ds={[a, b]} chuThich={`Thông số ${tenDayDu(a.data)} và ${tenDayDu(b.data)}`} duHang />
     </div>
     <section class="phan-biet" id="phan-biet" aria-labelledby="tieu-de-phan-biet" hidden={phanBiet.length === 0}>
       <h2 id="tieu-de-phan-biet">Cách phân biệt</h2>
@@ -68,8 +76,9 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
   </div>
 </Base>
 <script>
+  import { tenDayDu, tenHaiDong } from '../../ten-da';
   type O = [string] | [string, 1];
-  type Da = { id: string; ten: string; mau: string; o: Record<string, O> };
+  type Da = { id: string; ten: string; tenViet?: string; mau: string; o: Record<string, O> };
   type Cap = { tu: string; toi: string; ten: string; cachPhanBiet: string };
   type DuLieu = { hang: { khoa: string; nhan: string }[]; da: Da[]; cap: Cap[] };
 
@@ -106,7 +115,7 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
     if (!r.ok) return;
     const dl: DuLieu = await r.json();
     const theoId = new Map(dl.da.map((d) => [d.id, d]));
-    for (const s of [sa, sb, sc]) s.append(...dl.da.map((d) => new Option(d.ten, d.id)));
+    for (const s of [sa, sb, sc]) s.append(...dl.da.map((d) => new Option(tenDayDu(d), d.id)));
 
     // Đọc URL: id lạ thì về mặc định, trùng thì bỏ (c trùng a/b coi như không chọn).
     const q = new URLSearchParams(location.search);
@@ -138,11 +147,15 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
             c.style.setProperty('--gem', d.mau);
             const a = c.querySelector('a')!;
             a.href = `/da/${d.id}/`;
-            a.replaceChildren(taoIcon(d.id), document.createTextNode(d.ten));
+            const ten = tenHaiDong(d);
+            const phu = document.createElement('span');
+            phu.className = 'ten-viet';
+            phu.textContent = ten.phu ?? '';
+            a.replaceChildren(taoIcon(d.id), document.createTextNode(ten.chinh), ...(ten.phu ? [phu] : []));
           }
         });
       }
-      bangTable.caption!.textContent = `Thông số ${noiTen(chon.map((d) => d.ten))}`;
+      bangTable.caption!.textContent = `Thông số ${noiTen(chon.map(tenDayDu))}`;
 
       // Cách phân biệt: mục deNham nối giữa hai đá bất kỳ đang chọn, cả hai chiều.
       const ids = new Set(chon.map((d) => d.id));
@@ -154,7 +167,8 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
         theo.className = 'theo';
         const a = document.createElement('a');
         a.href = `/da/${c.tu}/`;
-        a.textContent = theoId.get(c.tu)?.ten ?? c.tu;
+        const tu = theoId.get(c.tu);
+        a.textContent = tu ? tenDayDu(tu) : c.tu;
         const b = document.createElement('a');
         b.href = `/da/${c.toi}/`;
         b.textContent = c.ten;
@@ -166,7 +180,7 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
       }));
       phanBiet.hidden = muc.length === 0;
       // Đổi đá thì báo cho trình đọc màn hình: bảng mới so sánh gì, có mục phân biệt hay không.
-      if (ghiUrl) baoDoi.textContent = `Đang so sánh ${noiTen(chon.map((d) => d.ten))}${muc.length ? `, có ${muc.length} mục cách phân biệt` : ''}.`;
+      if (ghiUrl) baoDoi.textContent = `Đang so sánh ${noiTen(chon.map(tenDayDu))}${muc.length ? `, có ${muc.length} mục cách phân biệt` : ''}.`;
 
       if (ghiUrl || location.search) {
         const u = new URLSearchParams({ a: sa.value, b: sb.value });
@@ -187,7 +201,8 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
     document.querySelector<HTMLElement>('#doi-da')!.hidden = false;
     ap(false);
   };
-  tai();
+  // Điền xong (hay tải hỏng) đều hiện lại bảng đã giấu bởi script PD-6.
+  tai().finally(() => document.querySelector('#trang-so-sanh')!.classList.remove('cho-cap'));
 </script>
 <style>
   h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 1.5rem 0 0.5rem; }
@@ -210,6 +225,7 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
   .co-cap h1 { font-size: clamp(1.75rem, 5vw, 2.5rem); margin: 1rem 0 0.25rem; }
   .co-cap .dan { font-size: 1rem; margin: 0 0 1.5rem; }
   #bang { max-width: 52rem; }
+  .cho-cap :is(#bang, #phan-biet) { visibility: hidden; }
   #bang :global(.cuon) { margin-bottom: 1.25rem; }
   [hidden] { display: none !important; }
   .an-mat { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

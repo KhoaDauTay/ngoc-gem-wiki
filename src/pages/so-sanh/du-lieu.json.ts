@@ -4,11 +4,12 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { layHang, layCapNham } from '../../so-sanh';
+import { soTenChinh, tenVietRieng } from '../../ten-da';
 
 export const prerender = true;
 
 export const GET: APIRoute = async () => {
-  const ds = (await getCollection('da')).sort((a, b) => a.data.ten.localeCompare(b.data.ten, 'vi'));
+  const ds = (await getCollection('da')).sort((a, b) => soTenChinh(a.data, b.data));
   const hang = await layHang();
   const duLieu = {
     hang: hang.map((h) => ({ khoa: h.khoa, nhan: h.nhan })),
@@ -19,7 +20,8 @@ export const GET: APIRoute = async () => {
         const v = h.lay(d);
         if (v) o[h.khoa] = v.ghiChu ? [v.chu, 1] : [v.chu];
       }
-      return { id: d.id, ten: d.data.ten, mau: d.data.mau, o };
+      const tenViet = tenVietRieng(d.data);
+      return { id: d.id, ten: d.data.ten, ...(tenViet ? { tenViet } : {}), mau: d.data.mau, o };
     }),
     cap: await layCapNham(ds),
   };

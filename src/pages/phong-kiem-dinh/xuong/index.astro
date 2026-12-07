@@ -28,7 +28,7 @@ const theoNhom = NHOM.map((n) => ({ nhom: n, ten: TEN_NHOM[n], ds: the.filter((t
 
 // Dữ liệu cho script: danh sách đá gọn + chỉ số đá có dữ liệu theo từng dụng cụ.
 const nhung = {
-  da: da.map((d) => ({ slug: d.slug, ten: d.ten, mau: d.mau })),
+  da: da.map((d) => ({ slug: d.slug, ten: d.ten, mau: d.mau, ...(d.tenViet ? { tenViet: d.tenViet } : {}) })),
   co: Object.fromEntries(the.map((t) => [t.ma, t.co])),
   ten: Object.fromEntries(the.map((t) => [t.ma, t.ten])),
   quen: DA_QUEN,

@@ -35,7 +35,7 @@ const NEN_THU = [
 const nhung = {
   macDinh,
   goiY,
-  da: coBan.map(({ d }) => ({ slug: d.slug, ten: d.ten, mau: d.mau })),
+  da: coBan.map(({ d }) => ({ slug: d.slug, ten: d.ten, mau: d.mau, ...(d.tenViet ? { tenViet: d.tenViet } : {}) })),
 };
 ---
 <Base title={`${t.ten} — Xưởng dụng cụ — Ngọc`} description="Bàn phân loại: đặt dụng cụ lên các khay tự nhiên, tổng hợp, mô phỏng, ghép, đã xử lý của một loại đá và tự xem mỗi dụng cụ thấy gì.">
@@ -193,6 +193,7 @@ const nhung = {
 
 <script>
   import { docUrl, ghiUrl, ganOChonDa, urlXuong, type DaChon } from '../../../xuong/khung';
+  import { tenDayDu } from '../../../ten-da';
   import { napDuLieuBoSung } from '../../../xuong/nap';
   import { THEO_MA } from '../../../xuong/hop-dong';
   import { ghiDoXuong } from '../../../game/luu';
@@ -496,7 +497,7 @@ const nhung = {
     const lan = da;
     if (linkDa) {
       const d = dsDa.get(da);
-      if (d) { linkDa.href = `/da/${d.slug}/`; linkDa.textContent = d.ten; nhin.style.setProperty('--gem', d.mau); }
+      if (d) { linkDa.href = `/da/${d.slug}/`; linkDa.textContent = tenDayDu(d); nhin.style.setProperty('--gem', d.mau); }
     }
     try {
       duLieu ??= await napDuLieuBoSung();

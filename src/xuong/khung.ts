@@ -2,9 +2,10 @@
 // dòng "Bạn đang thấy". Không import three.js, không import dữ liệu game: trang đưa sẵn danh sách đá gọn.
 import { docSo, ghiDoXuong, type BanGhi } from '../game/luu.ts';
 import type { MaXuong } from './hop-dong.ts';
+import { tenHaiDong } from '../ten-da.ts';
 
 /** Một đá trong ô chọn: chỉ những gì cần để vẽ chip (trang dựng lúc build từ DaGame). */
-export type DaChon = { slug: string; ten: string; mau: string; deNham?: string[] };
+export type DaChon = { slug: string; ten: string; mau: string; deNham?: string[]; /** v8 GD-3: tên Việt, dòng nhỏ dưới tên. */ tenViet?: string };
 
 export const URL_XUONG = '/phong-kiem-dinh/xuong/';
 export const urlXuong = (ma: MaXuong, da?: string | null, so?: string | null) => {
@@ -33,21 +34,47 @@ export function ghiUrl(da: string | null, so: string | null) {
 export const boDau = (s: string) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
 
-/** Lọc theo tên hoặc slug, không phân biệt dấu; khớp đầu từ xếp trước. */
+/** Lọc theo tên, tên Việt hoặc slug, không phân biệt dấu; khớp đầu từ xếp trước. */
 export function locDa(ds: DaChon[], q: string): DaChon[] {
   const k = boDau(q);
   if (!k) return ds;
-  const diem = (d: DaChon) => {
-    const t = boDau(d.ten);
+  const diemTen = (ten: string) => {
+    const t = boDau(ten);
     if (t.startsWith(k)) return 0;
     if (t.split(/\s+/).some((w) => w.startsWith(k))) return 1;
-    if (t.includes(k) || d.slug.includes(k.replace(/\s+/g, '-'))) return 2;
+    if (t.includes(k)) return 2;
     return -1;
+  };
+  const diem = (d: DaChon) => {
+    const ds_ = [d.ten, d.tenViet].filter((t): t is string => !!t).map(diemTen).filter((x) => x >= 0);
+    if (ds_.length) return Math.min(...ds_);
+    return d.slug.includes(k.replace(/\s+/g, '-')) ? 2 : -1;
   };
   return ds.map((d) => [d, diem(d)] as const).filter(([, s]) => s >= 0).sort((a, b) => a[1] - b[1]).map(([d]) => d);
 }
 
 // ---------- Ô chọn đá ----------
+/**
+ * v8 GD-3: tên trong chip; có tên Việt thì thêm dòng nhỏ bên dưới. Kiểu đặt thẳng trên phần tử để mọi trang dùng ô chọn
+ * (dụng cụ, hai bàn) không phải sửa xuong.css; màu chữ kế thừa nên chip đang chọn (nền tối) vẫn đủ tương phản.
+ */
+export function tenChip(d: Pick<DaChon, 'ten' | 'tenViet'>): HTMLSpanElement {
+  const t = document.createElement('span');
+  const ten = tenHaiDong(d);
+  if (!ten.phu) {
+    t.textContent = ten.chinh;
+    return t;
+  }
+  t.style.cssText = 'display:grid;line-height:1.15';
+  const chinh = document.createElement('span');
+  chinh.textContent = ten.chinh;
+  const phu = document.createElement('span');
+  phu.textContent = ten.phu;
+  phu.style.cssText = 'font-size:0.8em';
+  t.append(chinh, phu);
+  return t;
+}
+
 export type OChonDa = {
   chon(slug: string | null): void;
   /** Đá gợi ý xếp đầu khi ô tìm trống (vd. deNham của đá đang đặt). */
@@ -125,9 +152,7 @@ export function ganOChonDa(
       img.height = 24;
       img.loading = 'lazy';
       img.decoding = 'async';
-      const t = document.createElement('span');
-      t.textContent = d.ten;
-      b.append(img, t);
+      b.append(img, tenChip(d));
       li.append(b);
       return li;
     }));

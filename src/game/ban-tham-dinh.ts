@@ -19,6 +19,7 @@ import { dangThoCua } from '../3d/da/dang-tho.ts';
 import { $, tao, taiDuLieu, veBangDiem, ganPhimSo } from './do-vui';
 import {
   docTienDo, ghiTienDo, luuCa, docCa, xoaCa, ghiSoMau, docLichSu, ghiMau, trongSoChon, docCo, ghiCo, bacCaTruc,
+  docLanTap, tangLanTap, tienDoBac,
   type CaDangLuu, type MauDaQua,
 } from './luu';
 import { soViet } from './doc-thong-so.ts';
@@ -27,7 +28,7 @@ import {
   CAC_HINH, DIEM_NGUON_GOC, GIA_DUNG_CU, SAI_TOI_DA, TEN_COT, TEN_KET_LUAN_NG, tenHinhThucCa,
   caThanhLuu, caTuLuu, cauSoNgan, chonCaTruc, cotCua, diemLoai, giaTriMau,
   kieuHienThi, kim3HuongCa, mauTap, nBetaCa, noiChim, oLuongSac as oLuongSacCa, phatQuangUv, phepDoCua, phepDoGhiDuoc, phepDoSong,
-  taoCaBan, tuChoiCua, moChoiDuoc, locMo, timMo, TIEN_TO_LUYEN_MO,
+  taoCaBan, tuChoiCua, moChoiDuoc, locMo, timMo, TIEN_TO_LUYEN_MO, TIEN_TO_LUYEN_NHOM, nhomChoiDuoc, luyenMotDaDuoc,
   type CaBan, type HinhThuc, type KetLuanNguonGoc, type MaDungCu, type MoGame, type NguonGoc,
 } from './ban';
 import type { MauVat } from '../3d/ban';
@@ -45,6 +46,7 @@ import { taoThiKinh } from './ban-ui/thi-kinh';
 import { ganThuatNgu } from './ban-ui/thuat-ngu-so';
 import { ganKeo, type DieuKhienKeo } from './ban-ui/thao-tac';
 import { URL_SO_MAU } from './lien-ket-url';
+import { tenDayDu, tenHaiDong } from '../ten-da.ts';
 import {
   CAP_BA_MAU, doSangPhanCucDu, doSangRad, heSoHuong, hexSangTuyenTinh, khoaGocTren, mauDaSacTheoMuc, nacGocTren, oLuongSac,
   taoKetQuaKhucXa, tuyenTinhSangHex, vachKhucXa, type DauVaoKhucXa,
@@ -174,8 +176,12 @@ const mauUvCanh = (ca: CaBan, song: SongUV): MauUv | null => {
 };
 
 type AnhXoay = { yaw: number; daXoay: number; thayCuaSo: boolean; net: number };
-/** Ca đặc biệt: đo thử từ trang đá, làm lại từ Sổ mẫu, ca tập. Không điểm, không tính ca trực. */
-type CheDoCa = 'thuong' | 'thu' | 'lam-lai' | 'tap';
+/**
+ * Ca đặc biệt: đo thử từ trang đá, làm lại từ Sổ mẫu, ca tập, luyện biết trước đáp án (v8 GD-1: luyện một đá hay `?da=`
+ * khi không dựng được ca `phaiCo`). Không điểm, không tính ca trực.
+ */
+type CheDoCa = 'thuong' | 'thu' | 'lam-lai' | 'tap' | 'luyen';
+const CHE_DO_CA: CheDoCa[] = ['thuong', 'thu', 'lam-lai', 'tap', 'luyen'];
 
 // ---------- Khởi động ----------
 export async function khoiDongBan(goc: HTMLElement) {
@@ -793,20 +799,30 @@ export async function khoiDongBan(goc: HTMLElement) {
       oLuyen.append(tao('optgroup', { label: 'Mỏ Việt Nam' },
         ...dsMo.map((m) => tao('option', { value: `${TIEN_TO_LUYEN_MO}${m.slug}` }, m.ten))));
     }
-    const nhom = (dl.nhom as { slug: string; ten: string }[] | undefined ?? [])
-      .filter((n) => choi.filter((d) => d.nhom === n.slug).length >= 2)
-      .sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
-    const nhomEl = tao('optgroup', { label: 'Nhóm khoáng vật' }, ...nhom.map((n) => tao('option', { value: `nhom:${n.slug}` }, n.ten)));
+    // v8 GD-2: chỉ nhóm luyện được (luyenNhomDuoc: mỗi ca >= 2 nghi vấn thuộc nhóm); nhóm chỉ có cặp khác màu bị bỏ.
+    const nhom = nhomChoiDuoc(dl);
+    if (nhom.length) {
+      oLuyen.append(tao('optgroup', { label: 'Nhóm khoáng vật' },
+        ...nhom.map((n) => tao('option', { value: `${TIEN_TO_LUYEN_NHOM}${n.slug}` }, tenDayDu(n)))));
+    }
+    // v8 GD-3: tên Việt trong ngoặc ("Ruby (Hồng ngọc)"), xếp theo tên chính như trước.
     const daEl = tao('optgroup', { label: 'Một loại đá' },
-      ...[...choi].sort((a, b) => a.ten.localeCompare(b.ten, 'vi')).map((d) => tao('option', { value: `da:${d.slug}` }, d.ten)));
-    oLuyen.append(nhomEl, daEl);
+      ...[...choi].sort((a, b) => a.ten.localeCompare(b.ten, 'vi')).map((d) => tao('option', { value: `da:${d.slug}` }, tenDayDu(d))));
+    oLuyen.append(daEl);
     const luyen = q.get('luyen');
     if (luyen && [...oLuyen.options].some((o) => o.value === luyen)) oLuyen.value = luyen;
   }
-  const locLuyen = (): { loc?: (d: DaGame) => boolean; mo?: MoGame } => {
+  /**
+   * Lựa chọn của ô Luyện. v8 GD-1: "Một loại đá" trả `phaiCo` (đá luôn có trong nghi vấn, đáp án chưa biết trước);
+   * GD-2: nhóm trả cả `nhom` để chonCaTruc ưu tiên nghi vấn cùng nhóm.
+   */
+  const locLuyen = (): { loc?: (d: DaGame) => boolean; mo?: MoGame; nhom?: string; phaiCo?: string } => {
     const v = oLuyen?.value ?? '';
-    if (v.startsWith('nhom:')) return { loc: (d) => d.nhom === v.slice(5) };
-    if (v.startsWith('da:')) return { loc: (d) => d.slug === v.slice(3) };
+    if (v.startsWith(TIEN_TO_LUYEN_NHOM)) {
+      const nhom = v.slice(TIEN_TO_LUYEN_NHOM.length);
+      return { loc: (d) => d.nhom === nhom, nhom };
+    }
+    if (v.startsWith('da:')) return { phaiCo: v.slice(3) };
     if (v.startsWith(TIEN_TO_LUYEN_MO)) {
       const mo = timMo(dl, v.slice(TIEN_TO_LUYEN_MO.length));
       if (mo) return { loc: locMo(mo.slug), mo };
@@ -847,12 +863,17 @@ export async function khoiDongBan(goc: HTMLElement) {
     const nguonGoc = nguon && (NGUON_GOC_HOP_LE as string[]).includes(nguon) ? (nguon as NguonGoc) : undefined;
     const dau = thamSoDau;
     thamSoDau = false;
-    // Làm lại một ca đã chơi: ?ca=<hatGiong>&da=<slug>.
+    // Làm lại một ca đã chơi: ?ca=<hatGiong>&da=<slug>, thêm &mo=, &nhom=, &pc= khi ca dựng theo luyện (duoiLamLai).
     const hg = Number(q.get('ca'));
     if (dau && q.get('ca') && Number.isFinite(hg) && q.get('da')) {
       const moQ = q.get('mo');
       const moLai = moQ ? timMo(dl, moQ) : null;
-      const ca = taoCaBan(dl, undefined, { hatGiong: hg >>> 0, dapAn: q.get('da')!, ...(nguonGoc ? { nguonGoc } : {}), ...(moLai ? { mo: moLai } : {}) });
+      const nhomLai = q.get('nhom');
+      const pcLai = q.get('pc');
+      const ca = taoCaBan(dl, undefined, {
+        hatGiong: hg >>> 0, dapAn: q.get('da')!, ...(nguonGoc ? { nguonGoc } : {}), ...(moLai ? { mo: moLai } : {}),
+        ...(nhomLai ? { nhom: nhomLai } : {}), ...(pcLai ? { phaiCo: pcLai } : {}),
+      });
       if (ca) return { ca, cheDo: 'lam-lai' };
     }
     const lichSu = docLichSu();
@@ -861,25 +882,43 @@ export async function khoiDongBan(goc: HTMLElement) {
     const tranh = new Set(truc.map((d) => d.da.slug));
     const tranhMem = new Set(lichSu.slice(-TRANH_GAN_DAY).map((m) => m.slug));
     const thu = dau && q.get('thu') === '1' && !!q.get('dapan');
-    // ?dapan= (thử, áp cho mọi mẫu) hoặc ?da= (ca mới với đá này, chỉ mẫu đầu).
-    const dapAn = (thu || !q.get('thu')) && q.get('dapan') ? q.get('dapan')! : dau && q.get('da') ? q.get('da')! : undefined;
-    // Ca tập: lần đầu vào (chưa có cờ pkd-da-tap), không có tham số ca.
-    if (dau && !dapAn && !q.get('ca') && !docCo('pkd-da-tap').length) {
-      const ca = mauTap(dl);
-      if (ca) return { ca, cheDo: 'tap' };
+    // ?dapan= (thử, áp cho mọi mẫu): đáp án đã biết, không điểm.
+    const dapAn = (thu || !q.get('thu')) && q.get('dapan') ? q.get('dapan')! : undefined;
+    const luyen = locLuyen();
+    // v8 GD-1: ?da= (Ca mới với đá này ở Sổ mẫu, chỉ mẫu đầu) và "Một loại đá" của ô Luyện: đá luôn có trong nghi vấn.
+    const phaiCo = (dau && !dapAn && q.get('da')) || luyen.phaiCo || undefined;
+    // Ca tập: lần đầu vào (chưa có cờ pkd-da-tap) hoặc ?tap=1 (v8 GD-6, link "Chơi lại ca tập"), không có tham số ca.
+    // Mỗi lần mở đếm một lần: mauTap bắt đầu từ đá khác (DA_TAP[lan % n]).
+    if (dau && !dapAn && !q.get('da') && !q.get('ca') && (q.get('tap') === '1' || !docCo('pkd-da-tap').length)) {
+      const ca = mauTap(dl, Math.random, docLanTap());
+      if (ca) {
+        tangLanTap();
+        return { ca, cheDo: 'tap' };
+      }
     }
     // v4 GD-4: ca thử (nút "Thử kiểm định viên này" trong bài) là mẫu đầu ca trực: đá rời, doKho ≤ 2, để khúc xạ kế
     // không bị từ chối. ?hinh= vẫn thắng (chonCaTruc chỉ ép đá rời khi không có hinhThuc).
     // v5 GD-9: bậc 2 (3 ca trực liền đúng ≥ 4/5) thì mẫu 1–2 cũng cần ≥ 2 phép đo; mẫu 3–5 chonCaTruc tự đặt ≥ 2.
     // Ca thử từ bài giữ mức mẫu 1.
     const doKhoMin = !thu && bacCaTruc(lichSu) === 2 ? 2 : undefined;
-    const chon = (o: { dapAn?: string; loc?: (d: DaGame) => boolean; mo?: MoGame }) => chonCaTruc(dl, Math.random, {
+    const chon = (o: { dapAn?: string; loc?: (d: DaGame) => boolean; mo?: MoGame; nhom?: string; phaiCo?: string }) => chonCaTruc(dl, Math.random, {
       viTri: thu ? 1 : truc.length + 1, kho: oKho?.checked, hinhThuc, nguonGoc, tranh, tranhMem, doKhoMin,
       trongSo: (slug) => trongSoChon(slug, lichSu), laiLichTruoc: s?.ca.laiLich, ...o,
     });
-    const luyen = locLuyen();
-    const ca = (dapAn && chon({ dapAn })) || (luyen.loc && chon(luyen)) || chon({});
-    return { ca, cheDo: thu ? 'thu' : 'thuong' };
+    if (dapAn) {
+      const ca = chon({ dapAn });
+      if (ca) return { ca, cheDo: thu ? 'thu' : 'luyen' };
+    }
+    if (phaiCo) {
+      // Đáp án là đá này hoặc một đá dễ nhầm của nó (khoảng 50/50): có điểm. Đá không có cặp thì đáp án đã biết:
+      // chế độ luyện, không điểm, không vào ca trực (như làm lại).
+      const ca = luyenMotDaDuoc(dl, phaiCo) ? chon({ phaiCo }) : null;
+      if (ca) return { ca, cheDo: 'thuong' };
+      const biet = chon({ dapAn: phaiCo });
+      if (biet) return { ca: biet, cheDo: 'luyen' };
+    }
+    const ca = (luyen.loc && chon(luyen)) || chon({});
+    return { ca, cheDo: 'thuong' };
   }
 
   function batDauCa(ca: CaBan, cheDo: CheDoCa, khoiPhuc?: CaDangLuu) {
@@ -970,6 +1009,8 @@ export async function khoiDongBan(goc: HTMLElement) {
       xoaCa();
       return false;
     }
+    // v8 GD-6: ?tap=1 mở ca tập; ca đang lưu giữ nguyên (ca tập không lưu), lần sau vào trang vẫn mở lại được.
+    if (q.get('tap') === '1') return false;
     const c = docCa();
     if (!c) return false;
     const daCua = (slug: unknown) => dl.da.find((d) => d.slug === slug);
@@ -985,7 +1026,7 @@ export async function khoiDongBan(goc: HTMLElement) {
       return false;
     }
     if (!ca) return false;
-    const cheDo: CheDoCa = meta.che && ['thuong', 'thu', 'lam-lai', 'tap'].includes(meta.che) ? meta.che : 'thuong';
+    const cheDo: CheDoCa = meta.che && CHE_DO_CA.includes(meta.che) ? meta.che : 'thuong';
     thamSoDau = false;
     if (meta.xong) {
       // Mẫu đã kết luận trước khi rời trang: mở mẫu tiếp (ca trực đã đủ năm mẫu thì caMoi bắt đầu ca trực mới).
@@ -1001,12 +1042,13 @@ export async function khoiDongBan(goc: HTMLElement) {
   function vePhieu() {
     const st = tt();
     const ca = st.ca;
-    const tieuDe = st.cheDo === 'tap' ? 'Mẫu tập' : st.cheDo === 'thu' ? 'Đo thử' : st.cheDo === 'lam-lai' ? 'Làm lại ca' : `Mẫu ${st.soCa}/${SO_MAU_CA}`;
+    const tieuDe = st.cheDo === 'tap' ? 'Mẫu tập' : st.cheDo === 'thu' ? 'Đo thử' : st.cheDo === 'lam-lai' ? 'Làm lại ca'
+      : st.cheDo === 'luyen' ? `Luyện ${ca.dapAn.ten}` : `Mẫu ${st.soCa}/${SO_MAU_CA}`;
     phieu.replaceChildren(
       tao('h2', { id: 'bt-tieu-de-ca', tabindex: '-1', 'data-tieu-de-ca': '' }, tieuDe),
       tao('dl', { class: 'bt-phieu-dl' },
         tao('div', {}, tao('dt', {}, 'Hình thức'), tao('dd', {}, tenHinhThucCa(ca))),
-        tao('div', {}, tao('dt', {}, 'Khách khai'), tao('dd', {}, `“Đây là ${ca.khachNoi.ten}.”`)),
+        tao('div', {}, tao('dt', {}, 'Khách khai'), tao('dd', {}, `“Đây là ${tenDayDu(ca.khachNoi)}.”`)),
       ),
       tao('p', { class: 'bt-lai-lich' }, ca.laiLich),
       tao('p', { class: 'bt-dau', 'data-dau': '', hidden: '' }),
@@ -2431,6 +2473,12 @@ export async function khoiDongBan(goc: HTMLElement) {
   }
 
   // ---------- Nghi vấn: Chọn / Loại (người chơi tự gạch), bảng số tham chiếu ----------
+  /** v8 GD-3: tên trên thẻ nghi vấn, có tên Việt thì thêm dòng nhỏ bên dưới (kiểu ở ca-kiem-dinh.astro). */
+  function tenThe(d: DaGame): HTMLElement {
+    const t = tenHaiDong(d);
+    const ten = tao('span', { class: 'bt-nv-ten' }, t.chinh);
+    return t.phu ? tao('span', { class: 'bt-nv-chu' }, ten, tao('span', { class: 'bt-nv-viet' }, t.phu)) : ten;
+  }
   function veNghiVan() {
     const st = tt();
     const a = document.activeElement;
@@ -2442,7 +2490,7 @@ export async function khoiDongBan(goc: HTMLElement) {
       const loai = sai || st.loaiTay.has(d.slug);
       const li = tao('li', { class: 'bt-nv', 'data-slug': d.slug, ...(loai ? { 'data-loai': '' } : {}), ...(st.chon === d.slug ? { 'data-chon': '' } : {}) });
       const chon = tao('button', { type: 'button', class: 'pkd-nut bt-chon', 'data-so': String(i + 1), 'data-vai': 'chon', 'aria-pressed': String(st.chon === d.slug) },
-        tao('span', { class: 'pkd-so', 'aria-hidden': 'true' }, String(i + 1)), tao('span', { class: 'bt-nv-ten' }, d.ten),
+        tao('span', { class: 'pkd-so', 'aria-hidden': 'true' }, String(i + 1)), tenThe(d),
         tao('span', { class: 'visually-hidden' }, loai ? ', đã loại' : ''));
       const nutLoai = tao('button', { type: 'button', class: 'bt-loai', 'data-vai': 'loai', 'aria-pressed': String(loai) },
         'Loại', tao('span', { class: 'visually-hidden' }, ` ${d.ten}`));
@@ -2562,7 +2610,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     phanHoi.replaceChildren();
     st.chon = null;
     if (d.slug === dapAn.slug) {
-      if (st.cheDo !== 'tap') ghiSoMau(dapAn.slug, 'nhan-ra');
+      if (st.cheDo !== 'tap' && st.cheDo !== 'luyen') ghiSoMau(dapAn.slug, 'nhan-ra');
       const diem = st.cheDo === 'thuong' ? diemLoai(st.doanSai.length, st.ca.kho) : 0;
       if (st.ca.dapAnNguonGoc === null) {
         ghiCa(true, diem);
@@ -2655,7 +2703,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     st.chonNguonGoc = x;
     if (x === st.ca.dapAnNguonGoc) {
       const diem = st.cheDo === 'thuong' ? st.diemLoai + DIEM_NGUON_GOC : 0;
-      if (st.cheDo !== 'tap') ghiSoMau(st.ca.dapAn.slug, 'nguon-goc');
+      if (st.cheDo !== 'tap' && st.cheDo !== 'luyen') ghiSoMau(st.ca.dapAn.slug, 'nguon-goc');
       ghiCa(true, diem);
       ketThuc(x === 'gui-lab' ? 'lab' : 'dung', diem);
     } else {
@@ -2683,7 +2731,7 @@ export async function khoiDongBan(goc: HTMLElement) {
         kenhTach: kenhNham(ca, dc, st.doanSai),
       });
     }
-    // Lịch sử kiểm định (Sổ mẫu): mọi ca trừ ca tập và đo thử từ trang đá.
+    // Lịch sử kiểm định (Sổ mẫu): mọi ca trừ ca tập, đo thử từ trang đá và ca luyện biết trước đáp án (v8 GD-1).
     if ((thuong_ || st.cheDo === 'lam-lai') && ca.hatGiong !== undefined) {
       const m: MauDaQua = {
         slug: dapAn.slug, ngay: Date.now(), ketQua: ket === 'sai' ? 'tra' : ket === 'sai-ng' ? 'sai' : 'dung', // tra = sai hai lần (như con dấu)
@@ -2695,6 +2743,9 @@ export async function khoiDongBan(goc: HTMLElement) {
       // v5 GD-9: vị trí mẫu để bacCaTruc gom ca trực; GD-10: mỏ của ca luyện mỏ.
       if (thuong_ && st.soCa >= 1 && st.soCa <= SO_MAU_CA) m.viTri = st.soCa;
       if (ca.mo) m.mo = ca.mo.slug;
+      // v8 GD-1: ca luyện một đá (phaiCo) có điểm nhưng không vào chuỗi Bậc 2 (ghiMau bỏ viTri), link mở lại có &pc=.
+      if (ca.phaiCo) m.phaiCo = ca.phaiCo;
+      if (ca.nhomLuyen) m.nhom = ca.nhomLuyen; // GD-2: link mở lại có &nhom=
       ghiMau(m);
     }
     if (st.cheDo === 'tap') ghiCo('pkd-da-tap', 'xong');
@@ -2746,7 +2797,7 @@ export async function khoiDongBan(goc: HTMLElement) {
         caMoi();
         phieu.querySelector<HTMLElement>('[data-tieu-de-ca]')?.focus();
       },
-    });
+    }, tienDoBac()); // v8 GD-5: một dòng tiến độ Bậc 2
     if (!khoi.querySelector(`a[href="${URL_SO_MAU}"]`)) khoi.append(tao('p', { class: 'bt-so-mau' }, tao('a', { href: URL_SO_MAU }, 'Sổ mẫu')));
     phanHoi.hidden = false;
     phanHoi.replaceChildren(khoi);

@@ -5,9 +5,13 @@ import LuoiDa from '../../components/LuoiDa.astro';
 import HopAnh from '../../components/HopAnh.astro';
 import ChiMucTen from '../../components/ChiMucTen.astro';
 import MucLuc from '../../components/MucLuc.astro';
+import HopMucLuc from '../../components/HopMucLuc.astro';
 import LoatBai from '../../components/LoatBai.astro';
 import BangSoSanh from '../../components/BangSoSanh.astro';
 import GemSprite from '../../components/GemSprite.astro';
+import { tenDayDu } from '../../ten-da';
+import { taoDuLieuGame } from '../../game/xuat-du-lieu';
+import { luyenNhomDuoc, urlLuyenNhom } from '../../game/luyen-mo';
 
 export async function getStaticPaths() {
   return (await getCollection('nhom')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
@@ -35,13 +39,15 @@ const bang = theoDoQuen.slice(0, TOI_DA);
 const conLai = theoDoQuen.slice(TOI_DA);
 const linkConLai = conLai.length >= 2 ? `/so-sanh/?a=${conLai[0].id}&b=${conLai[1].id}` : conLai.length === 1 ? `/so-sanh/?a=${conLai[0].id}&b=${bang[0].id}` : undefined;
 const motDa = da.length === 1 ? da[0] : undefined;
+// Nút luyện (v8 GD-2): cùng điều kiện với ô Luyện của ca kiểm định và nút ở Sổ mẫu.
+const luyen = luyenNhomDuoc(await taoDuLieuGame(), entry.id);
 // "Ở Việt Nam": gom mỏ của đá trực thuộc nhóm và đá của nhóm con, mỗi mỏ kèm tên các đá ở đó.
 const tatCaMo = await getCollection('mo');
 const daTheoMo = new Map<string, string[]>();
 for (const d of [...da, ...nhomCon.flatMap((n) => n.da)]) {
   for (const m of d.data.mo) {
     const ds = daTheoMo.get(m) ?? [];
-    if (!ds.includes(d.data.ten)) ds.push(d.data.ten);
+    if (!ds.includes(tenDayDu(d.data))) ds.push(tenDayDu(d.data));
     daTheoMo.set(m, ds);
   }
 }
@@ -49,9 +55,19 @@ const moVN = tatCaMo
   .filter((m) => daTheoMo.has(m.id))
   .sort(theoTen)
   .map((m) => ({ id: m.id, ten: m.data.ten, da: daTheoMo.get(m.id)!.join(', ') }));
+// Mục lục (v8 PD-3): khối khung trang đứng trước thân bài nên đặt trước tiêu đề của bài, đúng thứ tự trên trang.
+// Neo theo chữ của tiêu đề. Đủ 3 mục thì có mục lục gập dưới đầu trang và nút dính đáy trên điện thoại.
+const mucTrang = [
+  da.length > 1 && { slug: 'da-trong-nhom', text: 'Đá trong nhóm' },
+  ...nhomCon.map((n) => ({ slug: `nhom-con-${n.id}`, text: `Nhóm con: ${n.data.ten}` })),
+  moVN.length > 0 && { slug: 'o-viet-nam', text: 'Ở Việt Nam' },
+  da.length > 1 && { slug: 'dat-canh-nhau', text: 'Đặt cạnh nhau' },
+].filter(Boolean) as { slug: string; text: string }[];
+const mucLuc = [...mucTrang.map((m) => ({ depth: 2, ...m })), ...headings];
+const coMucLuc = mucLuc.filter((h) => h.depth === 2).length >= 3;
 ---
 <Base title={`Nhóm ${data.ten} — Ngọc`} description={data.moTa}>
-  <article class="wrap">
+  <article class:list={['wrap', { 'chua-nut': coMucLuc }]}>
     <header class="dau">
       <p class="loai"><a href="/nhom/">Nhóm khoáng vật</a></p>
       <h1>{data.ten}</h1>
@@ -69,44 +85,47 @@ const moVN = tatCaMo
         </div>
       )}
     </header>
+    <MucLuc headings={mucLuc} mo={false} demSo class="ml-hep" />
 
     {da.length > 1 && (
-      <section aria-labelledby="dt" class="da">
-        <h2 id="dt">Đá trong nhóm</h2>
+      <section aria-labelledby="da-trong-nhom" class="da">
+        <h2 id="da-trong-nhom">Đá trong nhóm</h2>
         <LuoiDa ds={da} />
+        {luyen && <p class="luyen" data-pagefind-ignore><a class="nut-luyen" href={urlLuyenNhom(entry.id)}>Luyện nhóm này</a></p>}
       </section>
     )}
 
     {nhomCon.map((n) => (
-      <section aria-labelledby={`con-${n.id}`} class="da con">
-        <h2 id={`con-${n.id}`}>Nhóm con: <a href={`/nhom/${n.id}/`}>{n.data.ten}</a></h2>
+      <section aria-labelledby={`nhom-con-${n.id}`} class="da con">
+        <h2 id={`nhom-con-${n.id}`}>Nhóm con: <a href={`/nhom/${n.id}/`}>{n.data.ten}</a></h2>
         {n.data.moTa && <p class="mo-ta-con">{n.data.moTa}</p>}
         {n.da.length > 0 && <LuoiDa ds={n.da} />}
       </section>
     ))}
 
     {moVN.length > 0 && (
-      <section aria-labelledby="vn" class="da o-vn" data-pagefind-ignore>
-        <h2 id="vn">Ở Việt Nam</h2>
+      <section aria-labelledby="o-viet-nam" class="da o-vn" data-pagefind-ignore>
+        <h2 id="o-viet-nam">Ở Việt Nam</h2>
         <ul class="chip">{moVN.map((m) => <li><a href={`/mo/${m.id}/`}><span class="ten-mo">{m.ten}</span> <span class="da-mo">{m.da}</span></a></li>)}</ul>
         <p class="ghi them-vn">Đọc tiếp loạt bài <a href="/loat-bai/#da-quy-viet-nam">Đá quý Việt Nam</a>.</p>
       </section>
     )}
 
     {da.length > 1 && (
-      <section aria-labelledby="dcn" class="da dat-canh">
-        <h2 id="dcn">Đặt cạnh nhau</h2>
+      <section aria-labelledby="dat-canh-nhau" class="da dat-canh">
+        <h2 id="dat-canh-nhau">Đặt cạnh nhau</h2>
         {conLai.length > 0 && <p class="ghi">Bảng hiện {TOI_DA} trong {da.length} loại đá hay gặp nhất. <a href={linkConLai}>So sánh đá khác trong nhóm</a></p>}
         <BangSoSanh ds={bang} boHang={['nhom']} chuThich={`Thông số các loại đá trong nhóm ${data.ten}`} />
       </section>
     )}
 
     <div class="than">
-      <aside class="ben"><MucLuc headings={headings} /></aside>
+      <aside class="ben"><MucLuc headings={mucLuc} /></aside>
       <div class="noi-dung"><div data-bo-anh data-pagefind-body><ChiMucTen ten={data.ten} tenEn={data.tenEn} them={data.tenViet ? [data.tenViet] : []} /><Content /><HopAnh /></div><LoatBai loai="nhom" id={entry.id} /></div>
     </div>
 
   </article>
+  {coMucLuc && <HopMucLuc headings={mucLuc} moc=".dau + .ml-hep" anTu={66} />}
 </Base>
 <style>
   .dau { padding: 1.5rem 0 1rem; border-bottom: 1px solid var(--ke); }
@@ -134,13 +153,25 @@ const moVN = tatCaMo
   .chip a:hover, .chip a:focus-visible { color: var(--muc); border-color: var(--phu); background: color-mix(in oklab, var(--ke) 30%, var(--nhan)); }
   .chip .da-mo { font-weight: 400; color: var(--phu); }
   .them-vn { margin-top: 0.75rem; }
+  /* Nút luyện: như nút ở trang mỏ (bo tròn, nền tối), không gạch chân, không mũi tên */
+  .luyen { margin: 1.25rem 0 0; }
+  .nut-luyen { box-shadow: none; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.5rem 1.15rem; border-radius: 1.5rem; background: var(--muc); color: var(--nhan); font-weight: 500; text-decoration: none; }
+  .nut-luyen:hover { color: var(--nhan); background: color-mix(in oklab, var(--muc) 85%, var(--lien-ket)); }
+  .nut-luyen:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
   /* Cột tên hàng dính trái khi bảng cuộn ngang trong khung */
   .dat-canh :global(.cuon) { margin-top: 1rem; }
   .dat-canh :global(.so-sanh tr > :first-child) { position: sticky; left: 0; z-index: 1; background: var(--nhan); box-shadow: inset -1px 0 0 var(--ke); }
   .noi-dung { max-width: 42rem; min-width: 0; }
   .than { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr); }
   .ben { padding-top: 1.5rem; }
+  /* Dưới 66rem: mục lục gập ngay dưới đầu trang thay cho cột bên (cột bên nằm sau các khối khung trang) */
+  .wrap > :global(.ml-hep) { margin-top: 1.5rem; padding: 0.5rem 0.9rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; max-width: 38rem; }
+  @media (max-width: 65.99rem) {
+    .ben { display: none; }
+    .wrap.chua-nut { padding-bottom: 4.5rem; }
+  }
   @media (min-width: 66rem) {
+    .wrap > :global(.ml-hep) { display: none; }
     .than { grid-template-columns: minmax(0, 42rem) 15rem; justify-content: space-between; }
     .ben { grid-column: 2; grid-row: 1; position: sticky; top: 1.5rem; align-self: start; padding-top: 2.5rem; max-height: calc(100dvh - 3rem); overflow-y: auto; overscroll-behavior: contain; }
   }

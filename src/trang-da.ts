@@ -1,7 +1,9 @@
 // Logic riêng cho trang chi tiết đá (src/pages/da/[slug].astro): chọn ảnh mở đầu,
 // khớp mục "Dễ nhầm với" với trang đá, sắp chủ đề liên quan.
-import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
-import { layGhiCong, chuGhiCong } from './ghi-cong-anh';
+// astro:content nạp lười trong hàm để test node import được phần thuần (taoKhopDeNham, taoTimThuatNgu).
+import type { CollectionEntry } from 'astro:content';
+
+const noiDung = () => import('astro:content');
 
 export type AnhMoDau = { src: string; alt: string; ghiCong?: string; nguonAnh?: string };
 
@@ -14,6 +16,8 @@ const ANH_MD = /!\[([^\]]*)\]\(\s*<?([^\s)>]+)>?(?:\s+"([^"]*)")?\s*\)/;
  * Ảnh giữa bài không bao giờ bị kéo lên. Không có gì thì trả undefined (trang giữ icon).
  */
 export async function chonAnhMoDau(entry: CollectionEntry<'da'>): Promise<AnhMoDau | undefined> {
+  const { getEntry } = await noiDung();
+  const { layGhiCong, chuGhiCong } = await import('./ghi-cong-anh');
   const { data } = entry;
   let anh: { src: string; alt: string } | undefined;
   if (data.anhBia) {
@@ -95,17 +99,22 @@ export function taoTimThuatNgu(ds: ThuatNguVao[]) {
   };
 }
 
+type MucDeNham = { ten: string; da?: string | null; nhom?: string | null; cachPhanBiet?: string };
+type DaVao = { id: string; data: { ten: string; tenEn?: string; tenViet?: string; tenKhac?: string[] } };
+type NhomVao = { id: string; data: { ten: string; tenEn?: string; tenViet?: string } };
+
 /**
  * Mỗi mục deNham → trang đá nếu có: trường `da` designer chọn, không thì khớp đúng tên
- * (phần trước "(" hoặc ",") với tên tiếng Việt / tiếng Anh của một trang đá. Không khớp lỏng theo tiền tố
- * để "Ngọc lục bảo tổng hợp" không bị nối nhầm sang trang ngọc lục bảo thiên nhiên.
+ * (phần trước "(" hoặc ",") với tên chính / tiếng Anh / tiếng Việt / tên khác của một trang đá. Không khớp lỏng
+ * theo tiền tố để "Ngọc lục bảo tổng hợp" không bị nối nhầm sang trang ngọc lục bảo thiên nhiên.
+ * Hàm thuần: nhận sẵn danh sách đá, nhóm, thuật ngữ; trả hàm khớp cho từng trang đá.
  */
-export async function khopDeNham(entry: CollectionEntry<'da'>) {
-  const tatCa = await getCollection('da');
-  const theoTen = new Map<string, CollectionEntry<'da'>>();
-  for (const d of tatCa) {
-    for (const t of [d.data.ten, d.data.tenEn, d.data.tenViet]) if (t && !theoTen.has(chuan(t))) theoTen.set(chuan(t), d);
-  }
+export function taoKhopDeNham<D extends DaVao, N extends NhomVao>(tatCa: D[], tatCaNhom: N[], thuatNgu: ThuatNguVao[]) {
+  const theoTen = new Map<string, D>();
+  const themTen = (t: string | undefined, d: D) => { if (t && !theoTen.has(chuan(t))) theoTen.set(chuan(t), d); };
+  for (const d of tatCa) for (const t of [d.data.ten, d.data.tenEn, d.data.tenViet]) themTen(t, d);
+  // Tên khác ("Spessartite" của spessartine) xét sau mọi tên chính, để không chiếm tên chính của đá khác.
+  for (const d of tatCa) for (const t of d.data.tenKhac ?? []) themTen(t, d);
   const theoId = new Map(tatCa.map((d) => [d.id, d]));
   // "Topaz xanh lam", "Spinel đỏ", "Zircon nâu cam": tên đá + chỉ toàn từ chỉ màu/biến thể → vẫn là trang đá đó.
   // Có chữ khác ("tổng hợp", "giả", "nhuộm"…) thì không nối.
@@ -116,16 +125,17 @@ export async function khopDeNham(entry: CollectionEntry<'da'>) {
     const du = k.slice(goc.length).trim().split(' ');
     return du.every((w) => TU_MAU.has(w)) ? theoTen.get(goc) : undefined;
   };
-  // Trang nhóm: trường `nhom` designer chọn, rồi tên đúng của nhóm (phần trước "(" của tên nhóm, vd. "Garnet"),
+  // Trang nhóm: trường `nhom` designer chọn, rồi tên đúng của nhóm (tên chính, tên Việt, tên tiếng Anh; phần trước "("),
   // rồi tên nhóm + chỉ toàn từ chỉ màu ("Thạch anh không màu", "Beryl lục"). Mục đá tổng hợp, nhuộm, chiếu xạ,
   // phủ, giả, nhân tạo thì không nối, kể cả khi đã chọn nhóm.
-  const tatCaNhom = await getCollection('nhom');
   const nhomTheoId = new Map(tatCaNhom.map((n) => [n.id, n]));
-  const nhomTheoTen = new Map<string, CollectionEntry<'nhom'>>();
-  for (const n of tatCaNhom) {
-    const t = chuan(n.data.ten.split('(')[0]);
+  const nhomTheoTen = new Map<string, N>();
+  const themNhom = (s: string | undefined, n: N) => {
+    const t = s ? chuan(s.split('(')[0]) : '';
     if (t && !nhomTheoTen.has(t)) nhomTheoTen.set(t, n);
-  }
+  };
+  for (const n of tatCaNhom) themNhom(n.data.ten, n);
+  for (const n of tatCaNhom) { themNhom(n.data.tenViet, n); themNhom(n.data.tenEn, n); }
   const tenNhomDai = [...nhomTheoTen.keys()].sort((x, y) => y.length - x.length);
   const timNhom = (muc: { ten: string; nhom?: string | null }) => {
     const tu = ` ${chuan(chuan(muc.ten).replace(/[^\p{L}\s]/gu, ' '))} `;
@@ -138,8 +148,8 @@ export async function khopDeNham(entry: CollectionEntry<'da'>) {
     if (!goc) return undefined;
     return dau.slice(goc.length).trim().split(' ').every((w) => TU_MAU.has(w)) ? nhomTheoTen.get(goc) : undefined;
   };
-  const timThuatNgu = taoTimThuatNgu(await getCollection('thuatNgu'));
-  return entry.data.deNham.map((muc) => {
+  const timThuatNgu = taoTimThuatNgu(thuatNgu);
+  return <M extends MucDeNham>(entry: { id: string; data: { deNham: M[] } }) => entry.data.deNham.map((muc) => {
     let da = muc.da ? theoId.get(muc.da) : undefined;
     if (!da) da = theoTen.get(chuan(muc.ten.split(/[(,]/)[0])) ?? theoMau(chuan(muc.ten.split(/[(,]/)[0]));
     if (da?.id === entry.id) da = undefined;
@@ -154,7 +164,7 @@ export async function khopDeNham(entry: CollectionEntry<'da'>) {
         else if (c === ')') mo = Math.max(0, mo - 1);
         else if (k === muc.ten.length || (c === ',' && mo === 0)) { doan.push([sau, k]); sau = k + 1; }
       }
-      const tenTrang = [da.data.ten, da.data.tenEn, da.data.tenViet].filter(Boolean).map((t) => chuan(t!));
+      const tenTrang = [da.data.ten, da.data.tenEn, da.data.tenViet, ...(da.data.tenKhac ?? [])].filter(Boolean).map((t) => chuan(t!));
       const hit = doan.length > 1 ? doan.find(([a, b]) => tenTrang.some((t) => chuan(muc.ten.slice(a, b)).includes(t))) : undefined;
       if (hit) {
         const a = hit[0] + (muc.ten.slice(hit[0], hit[1]).length - muc.ten.slice(hit[0], hit[1]).trimStart().length);
@@ -182,6 +192,12 @@ export async function khopDeNham(entry: CollectionEntry<'da'>) {
   });
 }
 
+/** Khớp "Dễ nhầm với" của một trang đá. */
+export async function khopDeNham(entry: CollectionEntry<'da'>) {
+  const { getCollection } = await noiDung();
+  return taoKhopDeNham(await getCollection('da'), await getCollection('nhom'), await getCollection('thuatNgu'))(entry);
+}
+
 // Thân bài bỏ đường dẫn ảnh/link và thẻ Markdoc, để "ruby" trong "/images/thu-vien/ruby-…/" không bị tính là nhắc tên.
 const chuThan = (b: string) => chuan(b.replace(/\]\([^)]*\)/g, ']').replace(/\{%[^%]*%\}/g, ' '));
 const coTu = (than: string, t: string) =>
@@ -207,6 +223,7 @@ export function mucNhacDa(body: string | undefined, da: CollectionEntry<'da'>): 
  */
 const CHU_DE_TOI_DA = 8;
 export async function sapChuDe(entry: CollectionEntry<'da'>) {
+  const { getCollection, getEntry } = await noiDung();
   const ds = (await getCollection('chuDe'))
     .filter((c) => c.data.daLienQuan.includes(entry.id))
     .map((c) => ({ c, nhac: mucNhacDa(c.body, entry), so: c.data.daLienQuan.length }))
@@ -225,6 +242,7 @@ export async function sapChuDe(entry: CollectionEntry<'da'>) {
  * hoặc nhắc tên), đá có link lên trước. Đá gắn nhầm (bài ngũ hành gắn topaz mà không nhắc) không hiện.
  */
 export async function daTrongChuDe(c: CollectionEntry<'chuDe'>) {
+  const { getCollection } = await noiDung();
   return (await getCollection('da'))
     .filter((d) => c.data.daLienQuan.includes(d.id))
     .map((d) => ({ d, nhac: mucNhacDa(c.body, d) }))

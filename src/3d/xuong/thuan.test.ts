@@ -1,7 +1,7 @@
 // Thử phần thuần của sân khấu Xưởng: node --test src/3d/xuong/thuan.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buocThang, cuaSoToanThang, gocTrucLuongSac, LECH_BANG_MAU, cachVuaKhung, chietSuatVe, daSac3D, kepQuyDao, phanCuc3D, quangTinh3D, thongSoTuDa, tienToi, viTriMay, type DaSanKhau } from './thuan.ts';
+import { buocThang, cuaSoToanThang, gocTrucLuongSac, huongDenButXuong, LECH_BANG_MAU, cachVuaKhung, chietSuatVe, daSac3D, kepQuyDao, phanCuc3D, quangTinh3D, thongSoTuDa, tienToi, viTriMay, type DaSanKhau } from './thuan.ts';
 import { DE_DICH, deltaE76Hex } from '../hieu-ung/cong-thuc.ts';
 
 const so = (min: number, max = min) => ({ goc: `${min}`, min, max, doan: [{ min, max }], co: [], ghiChu: [] });
@@ -86,4 +86,31 @@ test('khúc xạ kế: toàn thang 1,35 → giới hạn, bước số đọc đ
   assert.deepEqual(buocThang(1.68, 1.75, 300), { so: 0.01, vach: 0.005 });
   const r = buocThang(1.35, 1.81, 120); // điện thoại: thị kính nhỏ
   assert.ok(r.so * (120 / 0.46) >= 18 && r.vach <= r.so);
+});
+
+test('v8 3D-6: hướng đèn bút Xưởng đổi theo trường, vector đơn vị, quay theo máy quay, không NaN', () => {
+  const dai = (v: number[]) => Math.hypot(v[0]!, v[1]!, v[2]!);
+  const khong = [0, 0, 0, 1];
+  // Máy quay quay 90° quanh trục đứng (y): [0, sin45°, 0, cos45°].
+  const s = Math.SQRT1_2;
+  const quay = [0, s, 0, s];
+  for (const q of [khong, quay, [0.1, 0.7, -0.2, 0.68]]) {
+    const toi = huongDenButXuong('toi', q), sang = huongDenButXuong('sang', q);
+    for (const v of [toi, sang]) {
+      assert.ok(v.every(Number.isFinite));
+      assert.ok(Math.abs(dai(v) - 1) < 1e-9);
+    }
+    const dot = toi[0] * sang[0] + toi[1] * sang[1] + toi[2] * sang[2];
+    assert.ok(dot < 0.9, `trường sáng/tối phải khác hướng (cos ${dot})`);
+  }
+  // Không quay: trường sáng chiếu dọc trục nhìn (hệ máy quay [0, 0, -1]).
+  assert.deepEqual(huongDenButXuong('sang', khong).map((x) => +x.toFixed(9) + 0), [0, 0, -1]);
+  // Quay 90° quanh y: -z của máy quay thành -x thế giới.
+  const v = huongDenButXuong('sang', quay);
+  assert.ok(Math.abs(v[0] + 1) < 1e-9 && Math.abs(v[1]) < 1e-9 && Math.abs(v[2]) < 1e-9);
+  // Quaternion hỏng: vẫn ra vector đơn vị, không NaN.
+  for (const q of [[0, 0, 0, 0], [Number.NaN, 0, 0, 1], [Infinity, 0, 0, 1]]) {
+    const h = huongDenButXuong('toi', q);
+    assert.ok(h.every(Number.isFinite) && Math.abs(dai(h) - 1) < 1e-9);
+  }
 });

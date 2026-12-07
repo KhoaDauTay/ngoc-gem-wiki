@@ -2,10 +2,13 @@
 // cho một viên đá, nhìn gần từ trên như qua thị kính; lớp bao thể theo độ sâu của bàn (da/bao-the.ts, chỉ import):
 // ba lớp, lớp lệch tiêu cự thì nhoè, đèn bút trường tối / trường sáng (HUONG_DEN_BUT). Kiểu bao thể do trang suy
 // từ chữ bài (kieuBaoThe); hình chỉ minh hoạ, chữ bài là dữ kiện. Kéo ngang = xoay đá.
+// v8 3D-6: hiện tượng của đá (ô loé opal, dải mắt mèo) theo hướng đèn bút của trường đang chọn (san.datNguonDen),
+// cùng hằng HUONG_DEN_BUT với kính lúp của bàn; đổi trường chỉ đổi uniform.
 import * as THREE from 'three';
 import { taoSanKhau, type DaSanKhau, type DaTrenSan } from './san-khau';
 import { taoBaoThe, type BaoTheV14, type TruongSang } from '../da/bao-the';
 import { hatGiong, type KieuBaoThe } from '../hop-dong';
+import { huongDenButXuong } from './thuan';
 
 export type DaLup = DaSanKhau & { baoThe: KieuBaoThe[]; catKhaiRo: boolean; kim3Huong?: boolean };
 
@@ -37,6 +40,13 @@ export function dungLup3D(cha: HTMLElement, o: { khiXoay(gocDo: number): void; n
   let truong: TruongSang = 'toi';
   let yawBao = Number.NaN;
   let nenToi: THREE.Scene['background'] = san.canh.background;
+  const qMay = new THREE.Quaternion();
+  const mangQ = [0, 0, 0, 1];
+  san.datNguonDen((out) => {
+    san.may.getWorldQuaternion(qMay);
+    mangQ[0] = qMay.x; mangQ[1] = qMay.y; mangQ[2] = qMay.z; mangQ[3] = qMay.w;
+    return out.set(...huongDenButXuong(truong, mangQ));
+  });
 
   const theo = san.them({
     capNhat(dt, t) {

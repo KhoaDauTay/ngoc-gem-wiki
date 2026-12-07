@@ -1,8 +1,9 @@
 ---
-// Nút Mục lục dính đáy + hộp thoại Mục lục trên điện thoại (trang đá, v7 PD-5 thêm trang chủ đề).
+// Nút Mục lục dính đáy + hộp thoại Mục lục trên điện thoại (trang đá, v7 PD-5 thêm trang chủ đề, v8 PD-3 trang nhóm, mỏ).
 // Nút hiện khi phần tử mốc (moc: thanh nút của trang đá, mục lục gập của trang chủ đề) đã cuộn lên khỏi màn hình.
 // Mọi nút [data-mo-ml] trên trang cùng mở một hộp. Chọn mục: đóng hộp, nhảy tới tiêu đề, đưa focus về tiêu đề.
-// anTu: bề rộng màn hình từ đó trang có mục lục ở cột bên, nút dính đáy ẩn. Không JS thì nút giữ `hidden`.
+// anTu: bề rộng màn hình từ đó trang có mục lục ở cột bên, nút dính đáy ẩn; 0 = không ẩn (trang mỏ, v8 PD-3:
+// cột bên là bản đồ). Không JS thì nút giữ `hidden`.
 import MucLuc from './MucLuc.astro';
 interface Muc { slug: string; text: string }
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
   them?: Muc[];
   mucCon?: string[];
   moc: string;
-  anTu?: 60 | 66;
+  anTu?: 0 | 60 | 66;
   gem?: string;
 }
 const { headings, them = [], mucCon = [], moc, anTu = 60, gem } = Astro.props;
