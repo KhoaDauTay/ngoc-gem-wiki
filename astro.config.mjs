@@ -222,6 +222,9 @@ export default defineConfig({
   // thư mục này sang .vercel/output/static, phần server nằm ở .vercel/output/server.
   build: { client: './' },
   adapter: vercel(),
+  // Worktree của agent (.claude/worktrees) và bản build không thuộc mã nguồn: dev server không theo dõi, kẻo một lần
+  // build trong worktree làm dev server nạp lại liên tục.
+  vite: { server: { watch: { ignored: ['**/.claude/**', '**/.vercel/**', '**/dist/**'] } } },
   fonts: [
     { ...beVietnam, weights: [400, 500, 600], styles: ['normal'] },
     { ...beVietnam, weights: [400], styles: ['italic'] },

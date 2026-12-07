@@ -1,23 +1,14 @@
 ---
-// Trang Đá quý (V11): cửa sổ kho kiểu trình duyệt tệp. Bộ lọc cũ (màu, độ cứng, nhóm, hệ tinh thể) thành
-// thư mục ở cây trái; link cũ dạng /da/?mau=…&nhom=… được Kho.astro đổi sang thư mục tương ứng.
+// Trang Đá quý (V11, toàn màn hình từ 2026-12-07): cửa sổ kho kiểu trình duyệt tệp lấp phần dưới đầu trang, trang ngoài
+// không cuộn (Base toanMan). Bộ lọc cũ (màu, độ cứng, nhóm, hệ tinh thể) là thư mục ở cây trái; link cũ dạng
+// /da/?mau=…&nhom=… được Kho.astro đổi sang thư mục tương ứng.
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Kho from '../../components/Kho.astro';
 
 const soDa = (await getCollection('da')).length;
 ---
-<Base title="Đá quý — Ngọc" description={`${soDa} loại đá quý: duyệt theo nhóm, màu, độ cứng, hệ tinh thể và mỏ ở Việt Nam; xem trước thông số và mở trang chi tiết.`}>
-  <div class="wrap dau">
-    <h1>Đá quý</h1>
-    <p class="dan">{soDa} loại đá. Lọc theo nhóm, màu, độ cứng hay mỏ; bấm một viên để xem nhanh.</p>
-  </div>
+<Base toanMan title="Đá quý — Ngọc" description={`${soDa} loại đá quý: duyệt theo nhóm, màu, độ cứng, hệ tinh thể và mỏ ở Việt Nam; xem trước thông số và mở trang chi tiết.`}>
+  <h1 class="an-chu">Đá quý: kho {soDa} loại đá</h1>
   <Kho />
 </Base>
-
-<style>
-  .dau { padding: 1rem 0 0.75rem; }
-  h1 { font-size: clamp(2rem, 5vw, 2.75rem); margin: 0 0 0.25rem; }
-  .dan { max-width: 46rem; color: var(--phu); margin: 0; }
-  @media (max-width: 48rem) { .dan { font-size: 0.95rem; } }
-</style>
