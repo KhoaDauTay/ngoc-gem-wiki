@@ -24,9 +24,9 @@ import { taoBaoThe, type BaoTheV14, type TruongSang } from '../da/bao-the';
 import { HUONG_DEN_BUT, LECH_LOP, dichBieuKien, tamBeMat, trucCMau } from '../da/lop-bao-the';
 import { hatGiong, LOP, type KieuBaoThe } from '../hop-dong';
 import { VIGNETTE, type TieuDiem } from '../nen/hau-ky';
-import { cachNhanDoiLup, coNhanDoiCanh, doTachCanhLup, NGUONG_THAY_NHAN_DOI, tienToi, type TrangThaiNhanDoi } from './thuan';
+import { cachNhanDoiLup, coNhanDoiCanh, doTachCanhLup, NGUONG_THAY_NHAN_DOI, tienToi, type DauBeMat, type TrangThaiNhanDoi } from './thuan';
 
-export type DaLup = DaSanKhau & { baoThe: KieuBaoThe[]; catKhaiRo: boolean; kim3Huong?: boolean };
+export type DaLup = DaSanKhau & { baoThe: KieuBaoThe[]; catKhaiRo: boolean; kim3Huong?: boolean; beMat?: DauBeMat[] };
 
 export type { TrangThaiNhanDoi };
 
@@ -81,6 +81,75 @@ function taoDom(): THREE.CanvasTexture | null {
   return t;
 }
 
+/**
+ * Dấu bề mặt bài ghi (thuan.ts dauBeMat), vẽ minh hoạ trên mặt viên ngọc trai (khối cầu, hinh.ts): chuỗi vết xước
+ * (đoạn ngắn gần song song), chỗ dẹt (mảng tròn mờ tiếp tuyến mặt cầu), gờ gợn (đường lượn sóng). Vị trí theo hạt
+ * giống của slug, ở nửa trên (phía máy quay). Chỉ khối cầu. Quy ước trình bày, không phải số đo.
+ */
+function dungDauBeMat(beMat: readonly DauBeMat[], r: number, rnd: () => number): THREE.Group | null {
+  if (!beMat.length || !(r > 0)) return null;
+  const nhom = new THREE.Group();
+  nhom.name = 'dau-be-mat';
+  const rMat = r * 1.004;
+  /** Điểm trên mặt cầu theo góc từ đỉnh và kinh độ. */
+  const diem = (vi: number, kinh: number, rr = rMat) =>
+    new THREE.Vector3(rr * Math.sin(vi) * Math.cos(kinh), rr * Math.cos(vi), rr * Math.sin(vi) * Math.sin(kinh));
+  const net = (mau: string, op: number) => new THREE.LineBasicMaterial({ color: mau, transparent: true, opacity: op, depthWrite: false });
+  if (beMat.includes('vet-xuoc')) {
+    const p: number[] = [];
+    for (let cum = 0; cum < 4; cum++) {
+      const vi0 = 0.15 + rnd() * 0.55, kinh0 = rnd() * Math.PI * 2, huong = rnd() * Math.PI;
+      const cs = Math.cos(huong), sn = Math.sin(huong);
+      for (let k = 0; k < 5; k++) {
+        const lech = (k - 2) * 0.022 + (rnd() - 0.5) * 0.008, dai = 0.12 + rnd() * 0.12;
+        const a = diem(vi0 + lech * cs - dai * sn, kinh0 + lech * sn + dai * cs);
+        const b = diem(vi0 + lech * cs + dai * sn, kinh0 + lech * sn - dai * cs);
+        p.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    nhom.add(new THREE.LineSegments(g, net('#4d443c', 0.95)));
+  }
+  if (beMat.includes('gon')) {
+    for (let k = 0; k < 2; k++) {
+      const vi0 = 0.3 + rnd() * 0.45, kinh0 = rnd() * Math.PI * 2;
+      const ds: THREE.Vector3[] = [];
+      for (let i = 0; i <= 40; i++) {
+        const t = i / 40;
+        ds.push(diem(vi0 + Math.sin(t * Math.PI * 6) * 0.025, kinh0 + (t - 0.5) * 0.7));
+      }
+      nhom.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ds), net('#5e554c', 0.85)));
+    }
+  }
+  if (beMat.includes('cho-det')) {
+    const vi0 = 0.2 + rnd() * 0.35, kinh0 = rnd() * Math.PI * 2;
+    const ban = r * 0.16;
+    const tam = diem(vi0, kinh0, Math.sqrt(Math.max(0, r * r - ban * ban)) + r * 0.006);
+    const m = new THREE.Mesh(
+      new THREE.CircleGeometry(ban, 32),
+      new THREE.MeshStandardMaterial({ color: '#bfb3a3', roughness: 0.9, metalness: 0, transparent: true, opacity: 0.9, depthWrite: false }),
+    );
+    m.position.copy(tam);
+    m.lookAt(tam.clone().multiplyScalar(2));
+    nhom.add(m);
+  }
+  // Vẽ sau đá và nắp độ sâu của đá (đá trong suốt vẽ đè lên vật thứ tự thấp hơn), trước khung kính.
+  nhom.traverse((o) => { o.renderOrder = LOP.NAP + 0.1; });
+  return nhom;
+}
+
+function boDauBeMat(nhom: THREE.Group | null) {
+  if (!nhom) return;
+  nhom.removeFromParent();
+  nhom.traverse((o) => {
+    const x = o as THREE.Mesh;
+    x.geometry?.dispose();
+    const vl = x.material as THREE.Material | THREE.Material[] | undefined;
+    if (Array.isArray(vl)) vl.forEach((v) => v.dispose()); else vl?.dispose();
+  });
+}
+
 export function dungLup3D(cha: HTMLElement, o: { khiXoay(gocDo: number): void; nhan?: string; khiNhanDoi?(t: TrangThaiNhanDoi): void }): Lup3D {
   const san = taoSanKhau(cha, {
     keo: 'da',
@@ -94,6 +163,7 @@ export function dungLup3D(cha: HTMLElement, o: { khiXoay(gocDo: number): void; n
   const giam = () => nc.giam.matches;
   let da: DaTrenSan | null = null;
   let bt: BaoTheV14 | null = null;
+  let beMatNhom: THREE.Group | null = null;
   let truong: TruongSang = 'toi';
   let yawBao = Number.NaN;
 
@@ -412,6 +482,8 @@ export function dungLup3D(cha: HTMLElement, o: { khiXoay(gocDo: number): void; n
       if (!moi) return;
       bt?.huy();
       bt = null;
+      boDauBeMat(beMatNhom);
+      beMatNhom = null;
       da = moi;
       moi.mesh.geometry.computeBoundingSphere();
       banKinhKhoi = moi.mesh.geometry.boundingSphere?.radius ?? 1;
@@ -430,6 +502,16 @@ export function dungLup3D(cha: HTMLElement, o: { khiXoay(gocDo: number): void; n
       tsDaGui = [Number.NaN, Number.NaN];
       apDen();
       goc.add(bt.nhom);
+      // Dấu bề mặt (ngọc trai): chỉ khi khối là mặt cầu (kieu 'ngoc-trai', hinh.ts); bán kính = bán kính bao của hình
+      // (khối cầu tâm ở gốc khối), cùng hệ toạ độ khối với bao thể.
+      if (d.beMat?.length && d.kieu === 'ngoc-trai') {
+        beMatNhom = dungDauBeMat(d.beMat, banKinhKhoi, hatGiong(hatSlug(d.slug) ^ 0x5bd1));
+        if (beMatNhom) {
+          const tam = moi.mesh.geometry.boundingSphere?.center;
+          if (tam) beMatNhom.position.copy(tam);
+          goc.add(beMatNhom);
+        }
+      }
       dungCanh(moi, goc, d.slug);
       moi.vatLieu.datTruongLup(kSangHien >= 0.5 ? 'sang' : 'toi');
       san.hauKy.datTieuDiem(td);
@@ -467,6 +549,8 @@ export function dungLup3D(cha: HTMLElement, o: { khiXoay(gocDo: number): void; n
       nhomCanh.removeFromParent(); hinhCanh?.dispose(); hinhRong.dispose(); vlCanh.dispose();
       bt?.huy();
       bt = null;
+      boDauBeMat(beMatNhom);
+      beMatNhom = null;
       da = null;
       san.huy();
     },

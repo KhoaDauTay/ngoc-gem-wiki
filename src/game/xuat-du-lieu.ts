@@ -192,7 +192,7 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
       const quangPho = quangPhoTuBai(e.body);
       const chelsea = chelseaTuBai(e.body);
       const goc2V = goc2VTuBai(e.body);
-      const thuKimCuong = thuKimCuongCua(d.ten, thuKC);
+      const thuKimCuong = thuKimCuongCua([d.ten, d.tenViet, d.tenEn], thuKC);
       const themXuong: ThemXuongDa = {
         ...(quangPho ? { quangPho } : {}),
         ...(chelsea ? { chelsea } : {}),

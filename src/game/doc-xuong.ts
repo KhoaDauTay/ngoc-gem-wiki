@@ -343,9 +343,18 @@ export function docBaiThuKimCuong(than: string | undefined): HangThuKimCuong[] {
   })).filter((h) => h.ten);
 }
 
-/** Hàng bảng thử kim cương thuộc đá có tên `ten` (tên hàng bắt đầu bằng tên đá). */
-export const thuKimCuongCua = (ten: string, hang: HangThuKimCuong[]) =>
-  hang.filter((h) => thuong(h.ten).startsWith(`${thuong(ten)} `) || thuong(h.ten) === thuong(ten));
+/**
+ * Hàng bảng thử kim cương thuộc đá có một trong các tên `ten` (tên quốc tế, tên Việt…): tên hàng là đúng tên đó,
+ * hoặc bắt đầu bằng tên đó rồi tới dấu cách hay dấu phẩy ("Kim cương tự nhiên…" của Diamond/Kim cương,
+ * "Moissanite tổng hợp" của Moissanite). Tên rỗng bỏ qua.
+ */
+export const thuKimCuongCua = (ten: string | readonly (string | null | undefined)[], hang: HangThuKimCuong[]) => {
+  const ds = (typeof ten === 'string' ? [ten] : ten).map((t) => thuong(t ?? '').trim()).filter(Boolean);
+  return hang.filter((h) => {
+    const t = thuong(h.ten);
+    return ds.some((x) => t === x || t.startsWith(`${x} `) || t.startsWith(`${x},`));
+  });
+};
 
 // ---------- Cặp deNham một chiều (npm run kiem cảnh báo, bao-cao-thong-so --thieu liệt kê) ----------
 export type DaDeNham = { slug: string; nhom?: string | null; deNham?: { da?: string | null; nhom?: string | null }[] | null };

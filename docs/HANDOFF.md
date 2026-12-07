@@ -67,7 +67,7 @@ Kiểm trước khi commit: `npm run kieu`, test node (`node --experimental-stri
 2. **PWA mới lên:** xem bản thật trên điện thoại: cài được (manifest), offline mở được Phòng kiểm định, "Có bản mới" hiện sau lần designer lưu bài kế tiếp, `/keystatic` vẫn đăng nhập và lưu bình thường. Có trục trặc thì gỡ: bỏ integration trong `astro.config.mjs` và thêm SW tự huỷ (`self.registration.unregister()`) ở `/sw.js`, đừng chỉ xoá file (SW cũ vẫn chạy trên máy người đọc).
 3. **Theo dõi góp ý game sau `f7673f1`.** Còn ai lọc nhanh bằng cách chọn lần lượt bốn nghi vấn không. Nếu chủ dự án thấy vẫn dễ, hỏi lại hướng; ghi chú cũ: chặn số lượt đo không giải quyết (một cốc + bảng đã đủ lọc).
 4. **IndexedDB:** bản localStorage cũ của `ngoc-lich-su`, `ngoc-ho-so`, `ngoc-ban-doi`, `ngoc-phieu-phan-cap` vẫn giữ để quay lại được. IndexedDB lên ngày 2026-12-07; khoảng cuối tháng 12 nếu không có lỗi thì xoá trong `kho-lon.ts`.
-5. **Khoảng trống còn lại:** bao thể của hematite, pyrite, uvarovite, jet, onyx (Gemology Project, IGS không ghi gì về bao thể; cần sách in như Webster *Gems*, O'Donoghue *Gems*, hay G&G "Identifying black opaque gems"); nhân đôi cạnh giác của kunzite chưa có nguồn nói thẳng; **bút thử kim cương vào bàn đôi** cần quyết trước: có viết trang đá cho moissanite, cubic zirconia (vật liệu tổng hợp) không, và nếu có thì loại chúng khỏi nhóm mẫu ca kiểm định, sửa các test và chữ đếm 107 đá; lỗi kéo sợi chỉ khúc xạ kế chưa tái hiện (đã thử Xưởng ba kiểu kéo, Chrome thường, 2026-12-08); K4 (phép lab nâng cao) đã bỏ, xem `docs/game/co-che-moi.md` mục 7. Ảnh tham chiếu 3D: so với `docs/anh-tham-chieu-3d/` sau mỗi lần đổi three hay shader.
+5. **Khoảng trống còn lại:** bao thể của hematite, pyrite, uvarovite, jet, onyx (Gemology Project, IGS không ghi gì về bao thể; cần sách in như Webster *Gems*, O'Donoghue *Gems*, hay G&G "Identifying black opaque gems"); nhân đôi cạnh giác của kunzite chưa có nguồn nói thẳng; lỗi kéo sợi chỉ khúc xạ kế chưa tái hiện (đã thử Xưởng ba kiểu kéo, Chrome thường, 2026-12-08); K4 (phép lab nâng cao) đã bỏ, xem `docs/game/co-che-moi.md` mục 7. Ảnh tham chiếu 3D: so với `docs/anh-tham-chieu-3d/` sau mỗi lần đổi three hay shader.
 6. **Dọn ổ F:\ (chủ dự án tự xoá, agent bị chặn `rm` trên F:\):** các file `F:\wt-*-build.log`, `wt-*.txt`, thư mục `F:\wt-v15` nếu không dùng.
 
 ### Chờ chủ dự án xem
@@ -75,7 +75,7 @@ Kiểm trước khi commit: `npm run kieu`, test node (`node --experimental-stri
 - **Nguồn quang phổ, UV còn thiếu** (v7 NC-3): quang phổ ở larimar, musgravite, obsidian, uvarovite; UV ở charoite, uvarovite, thạch anh khói. Cần sách in (Liddicoat *Handbook of Gem Identification*, Webster *Gems*, Henn & Milisenda *Gemmological Tables*) hoặc PDF G&G Summer 1997 Gem News, Spring 2001 Lab Notes cho musgravite. nβ của andalusite, iolite: số nguồn nằm ngoài dải chiết suất của bài.
 - Hiệu ứng **bọt khí ở cân thuỷ tĩnh** (mẫu 0,03–0,06 ct).
 - **Chữ viết tắt O, Y, G, V** ở sổ màu (so màu): có đủ rõ cho người mới không.
-- **Dữ liệu mỏng** ở Xưởng: kính quang phổ chỉ 29/51 đá có số nm; Chelsea chỉ 7 đá; thử kim cương dùng khay 7 đá riêng.
+- **Dữ liệu mỏng** ở Xưởng: kính quang phổ chỉ 29/51 đá có số nm; Chelsea chỉ 7 đá; thử kim cương dùng khay 7 viên riêng (kim cương, moissanite, cubic zirconia có trang đá từ 2026-12-07, vào bàn đôi).
 - Màn đen chất lỏng nặng: cần thử trên iPhone thật.
 - **Bản gốc độ phân giải cao** của infographic demantoid "đuôi ngựa" (`ngoc-hong-luu-demantoid-bao-the-duoi-ngua`, đang 206×206 px). 6 ảnh hẹp khác đã là bản lớn nhất trên Commons (`decision.md`, v5 PD-8).
 
