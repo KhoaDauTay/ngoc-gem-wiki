@@ -136,9 +136,12 @@ Làm theo báo cáo review sản phẩm (`docs/nang-cap/review-san-pham.md`).
 - **3D:** đá không còn tối trong kính lúp ở bậc Thấp; số trên thang thị kính khúc xạ kế lớn và sắc hơn.
 - **/mo/?da=** mở thẳng đá ở phần "Hiện thêm" thì cuộn tới bản đồ.
 
+## Kiểm kiểu
+- Cài `typescript`, `@astrojs/check`, `@types/node`, `@types/three` (chỉ lúc phát triển). Lệnh mới `npm run kieu`.
+- Lần chạy đầu 458 lỗi, phần lớn do thiếu khai báo kiểu; sửa hết còn 0. Một lỗi thật: tuỳ chọn `maxLeafSize` của three-mesh-bvh không tồn tại nên vốn bị bỏ qua; bỏ đi, hình 3D không đổi.
+
 ## Còn treo
 - Chưa xem bản deploy v8.6.
-- Chưa có typecheck: máy chưa cài `typescript`, cần chủ dự án đồng ý.
 - Chưa chụp ảnh mẫu 3D để so sánh.
 - 17 đá chưa có bao thể vì chưa có nguồn.
 - Lỗi kéo sợi chỉ ở khúc xạ kế chưa tái hiện được.

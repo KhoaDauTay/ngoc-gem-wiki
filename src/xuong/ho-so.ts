@@ -79,7 +79,7 @@ export function baiGhiCho(ma: MaXuong, d: DaGame): string[] {
     case 'chelsea':
       return (them.chelsea?.hang ?? []).map((h) => h.chu).filter(Boolean);
     case 'so-mau': {
-      const ten = d.mauSac.map((m) => MAU_SAC.find((x) => x.value === m)?.label).filter((x): x is string => !!x);
+      const ten = d.mauSac.map((m) => MAU_SAC.find((x) => x.value === m)?.label).filter((x): x is NonNullable<typeof x> => !!x);
       return ten.length ? [hoa(ten.join(', ').toLocaleLowerCase('vi'))] : [];
     }
     case 'thu-kim-cuong':

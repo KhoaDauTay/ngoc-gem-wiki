@@ -27,7 +27,7 @@ test('brilliant: 57 giác + 16 mặt gờ, đúng góc vương miện, đáy, m�
   for (const v of bezel) assert.ok(Math.abs(nghieng(v) - TI_LE_BRILLIANT.vuongMien) < 0.05, `bezel ${nghieng(v)}`);
   // Mặt bàn ngang.
   assert.equal(mat.filter((v) => v.y > 0.999).length, 1);
-  const k = khoiDa({ mau: '#ffffff', kieu: 'tron', tho: false }, () => 0.5);
+  const k = khoiDa({ mau: '#ffffff', kieu: 'tron' as const, tho: false, ior: null, tanSac: null }, () => 0.5);
   const yBan = TI_LE_BRILLIANT.go + (1 - TI_LE_BRILLIANT.ban) * Math.tan((34.5 * Math.PI) / 180);
   assert.ok(Math.abs(k.dinh - yBan) < 1e-4);
   assert.ok(Math.abs(k.day - (0.03 + Math.tan((40.8 * Math.PI) / 180))) < 1e-4);
@@ -37,7 +37,7 @@ test('brilliant: 57 giác + 16 mặt gờ, đúng góc vương miện, đáy, m�
 });
 
 test('mốc đỉnh/đáy gần V15 (bao thể, nhẫn, nhíp không lệch)', () => {
-  const k = khoiDa({ mau: '#ffffff', kieu: 'tron', tho: false }, () => 0.5);
+  const k = khoiDa({ mau: '#ffffff', kieu: 'tron' as const, tho: false, ior: null, tanSac: null }, () => 0.5);
   assert.ok(k.dinh > 0.28 && k.dinh < 0.36, `đỉnh ${k.dinh}`); // chấu che phủ mép mặt bàn ở 0,36
   assert.ok(k.dinh > 0.17 + 0.05, 'chấu lộ (đỉnh 0,17) thấp hơn mặt bàn');
   assert.ok(k.day > 0.8 && k.day < 0.95, `đáy ${k.day}`);
@@ -155,7 +155,7 @@ test('nhân đôi cạnh đáy (quyết định 4): chỉ khi bài ghi nhân đ�
   // không nhân đôi thì trùng.
   const mp = matPhangLoi(giacBrilliant())!;
   const p = new THREE.Vector3(0.2, 0.6, 0.1), d = new THREE.Vector3(0.05, -1, 0.02).normalize(), n = new THREE.Vector3(0, 1, 0);
-  const k = khoiDa({ mau: '#ffffff', kieu: 'tron', tho: false }, () => 0.5);
+  const k = khoiDa({ mau: '#ffffff', kieu: 'tron' as const, tho: false, ior: null, tanSac: null }, () => 0.5);
   p.y = k.dinh;
   const a = duongTiaKxg(mp, 1.925, p, d, n, 3)[0]!, b = duongTiaKxg(mp, 1.925 + z, p, d, n, 3)[0]!;
   const goc = doTheo(a.huong.angleTo(b.huong));

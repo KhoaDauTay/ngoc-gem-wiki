@@ -220,7 +220,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
             {noiBat.length > 0 && <li role="none"><a class="tm" role="treeitem" href={tm('noi-bat')} data-tm="noi-bat" aria-current={ht('noi-bat')}><i class="o-tm" style="--c:#c9a227"></i><span>Nổi bật</span><small>{noiBat.length}</small></a></li>}
             <li role="none"><a class="tm" role="treeitem" href={tm('so-do')} data-tm="so-do" aria-current={ht('so-do')}><i class="o-tm" style="--c:#b0663f"></i><span>Tra theo số đo</span></a></li>
             {NHANH.map((n) => (
-              <li class="nhanh" role="treeitem" aria-expanded={String(n.mo)} aria-labelledby={`nhanh-${n.ma}`}>
+              <li class="nhanh" role="treeitem" aria-expanded={n.mo ? 'true' : 'false'} aria-labelledby={`nhanh-${n.ma}`}>
                 <span class="nhanh-ten" id={`nhanh-${n.ma}`}>{n.ten}</span>
                 <ul role="group">
                   {n.muc.map((m) => <li role="none"><a class="tm" role="treeitem" href={tm(m.tm)} data-tm={m.tm}><i class="o-tm" style={`--c:${m.c}`}></i><span>{m.ten}</span><small>{m.so}</small></a></li>)}

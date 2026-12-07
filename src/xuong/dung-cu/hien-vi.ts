@@ -297,7 +297,7 @@ const dungCu: DungCuXuong = {
         tren.xoay.add(nhomBt);
       }
       const seed = [...`${tren.slug}:${m?.id ?? ''}`].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-      bt = lib.taoBaoThe(san.nguCanh, m?.kieu ?? [], ts.catKhaiRo, tren.khoi, lib.hatGiong(seed), ts.mau, {
+      bt = lib.taoBaoThe(san.nguCanh, m?.kieu ?? [], ts.catKhaiRo ?? false, tren.khoi, lib.hatGiong(seed), ts.mau, {
         ri: ts.ior, luongChiet: ts.luongChiet, nhanDoi: ts.nhanDoi,
       });
       nhomBt.add(bt.nhom);

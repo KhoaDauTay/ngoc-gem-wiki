@@ -6,7 +6,7 @@ import { HANG, hangKhongGhi, type HangDungCu, type KetQuaO, type KhayBan, type K
 
 const mau = (id: string, kieu: Partial<Record<HangDungCu, KieuO>>) => ({
   id, ten: id, khay: 'tu-nhien' as const, slugDa: 'x', href: '#', laDaKhac: false,
-  ketQua: Object.fromEntries(HANG.map((h) => [h.ma, { kieu: kieu[h.ma] ?? 'khong-ghi', cau: [] } satisfies KetQuaO])) as Record<HangDungCu, KetQuaO>,
+  ketQua: Object.fromEntries(HANG.map((h) => [h.ma, { kieu: kieu[h.ma] ?? 'khong-ghi', cau: [] } satisfies KetQuaO])) as unknown as Record<HangDungCu, KetQuaO>,
 });
 const khay = (...m: ReturnType<typeof mau>[]): KhayBan => ({ ma: 'tu-nhien', ten: '', laGi: '', bai: { ten: '', href: '' }, mau: m });
 

@@ -168,7 +168,7 @@ function ganHienTuong(kieu: string, o: TuyChonHieuUng): HieuUngVatLieu | null {
   if (!ma) return null;
   const at = THONG_SO_HT.anhTrang;
   const ts = ma === HT.opal ? THONG_SO_HT.opal : ma === HT.labrador ? THONG_SO_HT.labrador : null;
-  const sangGoc = ts ? ts.sang : at.sang;
+  const sangGoc: number = ts ? ts.sang : at.sang;
   const ior = o.ior != null && Number.isFinite(o.ior) && o.ior > 1 ? o.ior : 1.53;
   const u = {
     uHuDen: { value: HUONG_DEN.clone() },
@@ -210,8 +210,8 @@ export function ganHieuUng(kieu: string, o: TuyChonHieuUng = {}): HieuUngVatLieu
   const soDai = kieu === 'mat-meo' ? 1 : kieu === 'sao' ? 3 : 0;
   if (!soDai) return null;
   const td = soDai === 1 ? THONG_SO_DAI.matMeo : THONG_SO_DAI.sao;
-  const sangGoc = td.sang;
-  const suaGoc = td.sua;
+  const sangGoc: number = td.sang;
+  const suaGoc: number = td.sua;
   const ior = o.ior != null && Number.isFinite(o.ior) && o.ior > 1 ? o.ior : 1.53;
   // Hướng sợi bao thể trong hệ của đá (mặt phẳng ngang, vòm hướng +y): 0°, 60°, 120°.
   const T = [0, 60, 120].slice(0, soDai).map((d) => {

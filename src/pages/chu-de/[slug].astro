@@ -54,7 +54,7 @@ const kieuBia: 'dau' | 'giua' | 'ngoai' | undefined = !bia
     : h2Dau < 0 || trongBai.index! < h2Dau
       ? 'dau'
       : 'giua';
-if (kieuBia === 'dau') (Astro.locals as { anhMoDau?: string }).anhMoDau = bia;
+if (kieuBia === 'dau') (Astro.locals as { anhMoDau?: string }).anhMoDau = bia ?? undefined;
 const gcBia = bia ? await layGhiCong(bia) : undefined;
 const chuBia = ((trongBai && (trongBai[3] || trongBai[1])) || tvBia?.alt || data.ten).trim();
 // Ghi công ngắn như ảnh trong bài (AnhBai); cả dòng là link tới trang Commons.

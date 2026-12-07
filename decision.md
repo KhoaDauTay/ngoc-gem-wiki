@@ -4,6 +4,11 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-07 — Kiểm kiểu bằng astro check (chủ dự án đồng ý cài typescript)
+- Cài thêm (devDependencies): `typescript`, `@astrojs/check`, `@types/node`, `@types/three@~0.181` (khớp three 0.181; bản mới nhất 0.187 lệch API). Lệnh `npm run kieu`.
+- Không gắn vào `npm run build`: build Vercel chậm thêm, và lỗi kiểu không làm hỏng trang chạy thật. Chạy tay trước khi commit thay đổi lớn.
+- Sửa 31 lỗi còn lại sau khi có khai báo kiểu: chủ yếu thu hẹp kiểu (aria-* nhận 'true'/'false', số literal của uniform). `khuc-xa-bvh.ts`: `maxLeafSize` không có trong three-mesh-bvh 0.10 (tên đúng `targetLeafSize`, mặc định 10), vốn bị bỏ qua; bỏ tuỳ chọn, giữ mặc định để bậc Cao không đổi hình.
+
 ### 2026-12-07 — Xưởng: mẫu giả định và hồ sơ mẫu vật (review sản phẩm 3.4, 3.1)
 - **Mẫu giả định là một DaGame tổng hợp** (`src/xuong/gia-dinh.ts`, slug `gia-dinh`, tên "Mẫu giả định", màu xám trung tính): dụng cụ chạy đúng nhánh vật lý đang có (vachKhucXa, noiChim, A ÷ (A − W), doSangPhanCucDu), không viết vật lý mới. Chỉ điền trường dụng cụ đó đọc; không có trích bài, không có tên đá.
 - **Biến theo dụng cụ:** khúc xạ kế chiết suất 1,40–2,00 (bước 0,005) và lưỡng chiết 0–0,300 (bước 0,001); lưỡng chiết 0 là đẳng hướng, lớn hơn 0 là đơn trục dương (một ranh giới đứng yên, một ranh giới chạy khi xoay). Chất lỏng nặng, cân thuỷ tĩnh: tỷ trọng 2,00–5,00 (bước 0,01). Kính phân cực: đẳng hướng / đơn trục / lưỡng trục. Khoảng thanh là quy ước trang, không phải số ngọc học. Mặc định 1,600 / 0,010 / 3,00 / đơn trục (số tròn, không trùng đá nào).

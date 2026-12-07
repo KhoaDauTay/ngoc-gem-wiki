@@ -15,6 +15,7 @@ Người đăng bài là **designer, không viết code** → mọi nội dung p
 - `npm run dev` → site http://localhost:4321, soạn bài http://127.0.0.1:4321/keystatic (đăng nhập GitHub).
 - `npm run kiem` (`scripts/kiem-noi-dung.mjs`) kiểm tham chiếu mà Zod không thấy (slug, ảnh, mã thuật ngữ, link nội bộ). Chạy trước `build` và **chặn build khi có lỗi**; `dev` chạy với `--khong-chan` (chỉ in).
 - `npm run quet` (`scripts/quet-lien-ket.mjs`) quét link/neo nội bộ trong `.vercel/output/static`, chạy sau `npm run build` (không dùng dev server: dev có thể trả bản cũ).
+- `npm run kieu` (`astro check`, cần `typescript`, `@astrojs/check`, `@types/node`, `@types/three` khớp bản three) kiểm kiểu toàn dự án; chạy tay, không gắn vào build. Hiện 0 lỗi, giữ như vậy.
 - `node scripts/kiem-nhan-num.mjs` kiểm nhãn núm Xưởng (range/nút thiếu nhãn, `aria-pressed`); `node scripts/kiem-tuong-phan.mjs [--tat-ca]` in tỉ số tương phản WCAG của token và 107 màu đá. Cả hai chỉ in, không chặn build.
 - `dev`/`build` chạy `scripts/anh-nho.mjs`: sinh WebP 240/480/960/1280 (thêm bản đúng bề rộng gốc nếu 481–1280) cạnh ảnh + `src/anh-kich-thuoc.json` (đều gitignore). Bậc lớn khung 1280×1600, nén q72 hạ dần tới q48; đổi `PHIEN_BAN_NEN` để tạo lại. `src/anh.ts` `thongTinAnh` trả srcset/width/height.
 - Font **tự host** bằng Fonts API của Astro (`astro.config.mjs`), tập latin + vietnamese, phục vụ từ `/_astro/fonts`, không gọi Google Fonts lúc chạy.

@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 // Chỉ hai tập con latin + vietnamese (không latin-ext). Hai mục cùng name + cssVariable
 // được Astro gộp làm một họ, để chỉ khai báo đúng các kiểu đang dùng (không nhân chéo
 // mọi độ đậm với nghiêng). Literata không khai trục opsz nên lấy bản mặc định.
+/** @type {[string, ...string[]]} */
 const tapCon = ['latin', 'vietnamese'];
 const beVietnam = { name: 'Be Vietnam Pro', cssVariable: '--font-be-vietnam-pro', provider: fontProviders.google(), subsets: tapCon, fallbacks: ['system-ui', 'sans-serif'] };
 const literata = { name: 'Literata', cssVariable: '--font-literata', provider: fontProviders.google(), subsets: tapCon, fallbacks: ['Georgia', 'serif'] };
@@ -27,7 +28,14 @@ const DUONG_CACHE = ['/images/', '/icon-da/', '/ban-do/', '/logo.svg', '/favicon
 //    không có dấu / cuối. Danh sách đọc thẳng từ HTML đã build nên chỉ cần sửa bảng trong [...cu].astro.
 // Làm ở đây thay vì vercel.json: dự án deploy qua Build Output API, config.json do adapter sinh ra là nơi
 // Vercel đọc route; ghi thẳng vào đó thì chắc chắn có hiệu lực.
+/** @param {string} s */
 const thoat = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+/**
+ * @param {string} thuMuc
+ * @param {string} [goc]
+ * @param {[string, string][]} [kq]
+ * @returns {Promise<[string, string][]>}
+ */
 async function timChuyenHuong(thuMuc, goc = thuMuc, kq = []) {
   for (const muc of await readdir(thuMuc, { withFileTypes: true })) {
     const duong = join(thuMuc, muc.name);
@@ -41,6 +49,7 @@ async function timChuyenHuong(thuMuc, goc = thuMuc, kq = []) {
   }
   return kq;
 }
+/** @type {import('astro').AstroIntegration} */
 const cauHinhVercel = {
   name: 'ngoc-cau-hinh-vercel',
   hooks: {
@@ -60,7 +69,7 @@ const cauHinhVercel = {
           continue: true,
         })),
       ];
-      const i = cauHinh.routes.findIndex((r) => r.handle === 'filesystem');
+      const i = cauHinh.routes.findIndex((/** @type {{ handle?: string }} */ r) => r.handle === 'filesystem');
       cauHinh.routes.splice(i === -1 ? 0 : i, 0, ...them);
       await writeFile(tep, JSON.stringify(cauHinh, null, 2));
       logger.info(`Đã thêm ${chuyen.length} chuyển hướng và ${DUONG_CACHE.length} header cache vào config.json`);

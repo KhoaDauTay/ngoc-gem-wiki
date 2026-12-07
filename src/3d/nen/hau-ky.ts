@@ -666,8 +666,9 @@ export function taoHauKy(nc: NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void 
       const { fs, ok } = vaTronBloom(vl.fragmentShader);
       if (ok) {
         vl.fragmentShader = fs;
-        passRa.uniforms.tBloom = { value: bloom.anh };
-        passRa.uniforms.uBloomManh = bloom.uManh;
+        const uRa = passRa.uniforms as Record<string, { value: unknown }>;
+        uRa.tBloom = { value: bloom.anh };
+        uRa.uBloomManh = bloom.uManh;
         vl.needsUpdate = true;
       } else {
         console.warn('[hau-ky] không vá được OutputPass, bloom dùng lượt trộn riêng');

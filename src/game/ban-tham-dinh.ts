@@ -607,7 +607,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     boChon?.();
     boChon = null;
     canh = moi;
-    lopCanh = lop;
+    lopCanh = lop as HTMLDivElement;
     // Cảnh mới chưa vẽ được (3D đang biên dịch trước): giữ hình cũ bên dưới tới khi xong, tránh sân khấu trống.
     const hoanDoi = () => {
       if (canh !== moi) return;

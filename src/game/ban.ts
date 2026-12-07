@@ -1230,7 +1230,8 @@ export function caTuLuu(dl: DuLieuGame, x: unknown): CaBan | null {
     hatGiong: v.h, dapAn: v.da, ...(v.tap ? { chiDung: CHI_DUNG_TAP, tap: true } : {}), ...(typeof v.n === 'string' ? { nguonGoc: v.n } : {}),
     ...(typeof v.pc === 'string' ? { phaiCo: v.pc } : {}), ...(typeof v.nh === 'string' ? { nhom: v.nh } : {}),
   };
-  const dung = (c: CaBan | null) => !!c && c.dapAn.slug === v.da && c.nghiVan.map((d) => d.slug).join() === v.nv.join();
+  const nv = v.nv;
+  const dung = (c: CaBan | null) => !!c && c.dapAn.slug === v.da && c.nghiVan.map((d) => d.slug).join() === nv.join();
   // v7 GD-1: ca luyện mỏ dựng với mỏ (nghi vấn ưu tiên đá của mỏ); bản lưu trước v7 dựng không mỏ rồi gắn mỏ.
   let ca = mo ? taoCaBan(dl, undefined, { ...tc, mo }) : null;
   if (!dung(ca)) {

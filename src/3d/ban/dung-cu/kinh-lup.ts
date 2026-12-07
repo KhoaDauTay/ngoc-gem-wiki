@@ -159,7 +159,8 @@ export function dungKinhLup(nc: NguCanh, vl: VatLieuChung): KinhLup3D {
   };
   duongO.onBeforeRender = (renderer) => datDoPhanGiai(renderer);
   /** Đường thứ hai: dời theo thành phần của trục c vuông góc hướng nhìn; độ tách đổi px CSS ra đơn vị khối. */
-  duongE.onBeforeRender = (renderer, _canh, camera) => {
+  // LineSegments2 khai onBeforeRender(renderer) một tham số, nhưng three vẫn truyền đủ (renderer, cảnh, máy quay…).
+  (duongE as unknown as { onBeforeRender: (r: THREE.WebGLRenderer, c: THREE.Scene, m: THREE.Camera) => void }).onBeforeRender = (renderer, _canh, camera) => {
     datDoPhanGiai(renderer);
     if (camera !== nc.may || !mauCanh || !canhDay.parent) return;
     canhDay.matrixWorld.decompose(_p, _q, _s);

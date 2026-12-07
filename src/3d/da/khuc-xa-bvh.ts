@@ -247,7 +247,9 @@ export async function taoKhucXa(nc: NguCanh, khoi: KhoiDa, ts: ThongSoDa): Promi
   // BVH dựng trên bản sao (MeshBVH sắp lại chỉ số tam giác; không đụng hình của mesh đang vẽ).
   const hinh = khoi.hinh.clone();
   for (const ten of Object.keys(hinh.attributes)) if (ten !== 'position' && ten !== 'normal') hinh.deleteAttribute(ten);
-  const cauTruc = new MeshBVH(hinh, { maxLeafSize: 4 });
+  // three-mesh-bvh 0.10 không có maxLeafSize (tên đúng: targetLeafSize, mặc định 10); tuỳ chọn cũ vốn bị bỏ qua,
+  // giữ mặc định để hình bậc Cao không đổi.
+  const cauTruc = new MeshBVH(hinh);
   const bvh = new MeshBVHUniformStruct();
   bvh.updateFrom(cauTruc);
 

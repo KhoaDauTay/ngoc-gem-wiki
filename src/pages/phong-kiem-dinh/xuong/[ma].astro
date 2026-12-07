@@ -105,7 +105,7 @@ const nhung = {
               <div class="xg-gd-qt" role="group" aria-labelledby="xg-gd-qt-nhan">
                 <span id="xg-gd-qt-nhan">Quang tính</span>
                 {Object.entries(TEN_QT).map(([gt, chu]) => (
-                  <button type="button" class="xg-nut xg-nut-nho" data-gd-qt={gt} aria-pressed={String(gt === THAM_SO_DAU.qt)}>{chu}</button>
+                  <button type="button" class="xg-nut xg-nut-nho" data-gd-qt={gt} aria-pressed={gt === THAM_SO_DAU.qt ? 'true' : 'false'}>{chu}</button>
                 ))}
               </div>
             )}
