@@ -37,9 +37,11 @@ const nhomCo = NHOM_THUAT_NGU.filter((n) => n.value && ds.some((d) => d.data.nho
 
     <nav class="chu" aria-label="Chữ cái">{[...theoChu.keys()].map((c) => <a href={`#chu-${c}`} data-chu={c}>{c}</a>)}</nav>
     <p class="khong-co" hidden>Không có thuật ngữ nào khớp. Thử bớt chữ, hoặc chọn “Tất cả”.</p>
+    {/* Chiều cao ước lượng theo số mục (khoảng 8rem một mục ở màn hẹp) cho content-visibility: ước lượng
+        chung 40rem làm trang cao lệch cả chục nghìn px, bấm chữ cái nhảy sai chỗ. */}
     {[...theoChu].map(([c, dsChu]) => (
-      <section aria-labelledby={`chu-${c}`} data-chu={c}>
-        <h2 id={`chu-${c}`}>{c}</h2>
+      <section aria-labelledby={`chu-${c}`} data-chu={c} style={`--cao:${3.5 + dsChu.length * 8}rem`}>
+        <h2 id={`chu-${c}`} tabindex="-1">{c}</h2>
         {dsChu.map((t) => {
           const bai = gap.get(t.id) ?? [];
           return (
@@ -105,6 +107,68 @@ const nhomCo = NHOM_THUAT_NGU.filter((n) => n.value && ds.some((d) => d.data.nho
   khung.addEventListener('change', loc);
   // Trình duyệt khôi phục ô lọc/chip khi bấm Quay lại: lọc lại cho khớp.
   addEventListener('pageshow', () => { if (o.value || khung.querySelector('.chip input:checked:not([value=""])')) loc(); });
+
+  // Bấm chữ cái: các khối content-visibility giữa đường đi chỉ có chiều cao ước lượng, dựng xong thì cao khác đi
+  // và tiêu đề trôi khỏi chỗ. Cuộn tới rồi đo lại qua vài khung hình cho tới khi tiêu đề đứng yên ở đầu màn.
+  const thanhChu = document.querySelector<HTMLElement>('nav.chu')!;
+  const lechTren = () => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  let lanCuon = 0;
+  const cuonToi = (dich: HTMLElement) => {
+    const lan = ++lanCuon;
+    let con = 12, dung = 0;
+    const buoc = () => {
+      if (lan !== lanCuon) return;
+      const lech = dich.getBoundingClientRect().top - lechTren();
+      if (Math.abs(lech) > 1) { window.scrollBy({ top: lech, behavior: 'instant' }); dung = 0; } else dung++;
+      if (--con > 0 && dung < 3) requestAnimationFrame(buoc);
+    };
+    buoc();
+  };
+  // Người đọc tự cuộn hay bấm phím trong lúc đang chỉnh: dừng lại, không giành quyền cuộn.
+  for (const ev of ['wheel', 'touchstart', 'keydown'] as const) addEventListener(ev, () => lanCuon++, { passive: true });
+  thanhChu.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-chu]');
+    const dich = a && document.getElementById(`chu-${a.dataset.chu}`);
+    if (!a || !dich || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    history.pushState(null, '', `#chu-${a.dataset.chu}`);
+    dich.focus({ preventScroll: true });
+    cuonToi(dich);
+  });
+  // Mở thẳng /thuat-ngu/#chu-M hay #ten-thuat-ngu: chỉnh lại như trên sau khi trang dựng.
+  const theoNeo = () => {
+    let id = '';
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const dich = id ? document.getElementById(id) : null;
+    if (dich) cuonToi(dich);
+  };
+  if (location.hash) theoNeo();
+  addEventListener('popstate', theoNeo);
+
+  // Đánh dấu chữ cái của phần đang đọc và cuộn ngang thanh chữ để chữ đó luôn hiện.
+  let dangDanh: HTMLAnchorElement | undefined;
+  let henDanh = 0;
+  const danhDau = () => {
+    henDanh = 0;
+    const moc = lechTren() + 8;
+    let hienTai: string | undefined;
+    for (const p of phan) {
+      if (p.hidden) continue;
+      if (p.getBoundingClientRect().top <= moc) hienTai = p.dataset.chu; else break;
+    }
+    const a = hienTai ? nutChu.get(hienTai) : undefined;
+    if (a === dangDanh) return;
+    dangDanh?.removeAttribute('aria-current');
+    dangDanh = a;
+    if (!a) return;
+    a.setAttribute('aria-current', 'true');
+    // Thanh chữ dính (sticky) là khối định vị nên offsetLeft của chữ tính từ mép thanh.
+    const tr = a.offsetLeft, ph = tr + a.offsetWidth;
+    if (tr < thanhChu.scrollLeft + 8) thanhChu.scrollLeft = tr - 8;
+    else if (ph > thanhChu.scrollLeft + thanhChu.clientWidth - 8) thanhChu.scrollLeft = ph - thanhChu.clientWidth + 8;
+  };
+  addEventListener('scroll', () => { if (!henDanh) henDanh = requestAnimationFrame(danhDau); }, { passive: true });
+  danhDau();
 </script>
 <style>
   /* Thanh chữ cái dính ở đầu màn hình: chừa chỗ để link/ô đang focus và mục được nhắm tới không bị che (WCAG 2.4.11). */
@@ -143,13 +207,21 @@ const nhomCo = NHOM_THUAT_NGU.filter((n) => n.value && ds.some((d) => d.data.nho
   .chu a[hidden] { display: none; }
   .chu a:hover { border-color: var(--lien-ket); }
   .chu a:focus-visible { outline-offset: -3px; }
+  /* Chữ cái của phần đang đọc */
+  .chu a[aria-current] { background: var(--muc); border-color: var(--muc); color: #fff; }
+  /* Màn cảm ứng: chữ cái và chip cao 44px */
+  @media (pointer: coarse) {
+    .chu a { min-width: 2.75rem; height: 2.75rem; }
+    .chip label { min-height: 2.75rem; }
+  }
   /* Hơn 180 mục: khối chữ cái ngoài màn hình không dựng bố cục, không vẽ (auto nhớ chiều cao thật sau lần vẽ đầu).
      Chứa vẽ (paint containment) cắt mọi thứ tràn khỏi khối, nên chừa 6px hai bên cho viền focus của link (2px + lệch 3px).
      Chứa bố cục giữ lề trên của h2 trong khối: .chu bỏ lề dưới để khoảng cách tới khối đầu vẫn 2rem. */
   section {
     max-width: calc(44rem + 12px); padding-inline: 6px; margin-inline: -6px;
-    content-visibility: auto; contain-intrinsic-block-size: auto 40rem;
+    content-visibility: auto; contain-intrinsic-block-size: auto var(--cao, 40rem);
   }
+  h2:focus { outline: none; }
   h2 { font-size: 2rem; margin: 2rem 0 0.5rem; color: var(--lien-ket); scroll-margin-top: 4.5rem; }
   .muc { padding: 0.9rem 0; border-top: 1px solid var(--ke); }
   .muc:has(> h3:target) { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }

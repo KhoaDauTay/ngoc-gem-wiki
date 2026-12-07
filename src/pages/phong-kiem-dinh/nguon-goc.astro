@@ -32,21 +32,52 @@ const [tsX, tsY] = chieu(112.6, 7.4);
   </Fragment>
   <figure class="pkd-ban-do" data-ban-do hidden>
     <div class="pkd-ban-do-khung">
-      <img src="/ban-do/the-gioi.svg" width={RONG} height={CAO} alt="" decoding="async" />
-      <svg viewBox={`0 0 ${RONG} ${CAO}`} role="img" aria-labelledby="pkd-bd-ten">
-        <title id="pkd-bd-ten">Bản đồ thế giới, đánh dấu các nơi liên quan tới câu vừa trả lời.</title>
-        {diem.map((d) => { const [x, y] = chieu(d.kinhDo, d.viDo); return <circle class="cham pkd-an" data-diem={d.id} cx={x} cy={y} r="5" />; })}
-      </svg>
-      <span class="pkd-nhan-dao pkd-tren" aria-hidden="true" style={`left:${pt(hsX, RONG)};top:${pt(hsY, CAO)}`}>Hoàng Sa</span>
-      <span class="pkd-nhan-dao" aria-hidden="true" style={`left:min(${pt(tsX, RONG)}, 100% - 5.4em);top:${pt(tsY, CAO)}`}>Trường Sa</span>
+      <div class="pkd-ban-do-lop" data-lop>
+        <img src="/ban-do/the-gioi.svg" width={RONG} height={CAO} alt="" decoding="async" />
+        <svg viewBox={`0 0 ${RONG} ${CAO}`} role="img" aria-labelledby="pkd-bd-ten">
+          <title id="pkd-bd-ten">Bản đồ thế giới, đánh dấu các nơi liên quan tới câu vừa trả lời.</title>
+          {diem.map((d) => { const [x, y] = chieu(d.kinhDo, d.viDo); return <circle class="cham pkd-an" data-diem={d.id} cx={x} cy={y} r="5" />; })}
+        </svg>
+        <span class="pkd-nhan-dao pkd-tren" aria-hidden="true" style={`left:${pt(hsX, RONG)};top:${pt(hsY, CAO)}`}>Hoàng Sa</span>
+        <span class="pkd-nhan-dao" aria-hidden="true" style={`left:min(${pt(tsX, RONG)}, 100% - 5.4em);top:${pt(tsY, CAO)}`}>Trường Sa</span>
+      </div>
     </div>
-    <figcaption><span data-chu-thich></span> Vị trí gần đúng. Quần đảo Hoàng Sa và Trường Sa là của Việt Nam.</figcaption>
+    <figcaption>
+      <button type="button" class="pkd-nut-phong" data-phong hidden>Xem cả thế giới</button>
+      <span><span data-chu-thich></span> Vị trí gần đúng. Quần đảo Hoàng Sa và Trường Sa là của Việt Nam.</span>
+    </figcaption>
   </figure>
 </KhungDoVui>
 
 <style is:global>
   .pkd-ban-do .pkd-an { display: none; }
-  .pkd-ban-do-khung { container-type: inline-size; }
+  /* Khung cố định tỉ lệ bản đồ; lớp bên trong (ảnh, chấm, nhãn quần đảo) phóng to bằng bề rộng thật chứ không
+     bằng transform scale, để đường viền SVG vẽ lại sắc nét và media query trong the-gioi.svg tính theo bề rộng mới.
+     --k: hệ số phóng; --tx, --ty: dời theo phần trăm của chính lớp. Nhãn quần đảo hỏi bề rộng của lớp. */
+  .pkd-ban-do .pkd-ban-do-khung { overflow: hidden; aspect-ratio: 1000 / 437; border-radius: 4px; }
+  .pkd-ban-do-lop {
+    position: absolute; left: 0; top: 0; width: calc(var(--k, 1) * 100%);
+    transform: translate(var(--tx, 0%), var(--ty, 0%)); container-type: inline-size;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .pkd-ban-do-lop.pkd-dong { transition: width 0.3s ease, transform 0.3s ease; }
+  }
+  /* Cỡ chấm theo điểm ảnh màn hình, không theo mức phóng: --d = số đơn vị bản đồ trong 1px (script đặt). */
+  .pkd-ban-do .pkd-ban-do-khung .cham { r: calc(var(--d, 1) * 5px); stroke-width: calc(var(--d, 1) * 1.25px); }
+  /* Đáp án: to gần gấp đôi, nền tối, viền trắng dày, quầng tối ngoài viền để viền trắng nổi trên nền đất sáng */
+  .pkd-ban-do .pkd-ban-do-khung .cham.cham-chinh {
+    r: calc(var(--d, 1) * 9px); fill: var(--muc); stroke: #fff; stroke-width: calc(var(--d, 1) * 3px);
+    filter: drop-shadow(0 0 calc(var(--d, 1) * 1.5px) #13212a);
+  }
+  .pkd-ban-do figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
+  .pkd-ban-do figcaption > span { flex: 1 1 16rem; }
+  .pkd-nut-phong {
+    min-height: 2.75rem; padding: 0.3rem 0.95rem; font: 500 0.9rem/1.2 var(--sans); color: var(--muc); cursor: pointer;
+    background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px;
+  }
+  .pkd-nut-phong[hidden] { display: none; }
+  .pkd-nut-phong:hover { border-color: var(--lien-ket); }
+  .pkd-nut-phong:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
   .pkd-nhan-dao {
     position: absolute; pointer-events: none; white-space: nowrap;
     font-size: 0.75rem; font-style: italic; line-height: 1.25; color: var(--lien-ket);
@@ -59,9 +90,65 @@ const [tsX, tsY] = chieu(112.6, 7.4);
 <script>
   import { khoiDongDoVui } from '../../game/do-vui';
   import { taoCauNguonGoc, type DaNguonGoc } from '../../game/cau-hoi';
+  import { RONG, CAO } from '../../ban-do-the-gioi';
   const goc = document.querySelector<HTMLElement>('[data-pkd]');
   const banDo = document.querySelector<HTMLElement>('[data-ban-do]');
   const chuThich = banDo?.querySelector<HTMLElement>('[data-chu-thich]');
+  const khung = banDo?.querySelector<HTMLElement>('.pkd-ban-do-khung');
+  const lop = banDo?.querySelector<HTMLElement>('[data-lop]');
+  const lopCham = lop?.querySelector<SVGSVGElement>('svg');
+  const nutPhong = banDo?.querySelector<HTMLButtonElement>('[data-phong]');
+
+  // Phóng bản đồ vào khung chứa các chấm đang hiện: cả thế giới trên điện thoại chỉ rộng khoảng 300px, các chấm
+  // dồn vào nhau. Nút dưới bản đồ đổi giữa vùng có chấm và cả thế giới.
+  let vung: { x0: number; y0: number; x1: number; y1: number } | null = null;
+  let phong = true;
+  const ve = () => {
+    if (!khung || !lop || !lopCham || !nutPhong) return;
+    const W = khung.clientWidth;
+    if (!W) return;
+    let k = 1, x0 = 0, y0 = 0, A = RONG / CAO;
+    if (vung) {
+      // Màn hẹp: khung phóng cao hơn (3:2 thay vì 1000:437) để vùng có chấm không còn là một dải mỏng.
+      // Lề quanh các chấm và bề rộng nhỏ nhất (đơn vị bản đồ): một chấm đơn lẻ vẫn thấy được nước xung quanh.
+      // Vùng nhìn rộng w, cao w / aVung, không vượt quá bản đồ. Chấm trải quá rộng cho khung 3:2 thì giữ tỉ lệ gốc.
+      const LE = 70, NHO = W < 500 ? 260 : 380;
+      const can = (a: number) => Math.max(vung!.x1 - vung!.x0 + 2 * LE, (vung!.y1 - vung!.y0 + 2 * LE) * a, NHO);
+      let aVung = W < 500 ? 1.5 : RONG / CAO;
+      if (can(aVung) > CAO * aVung) aVung = RONG / CAO;
+      const w = Math.min(RONG, CAO * aVung, can(aVung));
+      const kVung = RONG / w;
+      // Phóng chưa tới 1,2 lần thì không đáng: ẩn nút, giữ cả thế giới.
+      nutPhong.hidden = kVung < 1.2;
+      if (kVung >= 1.2 && phong) {
+        k = kVung;
+        A = aVung;
+        const h = w / aVung;
+        x0 = Math.min(Math.max((vung.x0 + vung.x1) / 2 - w / 2, 0), RONG - w);
+        y0 = Math.min(Math.max((vung.y0 + vung.y1) / 2 - h / 2, 0), CAO - h);
+      }
+      nutPhong.textContent = phong ? 'Xem cả thế giới' : 'Phóng vào các chấm';
+    } else nutPhong.hidden = true;
+    khung.style.aspectRatio = String(A);
+    lop.style.setProperty('--k', String(k));
+    lop.style.setProperty('--tx', `${(-x0 / RONG) * 100}%`);
+    lop.style.setProperty('--ty', `${(-y0 / CAO) * 100}%`);
+    lopCham.style.setProperty('--d', String(RONG / (k * W)));
+  };
+  nutPhong?.addEventListener('click', () => {
+    phong = !phong;
+    lop?.classList.add('pkd-dong');
+    ve();
+  });
+  // Chỉ vẽ lại khi bề rộng đổi: đổi tỉ lệ khung lúc phóng cũng làm khung đổi chiều cao.
+  let rongCu = 0;
+  if (khung) new ResizeObserver(() => {
+    if (khung.clientWidth === rongCu) return;
+    rongCu = khung.clientWidth;
+    lop?.classList.remove('pkd-dong');
+    ve();
+  }).observe(khung);
+
   if (goc && banDo) {
     const cham = [...banDo.querySelectorAll<SVGCircleElement>('[data-diem]')];
     khoiDongDoVui<{ phienBan: number; da: DaNguonGoc[]; diem: unknown }>(goc, {
@@ -74,14 +161,24 @@ const [tsX, tsY] = chieu(112.6, 7.4);
         // U24: chú thích theo câu. Hỏi đá → nhiều chấm (đáp án + nơi khác); hỏi nơi → chỉ một chấm.
         if (chuThich) {
           chuThich.textContent = cau.banDo.diem.length > 1
-            ? 'Chấm viền trắng: đáp án. Chấm đỏ: nơi khác có cùng đá.'
-            : 'Chấm viền trắng: nơi được hỏi.';
+            ? 'Chấm lớn viền trắng: đáp án. Chấm đỏ nhỏ: nơi khác có cùng đá.'
+            : 'Chấm lớn viền trắng: nơi được hỏi.';
         }
+        vung = null;
         for (const c of cham) {
           const id = c.dataset.diem!;
           c.classList.toggle('pkd-an', !hien.has(id));
           c.classList.toggle('cham-chinh', id === cau.banDo.noiBat);
+          if (!hien.has(id)) continue;
+          const x = +c.getAttribute('cx')!, y = +c.getAttribute('cy')!;
+          vung = vung
+            ? { x0: Math.min(vung.x0, x), y0: Math.min(vung.y0, y), x1: Math.max(vung.x1, x), y1: Math.max(vung.y1, y) }
+            : { x0: x, y0: y, x1: x, y1: y };
         }
+        // Câu mới: phóng lại vào vùng có chấm, không chạy hiệu ứng.
+        phong = true;
+        lop?.classList.remove('pkd-dong');
+        ve();
         // Chấm chính vẽ sau cùng để nằm trên.
         const chinh = cham.find((c) => c.dataset.diem === cau.banDo!.noiBat);
         chinh?.parentNode?.appendChild(chinh);

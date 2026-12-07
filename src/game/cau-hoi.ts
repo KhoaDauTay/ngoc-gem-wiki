@@ -353,7 +353,7 @@ export function taoCauNguonGoc(dl: { da: DaNguonGoc[]; diem?: unknown }, rand: (
           dong: [tatCa.length === 1
             ? `Bản đồ ghi 1 nơi có ${d.ten}: ${tenDiem(dung)}.`
             : `Bản đồ ghi ${tatCa.length} nơi có ${d.ten}, gồm ${lietKe([dung, ...tatCa.filter((p) => p !== dung)].map(tenDiem), 3, 'nơi')}.`],
-          lienKet: [{ href: `/mo/?da=${d.slug}`, chu: `Xem các nơi có ${d.ten}` }],
+          lienKet: [{ href: `/mo/?da=${d.slug}`, chu: `Các nơi có ${d.ten} ở trang Mỏ đá quý` }],
         },
         banDo: { diem: tatCa.map((p) => p.id), noiBat: dung.id },
       };
@@ -379,7 +379,9 @@ export function taoCauNguonGoc(dl: { da: DaNguonGoc[]; diem?: unknown }, rand: (
       dung: dung.slug,
       giaiThich: {
         dong: [`${tenDiem(p)} có ${lietKe(thuTu.map(tenDa), 5, 'đá', ', ')}.`],
-        lienKet: [{ href: p.trang ?? `/mo/#noi-${p.id}`, chu: `Xem ${tenNgan(p)} trên bản đồ` }],
+        lienKet: [p.trang
+          ? { href: p.trang, chu: `Đọc trang mỏ ${tenNgan(p).replace(/, Việt Nam$/u, '')}` }
+          : { href: `/mo/#noi-${p.id}`, chu: `Đọc về ${tenNgan(p)} ở trang Mỏ đá quý` }],
       },
       banDo: { diem: [p.id], noiBat: p.id },
     };

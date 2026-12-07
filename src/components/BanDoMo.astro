@@ -7,10 +7,32 @@ const { mo, dangXem } = Astro.props;
 const K = 40, C = Math.cos((16 * Math.PI) / 180);
 const xy = (kinhDo: number, viDo: number) => [(kinhDo - 102) * K * C, (23.5 - viDo) * K] as const;
 const diem = mo
-  .flatMap((m) => (m.data.viDo != null && m.data.kinhDo != null ? [{ m, p: xy(m.data.kinhDo, m.data.viDo), ly: 0 }] : []))
+  .flatMap((m) => (m.data.viDo != null && m.data.kinhDo != null ? [{ m, p: xy(m.data.kinhDo, m.data.viDo) }] : []))
   .sort((a, b) => a.p[1] - b.p[1]);
-// Hai mỏ gần nhau theo chiều dọc: đẩy nhãn mỏ dưới xuống để chữ không đè nhau.
-diem.forEach((d, i) => { const t = diem[i - 1]; if (t && d.p[1] + d.ly - (t.p[1] + t.ly) < 18) d.ly = t.p[1] + t.ly + 18 - d.p[1]; });
+// Xếp nhãn không đè nhau (cụm mỏ phía Bắc có 7 mỏ trong khoảng 3 vĩ độ): mỗi nhãn muốn đứng ngang chấm của nó;
+// nhãn nào cách nhãn trên chưa đủ KHOANG thì gộp thành một cụm, cụm xếp đều cách KHOANG và căn giữa quanh các
+// chấm của nó. Nhãn trong cụm thẳng một cột bên phải chấm xa nhất về phía đông, có đường dẫn mảnh từ chấm tới.
+// KHOANG theo chữ lớn nhất (19 đơn vị ở màn hẹp) cộng khoảng thở.
+const KHOANG = 25;
+type Cum = { ds: typeof diem; dau: number };
+const cum: Cum[] = [];
+for (const d of diem) {
+  cum.push({ ds: [d], dau: d.p[1] + 5 });
+  // Gộp ngược khi cụm cuối đè lên cụm trước, rồi căn lại cụm vừa gộp.
+  while (cum.length > 1) {
+    const a = cum[cum.length - 2], b = cum[cum.length - 1];
+    if (a.dau + a.ds.length * KHOANG <= b.dau) break;
+    const ds = [...a.ds, ...b.ds];
+    const giua = ds.reduce((s, x) => s + x.p[1] + 5, 0) / ds.length;
+    cum.splice(-2, 2, { ds, dau: Math.max(18, giua - ((ds.length - 1) * KHOANG) / 2) });
+  }
+}
+const nhan = cum.flatMap(({ ds, dau }) => {
+  const cot = ds.length > 1 ? Math.max(...ds.map((d) => d.p[0])) + 16 : undefined;
+  return ds.map((d, i) => ({ ...d, nx: cot ?? d.p[0] + 11, ny: Math.round((dau + i * KHOANG) * 10) / 10, dan: cot != null }));
+});
+// Bề rộng ước lượng của nhãn (chữ 19 đơn vị, trung bình 0,56 em một ký tự) cho vùng bấm trong suốt.
+const rongNhan = (s: string) => Math.round(s.length * 19 * 0.56 + 8);
 // Quần đảo: chấm vài đảo tiêu biểu để thấy vị trí, không phải bản đồ chi tiết.
 const hoangSa = [[111.6, 16.5], [112.3, 16.8], [111.2, 16.0], [112.0, 16.2]].map(([lo, la]) => xy(lo, la));
 const truongSa = [[114.3, 10.4], [112.9, 9.9], [114.0, 8.9], [115.0, 10.9], [113.6, 11.4]].map(([lo, la]) => xy(lo, la));
@@ -23,10 +45,13 @@ const truongSa = [[114.3, 10.4], [112.9, 9.9], [114.0, 8.9], [115.0, 10.9], [113
     <text class="ten-dao" x="372" y="252">Hoàng Sa</text>
     {truongSa.map(([x, y]) => <circle class="dao" cx={x} cy={y} r="2" />)}
     <text class="ten-dao" x="400" y="484">Trường Sa</text>
-    {diem.map(({ m, p: [x, y], ly }) => (
+    {nhan.map(({ m, p: [x, y], nx, ny, dan }) => (
       <a href={`/mo/${m.id}/`} aria-current={m.id === dangXem ? 'page' : undefined}>
-        <circle class="cham" cx={x} cy={y + ly / 2} r="20" /><circle class="mo" cx={x} cy={y} r="7" />
-        <text class="ten-mo" x={x + 11} y={y + 5 + ly}>{m.data.ten}</text>
+        <rect class="cham" x={nx - 4} y={ny - 19} width={rongNhan(m.data.ten)} height={KHOANG} />
+        <circle class="cham" cx={x} cy={y} r="14" />
+        {dan && <path class="dan" d={`M${Math.round(x)} ${Math.round(y)}L${nx - 3} ${ny - 6}`} />}
+        <circle class="mo" cx={x} cy={y} r="7" />
+        <text class="ten-mo" x={nx} y={ny}>{m.data.ten}</text>
       </a>
     ))}
   </svg>
@@ -41,6 +66,8 @@ const truongSa = [[114.3, 10.4], [112.9, 9.9], [114.0, 8.9], [115.0, 10.9], [113
   .mo { fill: #b3203a; stroke: white; stroke-width: 2.5; }
   .ten-mo { font: 600 15px var(--sans); fill: var(--muc); paint-order: stroke; stroke: var(--nen); stroke-width: 4px; stroke-linejoin: round; }
   .cham { fill: transparent; }
+  .dan { stroke: var(--phu); stroke-width: 1; fill: none; }
+  a[aria-current] .ten-mo { fill: #7a1022; }
   a:hover .mo, a:focus-visible .mo { r: 10; }
   a[aria-current] .mo { fill: #7a1022; stroke: #f6f019; }
   @media (max-width: 30rem) { .ten-mo { font-size: 19px; } .ten-dao { font-size: 16px; } }

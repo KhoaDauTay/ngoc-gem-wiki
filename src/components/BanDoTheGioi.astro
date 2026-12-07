@@ -12,7 +12,7 @@
 // Mỗi chấm chỉ có <title> (tooltip khi rê chuột); data-da (mã đá, cách nhau dấu cách) để trang lọc theo đá.
 // Style toàn cục dưới .the-gioi: style scoped gắn data-astro-cid vào từng chấm (khoảng 270 lần).
 import { RONG, CAO, S, Y_TREN, O_DNA } from '../ban-do-the-gioi';
-import { duongDan, type Diem } from '../noi-xuat-hien';
+import { duongDan, neo, type Diem } from '../noi-xuat-hien';
 
 interface Props {
   diem: Diem[];
@@ -62,7 +62,7 @@ const [tsX, tsY] = theGioi(112.6, 7.4);
     <svg viewBox={`0 0 ${RONG} ${CAO}`} aria-hidden="true" style={`--vien:url(#${vien})`}>
       <defs><radialGradient id={vien} r="1.125"><stop offset=".44" stop-color="#13212a" /><stop offset=".533" stop-color="#13212a" /><stop offset=".534" stop-color="#13212a" stop-opacity="0" /></radialGradient></defs>
       {ds.map((d) => { const [x, y] = theGioi(d.kinhDo, d.viDo); return (
-        <a class="diem" href={href(d)} data-da={d.da.join(' ')} tabindex="-1"><title>{nhan(d)}</title><circle class="cham" cx={r1(x)} cy={r1(y)} r="4" /></a>
+        <a class="diem" href={href(d)} data-da={d.da.join(' ')} data-noi={cungTrang ? neo(d.id) : undefined} tabindex="-1"><title>{nhan(d)}</title><circle class="cham" cx={r1(x)} cy={r1(y)} r="4" /></a>
       ); })}
     </svg>
     <span class="nhan-dao tren" aria-hidden="true" style={`left:min(${pt(hsX, RONG)}, 100% - 4.9em);top:${pt(hsY, CAO)}`}>Hoàng Sa</span>
@@ -73,7 +73,7 @@ const [tsX, tsY] = theGioi(112.6, 7.4);
       <img src="/ban-do/dong-nam-a.svg" alt="" width={O_DNA.w} height={O_DNA.h} loading="lazy" decoding="async" />
       <svg viewBox={`0 0 ${O_DNA.w} ${O_DNA.h}`} style={`--vien:url(#${vien})`}>
         {ds.filter(trongDNA).map((d) => { const [x, y] = dna(d.kinhDo, d.viDo); return (
-          <a class="diem" href={href(d)} data-da={d.da.join(' ')} tabindex="-1"><circle class="cham" cx={r1(x)} cy={r1(y)} r="4" /></a>
+          <a class="diem" href={href(d)} data-da={d.da.join(' ')} data-noi={cungTrang ? neo(d.id) : undefined} tabindex="-1"><circle class="cham" cx={r1(x)} cy={r1(y)} r="4" /></a>
         ); })}
       </svg>
     </div>
@@ -85,6 +85,31 @@ const [tsX, tsY] = theGioi(112.6, 7.4);
     </figcaption>
   </div>
 </figure>
+<script>
+  // Bấm trên bản đồ chọn chấm đang hiện gần điểm bấm nhất trong bán kính 24px màn hình: trên điện thoại chấm chỉ
+  // vài px và nhiều chấm sát nhau, vùng bấm của từng chấm (nét trong suốt) chồng lên nhau nên hay trúng chấm khác.
+  // Trước khi đi tới link của chấm, phát sự kiện "chon-diem" (huỷ được): trang /mo/ dùng nó để hiện thẻ của nơi
+  // đó ngay dưới bản đồ thay vì nhảy tới danh sách cách xa vài nghìn px.
+  const BAN_KINH = 24;
+  for (const hinh of document.querySelectorAll<SVGSVGElement>('.the-gioi svg')) {
+    hinh.addEventListener('click', (e) => {
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      let gan: SVGAElement | null = null, kc = BAN_KINH * BAN_KINH;
+      for (const a of hinh.querySelectorAll<SVGAElement>('a.diem')) {
+        const r = a.querySelector('circle')?.getBoundingClientRect();
+        // Chấm bị bộ lọc ẩn (display: none) có khung rỗng.
+        if (!r || !r.width) continue;
+        const dx = r.left + r.width / 2 - e.clientX, dy = r.top + r.height / 2 - e.clientY, d = dx * dx + dy * dy;
+        if (d < kc) { kc = d; gan = a; }
+      }
+      if (!gan) return;
+      e.preventDefault();
+      const href = gan.getAttribute('href') ?? '';
+      const chon = new CustomEvent('chon-diem', { bubbles: true, cancelable: true, detail: { href, noi: gan.dataset.noi } });
+      if (hinh.dispatchEvent(chon)) location.assign(href);
+    });
+  }
+</script>
 <style is:global>
   .the-gioi { margin: 0; }
   .the-gioi .lop { position: relative; }
@@ -93,9 +118,12 @@ const [tsX, tsY] = theGioi(112.6, 7.4);
   .the-gioi .cham { fill: var(--c, #b3203a); stroke: var(--vien); stroke-width: 10; paint-order: stroke; }
   .the-gioi .diem:hover .cham, .the-gioi .diem:focus-visible .cham { r: 6; }
   .the-gioi .diem:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
-  /* Màn hẹp: bản đồ thu nhỏ, phóng chấm và vùng bấm lên để còn thấy và chạm được (vùng bấm bán kính 20) */
+  /* Chấm vừa bấm (trang /mo/ hiện thẻ của nơi đó dưới bản đồ) */
+  .the-gioi .diem.dang-chon .cham { fill: var(--muc); r: 7; }
+  /* Màn hẹp: bản đồ thu nhỏ, phóng chấm lên để còn thấy; vùng bấm do script chọn chấm gần nhất trong 24px */
   @media (max-width: 40rem) {
     .the-gioi .lon .cham, .the-gioi .lon .diem:hover .cham { r: 8; stroke-width: 24; }
+    .the-gioi .lon .diem.dang-chon .cham { r: 13; }
   }
   /* Nhãn hai quần đảo cho khung hẹp. Ẩn/hiện theo bề rộng chính khung bản đồ, bù đúng media query (max-width:600px)
      trong the-gioi.svg, nên lúc nào cũng chỉ có một bộ nhãn. */

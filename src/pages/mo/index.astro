@@ -29,7 +29,7 @@ const moVN = (await getCollection('mo'))
     id: m.id,
     ten: m.data.ten,
     tinh: m.data.tinh && m.data.tinh !== m.data.ten ? m.data.tinh : undefined,
-    da: da.filter((d) => d.data.mo.includes(m.id)).map((d) => ({ ten: tenDa[d.id], mau: d.data.mau })),
+    da: da.filter((d) => d.data.mo.includes(m.id)).map((d) => ({ id: d.id, ten: tenDa[d.id], mau: d.data.mau })),
   }))
   .sort((a, b) => b.da.length - a.da.length || a.ten.localeCompare(b.ten, 'vi'));
 // Đá chưa có nơi nào trên bản đồ: trang đá vẫn có thể dẫn tới /mo/?da=…, khi đó báo rõ thay vì im lặng.
@@ -71,14 +71,16 @@ const cssLoc = daCoNoi
     <section class="mo-vn" aria-labelledby="mo-vn">
       <h2 id="mo-vn">{moVN.length} mỏ ở Việt Nam</h2>
       <div class="dan dan-mo-vn"><p>Lịch sử và địa chất các vùng mỏ: loạt bài <a href="/loat-bai/#da-quy-viet-nam">Đá quý Việt Nam</a>.</p></div>
+      {/* Khi lọc theo đá ở dưới, script làm nổi mỏ có đá đó, làm mờ mỏ khác và ghi số mỏ vào dòng này. */}
+      <p class="loc-mo-vn" data-loc-mo aria-live="polite" hidden></p>
       <ul class="ds-mo-vn">
         {moVN.map((m) => (
-          <li><a href={`/mo/${m.id}/`}>
+          <li data-da={m.da.map((d) => d.id).join(' ')}><a href={`/mo/${m.id}/`}>
             <span class="ten-mo">{m.ten}</span>
             {m.tinh && <span class="tinh">{m.tinh}</span>}
             {m.da.length > 0 && (
               <span class="da-mo">{m.da.map((d) => (
-                <span style={`--gem:${d.mau}`}><i />{d.ten}</span>
+                <span style={`--gem:${d.mau}`} data-ma={d.id}><i />{d.ten}</span>
               ))}</span>
             )}
           </a></li>
@@ -101,7 +103,7 @@ const cssLoc = daCoNoi
         </div>
         {nutThem.length > 0 && (
           <details class="them">
-            <summary>Thêm {nutThem.length} loại đá</summary>
+            <summary><span class="khi-dong">Hiện thêm {nutThem.length} loại đá</span><span class="khi-mo">Ẩn bớt {nutThem.length} loại đá</span></summary>
             <div class="chon chon-them">
               {nutThem.map(({ d, n }) => (
                 <label style={`--gem:${d.data.mau}`}>
@@ -113,10 +115,19 @@ const cssLoc = daCoNoi
           </details>
         )}
       </fieldset>
-      <p class="dem" aria-live="polite" data-dem>Đang hiện {diem.length} nơi.</p>
+      <p class="dem" id="ban-do" aria-live="polite" data-dem>Đang hiện {diem.length} nơi.</p>
 
       <a class="bo-qua-ban-do" href="#theo-nuoc">Bỏ qua bản đồ, đến danh sách theo quốc gia</a>
       <BanDoTheGioi diem={diem} tenDa={tenDa} cungTrang />
+      {/* Bấm một chấm: script chép mục của nơi đó từ danh sách theo quốc gia vào thẻ này, ngay dưới bản đồ. */}
+      <div class="the-noi" data-the-noi hidden tabindex="-1" aria-labelledby="the-noi-ten">
+        <p class="the-noi-nuoc" data-the-nuoc></p>
+        <div data-the-noi-dung></div>
+        <p class="the-noi-hang">
+          <a href="#theo-nuoc" data-the-ds>Xem trong danh sách theo quốc gia</a>
+          <button type="button" data-the-dong>Đóng</button>
+        </p>
+      </div>
       <p class="chu-ban-do">Vị trí chấm là ước lượng: nhiều nguồn chỉ ghi tên vùng, tỉnh hay nước.</p>
 
       <section class="ds" aria-labelledby="theo-nuoc">
@@ -161,6 +172,8 @@ const cssLoc = daCoNoi
     // Gắn số cố định: mục bị ẩn không làm số của các mục sau lùi lại.
     tl.forEach((li, i) => (li.value = i + 1));
     let moTuDong = false;
+    const moVN = [...document.querySelectorAll<HTMLElement>('.ds-mo-vn > li')];
+    const locMo = document.querySelector<HTMLElement>('[data-loc-mo]');
     const dangChon = () => khung.querySelector<HTMLInputElement>('input[name="da"]:checked');
     // Lọc theo data-da chứ không theo offsetParent: nơi trong nước đang gập cũng có offsetParent null.
     const khop = (el: HTMLElement, ma: string) => !ma || (el.dataset.da ?? '').split(' ').includes(ma);
@@ -182,6 +195,19 @@ const cssLoc = daCoNoi
         tl.forEach((li) => (li.hidden = !!ma && !dung.has(li.value)));
         if (ma) { bib.open = true; moTuDong = true; } else if (moTuDong) { bib.open = false; moTuDong = false; }
       }
+      // 12 mỏ Việt Nam ở đầu trang: làm nổi mỏ có đá đang lọc, mờ mỏ khác, ghi số mỏ.
+      let soMo = 0;
+      for (const li of moVN) {
+        const co = !!ma && khop(li, ma);
+        if (co) soMo++;
+        li.classList.toggle('mo-co', co);
+        li.classList.toggle('mo-khong', !!ma && !co);
+        li.querySelectorAll<HTMLElement>('[data-ma]').forEach((s) => s.classList.toggle('dang-loc', s.dataset.ma === ma));
+      }
+      if (locMo) {
+        locMo.hidden = !ma;
+        locMo.textContent = !ma ? '' : soMo ? `${soMo} mỏ ở Việt Nam có ${ten}.` : `Chưa có mỏ nào ở Việt Nam có ${ten}.`;
+      }
     };
     // Chọn một đá: mở các nước có đá đó (nước khác đã bị CSS ẩn). Về "Tất cả": trở lại như lúc tải, chỉ Việt Nam mở.
     const moTheoLoc = () => {
@@ -196,8 +222,61 @@ const cssLoc = daCoNoi
       const n = dich?.closest<HTMLDetailsElement>('details.nuoc');
       if (!dich || !n) return;
       n.open = true;
+      // Nơi ở cách bản đồ rất xa: thêm đường quay lại bản đồ ngay trong mục.
+      if (!dich.querySelector('.ve-ban-do')) {
+        const ve = document.createElement('a');
+        ve.href = '#ban-do';
+        ve.className = 've-ban-do';
+        ve.textContent = 'Về bản đồ';
+        dich.append(ve);
+      }
       dich.scrollIntoView();
     };
+    // Cuộn tới khối không làm người đọc mất chỗ: chỉ cuộn khi khối nằm ngoài màn, cuộn mượt nếu không tắt chuyển động.
+    const muot = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth') as ScrollBehavior;
+    const ngoaiMan = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return r.top < 0 || r.bottom > innerHeight;
+    };
+
+    // Thẻ của nơi vừa bấm trên bản đồ, ngay dưới bản đồ.
+    const the = khung.querySelector<HTMLElement>('[data-the-noi]');
+    const theNuoc = the?.querySelector<HTMLElement>('[data-the-nuoc]');
+    const theNoiDung = the?.querySelector<HTMLElement>('[data-the-noi-dung]');
+    const theDs = the?.querySelector<HTMLAnchorElement>('[data-the-ds]');
+    // Đặt thẻ ngay dưới bản đồ lớn, trước khung Đông Nam Á và chú thích (trên điện thoại hai phần đó cao gần 700px).
+    if (the) khung.querySelector('.the-gioi .lon')?.after(the);
+    let chamChon: Element | null = null;
+    const dongThe = () => {
+      if (the) the.hidden = true;
+      chamChon?.classList.remove('dang-chon');
+      chamChon = null;
+    };
+    const hienThe = (id: string, cham: Element | null) => {
+      const goc = document.getElementById(id);
+      if (!the || !theNoiDung || !goc) return false;
+      const ban = goc.cloneNode(true) as HTMLElement;
+      ban.querySelector('.ve-ban-do')?.remove();
+      const tieuDe = ban.querySelector('h4');
+      if (tieuDe) tieuDe.id = 'the-noi-ten';
+      theNoiDung.replaceChildren(...ban.childNodes);
+      if (theNuoc) theNuoc.textContent = goc.closest('details.nuoc')?.querySelector('h3')?.textContent ?? '';
+      if (theDs) theDs.href = `#${id}`;
+      chamChon?.classList.remove('dang-chon');
+      chamChon = cham;
+      chamChon?.classList.add('dang-chon');
+      the.hidden = false;
+      the.focus({ preventScroll: true });
+      if (ngoaiMan(the)) the.scrollIntoView({ block: 'nearest', behavior: muot() });
+      return true;
+    };
+    khung.addEventListener('chon-diem', (e) => {
+      const { noi } = (e as CustomEvent<{ href: string; noi?: string }>).detail;
+      const cham = (e.target as Element).querySelector(`a.diem[data-noi="${noi}"]`);
+      if (noi && hienThe(noi, cham)) e.preventDefault();
+    });
+    the?.querySelector('[data-the-dong]')?.addEventListener('click', dongThe);
+    the?.addEventListener('keydown', (e) => { if (e.key === 'Escape') dongThe(); });
     const tuDiaChi = new URLSearchParams(location.search).get('da');
     const o = tuDiaChi ? document.getElementById(`loc-${tuDiaChi}`) : null;
     // Đá không có nơi nào trên bản đồ (không có nút lọc): nói rõ thay vì im lặng hiện tất cả.
@@ -221,7 +300,16 @@ const cssLoc = daCoNoi
       history.replaceState(null, '', url);
       moTheoLoc();
       capNhat();
+      dongThe();
+      // Chọn đá trong phần "Hiện thêm" (danh sách dài đẩy bản đồ xuống dưới màn): đưa dòng "Đang hiện…" và bản đồ
+      // vào tầm nhìn. Chỉ khi bấm/chạm: đi bằng phím mũi tên qua các nút thì giữ nút đang focus trên màn.
+      const bd = khung.querySelector('.the-gioi');
+      if (bamThem && (ngoaiMan(dem) || (bd && bd.getBoundingClientRect().top > innerHeight * 0.5)))
+        dem.scrollIntoView({ block: 'start', behavior: muot() });
+      bamThem = false;
     });
+    let bamThem = false;
+    khung.addEventListener('pointerdown', (e) => { bamThem = !!(e.target as Element).closest('.chon-them'); });
     capNhat();
     if (baoKhong) dem.textContent = baoKhong + dem.textContent;
     // Sau khi chọn lọc từ địa chỉ, mở nước và cuộn lại tới mục #noi-… nếu có.
@@ -269,6 +357,16 @@ const cssLoc = daCoNoi
   .trang-mo .chon-them span { white-space: normal; }
   .trang-mo .them summary { display: inline-flex; align-items: center; min-height: 2.25rem; margin-top: 0.4rem; padding: 0.3rem 0.75rem; border-radius: 999px; cursor: pointer; color: var(--lien-ket); font-weight: 500; }
   .trang-mo .them summary:hover { background: color-mix(in oklab, var(--lien-ket) 8%, transparent); }
+  /* Chỉ báo mở/đóng: tam giác xoay xuống khi mở, chữ đổi "Hiện thêm" / "Ẩn bớt" */
+  .trang-mo .them summary { list-style: none; gap: 0.5rem; border: 1px solid color-mix(in oklab, var(--lien-ket) 35%, var(--ke)); }
+  .trang-mo .them summary::-webkit-details-marker { display: none; }
+  .trang-mo .them summary::before {
+    content: ''; width: 0; height: 0; border-block: 0.32em solid transparent; border-left: 0.5em solid currentColor;
+  }
+  .trang-mo .them[open] summary::before { transform: rotate(90deg); }
+  @media (prefers-reduced-motion: no-preference) { .trang-mo .them summary::before { transition: transform 0.15s ease; } }
+  .trang-mo .them .khi-mo, .trang-mo .them[open] .khi-dong { display: none; }
+  .trang-mo .them[open] .khi-mo { display: inline; }
   .trang-mo .them summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
   .trang-mo .chon label { position: relative; }
   .trang-mo .chon input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
@@ -283,7 +381,37 @@ const cssLoc = daCoNoi
   .trang-mo .chon input:checked + span { background: var(--muc); border-color: var(--muc); color: #fff; }
   .trang-mo .chon input:checked + span small { color: #c9d3d6; }
   .trang-mo .chon input:focus-visible + span { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
-  .trang-mo .dem { margin: 0 0 1rem; color: var(--phu); font-size: 0.95rem; }
+  .trang-mo .dem { margin: 0 0 1rem; color: var(--phu); font-size: 0.95rem; scroll-margin-top: 1rem; }
+
+  /* Mỏ Việt Nam theo đá đang lọc */
+  .trang-mo .loc-mo-vn { margin: 0 0 0.6rem; font-size: 0.95rem; color: var(--muc); }
+  .trang-mo .ds-mo-vn li.mo-khong { opacity: 0.5; }
+  .trang-mo .ds-mo-vn li.mo-co a { background: var(--nhan); box-shadow: inset 3px 0 0 var(--lien-ket); }
+  .trang-mo .da-mo .dang-loc { color: var(--muc); font-weight: 600; }
+  @media (prefers-reduced-motion: no-preference) { .trang-mo .ds-mo-vn li { transition: opacity 0.15s ease; } }
+
+  /* Thẻ nơi vừa bấm trên bản đồ */
+  .trang-mo .the-noi {
+    margin: 0.75rem 0 0; padding: 0.9rem 1.1rem 0.75rem; max-width: 44rem; background: var(--nhan);
+    border: 1px solid var(--ke); border-left: 3px solid var(--muc); border-radius: 4px; scroll-margin: 1rem;
+  }
+  .trang-mo .the-noi[hidden] { display: none; }
+  .trang-mo .the-noi:focus { outline: none; }
+  .trang-mo .the-noi:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .trang-mo .the-noi-nuoc { margin: 0; font-size: 0.85rem; color: var(--phu); }
+  .trang-mo .the-noi h4 { margin: 0; font: 600 1.15rem/1.4 var(--serif); }
+  .trang-mo .the-noi .chip { list-style: none; padding: 0; }
+  .trang-mo .the-noi p { margin: 0.25rem 0 0; }
+  .trang-mo .the-noi small { color: var(--phu); font-size: 0.82rem; }
+  .trang-mo .the-noi .the-noi-hang { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 0.6rem; }
+  .trang-mo .the-noi-hang a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .trang-mo .the-noi-hang button {
+    min-height: 2.75rem; padding: 0.3rem 1rem; font: 500 0.95rem var(--sans); color: var(--muc); cursor: pointer;
+    background: var(--nen); border: 1px solid var(--ke); border-radius: 999px;
+  }
+  .trang-mo .the-noi-hang button:hover { border-color: var(--lien-ket); }
+  .trang-mo .the-noi-hang button:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .trang-mo .ve-ban-do { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.95rem; }
   .trang-mo .chu-ban-do { margin: 0.4rem 0 0; color: var(--phu); font-size: 0.85rem; }
   /* Link bỏ qua bản đồ: chấm không vào thứ tự Tab, nhưng link này cho người dùng bàn phím biết danh sách
      theo quốc gia là bản tương đương. Chỉ hiện khi được focus (giống .bo-qua của Base). */
