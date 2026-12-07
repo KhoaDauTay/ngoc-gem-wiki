@@ -106,6 +106,9 @@ const TRAN_TONG = 4 * 1024 * 1024;
  * Đổi `x/index.html` thành `x/` cho khớp URL thật của site (luôn có / cuối).
  * @param {{ url: string, revision: string | null, size: number }[]} ds
  */
+/** Chunk chỉ nạp khi URL có cờ thử (?hauky=pp, ?mayquay=cc, ?debug=gui): không precache, kẻo mọi người chơi tải về. */
+const CHUNK_THEO_CO = /_astro\/(?:hau-ky-pp|may-quay-cc|go-loi|lil-gui|stats-gl)[.-]/;
+
 async function locPrecache(ds) {
   if (!thuMucTinh) throw new Error('PWA: chưa biết thư mục build (hook của ngoc-cau-hinh-vercel phải chạy trước)');
   const coTrongDs = new Set(ds.map((e) => e.url));
@@ -121,7 +124,7 @@ async function locPrecache(ds) {
     const thay = [...noiDung.matchAll(ref)].map((m) => m[0].replace(/^\//, ''));
     if (url.startsWith('_astro/')) thay.push(...[...noiDung.matchAll(refTuongDoi)].map((m) => `_astro/${m[1]}`));
     for (const t of thay) {
-      if (can.has(t) || !coTrongDs.has(t)) continue;
+      if (can.has(t) || !coTrongDs.has(t) || CHUNK_THEO_CO.test(t)) continue;
       can.add(t);
       if (!t.endsWith('.woff2')) hang.push(t);
     }

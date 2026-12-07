@@ -28,6 +28,14 @@ import {
 } from './thuan';
 
 export type { DaSanKhau, GioiHanQuyDao, QuyDao, TuyChonDa } from './thuan';
+
+/**
+ * Đợt C (docs/nang-cap/thu-vien.md, bản thử): `?mayquay=cc` cho camera-controls chạy máy quay quỹ đạo (may-quay-cc.ts,
+ * import động). Trong lúc nạp và khi nạp hỏng: máy quay tự viết bên dưới.
+ */
+const MAY_QUAY_CC: boolean = (() => {
+  try { return new URLSearchParams(location.search).get('mayquay') === 'cc'; } catch { return false; }
+})();
 export { thongSoTuDa } from './thuan';
 
 /** Kéo trên sân khấu làm gì: xoay máy quay quanh điểm nhìn, xoay viên đá (trục đứng), hay không gì (dụng cụ tự lo). */
@@ -286,7 +294,12 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
   let qGoc: QuyDao = { ...q, nhin: [...q.nhin] as QuyDao['nhin'] };
   const pTam: [number, number, number] = [0, 0, 0];
   const vNhin = new THREE.Vector3();
+  /** camera-controls (?mayquay=cc) khi đã nạp: nó đặt vị trí máy quay, qDich chỉ còn là trạng thái của API. */
+  let cc: import('./may-quay-cc').MayQuayCC | null = null;
+  /** Đưa qDich sang camera-controls (nếu có). */
+  const dayQ = (tucThi = false) => { cc?.dat(qDich, !tucThi); };
   function apMay() {
+    if (cc) return;
     viTriMay(q, pTam);
     may.position.set(pTam[0], pTam[1], pTam[2]);
     may.lookAt(vNhin.set(q.nhin[0], q.nhin[1], q.nhin[2]));
@@ -422,6 +435,10 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
       let dong = false;
       const ngay = giam.matches;
       // Máy quay
+      if (cc) {
+        if (cc.capNhat(dt)) dong = true;
+        cc.doc(qDich);
+      } else {
       const kq = (a: number, b: number) => (ngay ? b : tienToi(a, b, dt));
       q.ngang = kq(q.ngang, qDich.ngang);
       q.cao = kq(q.cao, qDich.cao);
@@ -432,6 +449,7 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
       if (lech > 1e-4) dong = true;
       else { Object.assign(q, { ngang: qDich.ngang, cao: qDich.cao, cach: qDich.cach }); q.nhin[0] = qDich.nhin[0]; q.nhin[1] = qDich.nhin[1]; q.nhin[2] = qDich.nhin[2]; }
       apMay();
+      }
       // Xoay đá
       if (daHien) {
         yawHien = ngay ? yawDich : tienToi(yawHien, yawDich, dt, 16);
@@ -492,6 +510,8 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
   };
   function xuong(e: PointerEvent) {
     if (kieuKeo === 'khong' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    // ?mayquay=cc: camera-controls nhận kéo quỹ đạo (listener của nó đăng ký sau, chạy sau hàm này).
+    if (cc && kieuKeo === 'quy-dao') { cc.truocKeo(e, !!chanKeo?.(e)); return; }
     if (chanKeo?.(e)) return;
     diem.set(e.pointerId, { x: e.clientX, y: e.clientY, loai: e.pointerType });
     try { khung.setPointerCapture(e.pointerId); } catch { /* bỏ qua */ }
@@ -563,6 +583,7 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
     if (!xong) return;
     e.preventDefault();
     kepQuyDao(qDich, gh);
+    dayQ();
     nc.yeuCauVe();
     if (laDa && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home')) baoDa();
     else baoQ();
@@ -577,9 +598,26 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
   const doiGiam = () => nc.yeuCauVe();
   giam.addEventListener('change', doiGiam);
 
+  if (MAY_QUAY_CC) {
+    void import('./may-quay-cc').then(({ taoMayQuayCC }) => {
+      if (daHuy) return;
+      diem.clear();
+      cc = taoMayQuayCC({
+        may, khung, gh, giam, chamCuon, datTouchAction,
+        khiDoi: () => nc.yeuCauVe(),
+        khiXong: () => { cc?.doc(qDich); baoQ(); },
+      });
+      cc.batTat(kieuKeo === 'quy-dao');
+      datTouchAction();
+      cc.dat(q, false); // vị trí hiện tại, không nhảy
+      cc.dat(qDich, true); // rồi tới đích nếu đang chuyển dở
+    }).catch((e) => console.warn('[xuong 3D] không nạp được camera-controls, dùng máy quay tự viết', e));
+  }
+
   function phong(k: number) {
     qDich.cach *= k;
     kepQuyDao(qDich, gh);
+    dayQ();
     nc.yeuCauVe();
     baoQ();
   }
@@ -608,6 +646,7 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
     qGoc = chepQ(qDich);
     if (tucThi) Object.assign(q, chepQ(qDich));
     apMay();
+    dayQ(tucThi);
     nc.yeuCauVe();
   }
 
@@ -643,11 +682,13 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
       if (p.cach != null) qDich.cach = p.cach;
       kepQuyDao(qDich, gh);
       if (tucThi) { Object.assign(q, chepQ(qDich)); apMay(); }
+      dayQ(tucThi);
       nc.yeuCauVe();
     },
     veGoc(tucThi = false) {
       Object.assign(qDich, chepQ(qGoc));
       if (tucThi) { Object.assign(q, chepQ(qDich)); apMay(); }
+      dayQ(tucThi);
       nc.yeuCauVe();
     },
     vuaKhung,
@@ -655,6 +696,7 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
     datKeo(k) {
       kieuKeo = k;
       diem.clear();
+      cc?.batTat(k === 'quy-dao');
       datTouchAction();
     },
     datChanKeo(f) { chanKeo = f; },
@@ -690,6 +732,8 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
       khung.removeEventListener('wheel', cuon);
       khung.removeEventListener('keydown', phim);
       giam.removeEventListener('change', doiGiam);
+      cc?.huy();
+      cc = null;
       ngheQ.clear();
       ngheDa.clear();
       donDa(daHien, bongDa);
