@@ -1,8 +1,8 @@
 ---
-// Tên bài cho Pagefind: h1 và tên tiếng Anh thường nằm ngoài vùng data-pagefind-body,
-// nên đặt khối này ở ĐẦU vùng đó. Pagefind vẫn chỉ mục phần tử `hidden` (đã thử với 1.6),
-// nên khối không hiện ra và trình đọc màn hình không đọc lặp tên bài. Thêm meta "ten": trọng số 10 chưa đủ đưa bài
-// "Hồng ngọc" lên đầu khi tìm "ruby" (bài chủ đề nhắc "ruby" nhiều lần); trường meta được Pagefind 1.6 chỉ mục và cộng điểm riêng.
+// Tên bài cho Pagefind: h1 và tên tiếng Anh thường nằm ngoài vùng data-pagefind-body, nên đưa tên vào trường meta "ten"
+// (Pagefind 1.6 chỉ mục trường meta và cộng điểm riêng; tim-kiem/nap-pagefind.ts dùng nó để xếp bài trùng tên lên đầu).
+// Tên nằm trong THUỘC TÍNH, không phải chữ của trang: trước đây là <p hidden> nên lọt vào nội dung chỉ mục, đoạn trích
+// kết quả hay lộ khối tên và bản bỏ dấu ("Ngoc cam thach", "Nhung hong ngoc…"). Thẻ <data> rỗng không hiện, không được đọc.
 interface Props {
   ten: string;
   tenEn?: string | null;
@@ -10,7 +10,7 @@ interface Props {
   them?: (string | null | undefined)[];
 }
 const { ten, tenEn, them = [] } = Astro.props;
-// Bản bỏ dấu ("Ngoc luc bao") cho người gõ không dấu trên điện thoại; tim-kiem/index.astro so khớp nguyên cụm với các tên này.
+// Bản bỏ dấu ("Ngoc luc bao") cho người gõ không dấu trên điện thoại; tim-kiem/nap-pagefind.ts so khớp nguyên cụm với các tên này.
 const boDau = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').normalize('NFC');
 // Tên phiên âm có gạch nối ("Xa-phia") thêm bản cách ("Xa phia") cho người gõ tách chữ.
 const goc = [ten, tenEn, ...them]
@@ -20,4 +20,4 @@ const goc = [ten, tenEn, ...them]
 const ds = [...goc, ...goc.map(boDau)]
   .filter((s, i, a) => a.findIndex((x) => x.toLocaleLowerCase('vi') === s.toLocaleLowerCase('vi')) === i);
 ---
-<p hidden data-pagefind-weight="10" data-pagefind-meta="ten">{ds.join(', ')}</p>
+<data hidden value={ds.join(', ')} data-pagefind-meta="ten[value]"></data>

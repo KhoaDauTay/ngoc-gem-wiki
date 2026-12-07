@@ -36,6 +36,8 @@ const menu = [
 ];
 // Tìm kiếm không nằm trong menu cuộn: nút tìm (màn hẹp) hoặc ô tìm (từ 64rem) luôn ở mép phải đầu trang.
 const oTrangTim = duongChuan.startsWith('/tim-kiem/');
+// Chuyển trang có hiệu ứng chỉ giữa kho (/, /da/) và trang đá: chỉ các trang này bật @view-transition.
+const coChuyenCanh = duongChuan === '/' || /^\/da\/([^/]+\/)?$/.test(duongChuan);
 const chanTrang = [
   { ma: 'doc', ten: 'Đọc', link: [['/da/', 'Đá quý'], ['/nhom/', 'Nhóm khoáng vật'], ['/chu-de/', 'Chủ đề'], ['/loat-bai/', 'Loạt bài'], ['/mo/', 'Mỏ']] },
   { ma: 'tra', ten: 'Tra cứu', link: [['/thuat-ngu/', 'Thuật ngữ'], ['/so-sanh/', 'So sánh đá'], ['/tim-kiem/', 'Tìm kiếm']] },
@@ -78,7 +80,15 @@ const loaiTrang = (
     <Font cssVariable="--font-literata" preload={[{ weight: 500, style: 'normal' }]} />
     <title>{title}</title>
     {loaiTrang && <meta data-pagefind-filter="Loại trang[content]" content={loaiTrang} />}
-    <!-- Chuyển trang bị huỷ (quay lại từ bộ nhớ đệm, tên trùng) chỉ bỏ hiệu ứng; không để lỗi promise ra console. -->
+    <!-- Chuyển trang có hiệu ứng chỉ để ô đá bay từ kho (/, /da/) vào trang đá, nên chỉ kho và trang đá bật @view-transition.
+         Lượt chuyển cảnh bị trình duyệt bỏ giữa chừng in "Page already revealed" ra console dù đã bắt promise (Chrome),
+         và gọi skipTransition() trong pagereveal cũng gây đúng lỗi đó: không bỏ bằng JS, chỉ không bật ở trang khác. -->
+    {coChuyenCanh && (
+      <style is:inline>
+        @view-transition { navigation: auto; }
+        @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+      </style>
+    )}
     <script is:inline>
       ['pagereveal', 'pageswap'].forEach(function (ten) {
         addEventListener(ten, function (e) {
@@ -246,9 +256,7 @@ const loaiTrang = (
   @media (prefers-reduced-motion: reduce) { *, ::before, ::after, ::backdrop { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
   /* View Transitions giữa hai trang. Cả trang đổi ngay, không mờ dần; chỉ khung icon/ảnh đá (tên da-anh) bay
      từ ô trong kho tới đầu trang đá. Tên da-anh chỉ được gán khi đi từ kho vào trang đá (Kho.astro gán ở trang đi,
-     da/[slug].astro gán ở trang đến), nên mọi lượt chuyển trang khác không có gì để chạy hiệu ứng. */
-  @view-transition { navigation: auto; }
-  @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+     da/[slug].astro gán ở trang đến). @view-transition chỉ bật ở kho và trang đá (xem <head>). */
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
   ::view-transition-group(da-anh) { animation-duration: 0.3s; animation-timing-function: cubic-bezier(0.2, 0, 0, 1); }
   img { max-width: 100%; height: auto; }

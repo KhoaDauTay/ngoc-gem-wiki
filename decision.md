@@ -4,6 +4,14 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-07 — v8.6: sửa theo lượt review toàn bộ (agent Sonnet báo, 5 agent sửa)
+- **Tìm kiếm:** `ChiMucTen` đưa tên (kèm bản bỏ dấu) vào `<data hidden value data-pagefind-meta="ten[value]">` thay cho `<p hidden>`, nên đoạn trích không còn lộ "Ngoc…". Truy vấn ≥ 2 chữ chạy thêm lượt tìm cụm `"q"`; có bài khớp cụm thì chỉ giữ bài đó. Ô lọc Kho khớp ĐỦ mọi chữ.
+- **View Transition:** `@view-transition` chỉ bật ở `/`, `/da/` và trang đá (hiệu ứng ô đá bay); trang khác bỏ, vì Chrome vẫn in "Page already revealed" khi lượt chuyển bị bỏ dù đã bắt promise.
+- **Game:** Sổ mẫu chỉ ghi ở ca `thuong` và `lam-lai` (tập, đo thử, luyện không ghi); mở lại mẫu đang đo không tính thêm "gặp"; `soCa` = `caTruc.length + 1`; `luu.ts` lấy localStorage làm gốc khi lần ghi trước thành công (nhiều tab). "Đúng 0/1" là tiến độ cộng dồn, giữ.
+- **3D:** Kho xem trước dựng lại sân khấu khi context trở lại; `renderer.ts` đọc entry IntersectionObserver cuối. Bàn phân loại 3D: khung hẹp (w/h < 1,9) xếp khay 2 hàng, khung ≤ 40rem cao clamp(17.5rem, 80vw, 21rem), nhãn to theo khung; chọn khay thì máy quay chỉ trượt nhẹ và luôn thấy đủ bàn.
+- **Trang, Xưởng:** ô chọn đá giữ focus sau khi dựng lại; trang dụng cụ khoá dựng (`choDung`) để đổi đá nhanh không dựng hai phiên; so sánh gộp "Cách phân biệt" của một cặp dưới một tiêu đề tên đầy đủ đúng thứ tự.
+- **Nội dung:** tên chính trong bài garnet mangan là Spessartine (spessartite là tên thương mại, giữ ở tenKhac, slug giữ); thuật ngữ `khoi-nhan` = "Khối nhân (thể tù)"; viết "oxit", "phosphat"; mỏ ở tỉnh vừa sáp nhập ghi "Phú Thọ cũ", "Yên Bái cũ, nay thuộc Lào Cai"; Bình Thuận `phatHien` 1991; moissanite 9,25; howlite tenViet "Đá bạch tùng". Ngũ hành của hổ phách giữ (trong khung tín ngưỡng, có nguồn fanpage).
+
 ### 2026-12-07 — v8.5: lab không bôi chữ, 3D hai bàn, kính lúp như thật
 - **Chủ dự án báo:** kéo chuột trong lab bôi xanh chữ; bàn phân loại, phân cấp thiếu animation (và yêu cầu 3D); kính lúp giả, khó thấy hiệu ứng.
 - **Quyết định:** `.pkd, .xg` đặt `user-select: none` (ô nhập chữ vẫn chọn được), tắt kéo ảnh. Hai bàn thêm Web Animations 2D và một lớp 3D tải lười (`src/3d/xuong/ban-*.ts`): chỉ là lớp minh hoạ, thao tác vẫn qua nút DOM; không mở ở bậc Thấp, không WebGL2, giảm chuyển động, tiết kiệm dữ liệu; đứng yên không vẽ. Kính lúp Xưởng: chuyển đá sang chế độ soi (`datTruongLup`), độ sâu trường ảnh theo bậc, tween lấy nét/đổi trường ~210 ms, đèn bút theo con trỏ có đốm sáng, thị sai khi xoay (quy ước trình bày, không phải quang học thật).

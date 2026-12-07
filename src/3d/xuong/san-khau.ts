@@ -546,7 +546,8 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
     phong(Math.exp(Math.max(-0.5, Math.min(0.5, dy * 0.0015))));
   }
   function phim(e: KeyboardEvent) {
-    if (e.altKey || e.metaKey || (e.ctrlKey && e.key !== '+' && e.key !== '-')) return;
+    // Khung không cho kéo: phím không được đổi ngầm đích máy quay (không kẹp, không vẽ lại).
+    if (kieuKeo === 'khong' || e.altKey || e.metaKey || (e.ctrlKey && e.key !== '+' && e.key !== '-')) return;
     let xong = true;
     const laDa = kieuKeo === 'da';
     switch (e.key) {
@@ -559,7 +560,7 @@ export function taoSanKhau(cha: HTMLElement, o: TuyChonSanKhau = {}): SanKhau {
       case 'Home': if (laDa) yawDich = 0; else Object.assign(qDich, chepQ(qGoc)); break;
       default: xong = false;
     }
-    if (!xong || kieuKeo === 'khong') return;
+    if (!xong) return;
     e.preventDefault();
     kepQuyDao(qDich, gh);
     nc.yeuCauVe();

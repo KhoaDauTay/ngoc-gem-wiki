@@ -27,7 +27,6 @@ const XUONG = '/phong-kiem-dinh/xuong/';
 /** Id thật của mục "Nhận biết & kiểm định" ở trang đá (markdoc.config.mjs đổi tiêu đề thành neo không dấu). */
 const NEO_NHAN_BIET = '#nhan-biet-kiem-dinh';
 const thuong = (s: string) => s.toLocaleLowerCase('vi');
-const hoa = (s: string) => s.charAt(0).toLocaleUpperCase('vi') + s.slice(1);
 const an = (chu: string) => tao('span', { class: 'visually-hidden' }, chu);
 /** v8 GD-3: tên ở hàng bảng; có tên Việt thì thêm dòng nhỏ (kiểu .mk-viet ở ca-kiem-dinh.astro). */
 const tenHang = (d: Pick<DaGame, 'ten' | 'tenViet'>, chinh: Node | string = tenHaiDong(d).chinh): (Node | string)[] => {
@@ -163,7 +162,7 @@ const conLai = (ca: CaBan, dc: DungCu, cot: Cot[]): DaGame | undefined =>
 function cauPhanBiet(ca: CaBan, dc: DungCu, cot: Cot[]): string | null {
   const x = conLai(ca, dc, cot);
   const ma = x && kenhTach(ca, dc, x);
-  return x && ma ? `${hoa(tenKenh(ma))} tách được ${x.ten}.` : null;
+  return x && ma ? `Phép đo tách được ${x.ten}: ${tenKenh(ma)}.` : null;
 }
 
 /**

@@ -115,11 +115,46 @@ function veNen(g: CanvasRenderingContext2D, mau: string) {
   g.putImageData(anh, 0, 0);
 }
 
+/**
+ * v8.5: mất context WebGL rồi được trả (webglcontextrestored) thì ngữ cảnh cũ không vẽ lại được (renderer.ts): huỷ sân
+ * khấu cũ, dựng sân khấu mới trên cùng khung, hiện lại viên đá, nguồn sáng và trạng thái chạy cuối cùng. Trong lúc mất,
+ * canvas trống nên icon 2D nằm dưới lộ ra.
+ */
 export function taoXemTruoc(khung: HTMLElement): XemTruoc {
+  let daHuy = false;
+  let daCuoi: DaXemTruoc | null = null;
+  let nguonCuoi: NguonSang = 'ngay';
+  let chayCuoi = true;
+  const dung = (): XemTruoc => dungXemTruoc(khung, () => {
+    if (daHuy) return;
+    // Sau sự kiện, không dựng renderer mới ngay trong hàm nghe của canvas cũ.
+    queueMicrotask(() => {
+      if (daHuy) return;
+      xt.huy();
+      xt = dung();
+      xt.chay(chayCuoi);
+      if (daCuoi) {
+        xt.hien(daCuoi);
+        if (nguonCuoi !== 'ngay') xt.datNguonSang(nguonCuoi);
+      }
+    });
+  });
+  let xt = dung();
+  return {
+    hien(t) { daCuoi = t; nguonCuoi = 'ngay'; xt.hien(t); },
+    datNguonSang(n) { nguonCuoi = n; return xt.datNguonSang(n); },
+    chay(bat) { chayCuoi = bat; xt.chay(bat); },
+    huy() { daHuy = true; xt.huy(); },
+  };
+}
+
+function dungXemTruoc(khung: HTMLElement, khiPhucHoi: () => void): XemTruoc {
   const t0 = performance.now();
   const bac = bacKho();
   // tuDieuChinh: false — Kho không được tự hạ bậc (ghiBac ghi khoá 'ban3d-bac' của bàn thẩm định) hay đổi pixelRatio.
-  const nc = taoNguCanh(khung, { bac, nen: null, bong: false, tuDieuChinh: false, may: { fov: 30, gan: 0.1, xa: 40 } });
+  const nc = taoNguCanh(khung, {
+    bac, nen: null, bong: false, tuDieuChinh: false, may: { fov: 30, gan: 0.1, xa: 40 }, khiPhucHoi,
+  });
   const { renderer, canh, may, canvas, giam } = nc;
   // Không có composer nên không có MSAA của render target: khung nhỏ (khoảng 16 × 13 rem) nên vẽ dày hơn màn
   // một chút để cạnh giác mịn (siêu lấy mẫu), vẫn rẻ.

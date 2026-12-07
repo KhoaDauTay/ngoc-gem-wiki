@@ -50,6 +50,7 @@ export type Ban3D = {
 
 export function moBan(khung: HTMLElement, tc: TuyChonBan): Ban3D {
   const t0 = performance.now();
+  soBanMo++;
   let loi = false;
   const baoLoi = () => { if (!loi) { loi = true; tc.khiLoi(); } };
   const nc = taoNguCanh(khung, {
@@ -170,7 +171,9 @@ export function moBan(khung: HTMLElement, tc: TuyChonBan): Ban3D {
     },
     ve: () => nc.yeuCauVe(),
     bienDich() {
-      const p = dangBienDich.then(() => chuanBiCanh(renderer, canh, may)).catch(() => { /* vẽ thẳng */ });
+      // Biên dịch xong (hay lỗi) thì xin một khung: vật mới hiện ngay, không chờ thao tác chuột mới vẽ.
+      const p = dangBienDich.then(() => chuanBiCanh(renderer, canh, may)).catch(() => { /* vẽ thẳng */ })
+        .then(() => { if (!nc.daDung()) nc.yeuCauVe(); });
       dangBienDich = p;
       return p;
     },
@@ -204,7 +207,9 @@ export function moBan(khung: HTMLElement, tc: TuyChonBan): Ban3D {
 // ---------- Vật dựng sẵn ----------
 
 const vlCache = new Map<string, THREE.MeshStandardMaterial>();
-/** Vật liệu đặc dùng chung trong một bàn (dọn bằng donVatLieu). */
+/** Số bàn đang mở (moBan tăng, donVatLieu giảm): bàn mới dựng trước khi bàn cũ huỷ không mất vật liệu đang dùng. */
+let soBanMo = 0;
+/** Vật liệu đặc dùng chung giữa các bàn đang mở (mỗi bàn gọi donVatLieu một lần khi huỷ; bàn cuối mới dọn). */
 export function vlDac(mau: string, nham = 0.6, kim = 0, them: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
   const k = `${mau}|${nham}|${kim}|${JSON.stringify(them)}`;
   let v = vlCache.get(k);
@@ -212,6 +217,8 @@ export function vlDac(mau: string, nham = 0.6, kim = 0, them: THREE.MeshStandard
   return v;
 }
 export function donVatLieu() {
+  soBanMo = Math.max(0, soBanMo - 1);
+  if (soBanMo > 0) return;
   for (const v of vlCache.values()) v.dispose();
   vlCache.clear();
 }
@@ -233,9 +240,9 @@ export function donNhomRieng(g: THREE.Object3D) {
   });
 }
 
-/** Nhãn chữ phẳng (thẻ trắng, chữ mực) nằm nghiêng trên mặt bàn. rong: bề rộng (đơn vị cảnh). */
-export function nhanChu(chu: string, rong: number, khiVeLai: () => void): THREE.Mesh {
-  const tex = veChu(chu, { font: 'be-vietnam', co: 40, mau: '#13212a', nen: '#ffffff', rong: 384, khiVeLai });
+/** Nhãn chữ phẳng (thẻ trắng, chữ mực) nằm nghiêng trên mặt bàn. rong: bề rộng (đơn vị cảnh); co: cỡ chữ (canvas cao 96). */
+export function nhanChu(chu: string, rong: number, khiVeLai: () => void, co = 40): THREE.Mesh {
+  const tex = veChu(chu, { font: 'be-vietnam', co, mau: '#13212a', nen: '#ffffff', rong: 384, khiVeLai });
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(rong, (rong * 96) / 384),
     new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }),
@@ -264,12 +271,14 @@ const hatSlug = (s: string) => [...s].reduce((a, c) => (Math.imul(a, 31) + c.cha
  */
 export async function taoDa(ban: Ban3D, d: DaSanKhau, tiLe: number): Promise<Da3D | null> {
   let v: VatLieuDaV14 | null = null;
+  let k: ReturnType<typeof khoiDa> | null = null;
   try {
     const ts = thongSoTuDa(d);
-    const k = khoiDa(ts, hatGiong(hatSlug(d.slug)));
+    k = khoiDa(ts, hatGiong(hatSlug(d.slug)));
     v = await taoVatLieuDa(ban.nc, ts, k);
     if (ban.daDung()) { v.huy(); k.hinh.dispose(); return null; }
-    const mesh = new THREE.Mesh(k.hinh, v.vatLieu);
+    const kd = k;
+    const mesh = new THREE.Mesh(kd.hinh, v.vatLieu);
     mesh.position.y = (k.day - k.dinh) / 2;
     const xoay = new THREE.Group();
     xoay.add(mesh);
@@ -283,18 +292,19 @@ export async function taoDa(ban: Ban3D, d: DaSanKhau, tiLe: number): Promise<Da3
     const go = ban.them({ capNhat: (dt, t, tho) => !!vl.capNhat?.(dt, t, tho), huy() { /* dọn ở huy() của đá */ } });
     let daHuy = false;
     return {
-      slug: d.slug, nhom, xoay, mesh, cao: k.dinh + k.day,
+      slug: d.slug, nhom, xoay, mesh, cao: kd.dinh + kd.day,
       huy() {
         if (daHuy) return;
         daHuy = true;
         go();
         nhom.removeFromParent();
-        ban.sauBienDich(() => { vl.huy(); k.hinh.dispose(); });
+        ban.sauBienDich(() => { vl.huy(); kd.hinh.dispose(); });
         ban.ve();
       },
     };
   } catch (e) {
     v?.huy();
+    k?.hinh.dispose();
     console.info('[ban 3D] không dựng được viên đá', e);
     return null;
   }

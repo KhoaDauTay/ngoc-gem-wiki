@@ -60,4 +60,22 @@ test('hangTen: tiền tố chỉ khi bật', () => {
   assert.equal(hangTen(ten, gon('hong')), 1);
   assert.equal(hangTen(ten, gon('hong ngoc x')), 0);
   assert.equal(hangTen(ten, gon('hong ngoc x'), true), 1);
+  const jade = 'Jadeite, Ngọc cẩm thạch, Ngoc cam thach';
+  assert.equal(hangTen(jade, gon('cam thach')), 1);
+  assert.equal(hangTen(jade, gon('cam')), 0);
+  assert.equal(hangTen(jade, gon('am thach')), 0);
+});
+
+test('chuaCum: giữ dấu, trọn chữ', async () => {
+  const { chuaCum, coDau, boNgoac } = await import('./cat-trich.ts');
+  assert.equal(chuaCum(['Ngọc cẩm thạch là jadeite.'], 'cẩm thạch'), true);
+  assert.equal(chuaCum(['Vàng ánh cam. Thạch anh vàng'], 'cẩm thạch'), false);
+  assert.equal(chuaCum(['Phổ HỒNG NGỌC đỏ'], 'hồng ngọc'), true);
+  assert.equal(chuaCum(['phổ hồng ngoại'], 'hồng ngọc'), false);
+  assert.equal(chuaCum(['ngọc hồng lựu'], 'hồng ngọc'), false);
+  assert.equal(chuaCum([undefined, 'Hồng\nngọc'], 'hồng ngọc'), true);
+  assert.equal(coDau('cẩm thạch'), true);
+  assert.equal(coDau('đa'), true);
+  assert.equal(coDau('cam thach'), false);
+  assert.equal(boNgoac(' "hồng  ngọc" '), 'hồng ngọc');
 });

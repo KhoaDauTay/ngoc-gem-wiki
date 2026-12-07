@@ -298,7 +298,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     const li = ul.querySelector<HTMLLIElement>(`li[data-id="${CSS.escape(d.id)}"]`)!;
     const ten = chuO(li, 'ten'), tenNhom = chuO(li, 'c-nhom');
     const mau = d.mauSac.map((m) => duLieu.mau[m] ?? '').join(' ');
-    const tim = bo([ten, d.en, d.vi ?? '', tenNhom, chuO(li, 'c-he'), chuO(li, 'c-mo'), chuO(li, 'mo-ta'), mau].join(' '));
+    const tim = bo([ten, d.en, d.vi ?? '', tenNhom, chuO(li, 'c-he'), chuO(li, 'c-mo'), chuO(li, 'mo-ta'), mau].join('\n'));
     return { ...d, li, a: li.querySelector<HTMLAnchorElement>('a.o')!, ten, tenNhom, tim };
   });
   const theoId = new Map(ds.map((t) => [t.id, t]));
@@ -381,9 +381,20 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
       if (loai === 'cung' && t.mucCung !== id) return false;
       if (loai === 'he' && t.heId !== id) return false;
     }
-    // Tìm theo tên, tên tiếng Anh, nhóm, hệ, màu, mỏ, mô tả; mọi từ gõ vào đều phải có.
-    if (st.q) return bo(st.q).split(/\s+/).every((w) => t.tim.includes(w));
-    return true;
+    // Tìm theo tên, tên tiếng Anh, nhóm, hệ, màu, mỏ, mô tả: các chữ gõ vào phải đứng liền nhau đúng thứ tự trong cùng
+    // một trường, chữ đầu khớp từ đầu một từ ("hồng ngọc" không ra "ngọc hồng lựu" hay "phổ hồng ngoại").
+    const re = mauTim(st.q);
+    return !re || re.test(t.tim);
+  }
+  let mauCu: [string, RegExp | null] = ['', null];
+  function mauTim(q: string): RegExp | null {
+    if (mauCu[0] === q) return mauCu[1];
+    const chu = bo(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    // Giữa hai chữ là dấu cách hoặc gạch nối, không vượt sang trường khác (các trường ngăn bằng xuống dòng);
+    // chữ cuối được là đầu một từ để lọc ngay khi đang gõ.
+    const re = chu.length ? new RegExp(`(?:^|[^\\p{L}\\p{N}])${chu.join('[^\\p{L}\\p{N}\\n]+')}`, 'mu') : null;
+    mauCu = [q, re];
+    return re;
   }
 
   // "Tên Việt": đá không có tên Việt xếp theo tên chính, chung một dãy chữ cái (như soTenViet của src/ten-da.ts).

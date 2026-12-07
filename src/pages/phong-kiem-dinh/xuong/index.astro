@@ -7,6 +7,7 @@ import Base from '../../../layouts/Base.astro';
 import { taoDuLieuGame } from '../../../game/xuat-du-lieu';
 import { DANH_MUC, TEN_NHOM, coTrenMuc, type NhomXuong } from '../../../xuong/hop-dong';
 import { URL_LICH_SU } from '../../../game/lien-ket-url';
+import { tenHaiDong } from '../../../ten-da';
 import '../../../xuong/xuong.css';
 
 const dl = await taoDuLieuGame();
@@ -90,7 +91,13 @@ const nhung = {
             <li>
               <button type="button" class="xg-chip" data-slug={d.slug} aria-pressed="false" style={`--gem: ${d.mau}`}>
                 <img src={`/icon-da/${d.slug}-nho.svg`} alt="" width="24" height="24" loading="lazy" decoding="async" />
-                <span>{d.ten}</span>
+                {(() => {
+                  // Cùng kiểu tên với chip ở ô tìm (tenChip): tên quốc tế, tên Việt nhỏ bên dưới.
+                  const t = tenHaiDong(d);
+                  return t.phu
+                    ? <span style="display:grid;line-height:1.15"><span>{t.chinh}</span><span style="font-size:0.8em">{t.phu}</span></span>
+                    : <span>{t.chinh}</span>;
+                })()}
               </button>
             </li>
           ))}
@@ -122,6 +129,7 @@ const nhung = {
 
 <script>
   import { docUrl, ghiUrl, ganOChonDa, ganDayXuong, luc, type DaChon } from '../../../xuong/khung';
+  import { tenDayDu } from '../../../ten-da';
 
   const nd = JSON.parse(document.getElementById('xg-du-lieu')!.textContent!) as { da: DaChon[]; co: Record<string, number[]>; ten: Record<string, string>; quen: string[] };
   const theoSlug = new Map(nd.da.map((d, i) => [d.slug, i]));
@@ -144,7 +152,7 @@ const nhung = {
     }
     for (const b of caDa) b.setAttribute('aria-pressed', String(!!d && b.dataset.slug === d.slug));
     dongLoc.hidden = !d;
-    chuLoc.textContent = d ? `Đang thử theo ${d.ten}.` : '';
+    chuLoc.textContent = d ? `Đang thử theo ${tenDayDu(d)}.` : '';
     ghiUrl(d?.slug ?? null, null);
   }
 
@@ -187,7 +195,7 @@ const nhung = {
       const a = document.createElement('a');
       a.href = b.moLai ?? '/phong-kiem-dinh/xuong/';
       const ma = b.rieng?.dungCu as string | undefined;
-      const tenDa = b.da && theoSlug.has(b.da) ? nd.da[theoSlug.get(b.da)!].ten : b.da;
+      const tenDa = b.da && theoSlug.has(b.da) ? tenDayDu(nd.da[theoSlug.get(b.da)!]) : b.da;
       const tenDc = (ma && nd.ten[ma]) || 'Xưởng';
       a.textContent = tenDa ? `${tenDc}, ${tenDa}` : tenDc;
       const t = document.createElement('time');

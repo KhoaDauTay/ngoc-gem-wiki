@@ -4,11 +4,16 @@
 // Chuyển động (chỉ chạy khi có việc, đứng yên không vẽ):
 // - đặt dụng cụ lên mẫu: khối dụng cụ đơn giản bay theo cung từ mép bàn xuống trên mẫu, mẫu nhún, đèn nhấn khay loé;
 // - đổi đá: mẫu và khay cũ thu nhỏ rồi biến, khay mới hiện, mẫu mới hạ xuống khay (lệch nhau theo khay);
-// - chọn mẫu / đặt: máy quay trượt nhẹ về phía khay; rê chuột (hay kéo ngang trên cảm ứng) xoay nhẹ quỹ đạo.
+// - chọn mẫu / đặt: máy quay trượt nhẹ về phía khay mà vẫn giữ cả bàn trong khung; rê chuột (hay kéo ngang trên cảm
+//   ứng) xoay nhẹ quỹ đạo.
+// v8.5: khung hẹp (điện thoại) xếp khay hai hàng (soCotKhay), xếp lại khi khung đổi cỡ; nhãn khay phóng theo khung.
 // Chạm một mẫu 3D = bấm nút mẫu tương ứng ở danh sách DOM (trang lo phần còn lại).
 import * as THREE from 'three';
 import type { DaSanKhau, QuyDao } from './thuan';
-import { MAU_TOI_DA_KHAY, banKinhBan, cachVuaHop, diemCung, emRa, nhun, viTriKhay, viTriMauTrongKhay, xungSang } from './ban-thuan';
+import {
+  MAU_TOI_DA_KHAY, banKinhBan, cachVuaHop, diemCung, emRa, kep, nhun, nuaSauBan, soCotKhay, viTriKhay, viTriMauTrongKhay,
+  xungSang,
+} from './ban-thuan';
 import { donNhomRieng, donVatLieu, moBan, nhanChu, taoDa, vlDac, type Da3D } from './ban-chung';
 
 export type MauBan3D = { id: string; slugDa: string };
@@ -27,6 +32,12 @@ export type BanPhanLoai3D = {
 const FOV = 30;
 const MAT_KHAY = 0.08; // mặt nỉ của khay (y)
 const DEN_NGHI = 0, DEN_CHON = 16, DEN_LOE = 46;
+const CAO_MAY = 0.74; // góc ngẩng máy quay (rad)
+const LE_KHUNG = 1.08; // lề khi khớp bàn vào khung (đủ cho lệch theo con trỏ ±0,22 rad)
+/** Nhãn khay: bề rộng (đơn vị cảnh), cỡ chữ canvas, chiều cao chữ ước lượng (đơn vị cảnh) để phóng theo khung. */
+const NHAN_RONG = 1.2, NHAN_CO = 54, NHAN_CAO_CHU = 0.12;
+/** Chữ nhãn tối thiểu trên màn (px, chiều cao chữ), phóng nhãn tối đa NHAN_PHONG lần để đạt. */
+const NHAN_PX = 10, NHAN_PHONG = 1.25;
 
 /** Khối dụng cụ đơn giản (biểu tượng, không phải mô hình đo): gốc ở đáy, cao khoảng 0,3. */
 function taoDungCu(ma: string): THREE.Group {
@@ -80,6 +91,8 @@ type Khay3D = {
   ma: string;
   goc: THREE.Group;
   ni: THREE.MeshStandardMaterial;
+  nhan: THREE.Mesh;
+  i: number;
   mau: { id: string; da: Da3D | null; x: number; z: number }[];
 };
 
@@ -96,6 +109,7 @@ export async function taoBanPhanLoai(
 
   let khay: Khay3D[] = [];
   let soKhay = 1;
+  let soCot = 1;
   let dangChon: string | null = null;
   let luot = 0;
   const dungCu = new Map<string, THREE.Group>();
@@ -103,20 +117,45 @@ export async function taoBanPhanLoai(
 
   // ---- Máy quay ----
   const tiLeKhung = () => Math.max(0.4, khung.clientWidth / Math.max(1, khung.clientHeight));
-  const quyDaoToan = (): QuyDao => ({
-    nhin: [0, 0.05, -0.15], ngang: 0, cao: 0.74, cach: cachVuaHop(banKinhBan(soKhay), 0.75, FOV, tiLeKhung(), 1.04),
-  });
+  /** Tâm bàn theo chiều sâu: một hàng cong về sau; nhiều hàng thì nhãn hàng trước kéo tâm ra trước. */
+  const tamZ = () => (soCot < soKhay ? 0.1 : -0.15);
+  /** Cự ly để bàn (nửa rộng + lệch ngang, nửa sâu + lệch sâu) vừa khung ở góc ngẩng CAO_MAY. */
+  const cachBan = (lechX = 0, lechZ = 0) => {
+    const rong = banKinhBan(soKhay, soCot) + Math.abs(lechX);
+    const cao = (nuaSauBan(soKhay, soCot) + Math.abs(lechZ)) * Math.sin(CAO_MAY) + 0.3 * Math.cos(CAO_MAY);
+    return cachVuaHop(rong, Math.max(0.75, cao), FOV, tiLeKhung(), LE_KHUNG);
+  };
+  const quyDaoToan = (): QuyDao => ({ nhin: [0, 0.05, tamZ()], ngang: 0, cao: CAO_MAY, cach: cachBan() });
+  // Trượt nhẹ về phía khay, cự ly tính lại theo độ lệch: khay ở mép không bị cắt.
   const quyDaoKhay = (k: Khay3D): QuyDao => {
-    const q = quyDaoToan();
-    const x = k.goc.position.x;
-    return { nhin: [x * 0.55, 0.05, k.goc.position.z - 0.1], ngang: x * 0.035, cao: 0.7, cach: q.cach * 0.84 };
+    const x = k.goc.position.x * 0.25, z = (k.goc.position.z - tamZ()) * 0.25;
+    return { nhin: [x, 0.05, tamZ() + z], ngang: k.goc.position.x * 0.02, cao: CAO_MAY, cach: cachBan(x, z) };
   };
   const khayCua = (id: string | null) => (id ? khay.find((k) => k.mau.some((m) => m.id === id)) ?? null : null);
   const bayToi = (ms: number) => {
     const k = khayCua(dangChon);
     ban.bayMay(k ? quyDaoKhay(k) : quyDaoToan(), ms);
   };
-  nc.khiDoiCo(() => bayToi(0));
+  /** Nhãn khay phóng theo khung: chữ cao ít nhất NHAN_PX px trên màn (trần NHAN_PHONG). */
+  const coNhan = () => {
+    const h = Math.max(1, khung.clientHeight);
+    const pxMoiDonVi = h / (2 * quyDaoToan().cach * Math.tan((FOV * Math.PI) / 360));
+    const s = kep(NHAN_PX / (NHAN_CAO_CHU * pxMoiDonVi), 1, NHAN_PHONG);
+    for (const k of khay) k.nhan.scale.setScalar(s);
+  };
+  /** Xếp khay theo tỉ lệ khung (một hàng / hai hàng); đổi số cột thì đặt lại vị trí khay. */
+  const xepKhay = () => {
+    const cot = soCotKhay(soKhay, tiLeKhung());
+    if (cot === soCot) return false;
+    soCot = cot;
+    for (const k of khay) { const [x, z] = viTriKhay(soKhay, k.i, soCot); k.goc.position.set(x, 0, z); }
+    return true;
+  };
+  nc.khiDoiCo(() => {
+    if (xepKhay()) datDen(khayCua(dangChon), 0);
+    bayToi(0);
+    coNhan();
+  });
   bayToi(0);
 
   // ---- Đèn nhấn ----
@@ -137,21 +176,21 @@ export async function taoBanPhanLoai(
   // ---- Khay ----
   function dungKhay(k: KhayBan3D, i: number, n: number): Khay3D {
     const goc = new THREE.Group();
-    const [x, z] = viTriKhay(n, i);
+    const [x, z] = viTriKhay(n, i, soCot);
     goc.position.set(x, 0, z);
     const vien = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.07, 1.0), vlDac('#c5cfcb', 0.7, 0));
     vien.position.y = 0.035;
     const ni = new THREE.MeshStandardMaterial({ color: '#1d2b34', roughness: 0.95, metalness: 0, emissive: '#f6f019', emissiveIntensity: 0 });
     const mat = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.02, 0.9), ni);
     mat.position.y = MAT_KHAY - 0.01;
-    const nhan = nhanChu(k.ten, 0.95, () => nc.yeuCauVe());
-    nhan.position.set(0, 0.075, 0.62);
+    const nhan = nhanChu(k.ten, NHAN_RONG, () => nc.yeuCauVe(), NHAN_CO);
+    nhan.position.set(0, 0.075, 0.66);
     goc.add(vien, mat, nhan);
     const dau = k.mau[0]?.id;
     if (dau) for (const m of [vien, mat, nhan]) m.userData.chon = dau;
     const ds = k.mau.slice(0, MAU_TOI_DA_KHAY);
     return {
-      ma: k.ma, goc, ni,
+      ma: k.ma, goc, ni, nhan, i,
       mau: ds.map((m, j) => { const [mx, mz] = viTriMauTrongKhay(ds.length, j); return { id: m.id, da: null, x: mx, z: mz }; }),
     };
   }
@@ -180,8 +219,10 @@ export async function taoBanPhanLoai(
     if (dcHien) { an(dcHien.g); dcHien = null; }
     dangChon = null;
     soKhay = Math.max(1, ds.length);
+    soCot = soCotKhay(soKhay, tiLeKhung());
     const moi = ds.map((k, i) => dungKhay(k, i, ds.length));
     khay = moi;
+    coNhan();
     datDen(null);
     bayToi(520);
     // Khay mới hiện (nở từ mặt bàn), lệch nhau 40 ms.
@@ -236,7 +277,7 @@ export async function taoBanPhanLoai(
       if (p >= 1) g.visible = false;
     });
   }
-  const diemDau = (): [number, number, number] => [banKinhBan(soKhay) + 0.6, 1.5, 0.9];
+  const diemDau = (): [number, number, number] => [banKinhBan(soKhay, soCot) + 0.6, 1.5, 0.9];
   const tam = new THREE.Vector3();
 
   function dat(dc: string, mauId: string) {
@@ -254,6 +295,8 @@ export async function taoBanPhanLoai(
     const caoDa = da ? da.cao * da.nhom.scale.x : 0.2;
     k.goc.localToWorld(tam.set(m.x, MAT_KHAY, m.z));
     const toi: [number, number, number] = [tam.x + 0.05, tam.y + caoDa + 0.12, tam.z + 0.12];
+    // Dụng cụ vừa bị ẩn (đổi đá) mà chọn lại ngay: kết thúc hoạt cảnh ẩn trước, không để nó thu nhỏ dụng cụ đang bay.
+    dongHo.them(`an-dc-${g.id}`, 1, () => {});
     g.visible = true;
     g.position.set(...tu);
     g.scale.setScalar(1);
@@ -273,6 +316,7 @@ export async function taoBanPhanLoai(
       }, BAY - 60);
     }
     dongHo.them('loe', 760, (p) => {
+      if (p <= 0) return; // đang chờ trễ: không đè hoạt cảnh 'den' (đèn chuyển khay)
       const x = xungSang(p);
       denNhan.intensity = denMuon + (DEN_LOE - denMuon) * x;
       k.ni.emissiveIntensity = 0.22 * x;

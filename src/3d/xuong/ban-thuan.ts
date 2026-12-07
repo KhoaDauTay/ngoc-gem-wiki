@@ -19,13 +19,36 @@ export const BUOC_KHAY = 1.5;
 /** Số mẫu tối đa dựng 3D trên một khay (khay có nhiều mẫu hơn vẫn đủ ở danh sách DOM). */
 export const MAU_TOI_DA_KHAY = 3;
 
-/** Tâm khay thứ i trong n khay: một hàng ngang, cong nhẹ về phía sau ở hai đầu (x, z). */
-export function viTriKhay(n: number, i: number): [number, number] {
+/** Khoảng cách tâm hai hàng khay khi bàn xếp nhiều hàng (khung hẹp). */
+export const BUOC_HANG = 1.55;
+
+/**
+ * Số cột khay theo tỉ lệ khung (w/h): khung rộng xếp một hàng; khung hẹp (điện thoại) từ 3 khay xếp hai hàng, khay to
+ * gần gấp đôi và nhãn đọc được.
+ */
+export function soCotKhay(n: number, tiLe: number): number {
+  const so = Math.max(1, Math.floor(huu(n, 1)));
+  if (so <= 2 || huu(tiLe, 2) >= 1.9) return so;
+  return Math.ceil(so / 2);
+}
+
+/**
+ * Tâm khay thứ i trong n khay, xếp `cot` cột (mặc định một hàng) (x, z). Một hàng: cong nhẹ về phía sau ở hai đầu.
+ * Nhiều hàng: lưới, hàng cuối ít khay hơn thì căn giữa, hàng đầu ở phía sau.
+ */
+export function viTriKhay(n: number, i: number, cot?: number): [number, number] {
   const so = Math.max(1, Math.floor(huu(n, 1)));
   const k = kep(Math.floor(huu(i)), 0, so - 1);
-  const x = (k - (so - 1) / 2) * BUOC_KHAY;
-  const lech = so > 1 ? (k - (so - 1) / 2) / ((so - 1) / 2) : 0; // −1 … 1
-  return [x, -0.35 * lech * lech];
+  const c = kep(Math.floor(huu(cot ?? so, so)), 1, so);
+  if (c >= so) {
+    const x = (k - (so - 1) / 2) * BUOC_KHAY;
+    const lech = so > 1 ? (k - (so - 1) / 2) / ((so - 1) / 2) : 0; // −1 … 1
+    return [x, -0.35 * lech * lech];
+  }
+  const hang = Math.ceil(so / c);
+  const h = Math.floor(k / c);
+  const trongHang = Math.min(c, so - h * c);
+  return [((k % c) - (trongHang - 1) / 2) * BUOC_KHAY, (h - (hang - 1) / 2) * BUOC_HANG];
 }
 
 /** Vị trí mẫu j trong m mẫu của một khay, lệch từ tâm khay (x, z). Một mẫu ở giữa; nhiều mẫu xếp hàng ngang. */
@@ -37,8 +60,17 @@ export function viTriMauTrongKhay(m: number, j: number): [number, number] {
   return [(k - (so - 1) / 2) * b, 0.05 + (k % 2 ? -0.12 : 0.06)];
 }
 
-/** Bán kính khối cầu bao cả hàng khay (để máy quay nhìn toàn bàn vừa khung). */
-export const banKinhBan = (n: number) => (Math.max(1, Math.floor(huu(n, 1))) * BUOC_KHAY) / 2 + 0.2;
+/** Nửa bề ngang của bàn khay (cot cột; mặc định một hàng n khay), để máy quay nhìn toàn bàn vừa khung. */
+export const banKinhBan = (n: number, cot?: number) => {
+  const so = Math.max(1, Math.floor(huu(n, 1)));
+  return (kep(Math.floor(huu(cot ?? so, so)), 1, so) * BUOC_KHAY) / 2 + 0.2;
+};
+/** Nửa chiều sâu của bàn khay (gồm khay sâu 1 và nhãn trước khay), cot cột. */
+export const nuaSauBan = (n: number, cot?: number) => {
+  const so = Math.max(1, Math.floor(huu(n, 1)));
+  const hang = Math.ceil(so / kep(Math.floor(huu(cot ?? so, so)), 1, so));
+  return ((hang - 1) * BUOC_HANG) / 2 + 0.75;
+};
 
 // ---------- Đường cung, nhún ----------
 

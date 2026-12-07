@@ -168,7 +168,7 @@ const cssLoc = daCoNoi
       const chon = dangChon();
       const ma = chon?.value ?? '', ten = chon?.dataset.ten ?? '';
       const hien = dsNoi.filter((el) => khop(el, ma));
-      dem.textContent = ten ? `Đang hiện ${hien.length} nơi có ${ten.toLocaleLowerCase('vi')}.` : `Đang hiện ${hien.length} nơi.`;
+      dem.textContent = ten ? `Đang hiện ${hien.length} nơi có ${ten}.` : `Đang hiện ${hien.length} nơi.`;
       for (const n of dsNuoc) {
         const so = n.querySelector<HTMLElement>('[data-so]');
         if (so) so.textContent = `${[...n.querySelectorAll<HTMLElement>('.noi')].filter((el) => khop(el, ma)).length} nơi`;
@@ -190,7 +190,9 @@ const cssLoc = daCoNoi
     };
     // Tới một nơi qua #noi-… (chấm trên bản đồ, link từ trang khác): mở nước chứa nơi đó rồi cuộn tới.
     const moNeo = () => {
-      const dich = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+      let id = '';
+      try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+      const dich = id ? document.getElementById(id) : null;
       const n = dich?.closest<HTMLDetailsElement>('details.nuoc');
       if (!dich || !n) return;
       n.open = true;
@@ -200,7 +202,7 @@ const cssLoc = daCoNoi
     const o = tuDiaChi ? document.getElementById(`loc-${tuDiaChi}`) : null;
     // Đá không có nơi nào trên bản đồ (không có nút lọc): nói rõ thay vì im lặng hiện tất cả.
     const khongNoi: Record<string, string> = JSON.parse(khung.dataset.khongNoi ?? '{}');
-    const baoKhong = tuDiaChi && !o && khongNoi[tuDiaChi] ? `Chưa có nơi xuất hiện của ${khongNoi[tuDiaChi].toLocaleLowerCase('vi')} trên bản đồ. ` : '';
+    const baoKhong = tuDiaChi && !o && khongNoi[tuDiaChi] ? `Chưa có nơi xuất hiện của ${khongNoi[tuDiaChi]} trên bản đồ. ` : '';
     if (o instanceof HTMLInputElement) {
       o.checked = true;
       const mo = o.closest('details');
@@ -274,6 +276,8 @@ const cssLoc = daCoNoi
     display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; min-height: 2.25rem;
     border: 1px solid var(--ke); border-radius: 999px; background: var(--nhan); font-size: 0.95rem; cursor: pointer;
   }
+  /* Màn cảm ứng: nút lọc và nút "Thêm … loại đá" cao 44px cho dễ chạm. */
+  @media (pointer: coarse) { .trang-mo .chon span, .trang-mo .them summary { min-height: 2.75rem; } }
   .trang-mo .chon i { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--gem); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); }
   .trang-mo .chon small { color: var(--phu); font-size: 0.8rem; }
   .trang-mo .chon input:checked + span { background: var(--muc); border-color: var(--muc); color: #fff; }

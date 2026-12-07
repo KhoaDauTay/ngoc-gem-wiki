@@ -11,15 +11,37 @@ export const gon = (t: unknown): string =>
     .trim();
 
 /**
- * Hạng tên bài so với cụm đã gõ (đã `gon`): 2 = trùng nguyên một tên, 1 = có tên bắt đầu bằng cụm.
+ * Hạng tên bài so với cụm đã gõ (đã `gon`): 2 = trùng nguyên một tên, 1 = có tên bắt đầu bằng cụm
+ * (hoặc chứa trọn cụm, khi cụm từ hai chữ).
  * `tienTo`: thêm hạng 1 khi cụm bắt đầu bằng một tên (trang 404: "hong ngoc x" vẫn đưa "Hồng ngọc" lên).
  */
 export const hangTen = (ten: unknown, cum: string, tienTo = false): number => {
   const ds = String(ten ?? '').split(',').map(gon).filter(Boolean);
   if (ds.includes(cum)) return 2;
   if (ds.some((t) => t.startsWith(cum + ' '))) return 1;
+  // Cụm từ hai chữ nằm trọn trong một tên ("cam thach" trong "Ngoc cam thach").
+  if (cum.includes(' ') && ds.some((t) => ` ${t} `.includes(` ${cum} `))) return 1;
   if (tienTo && ds.some((t) => cum.startsWith(t + ' '))) return 1;
   return 0;
+};
+
+/** Bỏ ngoặc kép người đọc tự gõ (Pagefind hiểu là tìm cụm), gộp khoảng trắng. */
+export const boNgoac = (q: unknown): string => String(q ?? '').replace(/["“”]/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** Chuỗi có dấu tiếng Việt (hay chữ đ) không. */
+export const coDau = (s: string): boolean => /[đĐ]/.test(s) || /[̀-ͯ]/.test(s.normalize('NFD'));
+
+/**
+ * Có đúng cụm (giữ dấu, không phân biệt hoa thường) đứng trọn chữ trong một trong các chuỗi không.
+ * Pagefind so khớp bỏ dấu nên "cẩm thạch" cũng khớp "cam. Thạch anh"; hàm này phân biệt hai trường hợp.
+ */
+export const chuaCum = (vanBan: unknown[], cum: string): boolean => {
+  const thuong = (s: unknown) => String(s ?? '').normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g, ' ');
+  const c = thuong(cum).trim();
+  if (!c) return false;
+  const thoat = c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
+  const re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${thoat}(?![\\p{L}\\p{N}])`, 'u');
+  return vanBan.some((v) => re.test(thuong(v)));
 };
 
 /** Đoạn cuối đường dẫn thành cụm tìm: "/da/hong-ngoc-x/" → "hong ngoc x". */

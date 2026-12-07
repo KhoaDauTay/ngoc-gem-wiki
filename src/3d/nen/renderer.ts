@@ -324,7 +324,13 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
     }
   };
   let trongMan = true;
-  const io = new IntersectionObserver(([e]) => { trongMan = e.isIntersecting; datChay(trongMan && !document.hidden); });
+  // Một lượt gọi có thể gom nhiều entry theo thứ tự thời gian: trạng thái hiện tại là entry cuối.
+  const io = new IntersectionObserver((es) => {
+    const e = es[es.length - 1];
+    if (!e) return;
+    trongMan = e.isIntersecting;
+    datChay(trongMan && !document.hidden);
+  });
   const khiDoiTab = () => datChay(trongMan && !document.hidden);
   const khiMatContext = (e: Event) => {
     e.preventDefault();
@@ -405,7 +411,10 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
       // chúng chỉ sinh cảnh báo "object does not belong to this context". Context này sắp bỏ hẳn nên tắt lệnh xoá
       // (đã trả thì khiPhucHoi đã tắt; mất mà chưa trả thì tắt ở đây).
       if (matCtx) tatLenhXoa(gl);
-      for (const p of phan) p.huy();
+      // Một phần ném lỗi không được chặn phần dọn renderer bên dưới (context WebGL sống có giới hạn).
+      for (const p of phan) {
+        try { p.huy(); } catch (e) { console.error('[3d] huỷ phần cảnh lỗi', e); }
+      }
       doiCoCb.length = 0;
       doiBacCb.length = 0;
       fpsCb.length = 0;

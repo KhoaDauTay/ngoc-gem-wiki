@@ -131,6 +131,8 @@ const nhung = {
   /* Lớp 3D (src/3d/xuong/ban-phan-loai.ts): dải trên danh sách khay; không mở được thì ẩn, danh sách DOM vẫn đủ thao tác. */
   .pl-3d { position: relative; height: clamp(13rem, 32vw, 17rem); margin: 0 0 0.75rem; border-radius: 10px; overflow: hidden; background: #16242d; }
   .pl-3d[hidden] { display: none; }
+  /* Điện thoại: khung cao hơn, bàn tự xếp khay hai hàng (ban-phan-loai.ts) để khay và nhãn đủ to để đọc, để chạm. */
+  @media (max-width: 40rem) { .pl-3d { height: clamp(17.5rem, 80vw, 21rem); } }
   .pl-3d canvas { display: block; }
   .pl .pl-nhin { aspect-ratio: auto; min-height: 22rem; display: block; padding: 1rem; touch-action: auto; }
   .pl .pl-nhin > .xg-nhin-cho { min-height: 20rem; display: grid; align-content: center; }

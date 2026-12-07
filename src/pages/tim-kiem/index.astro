@@ -57,13 +57,13 @@ const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
   // Mỗi bài tối đa 2 kết quả con (mục trong bài) có nhiều chỗ khớp nhất; Pagefind mặc định cho tới 3,
   // cộng dòng chính là 4.
   const TOI_DA_CON = 2;
-  // Đoạn trích bỏ khối tên ẩn của ChiMucTen ("Ruby, Hồng ngọc, Hong ngoc…") ở đầu; chỉ mục giữ nguyên.
+  // Tên bài (ChiMucTen) nay nằm ở thuộc tính, không còn trong nội dung chỉ mục nên đoạn trích không lộ khối tên;
+  // catTrich chỉ còn lo đoạn trích rỗng (bài khớp nhờ tên): lấy câu đầu của mục con.
   const gonKetQua = (r: DuLieuKetQua) => {
     const con = r.sub_results;
-    const ten = r.meta?.ten;
-    r.excerpt = catTrich(r.excerpt, ten, (con ?? []).map((m) => m.excerpt));
+    r.excerpt = catTrich(r.excerpt, '', (con ?? []).map((m) => m.excerpt));
     if (!Array.isArray(con)) return r;
-    for (const m of con) m.excerpt = catTrich(m.excerpt, ten, [r.excerpt]);
+    for (const m of con) m.excerpt = catTrich(m.excerpt, '', [r.excerpt]);
     const dau = con[0]?.url === (r.meta?.url || r.url) ? 1 : 0;
     const muc = con.slice(dau);
     if (muc.length <= TOI_DA_CON) return r;
@@ -72,7 +72,7 @@ const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
     return r;
   };
   // Xếp lại (sapLai trong nap-pagefind.ts): Pagefind có khi đưa bài chủ đề lên trên bài đá cùng tên ("hong ngoc" ra
-  // "Địa chất hồng ngọc Lục Yên" trước "Hồng ngọc", cách nhau 0,01 điểm).
+  // "Địa chất hồng ngọc Lục Yên" trước "Hồng ngọc"), và gõ hai chữ thì ra cả bài chỉ có một chữ: chỉ giữ bài có nguyên cụm.
   const boc = duongBoc();
   const s = document.createElement('script');
   s.src = '/pagefind/pagefind-ui.js';

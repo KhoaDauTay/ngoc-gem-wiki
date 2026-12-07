@@ -182,6 +182,8 @@ type AnhXoay = { yaw: number; daXoay: number; thayCuaSo: boolean; net: number };
  */
 type CheDoCa = 'thuong' | 'thu' | 'lam-lai' | 'tap' | 'luyen';
 const CHE_DO_CA: CheDoCa[] = ['thuong', 'thu', 'lam-lai', 'tap', 'luyen'];
+/** Sổ mẫu (gặp, nhận ra, nguồn gốc) cùng luật với lịch sử ở ketThuc: ca thường và làm lại; ca tập, đo thử, luyện biết trước đáp án không tính. */
+const ghiVaoSo = (cheDo: CheDoCa) => cheDo === 'thuong' || cheDo === 'lam-lai';
 
 // ---------- Khởi động ----------
 export async function khoiDongBan(goc: HTMLElement) {
@@ -908,6 +910,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     if (dapAn) {
       const ca = chon({ dapAn });
       if (ca) return { ca, cheDo: thu ? 'thu' : 'luyen' };
+      bao('Không dựng được ca với đá này. Đã mở ca thường.');
     }
     if (phaiCo) {
       // Đáp án là đá này hoặc một đá dễ nhầm của nó (khoảng 50/50): có điểm. Đá không có cặp thì đáp án đã biết:
@@ -951,7 +954,7 @@ export async function khoiDongBan(goc: HTMLElement) {
       st.loaiTay = new Set(khoiPhuc.loaiTay.filter((x) => ca.nghiVan.some((d) => d.slug === x)));
       st.buocNguonGoc = khoiPhuc.buocNguonGoc;
       st.diemLoai = st.buocNguonGoc ? diemLoai(st.doanSai.length, ca.kho) : 0;
-      st.soCa = cheDo === 'thuong' ? Math.max(1, khoiPhuc.soCa) : 0;
+      // soCa giữ bất biến caTruc.length + 1 (đặt ở trên): caTruc đã lọc bỏ dòng có đá đổi slug, số lưu có thể lệch.
     }
     canh.datMauVat(mauVat(ca, s.buocNguonGoc));
     canh.datPhong(1);
@@ -967,7 +970,8 @@ export async function khoiDongBan(goc: HTMLElement) {
     veNghiVan();
     veBangDiem(bangDiem, tienDo());
     if (s.buocNguonGoc) veBuocHai(false);
-    if (cheDo !== 'tap') ghiSoMau(ca.dapAn.slug, 'gap');
+    // Mở lại mẫu đang đo (khoiPhuc) không tính gặp thêm lần nữa.
+    if (ghiVaoSo(cheDo) && !khoiPhuc) ghiSoMau(ca.dapAn.slug, 'gap');
     luuNgay();
     phatSu('ca-moi', ca);
     if (cheDo === 'tap') {
@@ -1108,7 +1112,7 @@ export async function khoiDongBan(goc: HTMLElement) {
 
   function chonDungCu(ma: MaDungCu | null) {
     const st = tt();
-    if (st.dangTha) return;
+    if (st.dangTha) { baoDangTha(); return; }
     xaUv(); // sóng vừa bật mà chưa tới giờ ghi: ghi luôn trước khi cất đèn
     const truoc = st.dungCu;
     st.dungCu = ma;
@@ -2193,11 +2197,17 @@ export async function khoiDongBan(goc: HTMLElement) {
         ds.setAttribute('aria-busy', 'true');
         const cacNut = [...ds.querySelectorAll<HTMLButtonElement>('button')];
         cacNut.forEach((b) => b.setAttribute('aria-disabled', 'true'));
-        const daXong = await canh.thaChatLong(i, ttr === null ? 'lo-lung' : noiChim(ttr, c.tyTrong, dc.chatLong.dungSai), () => phatAm('chatLong'),
-          ttr === null ? undefined : Math.abs(ttr - c.tyTrong));
-        truoc.dangTha = false;
-        ds.removeAttribute('aria-busy');
-        cacNut.forEach((b) => b.removeAttribute('aria-disabled'));
+        let daXong = false;
+        try {
+          daXong = await canh.thaChatLong(i, ttr === null ? 'lo-lung' : noiChim(ttr, c.tyTrong, dc.chatLong.dungSai), () => phatAm('chatLong'),
+            ttr === null ? undefined : Math.abs(ttr - c.tyTrong));
+        } catch {
+          // Cảnh lỗi giữa cú thả: không ghi, nhưng vẫn mở khoá để người chơi còn kết luận được.
+        } finally {
+          truoc.dangTha = false;
+          ds.removeAttribute('aria-busy');
+          cacNut.forEach((b) => b.removeAttribute('aria-disabled'));
+        }
         // Kết quả của mẫu cũ không ghi sang mẫu sau; cú thả bị huỷ (mất context) thì không ghi.
         if (!daXong || s !== truoc || truoc.xong) return;
         ghi([ma]);
@@ -2602,15 +2612,19 @@ export async function khoiDongBan(goc: HTMLElement) {
     veBangDiem(bangDiem, td);
   }
 
+  /** Bấm giữa lúc mẫu đang chìm trong chất lỏng: báo thay cho im lặng. */
+  const baoDangTha = () => bao('Mẫu đang trong chất lỏng. Chờ mẫu dừng rồi bấm lại.');
+
   function ketLuan(d: DaGame) {
     const st = tt();
-    if (st.xong || st.dangTha || st.buocNguonGoc) return;
+    if (st.dangTha) { baoDangTha(); return; }
+    if (st.xong || st.buocNguonGoc) return;
     const dapAn = st.ca.dapAn;
     phanHoi.hidden = false;
     phanHoi.replaceChildren();
     st.chon = null;
     if (d.slug === dapAn.slug) {
-      if (st.cheDo !== 'tap' && st.cheDo !== 'luyen') ghiSoMau(dapAn.slug, 'nhan-ra');
+      if (ghiVaoSo(st.cheDo)) ghiSoMau(dapAn.slug, 'nhan-ra');
       const diem = st.cheDo === 'thuong' ? diemLoai(st.doanSai.length, st.ca.kho) : 0;
       if (st.ca.dapAnNguonGoc === null) {
         ghiCa(true, diem);
@@ -2699,11 +2713,12 @@ export async function khoiDongBan(goc: HTMLElement) {
 
   function chonNguonGoc(x: KetLuanNguonGoc) {
     const st = tt();
-    if (st.xong || st.dangTha || !st.buocNguonGoc || !st.ghi.has('dauVet') || st.chonNguonGoc) return;
+    if (st.dangTha && !st.xong) { baoDangTha(); return; }
+    if (st.xong || !st.buocNguonGoc || !st.ghi.has('dauVet') || st.chonNguonGoc) return;
     st.chonNguonGoc = x;
     if (x === st.ca.dapAnNguonGoc) {
       const diem = st.cheDo === 'thuong' ? st.diemLoai + DIEM_NGUON_GOC : 0;
-      if (st.cheDo !== 'tap' && st.cheDo !== 'luyen') ghiSoMau(st.ca.dapAn.slug, 'nguon-goc');
+      if (ghiVaoSo(st.cheDo)) ghiSoMau(st.ca.dapAn.slug, 'nguon-goc');
       ghiCa(true, diem);
       ketThuc(x === 'gui-lab' ? 'lab' : 'dung', diem);
     } else {

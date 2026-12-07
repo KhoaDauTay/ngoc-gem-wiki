@@ -18,6 +18,7 @@ import { neo } from '../../noi-xuat-hien';
 import { chonAnhMoDau, khopDeNham, sapChuDe } from '../../trang-da';
 import { slugChoiDuoc, urlThu } from '../../game/lien-ket-game';
 import { dungCuCuaDa, urlXuong } from '../../xuong/lien-ket-bai';
+import { tenVietRieng } from '../../ten-da';
 
 export async function getStaticPaths() {
   return (await getCollection('da')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
@@ -28,7 +29,7 @@ const { Content, headings } = await render(entry);
 // Tên tiếng Anh chỉ hiện khi khác tên chính (tránh "Opal (Opal)").
 const tenEn = data.tenEn && data.tenEn !== data.ten ? data.tenEn : undefined;
 // Tên tiếng Việt là tên phụ, hiện ngay dưới tên chính (tên quốc tế).
-const tenViet = data.tenViet && data.tenViet !== data.ten ? data.tenViet : undefined;
+const tenViet = tenVietRieng(data);
 // v7 PD-1: tên ở chợ, tên thương mại (Keystatic "Tên gọi khác / tên ở chợ"). Đọc qua kiểu nới lỏng để chạy được cả khi
 // schema chưa có trường. Vào chỉ mục tìm kiếm (kèm bản bỏ dấu) và một dòng "Còn gọi" dưới tên tiếng Anh.
 const tenKhac = ((data as { tenKhac?: (string | null)[] | null }).tenKhac ?? [])

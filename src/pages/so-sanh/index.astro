@@ -15,7 +15,8 @@ const chip = chonCapHayNham(cap, ds);
 const a = ds.find((d) => d.id === chip[0]?.a) ?? ds[0];
 const b = ds.find((d) => d.id === chip[0]?.b && d.id !== a.id) ?? ds.find((d) => d.id !== a.id)!;
 const tenTheoId = new Map(ds.map((d) => [d.id, tenDayDu(d.data)]));
-const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu === b.id && c.toi === a.id));
+// Mục deNham của cặp (cả hai chiều) gộp dưới một tiêu đề "A và B" theo thứ tự cặp, tên đầy đủ (không dùng chữ ghi trong deNham).
+const phanBiet = [...new Set(cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu === b.id && c.toi === a.id)).map((c) => c.cachPhanBiet))];
 ---
 <Base title="So sánh các loại đá — Ngọc" description="Đặt hai hoặc ba loại đá quý cạnh nhau: độ cứng, chiết suất, tỷ trọng, hệ tinh thể, màu, và cách phân biệt các cặp hay nhầm.">
   <div class="wrap" id="trang-so-sanh" data-ids={ds.map((d) => d.id).join(' ')}>
@@ -49,12 +50,12 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
     <section class="phan-biet" id="phan-biet" aria-labelledby="tieu-de-phan-biet" hidden={phanBiet.length === 0}>
       <h2 id="tieu-de-phan-biet">Cách phân biệt</h2>
       <div id="phan-biet-ds">
-        {phanBiet.map((c) => (
+        {phanBiet.length > 0 && (
           <div class="muc">
-            <p class="theo"><a href={`/da/${c.tu}/`}>{tenTheoId.get(c.tu)}</a> và <a href={`/da/${c.toi}/`}>{c.ten}</a></p>
-            <p>{c.cachPhanBiet}</p>
+            <p class="theo"><a href={`/da/${a.id}/`}>{tenTheoId.get(a.id)}</a> và <a href={`/da/${b.id}/`}>{tenTheoId.get(b.id)}</a></p>
+            {phanBiet.map((p) => <p>{p}</p>)}
           </div>
-        ))}
+        )}
       </div>
     </section>
     <script is:inline>
@@ -159,23 +160,35 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
 
       // Cách phân biệt: mục deNham nối giữa hai đá bất kỳ đang chọn, cả hai chiều.
       const ids = new Set(chon.map((d) => d.id));
-      const muc = dl.cap.filter((c) => ids.has(c.tu) && ids.has(c.toi));
-      phanBietDs.replaceChildren(...muc.map((c) => {
+      // Gộp theo cặp (hai chiều chung một mục), tiêu đề "A và B" theo thứ tự đá đang chọn, tên đầy đủ.
+      const viTri = new Map(chon.map((d, i) => [d.id, i]));
+      const theoCap = new Map<string, { x: Da; y: Da; doan: string[] }>();
+      for (const c of dl.cap) {
+        if (!ids.has(c.tu) || !ids.has(c.toi)) continue;
+        const [x, y] = [theoId.get(c.tu)!, theoId.get(c.toi)!].sort((m, n) => viTri.get(m.id)! - viTri.get(n.id)!);
+        const k = `${x.id}|${y.id}`;
+        const g = theoCap.get(k) ?? { x, y, doan: [] };
+        if (!g.doan.includes(c.cachPhanBiet)) g.doan.push(c.cachPhanBiet);
+        theoCap.set(k, g);
+      }
+      const muc = [...theoCap.values()].sort((m, n) => viTri.get(m.x.id)! - viTri.get(n.x.id)! || viTri.get(m.y.id)! - viTri.get(n.y.id)!);
+      const linkDa = (d: Da) => {
+        const a = document.createElement('a');
+        a.href = `/da/${d.id}/`;
+        a.textContent = tenDayDu(d);
+        return a;
+      };
+      phanBietDs.replaceChildren(...muc.map((g) => {
         const div = document.createElement('div');
         div.className = 'muc';
         const theo = document.createElement('p');
         theo.className = 'theo';
-        const a = document.createElement('a');
-        a.href = `/da/${c.tu}/`;
-        const tu = theoId.get(c.tu);
-        a.textContent = tu ? tenDayDu(tu) : c.tu;
-        const b = document.createElement('a');
-        b.href = `/da/${c.toi}/`;
-        b.textContent = c.ten;
-        theo.append(a, ' và ', b);
-        const p = document.createElement('p');
-        p.textContent = c.cachPhanBiet;
-        div.append(theo, p);
+        theo.append(linkDa(g.x), ' và ', linkDa(g.y));
+        div.append(theo, ...g.doan.map((t) => {
+          const p = document.createElement('p');
+          p.textContent = t;
+          return p;
+        }));
         return div;
       }));
       phanBiet.hidden = muc.length === 0;
@@ -233,5 +246,6 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
   .phan-biet :global(.muc) { padding: 0.9rem 1rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
   .phan-biet :global(.muc + .muc) { margin-top: 0.75rem; }
   .phan-biet :global(p) { margin: 0; line-height: 1.65; }
+  .phan-biet :global(.muc p:not(.theo) + p) { margin-top: 0.6rem; }
   .phan-biet :global(.theo) { margin-bottom: 0.35rem; color: var(--phu); font-size: 0.92rem; }
 </style>

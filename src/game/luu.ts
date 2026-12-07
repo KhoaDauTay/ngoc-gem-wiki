@@ -19,13 +19,19 @@ export type TienDo = {
 const KHOA = 'ngoc-pkd-v2';
 const TRONG: TienDo = { diem: 0, dung: 0, tong: 0, chuoi: 0, chuoiCao: 0 };
 let boNho: Partial<Record<CheDo, TienDo>> = {};
+/** Lần ghi gần nhất thất bại: bộ nhớ phiên mới hơn storage. Ghi được thì storage là gốc (tab khác có thể đã ghi). */
+let ghiLoi = false;
+/** Chế độ đã xoá trong phiên mà chưa ghi được: storage còn bản cũ, không trộn lại. */
+const daXoa = new Set<CheDo>();
 
 function docTatCa(): Partial<Record<CheDo, TienDo>> {
   try {
     const s = localStorage.getItem(KHOA);
-    if (s) {
-      const v = JSON.parse(s);
-      if (v && typeof v === 'object') boNho = { ...v, ...boNho };
+    const v = s ? JSON.parse(s) : {};
+    if (v && typeof v === 'object') {
+      const goc: Partial<Record<CheDo, TienDo>> = { ...v };
+      for (const k of daXoa) delete goc[k];
+      boNho = ghiLoi ? { ...goc, ...boNho } : goc;
     }
   } catch {
     /* không đọc được: dùng bộ nhớ phiên */
@@ -43,10 +49,14 @@ export function docTienDo(cheDo: CheDo): TienDo {
 
 export function ghiTienDo(cheDo: CheDo, td: TienDo) {
   boNho = { ...docTatCa(), [cheDo]: td };
+  daXoa.delete(cheDo);
   try {
     localStorage.setItem(KHOA, JSON.stringify(boNho));
+    ghiLoi = false;
+    daXoa.clear();
   } catch {
     /* không ghi được: vẫn giữ trong bộ nhớ phiên */
+    ghiLoi = true;
   }
 }
 
@@ -55,8 +65,11 @@ export function xoaTienDo(cheDo: CheDo) {
   delete boNho[cheDo];
   try {
     localStorage.setItem(KHOA, JSON.stringify(boNho));
+    ghiLoi = false;
+    daXoa.clear();
   } catch {
-    /* bỏ qua */
+    ghiLoi = true;
+    daXoa.add(cheDo);
   }
 }
 

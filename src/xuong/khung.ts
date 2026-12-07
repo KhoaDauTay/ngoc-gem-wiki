@@ -114,6 +114,7 @@ export function ganOChonDa(
   o.setAttribute('aria-controls', dsEl.id);
   const trong = document.createElement('p');
   trong.className = 'xg-trong';
+  trong.setAttribute('role', 'status');
   trong.hidden = true;
   trong.textContent = 'Không có đá nào khớp.';
   goc.append(nhan, o, dsEl, trong);
@@ -136,6 +137,10 @@ export function ganOChonDa(
       if (d) kq = [d, ...kq.filter((x) => x !== d)];
     }
     kq = kq.slice(0, toiDa);
+    // Dựng lại chip gỡ nút đang focus khỏi DOM: nhớ slug để trả focus về đúng chip sau khi dựng.
+    const nutFocus = document.activeElement instanceof HTMLElement && dsEl.contains(document.activeElement)
+      ? document.activeElement.closest<HTMLElement>('button[data-slug]')?.dataset.slug
+      : undefined;
     dsEl.replaceChildren(...kq.map((d) => {
       const li = document.createElement('li');
       const b = document.createElement('button');
@@ -144,7 +149,10 @@ export function ganOChonDa(
       b.dataset.slug = d.slug;
       b.style.setProperty('--gem', d.mau);
       b.setAttribute('aria-pressed', String(d.slug === dangChon));
-      if (khoa.has(d.slug)) b.disabled = true;
+      if (khoa.has(d.slug)) {
+        b.disabled = true;
+        b.title = 'Đá này đang đặt ở ô kia';
+      }
       const img = document.createElement('img');
       img.src = `/icon-da/${d.slug}-nho.svg`;
       img.alt = '';
@@ -157,6 +165,11 @@ export function ganOChonDa(
       return li;
     }));
     trong.hidden = kq.length > 0;
+    if (nutFocus) {
+      const b = dsEl.querySelector<HTMLButtonElement>(`button[data-slug="${CSS.escape(nutFocus)}"]`);
+      if (b && !b.disabled) b.focus({ preventScroll: true });
+      else o.focus({ preventScroll: true });
+    }
   }
 
   dsEl.addEventListener('click', (e) => {
@@ -304,6 +317,8 @@ async function moChuGiai(a: HTMLAnchorElement) {
   xem.href = a.href;
   xem.textContent = 'Xem trong Thuật ngữ';
   hop.replaceChildren(ten, `${t.tenEn ? ` (${t.tenEn})` : ''}: ${motDong(t.dinhNghia)} `, xem);
+  // hide rồi show liền nhau thì sự kiện toggle bị gộp (newState 'open'): tự trả aria-expanded của từ trước.
+  if (tuDangMo && tuDangMo !== a) tuDangMo.setAttribute('aria-expanded', 'false');
   if (hop.matches(':popover-open')) hop.hidePopover();
   hop.showPopover();
   const r = a.getBoundingClientRect();

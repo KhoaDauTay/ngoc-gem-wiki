@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUOC_KHAY, MAU_TOI_DA_KHAY, diemCung, emRa, emVaoRa, gocGanNhat, lechTheoTro, msBayTram, nhun, quyDaoTram, saoQuyDao,
+  BUOC_HANG, BUOC_KHAY, MAU_TOI_DA_KHAY, banKinhBan, nuaSauBan, soCotKhay, diemCung, emRa, emVaoRa, gocGanNhat, lechTheoTro, msBayTram, nhun, quyDaoTram, saoQuyDao,
   taoDongHo, tronQuyDao, viTriHat, viTriKhay, viTriMauTrongKhay, viTriTram, xungSang,
 } from './ban-thuan.ts';
 
@@ -24,6 +24,21 @@ test('khay: hàng đối xứng quanh 0, cách đều BUOC_KHAY, hai đầu lùi
   assert.ok(ds[0]![1] < 0 && ds[4]![1] < 0);
   assert.deepEqual(viTriKhay(1, 0), [0, -0]);
   huu(...viTriKhay(NaN, NaN), ...viTriKhay(3, 99));
+});
+
+test('khay khung hẹp: từ 3 khay xếp hai hàng, lưới không trùng chỗ, bàn hẹp hơn một hàng', () => {
+  assert.equal(soCotKhay(5, 3), 5);
+  assert.equal(soCotKhay(2, 1), 2);
+  assert.equal(soCotKhay(4, 1.2), 2);
+  assert.equal(soCotKhay(5, 1.2), 3);
+  const ds = [0, 1, 2, 3, 4].map((i) => viTriKhay(5, i, 3));
+  assert.equal(new Set(ds.map((d) => d.join(','))).size, 5);
+  gan(ds[3]![1] - ds[0]![1], BUOC_HANG);
+  gan(ds[3]![0], -ds[4]![0]); // hàng cuối 2 khay căn giữa
+  assert.deepEqual(viTriKhay(4, 2, 4), viTriKhay(4, 2));
+  assert.ok(banKinhBan(5, 3) < banKinhBan(5));
+  assert.ok(nuaSauBan(5, 3) > nuaSauBan(5));
+  huu(...viTriKhay(5, 2, NaN), ...viTriKhay(5, 2, 0), banKinhBan(NaN, NaN), nuaSauBan(NaN, 0));
 });
 
 test('mẫu trong khay: không trùng chỗ, tối đa MAU_TOI_DA_KHAY', () => {
