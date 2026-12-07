@@ -204,7 +204,8 @@ const tenBuoc = (r: number) => `${String(r).replace('.', ',')} g`;
       const can = chenhToiThieu(r, k.sg);
       canh.textContent = `Khoảng rộng: viên này nhỏ so với bước cân. Với cân này, A − W nên từ khoảng ${soViet(can, n)} g trở lên.`;
     }
-    const tt = soUrl(k.sg);
+    // Link mang đúng khoảng vừa hiện (Kho và bản đồ hiểu dạng a-b), không rơi về dung sai mặc định.
+    const tt = `${soUrl(k.thap)}-${soUrl(k.cao)}`;
     denKho.href = `/da/?tt=${tt}`;
     denBanDo.href = `/ban-do-thong-so/?tt=${tt}`;
   }

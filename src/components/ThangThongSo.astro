@@ -95,7 +95,7 @@ const bien = (v: (typeof ve)[number]) =>
   `--m:${v.mau};--xa:${v.a.x};--wa:${v.a.w};--la:${v.a.lan}` + (v.b ? `;--xb:${v.b.x};--wb:${v.b.w};--lb:${v.b.lan}` : '');
 ---
 {muc.length > 0 && (
-  <figure class:list={['thang-ts', { 'moi-dong': motDong, 'dang-phong': !!boDong }]} id={id} data-thang>
+  <figure class:list={['thang-ts', { 'moi-dong': motDong, 'dang-phong': !!boDong }]} id={id} data-thang data-pagefind-ignore>
     <figcaption>
       <span class="td">{tieuDe}</span>
       <span class="phu">{muc.length} đá, thấp tới cao{coNetDut && <>; <span class="mau-dut" aria-hidden="true"></span> khoảng của cả nhóm hay tuỳ loài</>}</span>

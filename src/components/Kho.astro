@@ -311,7 +311,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
 <script>
   import { coWebGL2 } from '../3d/nen/kha-nang';
   import { dangThoCua, TEN_DANG_THO } from '../3d/da/dang-tho.ts';
-  import { khopDa, coSoTra, docSoTruong, docTraSoUrl, soUrl, DUNG_SAI, type DoanDa, type DungSai, type SoTra } from '../tra-so';
+  import { khopDa, coSoTra, docSoTruong, docTraSoUrl, soUrl, DUNG_SAI, GIOI_HAN, type DoanDa, type DungSai, type SoTra } from '../tra-so';
   type Du = {
     id: string; en: string; vi?: string; nhom: string; mauSac: string[]; mo: string[]; mucCung: string; heId: string;
     cungSo: number | ''; csSo: number | ''; ttSo: number | ''; mau: string; kieu: string; tanSac: number | null; thu: string; banTrong?: boolean;
@@ -391,6 +391,13 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
       tra[k] = docSoTruong(k, o.value);
       o.setAttribute('aria-invalid', String(!!o.value.trim() && tra[k] == null));
     }
+    const sai = (['cs', 'tt'] as const).filter((k) => oTra[k].getAttribute('aria-invalid') === 'true');
+    const ghiTra = $('tra-ghi');
+    ghiTra.dataset.goc ??= ghiTra.textContent ?? '';
+    ghiTra.textContent = sai.length
+      ? sai.map((k) => `${k === 'cs' ? 'Chiết suất' : 'Tỷ trọng'} cần là số từ ${soVi(GIOI_HAN[k].min)} tới ${soVi(GIOI_HAN[k].max)}.`).join(' ')
+      : ghiTra.dataset.goc;
+    ghiTra.classList.toggle('tra-ghi-sai', sai.length > 0);
     const dcs = docDungSai(oTra.dcs, 0.5, DUNG_SAI.cs), dtt = docDungSai(oTra.dtt, 2, DUNG_SAI.tt);
     dungSai.cs = dcs.x; dungSai.tt = dtt.x;
     oTra.dcs.setAttribute('aria-invalid', String(dcs.sai));
@@ -564,7 +571,13 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     for (const k of ['mau', 'nhom', 'he', 'cung', 'ten', 'sap', 'cs', 'tt']) u.searchParams.delete(k);
     // Đang tra có số: ?cs=&tt= đã đủ mở thư mục, không ghi thêm thu-muc.
     st.tm === MAC_DINH || coSo ? u.searchParams.delete('thu-muc') : u.searchParams.set('thu-muc', st.tm || 'tat-ca');
-    if (coSo) for (const k of ['cs', 'tt'] as const) if (tra[k] != null) u.searchParams.set(k, soUrl(tra[k]!));
+    // Dung sai khác mặc định thì ghi dạng khoảng a-b để link chia sẻ giữ đúng kết quả.
+    if (coSo) for (const k of ['cs', 'tt'] as const) {
+      const x = tra[k];
+      if (x == null) continue;
+      const d = dungSai[k];
+      u.searchParams.set(k, Math.abs(d - DUNG_SAI[k]) < 1e-9 || d <= 0 ? soUrl(x) : `${soUrl(x - d)}-${soUrl(x + d)}`);
+    }
     st.q ? u.searchParams.set('q', st.q) : u.searchParams.delete('q');
     xem !== 'luoi' ? u.searchParams.set('xem', xem) : u.searchParams.delete('xem');
     history.replaceState(history.state, '', u);
@@ -1025,6 +1038,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   .tra-ds { width: 4.25rem; }
   .tra-so input:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }
   .tra-so input[aria-invalid='true'] { border-color: #e0a199; box-shadow: 0 0 0 2px #c0392b; }
+  .tra-ghi.tra-ghi-sai { color: #a3262a; }
   .tra-ghi { flex: 1 1 14rem; margin: 0; color: var(--phu-toi); font-size: 0.82rem; line-height: 1.5; }
   /* Kết quả tra: dưới tên hiện số của trường đang tra (lưới, danh sách) */
   .tep[data-thu-muc='so-do']:not([data-xem='bang'])[data-tra~='cs'] .c-cs,
