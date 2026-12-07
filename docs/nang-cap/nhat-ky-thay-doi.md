@@ -1,0 +1,81 @@
+# Nhật ký thay đổi v7 → v8.6
+
+Tất cả lên `main` ngày 2026-12-07. Bản deploy v8.6 chưa được xem lại.
+
+| Tag | Commit | Tệp đổi | Dòng thêm / bớt |
+|---|---|---|---|
+| v7 | 72642a9 | 83 | +2665 / −357 |
+| v8 | 7975d7e (gồm 57e8c30, 4e04611, 959a2fb) | 108 | +2255 / −322 |
+| v8.5 | 676958f | 20 | +1851 / −59 |
+| v8.6 | 322f1c9 | 50 | +555 / −155 |
+
+## v7 (72642a9)
+- Luyện mỏ có nghi vấn là đá ngoài mỏ.
+- Tên ở chợ (`tenKhac`), mục "Đọc tiếp", mục lục nổi.
+- Số ở đầu trang đá khớp với bảng thông số.
+- Mắt mèo chạy theo đèn thật.
+
+## Giữa v7 và v8
+- **57e8c30** Sapphire: bỏ tên "Saphia" và nguồn VnExpress.
+- **4e04611** Tên đá: tên chính là tên quốc tế (Ruby, Amethyst, Jadeite…), tên Việt (`tenViet`) hiện dưới.
+  - 21 đá đổi tên, thêm Sapphire có tên Việt "Lam ngọc".
+  - Bài garnet mangan dùng tên Spessartine.
+  - Nhóm cũng có `tenViet`: Garnet, Quartz, Amphibole, Pyroxene.
+  - Game và tìm kiếm nhận cả tên Việt.
+- **959a2fb** Kho: tên Việt dưới tên chính ở kiểu danh sách và bảng.
+
+## v8 (7975d7e)
+- Tên Việt hiện khắp trang và trong game (`src/ten-da.ts`: `tenDayDu`, `tenHaiDong`).
+- Luyện theo nhóm khoáng vật.
+- Mục lục ở trang nhóm và trang mỏ.
+- Tìm kiếm: đoạn trích không lộ khối chữ bỏ dấu.
+- Trang 404 gợi ý bài theo đường dẫn.
+- Đá thô dựng nhanh hơn.
+
+## v8.5 (676958f)
+- **Lab không bôi chữ khi kéo:** trong game và Xưởng, rê hay kéo chuột không còn bôi xanh chữ, ảnh không bị kéo ra ngoài. Ô nhập chữ vẫn chọn được.
+- **Bàn phân loại, bàn phân cấp:**
+  - có animation khi thả đá, chuyển trạm;
+  - có lớp 3D mới (khay, đá, máy quay);
+  - tự tắt 3D khi máy yếu, không có WebGL2, bật giảm chuyển động hoặc tiết kiệm dữ liệu.
+- **Kính lúp như thật:** đổi tiêu cự có độ nhoè sâu, đèn soi chạy theo con trỏ, thị sai khi xoay, viền tối quanh thị trường.
+- **Sửa theo lượt test:**
+  - bàn phân cấp hết lỗi `baoTrangThai is not a function`;
+  - thước kẹp luôn báo số đo;
+  - nhãn của so màu không tràn khung;
+  - Tsavorite không còn bị nhận nhầm là Garnet;
+  - khoảng trắng trong thẻ đá và tiêu đề thuật ngữ.
+
+## v8.6 (322f1c9)
+- **Tìm kiếm:**
+  - đoạn trích không còn lộ chữ bỏ dấu;
+  - gõ hai từ trở lên thì bài có đủ cụm đứng đầu;
+  - ô lọc Kho chỉ ra đá có đủ mọi chữ đã gõ.
+- **Chuyển trang:** hiệu ứng chuyển cảnh chỉ bật ở trang chủ, `/da/` và trang đá, để hết lỗi "Page already revealed".
+- **Game:**
+  - đo thử, ca tập, luyện không ghi vào Sổ mẫu;
+  - thả chất lỏng lỗi giữa chừng không khoá nút;
+  - nhiều tab không ghi đè tiến độ nhau.
+- **3D:**
+  - Kho xem trước dựng lại khi mất WebGL;
+  - bàn phân loại ở màn 375 xếp 2 hàng khay, nhãn to hơn, máy quay không cắt khay.
+- **Trang và Xưởng:**
+  - giữ focus bàn phím khi đổi đá;
+  - đổi đá nhanh không dựng chồng hai phiên;
+  - trang so sánh gộp "Cách phân biệt" theo cặp;
+  - `/mo/` không lỗi khi `#` sai dạng.
+- **Nội dung:**
+  - moissanite độ cứng 9,25;
+  - thuật ngữ "Khối nhân (thể tù)";
+  - Bình Thuận phát hiện năm 1991;
+  - Phú Thọ theo tỉnh sau sáp nhập 2025;
+  - howlite có tên Việt "Đá bạch tùng";
+  - sửa chính tả oxit/phosphat và khoảng 10 lỗi câu chữ.
+
+## Còn treo
+- Chưa xem bản deploy v8.6.
+- Chưa có typecheck: máy chưa cài `typescript`, cần chủ dự án đồng ý.
+- Chưa chụp ảnh mẫu 3D để so sánh.
+- 17 đá chưa có bao thể vì chưa có nguồn.
+- Lỗi kéo sợi chỉ ở khúc xạ kế chưa tái hiện được.
+- Ô lọc Kho chưa tìm theo tên ở chợ (`tenKhac`).
