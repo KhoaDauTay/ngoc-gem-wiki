@@ -171,6 +171,8 @@ const pwa = AstroPWAIntegration({
     globPatterns: [
       'phong-kiem-dinh/**/*.{html,json}',
       'ngoai-tuyen/index.html',
+      'lich-su/index.html', // Sổ mẫu (/phong-kiem-dinh/so-mau/ chuyển sang đây)
+      'xuong/*.svg', // icon dụng cụ ở trang Phòng kiểm định
       '_astro/**/*.{js,css,woff2}',
       'ban-do/the-gioi.svg',
       'logo.svg', // favicon.svg đã vào qua icon của manifest (thêm lần nữa là trùng URL, SW cài lỗi)
