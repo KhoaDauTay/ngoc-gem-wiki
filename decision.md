@@ -4,6 +4,14 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-07 — Đợt C: PWA chơi offline (@vite-pwa/astro 2.0.5, nhánh thử, chưa vào main)
+- **Cập nhật bản mới:** `registerType: 'prompt'`, không `autoUpdate`. autoUpdate tự tải lại mọi tab khi có SW mới, cắt ngang ca chơi đang dở; designer lưu bài là Vercel build lại nên chuyện này xảy ra thường xuyên. Hộp "Có bản mới" + "Tải lại" ở góc dưới trái (Base.astro), có nút đóng; trang mở lâu thì mỗi giờ hỏi lại.
+- **Không kẹt nội dung cũ:** chỉ precache "vỏ" Phòng kiểm định (HTML + JSON dữ liệu của `/phong-kiem-dinh/**` trừ Xưởng, `/ngoai-tuyen/`, JS/CSS/font các trang đó nạp). Mọi trang khác network-first: có mạng là bản mới nhất, không cần bấm gì; mất mạng thì bản đã xem; chưa xem thì `/ngoai-tuyen/`. Chờ mạng tối đa 5 s rồi mới lấy bản lưu (mạng rất chậm có thể thấy bản cũ một lần, bản lưu vẫn được cập nhật khi mạng về).
+- **Loại trừ:** `/keystatic`, `/api/*`, `/pagefind/*` không khớp luật nào nên request đi thẳng ra mạng, không lưu. `navigateFallback: null` (plugin mặc định trả trang chủ cho mọi điều hướng, kể cả callback OAuth). Pagefind không cache cả kiểu network-first: tìm kiếm offline chỉ được một phần chỉ mục, dễ gây hiểu nhầm.
+- **Precache:** 131 mục, ~3,2 MB chưa nén (~1,05 MB gzip). Lọc chunk `/_astro` theo đúng những gì các trang trong danh sách nạp (lần theo import), nên chunk Keystatic (`keystatic-page` 2,8 MB, React) không lọt vào. Trần một tệp 700 KB, vượt thì bỏ tệp đó (không làm hỏng build, vì `du-lieu.json` lớn dần theo nội dung); tổng vượt 4 MB thì cảnh báo lúc build. Xưởng (21 trang, ~650 KB HTML) không precache: trang nào đã mở thì luật runtime giữ.
+- **Runtime:** `/_astro/` cache-first (tên có hash), ảnh/icon đá/bản đồ stale-while-revalidate (tối đa 200), trang tối đa 60; hết hạn 30 ngày.
+- **Cấu hình kèm:** `build.client: './'` để thư mục tĩnh trùng `outDir` (plugin quét `outDir` khi `output` không phải 'server'); header `max-age=0, must-revalidate` cho `/sw.js` và `/manifest.webmanifest`. Icon PNG sinh từ `logo.svg` bằng `scripts/pwa/sinh-icon.mjs`, commit vào `public/pwa/`.
+
 ### 2026-12-07 — Bàn thẩm định: bảng số chỉ hiện nghi vấn đang chọn (chủ dự án góp ý)
 - **Vấn đề:** người chơi thả đá vào đủ bốn cốc chất lỏng nặng, bảng số hiện khoảng tỷ trọng của cả bốn nghi vấn ngay dưới, đối một lượt là ra đáp án.
 - **Đã thử rồi bỏ:** giới hạn lượt đo mỗi mẫu. Chủ dự án chỉ ra: chỉ một cốc đầu cùng bảng bốn đá đã đủ lọc, nên chặn số lượt không giải quyết.

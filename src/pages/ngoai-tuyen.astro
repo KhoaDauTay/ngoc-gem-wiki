@@ -1,0 +1,16 @@
+---
+// Trang service worker trả về khi mất mạng mà trang muốn mở chưa từng được xem (astro.config.mjs, PWA).
+// Nằm sẵn trong precache. Không đưa vào sitemap, không cho máy tìm kiếm lập chỉ mục.
+import Base from '../layouts/Base.astro';
+---
+<Base title="Đang không có mạng — Ngọc" description="Trang này chưa được lưu để đọc khi không có mạng." khongChiMuc>
+  <div class="wrap ngoai-tuyen">
+    <h1>Đang không có mạng</h1>
+    <p class="dan">Trang bạn mở chưa được lưu trên máy này. Những trang đã đọc trước đó vẫn mở được, và Phòng kiểm định chơi được cả khi không có mạng.</p>
+    <p class="dan"><a href="/phong-kiem-dinh/">Vào Phòng kiểm định</a> hoặc thử lại khi có mạng.</p>
+  </div>
+</Base>
+
+<style>
+  .ngoai-tuyen { max-width: 42rem; }
+</style>

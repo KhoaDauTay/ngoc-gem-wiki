@@ -71,6 +71,10 @@ const loaiTrang = (
     <meta name="twitter:card" content={urlAnhOg ? 'summary_large_image' : 'summary'} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    <!-- PWA (astro.config.mjs): manifest do @vite-pwa/astro sinh lúc build, icon PNG từ scripts/pwa/sinh-icon.mjs -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png" />
+    <meta name="theme-color" content="#f2f4f1" />
     <!-- Font tự host (khai báo trong astro.config.mjs). Tải trước chữ thân 400 và tiêu đề Literata.
          Literata là font biến thiên: 500 và 600 chung một tệp, Astro chỉ ghi tệp đó dưới độ đậm 500,
          nên lọc theo 600 thì không ra gì. Lấy cả tập latin lẫn vietnamese vì tiêu đề gần như luôn có dấu. -->
@@ -156,6 +160,28 @@ const loaiTrang = (
         ))}
       </div>
     </footer>
+    <div class="ban-moi" role="status" hidden>
+      <p>Có bản mới</p>
+      <button type="button" class="tai-lai">Tải lại</button>
+      <button type="button" class="dong" aria-label="Để sau">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+    </div>
+    <script>
+      // Service worker (PWA, cấu hình ở astro.config.mjs). Bản build mới (designer lưu bài → Vercel build lại) cài xong
+      // thì chờ; hộp "Có bản mới" hiện, bấm "Tải lại" mới chuyển sang bản mới, để không cắt ngang ca chơi đang dở.
+      // Trang bài viết vẫn lấy từ mạng trước nên có mạng là đọc bản mới ngay, không cần bấm.
+      import { registerSW } from 'virtual:pwa-register';
+      const hop = document.querySelector<HTMLElement>('.ban-moi');
+      const nutTai = hop?.querySelector<HTMLButtonElement>('.tai-lai');
+      const capNhat = registerSW({
+        onNeedRefresh() { if (hop) hop.hidden = false; },
+        // Mở trang lâu (ca chơi dài) thì cứ mỗi giờ hỏi lại bản mới; mỗi lần chuyển trang trình duyệt cũng tự hỏi.
+        onRegisteredSW(_url, r) { if (r) setInterval(() => { if (navigator.onLine) r.update(); }, 3600_000); },
+      });
+      nutTai?.addEventListener('click', () => { nutTai.disabled = true; capNhat(); });
+      hop?.querySelector('.dong')?.addEventListener('click', () => { hop.hidden = true; });
+    </script>
     <script>
       // Phím "/" đưa con trỏ vào ô tìm ở đầu trang (trừ khi đang gõ trong một ô khác). Dưới 64rem ô tìm ẩn: bỏ qua.
       document.addEventListener('keydown', (e) => {
@@ -394,12 +420,27 @@ const loaiTrang = (
   @media (max-width: 22rem) {
     .menu-chinh a { padding-inline: 0.2rem; font-size: 0.85rem; }
   }
+  /* Hộp "Có bản mới" (PWA): góc dưới trái, nền tối, nút vàng logo. Hiện/ẩn tức thì, không trượt vào. */
+  .ban-moi {
+    position: fixed; left: 1rem; bottom: 1rem; z-index: 40; max-width: calc(100% - 2rem);
+    display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.4rem 0.4rem 1rem;
+    background: var(--muc); color: #fff; border-radius: 12px; box-shadow: 0 6px 24px rgb(19 33 42 / 0.25);
+    font-size: 0.95rem;
+  }
+  .ban-moi[hidden] { display: none; }
+  .ban-moi p { margin: 0 0.25rem 0 0; }
+  .ban-moi button { min-height: 44px; border: 0; border-radius: 999px; cursor: pointer; font: 500 0.95rem/1 var(--sans); }
+  .ban-moi .tai-lai { padding: 0 1rem; background: var(--vang); color: var(--muc); }
+  .ban-moi .tai-lai:hover { background: color-mix(in oklab, var(--vang) 85%, #fff); }
+  .ban-moi .dong { display: inline-grid; place-items: center; width: 44px; padding: 0; background: transparent; color: #fff; }
+  .ban-moi .dong:hover { background: rgb(255 255 255 / 0.12); }
+  .ban-moi button:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }
 
   /* Bản in: chỉ còn bài. Bỏ đầu trang, chân trang, mục lục, nút Xưởng, hộp xem ảnh; link trong bài in kèm URL. */
   @media print {
     @page { margin: 1.6cm 1.5cm; }
     body { background: #fff; color: #000; font-size: 11pt; line-height: 1.6; }
-    .bo-qua, .site-header, .site-footer, .muc-luc, .thanh-bai, .nut-ml-day, .hop-ml, .hop-anh, .thu-dung-cu, .khoi-thu, .nut-thu, .tu .giai, .tien-do-doc, dialog { display: none !important; }
+    .bo-qua, .site-header, .site-footer, .muc-luc, .thanh-bai, .nut-ml-day, .hop-ml, .hop-anh, .thu-dung-cu, .khoi-thu, .nut-thu, .tu .giai, .tien-do-doc, .ban-moi, dialog { display: none !important; }
     main { min-height: 0; }
     .wrap { width: auto; }
     a { color: inherit; }

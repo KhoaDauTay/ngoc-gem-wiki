@@ -34,7 +34,7 @@ Ba agent tra web theo ba mảng: 3D, animation, game. Phiên bản và giấy ph
 | three 0.187 | r187 (30/10/2026) | MIT | Bản vá, `compileAsync` song song | Kiểm lại từng cảnh và shader `onBeforeCompile`; `@types/three` đổi theo |
 | pmndrs/postprocessing | 6.39.6 | Zlib | Thay EffectComposer + bloom tự chế, gộp nhiều hiệu ứng vào một lượt | Đo FPS điện thoại trước và sau; chỉ chạy với WebGL |
 | camera-controls | 3.1.2 | MIT | Xoay, pinch trên điện thoại, chuyển máy quay mượt | So với máy quay tự viết trên một dụng cụ |
-| @vite-pwa/astro | 2.0.5 (hỗ trợ Astro 7) | MIT | Chơi offline | Loại trừ `/keystatic`, `/api`, `/pagefind`; báo "có bản mới" để người đọc không kẹt nội dung cũ sau mỗi lần designer lưu |
+| @vite-pwa/astro | 2.0.5 (hỗ trợ Astro 7) | MIT | Chơi offline | Loại trừ `/keystatic`, `/api`, `/pagefind`; báo "có bản mới" để người đọc không kẹt nội dung cũ sau mỗi lần designer lưu. **Đã thử trên nhánh** (decision.md 2026-12-07) |
 | Motion (`animate` mini) | 15.x | MIT (kiểm lại) | Spring, stagger nếu WAAPI không đủ | Chỉ khi có nhu cầu cụ thể |
 
 ## Theo dõi
