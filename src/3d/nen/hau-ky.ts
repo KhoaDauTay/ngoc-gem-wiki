@@ -375,7 +375,7 @@ class PassCoC extends Pass {
 
 // ---- Gỡ lỗi NaN (3D-Đ1): ?debug=nan đếm điểm NaN/Inf của ảnh cảnh mỗi 2 s; ?debug=nan-thu thêm một điểm 1 px xuất
 // NaN để thử bộ lọc (khung vẫn sáng, chỉ vài điểm ảnh đen). Ngoài hai chế độ này không có pass, chương trình nào thêm.
-const DEBUG_NAN: false | 'dem' | 'thu' = (() => {
+export const DEBUG_NAN: false | 'dem' | 'thu' = (() => {
   try {
     const d = new URLSearchParams(location.search).get('debug');
     return d === 'nan' ? 'dem' : d === 'nan-thu' ? 'thu' : false;
@@ -459,7 +459,7 @@ class PassDemNan extends Pass {
  * hình hay RT của composer: RT khác (khúc xạ transmission, CubeCamera) bỏ qua, vì mipmap của RT khúc xạ sẽ loang NaN lên
  * đá, ngoài phạm vi bộ lọc hậu kỳ.
  */
-function taoDiemNanThu(renderer: THREE.WebGLRenderer, layComposer: () => EffectComposer | null): THREE.Points {
+export function taoDiemNanThu(renderer: THREE.WebGLRenderer, layDich: () => readonly THREE.WebGLRenderTarget[]): THREE.Points {
   const hinh = new THREE.BufferGeometry();
   hinh.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
   const vl = new THREE.ShaderMaterial({
@@ -486,8 +486,7 @@ function taoDiemNanThu(renderer: THREE.WebGLRenderer, layComposer: () => EffectC
   p.raycast = () => {};
   p.onBeforeRender = () => {
     const rt = renderer.getRenderTarget();
-    const c = layComposer();
-    vl.uniforms.uBat.value = rt === null || (c !== null && (rt === c.renderTarget1 || rt === c.renderTarget2)) ? 1 : 0;
+    vl.uniforms.uBat.value = rt === null || layDich().includes(rt) ? 1 : 0;
     vl.uniformsNeedUpdate = true;
   };
   return p;
@@ -562,7 +561,64 @@ export function nenVignetteCss(doToi: number): string {
   return `radial-gradient(circle farthest-side at 50% 50%, ${moc.join(', ')})`;
 }
 
-export function taoHauKy(nc: NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void }): HauKy {
+export type NguCanhHauKy = NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void };
+
+/**
+ * Đợt C (docs/nang-cap/thu-vien.md, bản thử): `?hauky=pp` dùng pmndrs/postprocessing (hau-ky-pp.ts, import động: trang
+ * không có cờ không tải thư viện). Mặc định vẫn là chuỗi tự viết bên dưới.
+ */
+export const HAU_KY_PP: boolean = (() => {
+  try { return new URLSearchParams(location.search).get('hauky') === 'pp'; } catch { return false; }
+})();
+
+export function taoHauKy(nc: NguCanhHauKy): HauKy {
+  return HAU_KY_PP ? taoHauKyCho(nc) : taoHauKyTuViet(nc);
+}
+
+/**
+ * Mặt tiền của bản pp trong lúc chờ import động: vẽ thẳng (không hậu kỳ, một hai khung đầu), ghi lại mọi trạng thái
+ * bên gọi đặt, nạp xong thì dựng bản pp và áp lại. Nạp hỏng thì quay về bản tự viết.
+ */
+function taoHauKyCho(nc: NguCanhHauKy): HauKy {
+  let that: HauKy | null = null;
+  let daHuy = false;
+  let co: [number, number, number] | null = null;
+  let uv = false;
+  let doToi: number | null = null;
+  let td: TieuDiem | null = null;
+  let khung: KhungKinh | null = null;
+  const nap = import('./hau-ky-pp')
+    .then((m) => m.taoHauKyPP(nc))
+    .catch((e) => {
+      console.warn('[hau-ky] không nạp được postprocessing, dùng bản tự viết', e);
+      return taoHauKyTuViet(nc);
+    })
+    .then((h) => {
+      if (daHuy) { h.huy(); return; }
+      that = h;
+      if (co) h.doiCo(...co);
+      h.datUv(uv);
+      if (doToi !== null) h.datVignette(doToi);
+      h.datTieuDiem(td);
+      h.datKhungKinh(khung);
+      nc.yeuCauVe();
+    });
+  return {
+    ve() { if (that) that.ve(); else nc.renderer.render(nc.canh, nc.may); },
+    doiCo(w, h, dpr) { co = [w, h, dpr]; that?.doiCo(w, h, dpr); },
+    datUv(b) { uv = b; that?.datUv(b); },
+    datVignette(x) { doToi = x; that?.datVignette(x); },
+    doiBac(b) { that?.doiBac(b); },
+    coComposer: () => that?.coComposer() ?? false,
+    datTieuDiem(t) { td = t; that?.datTieuDiem(t); },
+    datKhungKinh(k) { khung = k ? { ...k } : null; that?.datKhungKinh(k); },
+    veKhungKinh: () => that?.veKhungKinh() ?? false,
+    chuanBi: () => nap.then(() => that?.chuanBi()),
+    huy() { daHuy = true; that?.huy(); that = null; },
+  };
+}
+
+function taoHauKyTuViet(nc: NguCanhHauKy): HauKy {
   const { renderer, canh, may } = nc;
   let bac: Bac = nc.bac;
   let w = 1, h = 1, dpr = 1;
@@ -579,7 +635,9 @@ export function taoHauKy(nc: NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void 
   let composer: EffectComposer | null = null;
   let huaChuanBi: Promise<void> | null = null;
   let passDem: PassDemNan | null = null;
-  const diemThu = DEBUG_NAN === 'thu' ? taoDiemNanThu(renderer, () => composer) : null;
+  const diemThu = DEBUG_NAN === 'thu'
+    ? taoDiemNanThu(renderer, () => (composer ? [composer.renderTarget1, composer.renderTarget2] : []))
+    : null;
   if (diemThu) canh.add(diemThu);
 
   // Lớp phủ vignette CSS cho Vừa, Thấp (Cao: ẩn, shader làm). Không bắt chuột.
