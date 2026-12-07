@@ -8,7 +8,7 @@ import Base from '../../../layouts/Base.astro';
 import { taoDuLieuGame } from '../../../game/xuat-du-lieu';
 import { DANH_MUC, coTrenMuc } from '../../../xuong/hop-dong';
 import { coDungCu } from '../../../xuong/nap';
-import { CHI_MOT_DA, URL_BAN_DOI, buocCuaCap, capGoiY, khoaCap, urlBanDoi } from '../../../xuong/ban-doi';
+import { NGOAI_BAN_DOI, URL_BAN_DOI, buocCuaCap, capGoiY, khoaCap, urlBanDoi } from '../../../xuong/ban-doi';
 import { tenDayDu } from '../../../ten-da';
 import { chonCapHayNham, layCapNham } from '../../../so-sanh';
 import '../../../xuong/xuong.css';
@@ -20,7 +20,7 @@ const da = dl.da.filter((d) => coTrang.has(d.slug)).sort((a, b) => a.ten.localeC
 const slugs = new Set(da.map((d) => d.slug));
 
 // Dụng cụ của bàn đôi: đã lên trang mục Xưởng, đã có file, vẽ được hai đá cạnh nhau. Hai bàn phân loại, phân cấp không vào.
-const dungCu = DANH_MUC.filter((t) => t.nhom !== 'ban' && !CHI_MOT_DA.has(t.ma) && coTrenMuc(t, dl.da) && coDungCu(t.ma));
+const dungCu = DANH_MUC.filter((t) => t.nhom !== 'ban' && !NGOAI_BAN_DOI.has(t.ma) && coTrenMuc(t, dl.da) && coDungCu(t.ma));
 const coDl: Record<string, number[]> = Object.fromEntries(
   da.map((d) => [d.slug, dungCu.flatMap((t, i) => (t.canDuLieu(d) ? [i] : []))]),
 );

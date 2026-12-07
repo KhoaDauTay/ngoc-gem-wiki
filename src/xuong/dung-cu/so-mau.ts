@@ -5,6 +5,7 @@
 import type { DungCuXuong, KhaiDo, VungXuong, NguCanhXuong } from '../hop-dong.ts';
 import type { DaGame } from '../../game/kiem-dinh.ts';
 import { baoThay, datBaiGhi } from '../khung.ts';
+import { MAU_SAC } from '../../lua-chon.ts';
 
 // ---------- Thang theo bài ----------
 const CHU_KC = 'DEFGHIJKLMNOPQRSTUVWXYZ'.split('');
@@ -39,6 +40,22 @@ const tenBh = (sac: Sac, b: number) =>
 /** mauSac của DaGame → sắc. Màu không có trong thang (trắng, đen, nâu, nhiều màu) thì bỏ. */
 const SAC_THEO_MAU: Record<string, string> = { do: 'R', hong: 'R', cam: 'O', vang: 'Y', luc: 'G', lam: 'B', tim: 'V' };
 const TEN_MAU: Record<string, string> = { do: 'đỏ', hong: 'hồng', cam: 'cam', vang: 'vàng', luc: 'lục', lam: 'lam', tim: 'tím' };
+/** Màu bài ghi của đá nằm trong thang sắc, giữ thứ tự bài, mỗi màu một lần. */
+export const mauTrongThang = (mauSac: readonly string[]) => [...new Set(mauSac.filter((m) => SAC_THEO_MAU[m]))];
+/** Tên mọi màu bài ghi (cả màu ngoài thang), chữ thường. */
+export const tenMauBai = (mauSac: readonly string[]) => [...new Set(mauSac)].map((m) =>
+  m === 'trang' ? 'không màu' : (MAU_SAC.find((x) => x.value === m)?.label ?? m).toLocaleLowerCase('vi'));
+/** Cắt chuỗi thành các dòng tối đa `dai` ký tự theo từ (chữ trong SVG không tự xuống dòng). */
+export function chiaDong(chu: string, dai: number, toiDa = 3): string[] {
+  const dong: string[] = [];
+  for (const tu of chu.split(' ')) {
+    const cuoi = dong[dong.length - 1];
+    if (cuoi != null && (cuoi + ' ' + tu).length <= dai) dong[dong.length - 1] = cuoi + ' ' + tu;
+    else dong.push(tu);
+  }
+  if (dong.length > toiDa) { dong.length = toiDa; dong[toiDa - 1] += '…'; }
+  return dong;
+}
 
 // ---------- Màu vẽ (minh hoạ) ----------
 const tron = (x: number) => Math.round(x);
@@ -124,8 +141,19 @@ const dungCu: DungCuXuong = {
     const id = `smau${++dem}`;
 
     let da = nc.da;
+    // "So với…" (bàn đôi, trang dụng cụ): hai đá trong cùng hộp xám, cùng tông và độ bão hoà; khác nhau chỉ ở sắc,
+    // chọn trong màu bài ghi cho từng đá. Thang D–Z chỉ dùng cho kim cương nên hai đá luôn ở chế độ đá màu.
+    let so: DaGame | null = nc.so ?? null;
+    let mauA: string | null = null, mauB: string | null = null;
+    // Mở với màu bài ghi đầu tiên; màu đó ngoài thang (vd. kim cương: không màu) thì chưa chọn sắc, người dùng tự bấm.
+    const mauDau = (d: DaGame) => (SAC_THEO_MAU[d.mauSac[0] ?? ''] ? d.mauSac[0] : null);
+    const datMauHai = () => { mauA = mauDau(da); mauB = so ? mauDau(so) : null; };
+    datMauHai();
+    const sacCuaMau = (m: string | null) => (m ? SAC.find((x) => x.ma === SAC_THEO_MAU[m]) ?? null : null);
+    /** Chữ khi đá chưa có sắc: chưa chọn (bài có màu trong thang) hay màu bài ghi nằm ngoài thang. */
+    const chuaSac = (d: DaGame) => (mauTrongThang(d.mauSac).length ? 'chưa chọn sắc' : 'ngoài thang sắc');
     const sacDau = (d: DaGame) => SAC.find((x) => x.ma === SAC_THEO_MAU[d.mauSac.find((m) => SAC_THEO_MAU[m]) ?? '']) ?? SAC[5];
-    let cheDo: CheDo = da.slug === 'kim-cuong' ? 'kc' : 'mau';
+    let cheDo: CheDo = da.slug === 'kim-cuong' && !so ? 'kc' : 'mau';
     // Kim cương
     let mauVien = 7; // K, minh hoạ
     let viTri = 0; // khe giữa mẫu viTri-1 và viTri (0..23)
@@ -231,10 +259,47 @@ const dungCu: DungCuXuong = {
       svg.replaceChildren(o);
     }
 
+    function veMauHai(b: DaGame) {
+      svg.setAttribute('aria-label', `Hộp xám trung tính, ${da.ten} và ${b.ten} mặt bàn ngửa`);
+      const o = s('g');
+      o.append(s('rect', { x: 10, y: 10, width: 340, height: 280, rx: 10, fill: '#8e9395' }));
+      ([[da, mauA, 95], [b, mauB, 265]] as const).forEach(([d, m, cx]) => {
+        const x = sacCuaMau(m);
+        o.append(s('text', { x: cx, y: 36, 'text-anchor': 'middle', 'font-size': 13, fill: '#fff' }, d.ten));
+        if (x && m) {
+          o.append(
+            giacNgua(cx, 112, 60, mauDa(x, tong, bh)),
+            s('text', { x: cx, y: 202, 'text-anchor': 'middle', 'font-size': 24, 'font-family': 'var(--serif)', fill: '#fff' }, kyHieu(x, tong, bh)),
+            s('text', { x: cx, y: 222, 'text-anchor': 'middle', 'font-size': 12, fill: '#fff' }, `sắc ${TEN_MAU[m]}`),
+          );
+        } else {
+          o.append(
+            s('circle', { cx, cy: 112, r: 60, fill: 'none', stroke: '#fff', 'stroke-width': 1.5, 'stroke-dasharray': '5 4', opacity: 0.8 }),
+            s('text', { x: cx, y: 116, 'text-anchor': 'middle', 'font-size': 12, fill: '#fff' }, chuaSac(d)),
+          );
+        }
+        chiaDong(`Bài ghi: ${tenMauBai(d.mauSac).join(', ')}`, 26).forEach((dong, i) => {
+          o.append(s('text', { x: cx, y: 248 + i * 14, 'text-anchor': 'middle', 'font-size': 11, fill: '#fff' }, dong));
+        });
+      });
+      o.append(s('line', { x1: 180, y1: 30, x2: 180, y2: 280, stroke: 'rgba(255,255,255,0.35)' }));
+      svg.replaceChildren(o);
+    }
+
     const kyHieu = (x: Sac, t: number, b: number) => `${x.ma} ${t}/${b}`;
     const viTriChu = () => viTri === 0 ? `trước mẫu ${CHU_KC[0]}` : viTri === 23 ? `sau mẫu ${CHU_KC[22]}` : `giữa mẫu ${CHU_KC[viTri - 1]} và ${CHU_KC[viTri]}`;
 
+    /** Hai đá: mỗi đá một vế, không so hộ. */
+    function moTaHai(b: DaGame): string {
+      const mot = (d: DaGame, m: string | null) => {
+        const x = sacCuaMau(m);
+        return x && m ? `${d.ten} ${kyHieu(x, tong, bh)}, sắc ${TEN_MAU[m]}` : `${d.ten}: ${chuaSac(d)}`;
+      };
+      return `${mot(da, mauA)}; ${mot(b, mauB)}. Cùng tông ${tong} (${TEN_TONG[tong]}), độ bão hoà ${bh}.`;
+    }
+
     function moTa(): string {
+      if (so) return moTaHai(so);
       if (cheDo === 'kc') {
         const n = nhomKc(mauVien);
         let so = '';
@@ -257,6 +322,7 @@ const dungCu: DungCuXuong = {
     };
     const nutKc = nutCd('kc', 'Kim cương D–Z');
     const nutMau = nutCd('mau', 'Đá màu');
+    const fsHop = h('fieldset', {}, h('legend', {}, 'Hộp so'), h('div', { class: 'smau-hang' }, nutKc, nutMau));
 
     const truot = (ten: string, min: number, max: number, gt: number, khiDoi: (v: number) => void) => {
       const inp = h('input', { type: 'range', id: `${id}-${ten}`, min: String(min), max: String(max), step: '1', value: String(gt) });
@@ -291,19 +357,39 @@ const dungCu: DungCuXuong = {
     const nutBoGhim = h('button', { type: 'button', class: 'xg-nut xg-nut-nho' }, 'Bỏ ghim');
     nutGhim.addEventListener('click', () => { ghim.push({ sac, tong, bh }); if (ghim.length > 7) ghim.shift(); capNhat(false); }, sig);
     nutBoGhim.addEventListener('click', () => { ghim.length = 0; capNhat(false); }, sig);
+    const fsSac = h('fieldset', {}, h('legend', {}, 'Sắc'), h('div', { class: 'smau-hang' }, ...nutSac));
+    const hangGhim = h('div', { class: 'smau-hang' }, nutGhim, nutBoGhim);
+    // Hai đá: sắc của từng đá chọn trong màu bài ghi cho đá đó.
+    const khoiHai = h('div', { class: 'smau-num' });
     const khoiMau = h('div', { class: 'smau-num' },
-      h('fieldset', {}, h('legend', {}, 'Sắc'), h('div', { class: 'smau-hang' }, ...nutSac)),
+      khoiHai, fsSac,
       tTong.goc, tBh.goc,
-      h('div', { class: 'smau-hang' }, nutGhim, nutBoGhim),
+      hangGhim,
       h('p', { class: 'smau-ghi' }, 'Màu minh hoạ. Đây là thang mô tả màu, không phải cấp trên chứng thư.'),
     );
 
     vung.num.replaceChildren(h('div', { class: 'smau-num' },
-      h('fieldset', {}, h('legend', {}, 'Hộp so'), h('div', { class: 'smau-hang' }, nutKc, nutMau)),
+      fsHop,
       khoiKc, khoiMau,
     ));
 
+    function veKhoiHai(b: DaGame) {
+      const nhom = (d: DaGame, laA: boolean) => {
+        const ds = mauTrongThang(d.mauSac);
+        const dang = laA ? mauA : mauB;
+        if (!ds.length) return h('fieldset', {}, h('legend', {}, `Sắc của ${d.ten}`), h('p', { class: 'smau-ghi' }, 'Màu bài ghi nằm ngoài thang sắc ở đây.'));
+        return h('fieldset', {}, h('legend', {}, `Sắc của ${d.ten}`), h('div', { class: 'smau-hang' }, ...ds.map((m) => {
+          const nut = h('button', { type: 'button', class: 'xg-nut xg-nut-nho', 'aria-pressed': String(m === dang), 'data-mau': m, 'data-ben': laA ? 'a' : 'b' }, TEN_MAU[m]);
+          nut.addEventListener('click', () => { if (laA) mauA = m; else mauB = m; capNhat(true); }, sig);
+          return nut;
+        })));
+      };
+      khoiHai.replaceChildren(nhom(da, true), nhom(b, false),
+        h('p', { class: 'smau-ghi' }, 'Hai đá cùng tông và độ bão hoà. Sắc chỉ chọn trong màu bài ghi cho từng đá.'));
+    }
+
     function veMauBai() {
+      if (so) { vung.num.querySelector(':scope > .xg-bai-ghi')?.remove(); veKhoiHai(so); return; }
       const ds = [...new Set(da.mauSac.filter((m) => SAC_THEO_MAU[m]))];
       ghiMauBai.textContent = ds.length ? `Màu của ${da.ten}:` : `Màu ${da.ten} nằm ngoài thang sắc ở đây.`;
       hangMauBai.replaceChildren(...ds.map((m) => {
@@ -366,7 +452,9 @@ const dungCu: DungCuXuong = {
         return;
       }
       // Lưới tông × độ bão hoà của sắc đang chọn. Nút thật, phím mũi tên di chuyển (một điểm dừng Tab).
-      const luoi = h('div', { class: 'smau-luoi', role: 'group', 'aria-label': `Lưới tông và độ bão hoà, sắc ${sac.ten}` });
+      // Hai đá: lưới tô theo sắc của đá đặt (tông, độ bão hoà dùng chung cho hai đá).
+      const sacLuoi = so ? sacCuaMau(mauA) ?? sacCuaMau(mauB) ?? sac : sac;
+      const luoi = h('div', { class: 'smau-luoi', role: 'group', 'aria-label': `Lưới tông và độ bão hoà, sắc ${sacLuoi.ten}` });
       luoi.append(h('span', {}, ''));
       for (let b = 1; b <= 6; b++) luoi.append(h('span', { 'aria-hidden': 'true' }, String(b)));
       for (let t = 2; t <= 8; t++) {
@@ -377,7 +465,7 @@ const dungCu: DungCuXuong = {
             type: 'button', 'aria-pressed': String(chon), tabindex: chon ? '0' : '-1',
             'aria-label': `Tông ${t}, độ bão hoà ${b}`, 'data-t': String(t), 'data-b': String(b),
           });
-          nut.style.background = mauDa(sac, t, b);
+          nut.style.background = mauDa(sacLuoi, t, b);
           luoi.append(nut);
         }
       }
@@ -406,6 +494,12 @@ const dungCu: DungCuXuong = {
     // ----- Cập nhật -----
     let thayCu = '';
     function ghi() {
+      if (so) {
+        const b = so;
+        const mot = (d: DaGame, m: string | null) => { const x = sacCuaMau(m); return `${d.ten} ${x ? kyHieu(x, tong, bh) : chuaSac(d)}`; };
+        nc.baoTrangThai({ daChinh: true } satisfies TrangThaiSoMau, `${mot(da, mauA)}, ${mot(b, mauB)}`);
+        return;
+      }
       nc.baoTrangThai({ daChinh: true } satisfies TrangThaiSoMau,
         cheDo === 'kc' ? `kim cương màu ${CHU_KC[mauVien]} (minh hoạ), đặt ${up ? 'úp' : 'ngửa'}, ${viTriChu()}` : kyHieu(sac, tong, bh));
     }
@@ -413,6 +507,12 @@ const dungCu: DungCuXuong = {
     function capNhat(daDo: boolean, giuTieuDiem = false) {
       nutKc.setAttribute('aria-pressed', String(cheDo === 'kc'));
       nutMau.setAttribute('aria-pressed', String(cheDo === 'mau'));
+      fsHop.hidden = !!so;
+      fsSac.hidden = !!so;
+      hangGhim.hidden = !!so;
+      khoiHai.hidden = !so;
+      khoiHai.querySelectorAll<HTMLButtonElement>('button[data-mau]').forEach((n) =>
+        n.setAttribute('aria-pressed', String(n.dataset.mau === (n.dataset.ben === 'a' ? mauA : mauB))));
       khoiKc.hidden = cheDo !== 'kc';
       khoiMau.hidden = cheDo !== 'mau';
       const bai = vung.num.querySelector<HTMLElement>(':scope > .xg-bai-ghi');
@@ -433,14 +533,15 @@ const dungCu: DungCuXuong = {
       tTong.inp.value = String(tong);
       tTong.inp.setAttribute('aria-valuetext', tTong.out.textContent);
       tBh.nhan.replaceChildren('Độ bão hoà', tBh.out);
-      tBh.out.textContent = tbh ? `${bh}, ${tbh}` : String(bh);
+      // Hai đá có thể một nóng một lạnh: tên bậc (ngả nâu, ngả xám) khác nhau nên chỉ ghi số.
+      tBh.out.textContent = tbh && !so ? `${bh}, ${tbh}` : String(bh);
       tBh.inp.value = String(bh);
       tBh.inp.setAttribute('aria-valuetext', tBh.out.textContent);
       nutBoGhim.hidden = ghim.length === 0;
 
-      if (cheDo === 'kc') veKc(); else veMau();
+      if (so) veMauHai(so); else if (cheDo === 'kc') veKc(); else veMau();
       const t = moTa();
-      soTay.replaceChildren(h('small', {}, cheDo === 'kc' ? 'Màu minh hoạ. Kéo viên đá trên hàng mẫu hoặc dùng thanh trượt.' : 'Màu minh hoạ, nền xám trung tính.'));
+      soTay.replaceChildren(h('small', {}, so ? 'Màu minh hoạ, nền xám trung tính. Bài chỉ ghi tên màu, không ghi tông hay độ bão hoà.' : cheDo === 'kc' ? 'Màu minh hoạ. Kéo viên đá trên hàng mẫu hoặc dùng thanh trượt.' : 'Màu minh hoạ, nền xám trung tính.'));
       veViSao();
       if (giuTieuDiem) visao.querySelector<HTMLButtonElement>('button[aria-pressed=true]')?.focus();
       if (t !== thayCu) { thayCu = t; baoThay(vung.nhin, t); }
@@ -452,9 +553,11 @@ const dungCu: DungCuXuong = {
 
     return {
       huy() { ac.abort(); vung.nhin.replaceChildren(); vung.num.replaceChildren(); vung.viSao.replaceChildren(); },
-      doiDa(d: DaGame) {
+      doiDa(d: DaGame, b?: DaGame | null) {
         da = d;
-        if (d.slug === 'kim-cuong') cheDo = 'kc';
+        so = b ?? null;
+        if (so) { cheDo = 'mau'; datMauHai(); }
+        else if (d.slug === 'kim-cuong') cheDo = 'kc';
         else { cheDo = 'mau'; sac = sacDau(d); }
         veMauBai();
         capNhat(false);
