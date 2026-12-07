@@ -42,6 +42,7 @@ export type DaGame = {
   slug: string;
   ten: string;
   tenEn?: string;
+  tenViet?: string;
   nhom?: string;
   mau: string;
   kieu: string;

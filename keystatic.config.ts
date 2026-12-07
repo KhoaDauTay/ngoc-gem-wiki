@@ -204,11 +204,12 @@ export default config({
       entryLayout: 'content',
       columns: ['tenEn', 'nhom'],
       schema: {
-        ten: ten('Tên tiếng Việt', 'thach-anh-tim'),
-        tenEn: fields.text({ label: 'Tên tiếng Anh' }),
+        ten: ten('Tên chính (tên quốc tế, vd. Ruby, Amethyst)', 'thach-anh-tim'),
+        tenEn: fields.text({ label: 'Tên tiếng Anh', description: 'Để trống hoặc giống tên chính nếu không khác' }),
+        tenViet: fields.text({ label: 'Tên tiếng Việt (tên phụ)', description: 'Hiện dưới tên chính, vd. Hồng ngọc' }),
         tenKhac: fields.array(fields.text({ label: 'Tên' }), {
           label: 'Tên gọi khác / tên ở chợ',
-          description: 'Tên người mua hay gõ khi tìm, ví dụ "saphia". Chỉ ghi tên có trong bài fanpage hoặc nguồn của bài. Hiện thành dòng "Còn gọi" dưới tên tiếng Anh',
+          description: 'Tên người mua hay gõ khi tìm, ví dụ "saphia". Chỉ ghi tên có trong bài fanpage hoặc nguồn của bài. Hiện thành dòng "Còn gọi" dưới tên phụ',
           itemLabel: (p) => p.value || 'Tên mới',
         }),
         nhom: fields.relationship({ label: 'Nhóm khoáng vật', collection: 'nhom', description: 'Để trống nếu đá là một loài riêng (ví dụ topaz)' }),
@@ -323,8 +324,9 @@ export default config({
       entryLayout: 'content',
       columns: ['tenEn'],
       schema: {
-        ten: ten('Tên nhóm', 'corundum'),
+        ten: ten('Tên nhóm (tên khoa học)', 'corundum'),
         tenEn: fields.text({ label: 'Tên tiếng Anh' }),
+        tenViet: fields.text({ label: 'Tên tiếng Việt (tên phụ)' }),
         congThuc: fields.text({ label: 'Công thức chung' }),
         nhomCha: fields.relationship({ label: 'Thuộc nhóm lớn hơn', collection: 'nhom', description: 'Để trống nếu nhóm không nằm trong nhóm nào khác (ví dụ spodumene thuộc pyroxen)' }),
         moTa,

@@ -60,7 +60,7 @@ const lech = (a: (typeof anh)[number]) => !!a && (a.width / a.height < 0.7 || a.
         </span>
         <span class="chu">
           <a href={`/da/${id}/`}><strong>{data.ten}</strong></a>
-          {data.tenEn && data.tenEn !== data.ten && <span class="en ten-kh" lang="en">{data.tenEn}</span>}
+          {data.tenViet ? <span class="en">{data.tenViet}</span> : data.tenEn && data.tenEn !== data.ten && <span class="en ten-kh" lang="en">{data.tenEn}</span>}
           {data.moTa && !gon && <span class="mo-ta">{boLoc ? ngan(data.moTa) : data.moTa}</span>}
           {!gon && (mohs || boLoc) && <span class="so" hidden={!mohs}>{mohs && `Mohs ${mohs}`}</span>}
         </span>

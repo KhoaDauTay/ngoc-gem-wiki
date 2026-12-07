@@ -67,7 +67,7 @@ const TU_GIA = tuRieng('thuỷ tinh|thủy tinh|nhựa|ghép|doublet|triplet|gol
 const TU_CHE = tuRieng('tự nhiên|tổng hợp|nhân tạo|thuỷ tinh|thủy tinh|nhựa|ghép|doublet|triplet|giả|mô phỏng|nhuộm|nung|tẩm|lấp|chiếu xạ|phủ|khuếch tán|xử lý|polymer|gốm|men sứ|goldstone|slocum|cubic zirconia|yag|verneuil|trợ dung|thuỷ nhiệt|thủy nhiệt|gilson|hpht|cvd|czochralski', 'giu');
 const AN_LOAI = '(ẩn)';
 
-const tenCua = (d: Pick<DaGame, 'ten' | 'tenEn'>) => [d.ten, d.tenEn ?? ''].filter(Boolean);
+const tenCua = (d: Pick<DaGame, 'ten' | 'tenEn' | 'tenViet'>) => [d.ten, d.tenEn ?? '', d.tenViet ?? ''].filter(Boolean);
 
 /**
  * Xếp một mục deNham vào đúng một loại, hoặc null nếu mơ hồ. Chỉ dựa vào chữ trong `ten`:

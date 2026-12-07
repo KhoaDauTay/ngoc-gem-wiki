@@ -55,6 +55,7 @@ const moVN = tatCaMo
     <header class="dau">
       <p class="loai"><a href="/nhom/">Nhóm khoáng vật</a></p>
       <h1>{data.ten}</h1>
+      {data.tenViet && <p class="ten-viet">{data.tenViet}</p>}
       {nhomCha && <p class="cha">Thuộc nhóm <a href={`/nhom/${nhomCha.id}/`}>{nhomCha.data.ten}</a></p>}
       {data.congThuc && <p class="ct">Công thức <span>{data.congThuc}</span></p>}
       {data.moTa && <p class="mo-ta">{data.moTa}</p>}
@@ -63,7 +64,7 @@ const moVN = tatCaMo
           <span class="nhan-mot">Trang đá trong nhóm:</span>
           <a class="the-ngang" href={`/da/${motDa.id}/`} style={`--gem:${motDa.data.mau}`}>
             <span class="tam"><GemSprite mau={motDa.data.mau} kieu={motDa.data.kieu} size={40} /></span>
-            <span class="chu"><strong>{motDa.data.ten}</strong>{motDa.data.tenEn && motDa.data.tenEn !== motDa.data.ten && <span class="ten-kh" lang="en">{motDa.data.tenEn}</span>}</span>
+            <span class="chu"><strong>{motDa.data.ten}</strong>{motDa.data.tenViet ? <span>{motDa.data.tenViet}</span> : motDa.data.tenEn && motDa.data.tenEn !== motDa.data.ten && <span class="ten-kh" lang="en">{motDa.data.tenEn}</span>}</span>
           </a>
         </div>
       )}
@@ -102,7 +103,7 @@ const moVN = tatCaMo
 
     <div class="than">
       <aside class="ben"><MucLuc headings={headings} /></aside>
-      <div class="noi-dung"><div data-bo-anh data-pagefind-body><ChiMucTen ten={data.ten} tenEn={data.tenEn} /><Content /><HopAnh /></div><LoatBai loai="nhom" id={entry.id} /></div>
+      <div class="noi-dung"><div data-bo-anh data-pagefind-body><ChiMucTen ten={data.ten} tenEn={data.tenEn} them={data.tenViet ? [data.tenViet] : []} /><Content /><HopAnh /></div><LoatBai loai="nhom" id={entry.id} /></div>
     </div>
 
   </article>
@@ -111,6 +112,7 @@ const moVN = tatCaMo
   .dau { padding: 1.5rem 0 1rem; border-bottom: 1px solid var(--ke); }
   .loai { margin: 0; font-size: 0.95rem; color: var(--phu); }
   h1 { font-size: clamp(2.5rem, 7vw, 4rem); margin: 0.25rem 0 0.5rem; overflow-wrap: anywhere; }
+  .ten-viet { margin: -0.25rem 0 0.5rem; color: var(--phu); font-size: 1.35rem; }
   .cha { margin: 0 0 0.5rem; color: var(--phu); }
   .ct { margin: 0 0 0.5rem; color: var(--phu); }
   .ct span { color: var(--muc); font-weight: 600; font-size: 1.2rem; margin-left: 0.4rem; overflow-wrap: anywhere; }

@@ -10,7 +10,7 @@ const mau = d ? MAU_SAC.filter((m) => d.data.mauSac.includes(m.value)).map((m) =
   <a class="the-da" href={`/da/${d.id}/`} style={`--gem:${d.data.mau}`}>
     <GemSprite mau={d.data.mau} kieu={d.data.kieu} size={64} />
     <span>
-      <strong>{d.data.ten}</strong>{d.data.tenEn && d.data.tenEn !== d.data.ten && <span class="en ten-kh" lang="en"> {d.data.tenEn}</span>}
+      <strong>{d.data.ten}</strong>{d.data.tenViet ? <span class="en"> {d.data.tenViet}</span> : d.data.tenEn && d.data.tenEn !== d.data.ten && <span class="en ten-kh" lang="en"> {d.data.tenEn}</span>}
       <span class="ts">
         {d.data.thongSo.doCung && <span>Độ cứng {d.data.thongSo.doCung}</span>}
         {d.data.thongSo.heTinhThe && <span>{d.data.thongSo.heTinhThe}</span>}

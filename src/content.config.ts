@@ -16,8 +16,10 @@ const mdoc = (thuMuc: string) => glob({ pattern: '*.mdoc', base: `./src/content/
 const da = defineCollection({
   loader: mdoc('da'),
   schema: z.object({
+    // Tên chính là tên quốc tế (tên khoa học / tên đá trong ngọc học); tên tiếng Việt là tên phụ, hiện dưới tên chính.
     ten: z.string(),
     tenEn: z.string().optional(),
+    tenViet: z.string().optional(),
     // Tên ở chợ, tên thương mại (vd. "saphia"): vào chỉ mục tìm kiếm và dòng "Còn gọi" trên nhãn mẫu vật.
     tenKhac: z.array(z.string()).default([]),
     nhom: z.string().nullish(),
@@ -72,6 +74,7 @@ const nhom = defineCollection({
   schema: z.object({
     ten: z.string(),
     tenEn: z.string().optional(),
+    tenViet: z.string().optional(),
     congThuc: z.string().optional(),
     nhomCha: z.string().nullish(),
     moTa: z.string().optional(),

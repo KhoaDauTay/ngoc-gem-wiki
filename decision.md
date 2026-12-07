@@ -4,6 +4,12 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-07 — Chủ dự án đổi: tên chính là tên quốc tế, tên Việt là tên phụ
+- **Yêu cầu:** "Tên đá dùng tên khoa học. Tên Việt Nam tên phụ ở dưới. Không dùng tên Việt Nam làm tên chính."
+- **Quyết định:** `ten` = tên đá quốc tế dùng trong ngọc học (GIA): Ruby, Emerald, Amethyst, Moonstone… Không dùng tên loài khoáng vật (corundum, beryl) làm tên chính, vì ruby và sapphire cùng là corundum; loài khoáng vật đã có ở dòng "Nhóm". Tên Việt chuyển sang trường mới `tenViet` (cả `da` và `nhom`), hiện ngay dưới tên chính ở trang đá, trang nhóm, thẻ đá, lưới Kho và khung xem trước; vào chỉ mục tìm kiếm và phần so khớp tên (dễ nhầm, game, che tên).
+- 21 đá đổi tên chính (hong-ngoc → Ruby, thach-anh-tim → Amethyst, ngoc-bich-jadeite → Jadeite, ngoc-bich → Nephrite, ngoc-hong-luu → Garnet, jet → Jet…). Sapphire thêm tên phụ "Lam ngọc" (chuyển từ `tenKhac`). Spessartite đổi tên chính sang "Spessartine" (tên IMA), "Spessartite" vào `tenKhac`. Nhóm: Garnet (tên phụ Ngọc hồng lựu), Quartz (Thạch anh), Amphibole, Pyroxene.
+- **Giữ nguyên:** slug và URL (vd. `/da/hong-ngoc/`), để link cũ không hỏng; thân bài vẫn viết tiếng Việt; chữ tự do trong `deNham` không đổi (đã khớp qua `tenViet`).
+
 ### 2026-12-07 — Chủ dự án đổi: bỏ "Saphia"
 - Bỏ tên "Saphia" khỏi `tenKhac` của sapphire và bỏ dòng nguồn VnExpress (bài nói về đeo đá chữa bệnh, không đủ làm nguồn). Sapphire còn "Lam ngọc", "Xa-phia". Tiêu chí PD-1 "grep saphia ≥ 1" bỏ.
 

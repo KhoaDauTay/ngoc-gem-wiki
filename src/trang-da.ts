@@ -104,7 +104,7 @@ export async function khopDeNham(entry: CollectionEntry<'da'>) {
   const tatCa = await getCollection('da');
   const theoTen = new Map<string, CollectionEntry<'da'>>();
   for (const d of tatCa) {
-    for (const t of [d.data.ten, d.data.tenEn]) if (t && !theoTen.has(chuan(t))) theoTen.set(chuan(t), d);
+    for (const t of [d.data.ten, d.data.tenEn, d.data.tenViet]) if (t && !theoTen.has(chuan(t))) theoTen.set(chuan(t), d);
   }
   const theoId = new Map(tatCa.map((d) => [d.id, d]));
   // "Topaz xanh lam", "Spinel đỏ", "Zircon nâu cam": tên đá + chỉ toàn từ chỉ màu/biến thể → vẫn là trang đá đó.
@@ -154,7 +154,7 @@ export async function khopDeNham(entry: CollectionEntry<'da'>) {
         else if (c === ')') mo = Math.max(0, mo - 1);
         else if (k === muc.ten.length || (c === ',' && mo === 0)) { doan.push([sau, k]); sau = k + 1; }
       }
-      const tenTrang = [da.data.ten, da.data.tenEn].filter(Boolean).map((t) => chuan(t!));
+      const tenTrang = [da.data.ten, da.data.tenEn, da.data.tenViet].filter(Boolean).map((t) => chuan(t!));
       const hit = doan.length > 1 ? doan.find(([a, b]) => tenTrang.some((t) => chuan(muc.ten.slice(a, b)).includes(t))) : undefined;
       if (hit) {
         const a = hit[0] + (muc.ten.slice(hit[0], hit[1]).length - muc.ten.slice(hit[0], hit[1]).trimStart().length);
@@ -196,7 +196,7 @@ export function mucNhacDa(body: string | undefined, da: CollectionEntry<'da'>): 
   const the = b.match(/\{%\s*(?:theDa|soSanh)[^%]*%\}/g) ?? [];
   if (b.includes(`/da/${da.id}/`) || b.includes(`/da/${da.id})`) || the.some((x) => x.includes(`"${da.id}"`))) return 2;
   const than = chuThan(b);
-  return [da.data.ten, da.data.tenEn].some((t) => t && coTu(than, chuan(t))) ? 1 : 0;
+  return [da.data.ten, da.data.tenEn, da.data.tenViet].some((t) => t && coTu(than, chuan(t))) ? 1 : 0;
 }
 
 /**

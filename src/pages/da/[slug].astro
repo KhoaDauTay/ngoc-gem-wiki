@@ -27,10 +27,12 @@ const { data } = entry;
 const { Content, headings } = await render(entry);
 // Tên tiếng Anh chỉ hiện khi khác tên chính (tránh "Opal (Opal)").
 const tenEn = data.tenEn && data.tenEn !== data.ten ? data.tenEn : undefined;
+// Tên tiếng Việt là tên phụ, hiện ngay dưới tên chính (tên quốc tế).
+const tenViet = data.tenViet && data.tenViet !== data.ten ? data.tenViet : undefined;
 // v7 PD-1: tên ở chợ, tên thương mại (Keystatic "Tên gọi khác / tên ở chợ"). Đọc qua kiểu nới lỏng để chạy được cả khi
 // schema chưa có trường. Vào chỉ mục tìm kiếm (kèm bản bỏ dấu) và một dòng "Còn gọi" dưới tên tiếng Anh.
 const tenKhac = ((data as { tenKhac?: (string | null)[] | null }).tenKhac ?? [])
-  .map((s) => s?.trim()).filter((s): s is string => !!s && s !== data.ten && s !== data.tenEn);
+  .map((s) => s?.trim()).filter((s): s is string => !!s && s !== data.ten && s !== data.tenEn && s !== data.tenViet);
 // Ảnh mở đầu trên nhãn (anhBia > anh > ảnh inline trước ## đầu tiên). AnhBai đọc locals để bỏ figure trùng
 // trong thân bài; SoSanh đọc daHienTai để đặt tiêu đề "Đặt cạnh …".
 const anhMoDau = await chonAnhMoDau(entry);
@@ -93,7 +95,7 @@ const MUC_CON = ['Đánh giá chất lượng'];
 // Cùng ngưỡng với MucLuc (≥ 3 mục): ít hơn thì thanh điện thoại chỉ còn nút Thông số, không có hộp Mục lục.
 const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >= 3;
 ---
-<Base title={`${data.ten}${tenEn ? ` (${tenEn})` : ''} — Ngọc`} description={data.moTa}>
+<Base title={`${data.ten}${tenViet ? ` (${tenViet})` : tenEn ? ` (${tenEn})` : ''} — Ngọc`} description={data.moTa}>
   <!-- Khung đầu trang nhận ô đá "bay" từ kho, chỉ khi vừa mở từ trang chủ hoặc /da/ (xem Base.astro, Kho.astro).
        Đặt trong <head> để kịp nghe pagereveal trước khung hình đầu. -->
   <script is:inline slot="head">
@@ -128,6 +130,7 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
       </div>
       <div class="chu">
         <h1>{data.ten}</h1>
+        {tenViet && <p class="ten-viet">{tenViet}</p>}
         {tenEn && <p class="en ten-kh" lang="en">{tenEn}</p>}
         {tenKhac.length > 0 && <p class="con-goi">Còn gọi: {tenKhac.join(', ')}</p>}
         {nhanMau.length > 0 && (
@@ -203,7 +206,7 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
     </aside>
 
     <article class="noi-dung" data-pagefind-body>
-      <ChiMucTen ten={data.ten} tenEn={data.tenEn} them={tenKhac} />
+      <ChiMucTen ten={data.ten} tenEn={data.tenEn} them={[...(data.tenViet ? [data.tenViet] : []), ...tenKhac]} />
       <div data-bo-anh><Content /><HopAnh mau={data.mau} /></div>
       {(thuXuong.length > 0 || thuBan) && (
         <div class="khoi-thu" data-pagefind-ignore>
@@ -393,6 +396,8 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
   /* Tên một từ dài (Rhodochrosite, Chrysoberyl) phải vừa khung nhãn ở 320px */
   h1 { font-size: clamp(2rem, 6vw, 4.25rem); margin: 0; line-height: 1.05; }
   .en { margin: 0.2rem 0 0; color: var(--phu); font-size: 1.35rem; }
+  .ten-viet { margin: 0.2rem 0 0; color: var(--muc); font-family: var(--serif); font-size: 1.35rem; }
+  .ten-viet + .en { font-size: 1.05rem; }
   .con-goi { margin: 0.35rem 0 0; color: var(--phu); font-size: 0.95rem; line-height: 1.45; }
   .du-kien { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem 1.5rem; margin: 1.25rem 0 0; padding-top: 1rem; border-top: 1px solid var(--ke); }
   .du-kien div { display: grid; gap: 0.1rem; }

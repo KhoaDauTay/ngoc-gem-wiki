@@ -106,8 +106,8 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
   }
   // Che tên mọi loại đá và nhóm trong chữ trích từ bài, để kết quả đo không lộ đáp án.
   const dsTen = [
-    ...da.flatMap((e) => [e.data.ten, e.data.tenEn ?? '']),
-    ...nhom.flatMap((n) => [n.data.ten, n.data.tenEn ?? '']),
+    ...da.flatMap((e) => [e.data.ten, e.data.tenEn ?? '', e.data.tenViet ?? '']),
+    ...nhom.flatMap((n) => [n.data.ten, n.data.tenEn ?? '', n.data.tenViet ?? '']),
   ];
   const cheTen = taoCheTen(dsTen);
   /** Biến thể cùng loài: câu dấu hiệu che tên (chu), giữ nguyên văn (chuGoc, cauLab) cho sau khi kết luận đúng loài. */
@@ -203,6 +203,7 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
         slug: e.id,
         ten: d.ten,
         tenEn: d.tenEn,
+        ...(d.tenViet ? { tenViet: d.tenViet } : {}),
         nhom: d.nhom ?? undefined,
         mau: d.mau,
         kieu: d.kieu,
@@ -258,7 +259,7 @@ async function dungDuLieuGame(): Promise<DuLieuGame> {
   for (const d of dsDa) {
     for (const n of d.deNham) {
       n.daKhop = dsDa
-        .filter((k) => k.slug !== d.slug && [k.ten, k.tenEn].some((ten) => ten && coTu(n.ten, ten)))
+        .filter((k) => k.slug !== d.slug && [k.ten, k.tenEn, k.tenViet].some((ten) => ten && coTu(n.ten, ten)))
         .map((k) => k.slug);
     }
   }

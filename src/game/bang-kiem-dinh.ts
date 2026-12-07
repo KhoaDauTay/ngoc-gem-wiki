@@ -667,11 +667,11 @@ type MucDeNham = { ten: string; cachPhanBiet?: string; da?: string | string[] | 
  */
 export function docNguonGoc(
   than: string | undefined,
-  fm: { ten: string; tenEn?: string | null; deNham: MucDeNham[]; xuLy?: string | null },
+  fm: { ten: string; tenEn?: string | null; tenViet?: string | null; deNham: MucDeNham[]; xuLy?: string | null },
   slug = '',
 ): BienThe[] {
   const ds: BienThe[] = [];
-  const tenDa = [fm.ten, fm.tenEn].filter((t): t is string => !!t);
+  const tenDa = [fm.ten, fm.tenEn, fm.tenViet].filter((t): t is string => !!t);
   const mangTen = (s: string) => tenDa.some((t) => coTu(s, t));
 
   // 1. deNham
