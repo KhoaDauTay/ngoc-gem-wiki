@@ -5,7 +5,7 @@ import { getCollection } from 'astro:content';
 
 export const prerender = true;
 
-const KHONG_DUA = new Set(['/404/', '/icon/']);
+const KHONG_DUA = new Set(['/404/', '/icon/', '/ngoai-tuyen/']);
 
 export const GET: APIRoute = async ({ site }) => {
   const goc = site ?? new URL('https://ngoc-gem-wiki.vercel.app');
