@@ -15,7 +15,7 @@ Cả hai file thuần TS, không import three.js. Import kèm đuôi `.ts` để
 
 ## Mã
 
-`kinh-lup`, `khuc-xa-ke`, `phan-cuc`, `luong-sac`, `chat-long`, `uv` (trùng `MaDungCu` của `ban.ts`), `can-thuy-tinh`, `can-carat`, `thuoc-kep`, `giac-cat`, `quang-pho`, `chelsea`, `hien-vi`, `thu-kim-cuong`, `so-mau`, `do-cung`, `phan-loai`, `phan-cap`. Mã = `<ma>` trong URL `/phong-kiem-dinh/xuong/<ma>/` và tên file dụng cụ.
+`kinh-lup`, `khuc-xa-ke`, `phan-cuc`, `luong-sac`, `chat-long`, `uv` (trùng `MaDungCu` của `ban.ts`), `can-thuy-tinh`, `can-carat`, `quang-pho`, `chelsea`, `hien-vi`, `thu-kim-cuong`, `so-mau`, `do-cung`, `phan-loai`, `phan-cap`. Mã = `<ma>` trong URL `/phong-kiem-dinh/xuong/<ma>/` và tên file dụng cụ.
 
 ## Danh mục
 

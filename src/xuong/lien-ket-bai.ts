@@ -14,7 +14,7 @@ export const giuaCau = (s: string) => s.charAt(0).toLocaleLowerCase('vi') + s.sl
 export const thongTinMa = (ma: string): ThongTinDungCu | null => (laMaXuong(ma) ? THEO_MA.get(ma)! : null);
 
 // Thứ tự trên trang đá: dụng cụ của bảng "Nhận biết & kiểm định" trước, rồi tới các dụng cụ còn lại có số đo riêng
-// của đá. Bỏ thước kẹp, cân carat, giác cắt, bàn phân cấp: không phụ thuộc đá nên không giúp nhận biết.
+// của đá. Bỏ cân carat, bàn phân cấp: không phụ thuộc đá nên không giúp nhận biết.
 const THU_TU_TRANG_DA: MaXuong[] = [
   'khuc-xa-ke', 'phan-cuc', 'luong-sac', 'chat-long', 'can-thuy-tinh', 'uv', 'kinh-lup',
   'quang-pho', 'chelsea', 'hien-vi', 'thu-kim-cuong', 'do-cung', 'so-mau', 'phan-loai',

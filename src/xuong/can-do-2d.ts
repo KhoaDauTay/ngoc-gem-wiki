@@ -1,4 +1,4 @@
-// Phần dùng chung của ba dụng cụ 2D nhóm "Nặng nhẹ, kích thước": cân thuỷ tĩnh, cân carat, thước kẹp.
+// Phần dùng chung của hai dụng cụ 2D nhóm "Nặng nhẹ, kích thước": cân thuỷ tĩnh, cân carat.
 // Thuần DOM + SVG, không three.js. Nằm ngoài src/xuong/dung-cu/ để nap.ts không coi là một dụng cụ.
 import { soViet } from '../game/doc-thong-so.ts';
 import type { DaGame } from '../game/kiem-dinh.ts';
@@ -17,7 +17,7 @@ export function docSo(s: string): number | null {
 }
 
 /**
- * Một số tỷ trọng đại diện để vẽ (cân carat, thước kẹp): số đầu chuỗi bài ghi ("2,15 (+0,08/−0,90)" → 2,15),
+ * Một số tỷ trọng đại diện để vẽ (cân carat): số đầu chuỗi bài ghi ("2,15 (+0,08/−0,90)" → 2,15),
  * khoảng thì lấy giữa ("2,60–2,85" → 2,725). Không đặt số mới: chỉ chọn trong chuỗi của bài.
  */
 export function tyTrongDaiDien(d: DaGame): number | null {

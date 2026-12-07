@@ -137,7 +137,7 @@ export function lechTheoTro(u: number, v: number, ngangToiDa = 0.22, caoToiDa = 
 
 // ---------- Bàn phân cấp ----------
 
-/** Bán kính vòng đặt sáu trạm quanh tâm bàn. */
+/** Bán kính vòng đặt các trạm quanh tâm bàn. */
 export const BAN_KINH_TRAM = 2.4;
 
 /** Tâm trạm i trong n trạm: chia đều trên vòng tròn, trạm 0 ở phía trước (gần máy quay, +z). (x, z) */

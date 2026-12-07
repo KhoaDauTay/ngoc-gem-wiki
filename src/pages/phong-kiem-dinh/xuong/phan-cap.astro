@@ -20,15 +20,14 @@ const kc = da.find((d) => d.slug === 'kim-cuong');
 const nhung = {
   daTheo: {
     'mau-da': coDl('so-mau', true),
-    'giac-cat': coDl('giac-cat'),
     'khoi-luong': coDl('can-carat'),
   },
-  macDinh: { 'mau-da': 'sapphire', 'giac-cat': 'kim-cuong', 'khoi-luong': 'kim-cuong' },
+  macDinh: { 'mau-da': 'sapphire', 'khoi-luong': 'kim-cuong' },
   kc: kc ? { slug: kc.slug, ten: kc.ten, mau: kc.mau, ...(kc.tenViet ? { tenViet: kc.tenViet } : {}) } : null,
-  tenDungCu: { 'can-carat': THEO_MA.get('can-carat')!.ten, 'thuoc-kep': THEO_MA.get('thuoc-kep')!.ten },
+  tenDungCu: { 'can-carat': THEO_MA.get('can-carat')!.ten },
 };
 ---
-<Base title="Bàn phân cấp — Xưởng dụng cụ — Ngọc" description="Tự tay thử các bước phân cấp: màu kim cương D–Z, màu đá màu, độ sạch và sơ đồ bao thể, giác cắt, khối lượng, ngọc trai. Phiếu luyện tập, không phải chứng thư.">
+<Base title="Bàn phân cấp — Xưởng dụng cụ — Ngọc" description="Tự tay thử các bước phân cấp: màu kim cương D–Z, màu đá màu, độ sạch và sơ đồ bao thể, khối lượng, ngọc trai. Phiếu luyện tập, không phải chứng thư.">
   <div class="wrap xg pc" data-tram="mau-kc">
     <header class="xg-dau">
       <p class="xg-ve"><a href="/phong-kiem-dinh/xuong/">Xưởng dụng cụ</a></p>
@@ -123,7 +122,7 @@ const nhung = {
     .pc-tram-ds ul { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .pc-tram-lam { display: none; }
   }
-  /* Lớp 3D (src/3d/xuong/ban-phan-cap.ts): bàn sáu trạm, máy quay theo trạm đang mở. Không mở được thì ẩn. */
+  /* Lớp 3D (src/3d/xuong/ban-phan-cap.ts): bàn năm trạm, máy quay theo trạm đang mở. Không mở được thì ẩn. */
   .pc-3d { position: relative; height: clamp(11.5rem, 28vw, 16rem); margin: 0 0 1rem; border-radius: 10px; overflow: hidden; background: #16242d; }
   .pc-3d[hidden] { display: none; }
   .pc-3d canvas { display: block; }

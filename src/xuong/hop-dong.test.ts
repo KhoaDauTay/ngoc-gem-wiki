@@ -1,4 +1,4 @@
-// Hợp đồng Xưởng v3 (PD-1, PD-10): 16 dụng cụ khai khaiDo; trạng thái đầu chưa đo, sau một thao tác đo thì đo.
+// Hợp đồng Xưởng v3 (PD-1, PD-10): 14 dụng cụ khai khaiDo; trạng thái đầu chưa đo, sau một thao tác đo thì đo.
 // Chạy: node --experimental-strip-types --test src/xuong/hop-dong.test.ts
 import { register } from 'node:module';
 import { test } from 'node:test';
@@ -31,8 +31,8 @@ type KhaiDo<T = unknown> = import('./hop-dong.ts').KhaiDo<T>;
 
 const MA = DANH_MUC.map((t) => t.ma).filter((m) => m !== 'phan-loai' && m !== 'phan-cap');
 
-test('Xưởng có đúng 16 dụng cụ', () => {
-  assert.equal(MA.length, 16);
+test('Xưởng có đúng 14 dụng cụ', () => {
+  assert.equal(MA.length, 14);
 });
 
 for (const ma of MA) {

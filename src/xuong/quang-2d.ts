@@ -1,4 +1,4 @@
-// Phần dùng chung của ba dụng cụ 2D nhóm ánh sáng/màu: giác cắt, kính quang phổ, kính lọc Chelsea.
+// Phần dùng chung của hai dụng cụ 2D nhóm màu: kính quang phổ, kính lọc Chelsea.
 // Thuần DOM + canvas, không three.js. Nằm ngoài src/xuong/dung-cu/ để nap.ts không coi là một dụng cụ.
 import { soViet } from '../game/doc-thong-so.ts';
 

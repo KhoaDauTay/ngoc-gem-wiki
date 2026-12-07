@@ -1,4 +1,4 @@
-// Bàn phân cấp 3D (lớp thêm của /phong-kiem-dinh/xuong/phan-cap/). Bàn tròn, sáu trạm theo TRAM của
+// Bàn phân cấp 3D (lớp thêm của /phong-kiem-dinh/xuong/phan-cap/). Bàn tròn, năm trạm theo TRAM của
 // src/xuong/phan-cap.ts đặt quanh mép (mỗi trạm một góc bàn, có nhãn tên). Không luật, không kết quả: các trạm
 // thật vẫn chạy ở vùng nhìn DOM bên dưới; lớp này chỉ cho thấy đang ở trạm nào và viên đá đang đặt.
 // Chuyển động (chỉ chạy khi có việc, đứng yên không vẽ):
@@ -92,9 +92,6 @@ export async function taoBanPhanCap(
       }
       case 'mau-da':
         add(goc, new THREE.BoxGeometry(0.9, 0.5, 0.02), vlDac('#9aa3a7', 0.9, 0), 0, 0.25, -0.55, -0.15);
-        break;
-      case 'giac-cat':
-        add(goc, new THREE.CircleGeometry(0.42, 40, 0, Math.PI), giay, 0, 0.02, -0.5);
         break;
       case 'khoi-luong':
         // Cân: thân, cột, đĩa cân là đế (đá đặt trên đĩa).

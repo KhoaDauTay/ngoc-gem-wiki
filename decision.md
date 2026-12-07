@@ -4,6 +4,12 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-07 — Gỡ thước kẹp và mô hình giác cắt khỏi Xưởng (chủ dự án yêu cầu)
+- **Chủ dự án yêu cầu** bỏ hoàn toàn hai dụng cụ. Gỡ khỏi `DANH_MUC`, `MaXuong`, `nen-thu.ts`, file `dung-cu/{thuoc-kep,giac-cat}.ts` và icon `public/xuong/`. Xưởng còn 14 dụng cụ.
+- Bàn phân cấp bỏ trạm "Giác cắt" (chỉ dùng mô hình giác cắt), còn 5 trạm; trạm Khối lượng chỉ còn cân carat. Bàn 3D tự chia đều 5 trạm.
+- URL cũ `/phong-kiem-dinh/xuong/{thuoc-kep,giac-cat}/` chuyển về danh mục Xưởng (bản ghi cũ ở Lịch sử có nút "Đo lại" trỏ tới đó). Thuật ngữ "Thước kẹp" giữ (là thuật ngữ ngọc học), chỉ bỏ nút mở dụng cụ. `quang-2d.ts`, `can-do-2d.ts` giữ vì dụng cụ khác còn dùng.
+- Tài liệu kế hoạch cũ trong `docs/lab/` giữ nguyên làm lịch sử, chỉ sửa danh sách mã ở `xuong-hop-dong.md` và CLAUDE.md.
+
 ### 2026-12-07 — v8.6: sửa theo lượt review toàn bộ (agent Sonnet báo, 5 agent sửa)
 - **Tìm kiếm:** `ChiMucTen` đưa tên (kèm bản bỏ dấu) vào `<data hidden value data-pagefind-meta="ten[value]">` thay cho `<p hidden>`, nên đoạn trích không còn lộ "Ngoc…". Truy vấn ≥ 2 chữ chạy thêm lượt tìm cụm `"q"`; có bài khớp cụm thì chỉ giữ bài đó. Ô lọc Kho khớp ĐỦ mọi chữ.
 - **View Transition:** `@view-transition` chỉ bật ở `/`, `/da/` và trang đá (hiệu ứng ô đá bay); trang khác bỏ, vì Chrome vẫn in "Page already revealed" khi lượt chuyển bị bỏ dù đã bắt promise.

@@ -8,7 +8,7 @@ export type MaXuong =
   // X1: trùng MaDungCu của src/game/ban.ts
   | 'kinh-lup' | 'khuc-xa-ke' | 'phan-cuc' | 'luong-sac' | 'chat-long' | 'uv'
   // X2
-  | 'can-thuy-tinh' | 'can-carat' | 'thuoc-kep' | 'giac-cat'
+  | 'can-thuy-tinh' | 'can-carat'
   // X3
   | 'quang-pho' | 'chelsea'
   // X4
@@ -111,7 +111,7 @@ export type KhaiDo<T = unknown> = {
 /** Mỗi file src/xuong/dung-cu/<ma>.ts `export default` một DungCuXuong. */
 export type DungCuXuong = {
   gan(vung: VungXuong, nc: NguCanhXuong): Promise<PhienDungCu>;
-  /** v3 PD-10: bắt buộc với 16 dụng cụ (hop-dong.test.ts kiểm). Kiểu tham số để rộng vì mỗi dụng cụ một kiểu trạng thái. */
+  /** v3 PD-10: bắt buộc với mọi dụng cụ (hop-dong.test.ts kiểm). Kiểu tham số để rộng vì mỗi dụng cụ một kiểu trạng thái. */
   khaiDo?: KhaiDo<any>;
 };
 
@@ -184,9 +184,6 @@ export const DANH_MUC: ThongTinDungCu[] = [
     canDuLieu: (d) => d.choiDuoc.phanCuc },
   { ma: 'luong-sac', ten: 'Kính lưỡng sắc', nhom: 'anh-sang', choBiet: 'Hai màu theo hai hướng', ...KD3, can3d: true,
     canDuLieu: (d) => !!d.choiDuoc.daSac },
-  { ma: 'giac-cat', ten: 'Mô hình giác cắt', nhom: 'anh-sang', choBiet: 'Cửa sổ, vùng tắt sáng',
-    bai: bai('kieu-cat-da-quy', 'Kiểu cắt đá quý'), can3d: false,
-    canDuLieu: (d) => d.thongSo.chietSuat != null },
 
   // Nặng nhẹ, kích thước
   { ma: 'chat-long', ten: 'Chất lỏng nặng', nhom: 'nang-nhe', choBiet: 'Chìm, lơ lửng hay nổi', ...KD4, can3d: true,
@@ -196,9 +193,6 @@ export const DANH_MUC: ThongTinDungCu[] = [
   { ma: 'can-carat', ten: 'Cân carat', nhom: 'nang-nhe', choBiet: 'Khối lượng tính bằng carat',
     bai: bai('carat-kich-thuoc-va-can-nang', 'Carat, kích thước và cân nặng'), can3d: false,
     canDuLieu: (d) => d.thongSo.tyTrong != null },
-  { ma: 'thuoc-kep', ten: 'Thước kẹp', nhom: 'nang-nhe', choBiet: 'Dài, rộng, sâu của đá rời',
-    bai: bai('carat-kich-thuoc-va-can-nang', 'Carat, kích thước và cân nặng'), can3d: false,
-    canDuLieu: () => true },
 
   // Màu và phát quang
   { ma: 'uv', ten: 'Đèn UV', nhom: 'mau-phat-quang', choBiet: 'Phát quang sóng dài, sóng ngắn', ...KD5, can3d: true,
@@ -215,7 +209,7 @@ export const DANH_MUC: ThongTinDungCu[] = [
   { ma: 'phan-loai', ten: 'Bàn phân loại', nhom: 'ban', choBiet: 'Tự nhiên, tổng hợp, mô phỏng, đã xử lý',
     bai: bai('phan-loai-da-quy', 'Phân loại đá quý'), can3d: false,
     canDuLieu: (d) => bienTheChoiDuoc(d).length > 0 },
-  { ma: 'phan-cap', ten: 'Bàn phân cấp', nhom: 'ban', choBiet: 'Màu, độ sạch, giác cắt, khối lượng',
+  { ma: 'phan-cap', ten: 'Bàn phân cấp', nhom: 'ban', choBiet: 'Màu, độ sạch, khối lượng',
     bai: bai('phan-cap-kim-cuong', 'Phân cấp kim cương'), can3d: false,
     canDuLieu: () => true },
 ];

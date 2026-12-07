@@ -42,7 +42,7 @@ const DANG_HUONG: Record<string, DangHuong> = {
 const BAI_TY_TRONG = 'kiem-dinh-4-ty-trong';
 const BAI_KHUC_XA = 'kiem-dinh-2-chiet-suat-khuc-xa-ke';
 const BAI_PHAN_CUC = 'kiem-dinh-3-kinh-phan-cuc-va-luong-sac';
-// Bảng cho Xưởng dụng cụ (doc-xuong.ts): cân carat, thước kẹp, bút thử kim cương.
+// Bảng cho Xưởng dụng cụ (doc-xuong.ts): cân carat, bút thử kim cương.
 const BAI_CARAT = 'carat-kich-thuoc-va-can-nang';
 const BAI_THU_KIM_CUONG = 'may-thu-kim-cuong';
 

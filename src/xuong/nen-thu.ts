@@ -40,13 +40,6 @@ export const NEN_THU: Partial<Record<MaXuong, GoiYThu[]>> = {
   'can-carat': [
     { chu: 'Cân hai đá cùng cỡ nhưng khác loài.', da: 'thach-anh-tim', so: 'topaz' },
   ],
-  'thuoc-kep': [
-    { chu: 'Đo dài, rộng, sâu của một đá, rồi đổi sang đá khác cùng kiểu cắt.' },
-  ],
-  'giac-cat': [
-    { chu: 'Kéo góc đáy nông dần. Cửa sổ hiện ra ở đâu?' },
-    { chu: 'Giữ nguyên góc, đổi sang đá chiết suất thấp hơn.', da: 'kim-cuong', so: 'thach-anh-tim' },
-  ],
   'quang-pho': [
     { chu: 'Chỉnh góc đèn tới khi phổ sáng nhất.' },
   ],

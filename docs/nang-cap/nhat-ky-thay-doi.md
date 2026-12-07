@@ -81,6 +81,11 @@ Tất cả lên `main` ngày 2026-12-07. Bản deploy v8.6 chưa được xem l�
   - sửa lỗi có sẵn: vùng khay ở điện thoại bị cắt chiều cao;
   - link "Mở đèn UV" giữ đúng chữ hoa.
 
+## Gỡ hai dụng cụ Xưởng
+- Bỏ hẳn **thước kẹp** và **mô hình giác cắt**: Xưởng còn 14 dụng cụ.
+- Bàn phân cấp còn 5 trạm (bỏ trạm Giác cắt); trạm Khối lượng chỉ còn cân carat.
+- Link cũ của hai dụng cụ chuyển về trang Xưởng.
+
 ## Còn treo
 - Chưa xem bản deploy v8.6.
 - Chưa có typecheck: máy chưa cài `typescript`, cần chủ dự án đồng ý.

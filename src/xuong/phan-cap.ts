@@ -1,12 +1,12 @@
 // Bàn phân cấp /phong-kiem-dinh/xuong/phan-cap/ (docs/lab/ke-hoach.md mục 2.2, phan-cap.md mục 6).
-// Các trạm thao tác, không chấm điểm, không chọn cấp. Bốn trạm dùng lại dụng cụ Xưởng (so-mau, giac-cat, can-carat,
-// thuoc-kep); hai trạm riêng ở file này: Độ sạch (soi kính lúp, chấm sơ đồ) và Ngọc trai (lăn dưới đèn, ghép chuỗi).
+// Các trạm thao tác, không chấm điểm, không chọn cấp. Ba trạm dùng lại dụng cụ Xưởng (so-mau, can-carat);
+// hai trạm riêng ở file này: Độ sạch (soi kính lúp, chấm sơ đồ) và Ngọc trai (lăn dưới đèn, ghép chuỗi).
 // Bậc trên màn chỉ lấy từ bài phan-cap-kim-cuong, phan-cap-ngoc-trai. Mẫu, màu, vị trí bao thể là minh hoạ.
 // Phần danh mục (TRAM) không đụng DOM: frontmatter Astro import được.
 import type { MaXuong, PhienDungCu, VungXuong } from './hop-dong.ts';
 import { baoThay } from './khung.ts';
 
-export type MaTram = 'mau-kc' | 'mau-da' | 'do-sach' | 'giac-cat' | 'khoi-luong' | 'ngoc-trai';
+export type MaTram = 'mau-kc' | 'mau-da' | 'do-sach' | 'khoi-luong' | 'ngoc-trai';
 
 export type ThongTinTram = {
   ma: MaTram;
@@ -32,10 +32,8 @@ export const TRAM: ThongTinTram[] = [
     bai: [bai('danh-gia-chat-luong-da-mau', 'Đánh giá chất lượng đá màu')], dungCu: ['so-mau'] },
   { ma: 'do-sach', ten: 'Độ sạch', lam: 'Soi kính lúp, chấm bao thể lên sơ đồ mặt trên rồi lật sơ đồ mẫu ra so.',
     bai: [B_KC, bai('doc-bao-cao-kim-cuong', 'Đọc báo cáo kim cương')], mau: '#cfd8dc' },
-  { ma: 'giac-cat', ten: 'Giác cắt', lam: 'Kéo góc đáy, xem cửa sổ và vùng tắt sáng.',
-    bai: [bai('kieu-cat-da-quy', 'Kiểu cắt đá quý'), bai('danh-gia-chat-luong-da-mau', 'Đánh giá chất lượng đá màu')], dungCu: ['giac-cat'] },
-  { ma: 'khoi-luong', ten: 'Khối lượng', lam: 'Cân carat, kẹp thước; đổi loài đá cùng cỡ.',
-    bai: [bai('carat-kich-thuoc-va-can-nang', 'Carat, kích thước và cân nặng')], dungCu: ['can-carat', 'thuoc-kep'] },
+  { ma: 'khoi-luong', ten: 'Khối lượng', lam: 'Cân carat; đổi loài đá cùng cỡ.',
+    bai: [bai('carat-kich-thuoc-va-can-nang', 'Carat, kích thước và cân nặng')], dungCu: ['can-carat'] },
   { ma: 'ngoc-trai', ten: 'Ngọc trai', lam: 'Lăn viên dưới đèn, rồi xâu một chuỗi từ khay hạt.',
     bai: [bai('phan-cap-ngoc-trai', 'Phân cấp ngọc trai')], mau: '#e6dccf' },
 ];
