@@ -308,10 +308,13 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
         </div>
 
         <aside class="xem-truoc" id="xem-truoc" aria-label="Xem trước">
+          <div class="xt-cuon">
           <div class="san" id="san"><img id="san-icon" alt="" width="120" height="120" hidden /><div class="san-den" id="san-den" role="group" aria-label="Nguồn sáng" hidden><button type="button" data-den="ngay" aria-pressed="true">Đèn ngày</button><button type="button" data-den="vang" aria-pressed="false">Đèn vàng</button></div><button type="button" class="san-tho" id="san-tho" aria-pressed="false" hidden>Đá thô</button><p class="san-dang" id="san-dang" hidden></p></div>
           <div id="xt-noi-dung">
             <p class="goi-y">Bấm một viên (hoặc phím cách) để xem nhanh. Bấm đúp hoặc Enter để mở trang đá.</p>
           </div>
+          </div>
+          <div class="xt-chan" id="xt-chan"></div>
           <p class="an" id="xt-bao" aria-live="polite"></p>
         </aside>
       </div>
@@ -723,10 +726,8 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     if (t.thu) thu.append(Object.assign(document.createElement('a'), { href: t.thu, textContent: 'Bàn thẩm định' }));
     thu.append(Object.assign(document.createElement('a'), { href: `/phong-kiem-dinh/xuong/?da=${encodeURIComponent(t.id)}`, textContent: 'Xưởng dụng cụ' }));
     nd.append(thu);
-    // Việc chính: một nút dính đáy khung, rộng hết khung, luôn thấy.
-    const lk = Object.assign(document.createElement('p'), { className: 'xt-lien-ket' });
-    lk.append(Object.assign(document.createElement('a'), { className: 'mo-hs', href: t.a.href, textContent: `Mở trang ${t.ten}` }));
-    nd.append(lk);
+    // Việc chính: một nút ở chân khung, ngoài vùng cuộn (không đè lên chữ), luôn thấy.
+    $('xt-chan').replaceChildren(Object.assign(document.createElement('a'), { className: 'mo-hs', href: t.a.href, textContent: `Mở trang ${t.ten}` }));
     $('xt-noi-dung').replaceChildren(nd);
     if (bao) $('xt-bao').textContent = `Xem trước ${t.ten}. ${tomTat.join('. ')}`;
     $('san').style.setProperty('--g', t.mau);
@@ -1223,7 +1224,9 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   .co-xt[data-thu-muc='so-do'] .tep[data-xem='bang'] :is(.c-cs, .c-tt) { display: block; }
 
   /* Khung xem trước */
-  .xem-truoc { position: relative; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 1rem; background: var(--nen); border-left: 1px solid var(--ke); }
+  /* Khung xem trước: cột hai phần. Trên là sân khấu + thông số, tự cuộn; dưới là chân khung chứa nút chính, đứng yên
+     ngoài vùng cuộn nên không bao giờ đè lên chữ. */
+  .xem-truoc { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--nen); border-left: 1px solid var(--ke); }
   .san {
     position: relative; display: grid; place-items: center; height: 13rem; margin-bottom: 1rem; border-radius: 10px; overflow: hidden;
     background: radial-gradient(60% 55% at 50% 42%, color-mix(in oklab, var(--g, #5f8f86) 35%, #13212a), #13212a 75%);
@@ -1272,10 +1275,10 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   }
   .xem-truoc :global(.xt-thu a:hover) { border-color: var(--lien-ket); color: var(--lien-ket); }
   /* Một nút chính dính đáy khung, rộng hết khung: luôn thấy mà chỉ chiếm một hàng mỏng */
-  .xem-truoc :global(.xt-lien-ket) {
-    position: sticky; bottom: 0; z-index: 1; display: flex;
-    margin: 0 -1rem -1rem; padding: 0.6rem 1rem 0.75rem; background: var(--nen); border-top: 1px solid var(--ke);
-  }
+  .xt-cuon { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 1rem; }
+  /* Chân khung: ngoài vùng cuộn, kẻ trên tách khỏi phần đọc; chưa chọn đá thì ẩn */
+  .xt-chan { flex: none; display: flex; padding: 0.6rem 1rem 0.75rem; background: var(--nen); border-top: 1px solid var(--ke); }
+  .xt-chan:empty { display: none; }
   .xem-truoc :global(.mo-hs) {
     flex: 1; display: inline-flex; align-items: center; justify-content: center; min-width: 0; height: 2.25rem; padding: 0 1rem;
     border-radius: 6px; background: var(--muc); color: #fff; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
