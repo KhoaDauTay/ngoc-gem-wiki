@@ -1,0 +1,221 @@
+---
+// Hồ sơ mẫu vật (docs/nang-cap/review-san-pham.md 3.1): một đá, các phép đo người dùng tự đọc ở Xưởng, một phiếu.
+// Mỗi dụng cụ một hàng, cột "Bạn đọc" cạnh cột "Bài ghi" để tự so: không chấm, không tô khớp hay lệch, không kết luận.
+// Dữ liệu ở localStorage (src/game/luu.ts) hoặc trong # của link chia sẻ (#h=…, chỉ xem). Trang dựng phía trình duyệt;
+// chữ "Bài ghi" lấy từ dữ liệu Xưởng (du-lieu-ban.json + bổ sung), không in nguồn, chỉ link bài.
+import Base from '../../layouts/Base.astro';
+import '../../xuong/xuong.css';
+---
+<Base title="Hồ sơ mẫu vật — Ngọc" description="Phiếu các phép đo bạn tự đọc ở Xưởng dụng cụ cho một viên đá, đặt cạnh điều bài viết ghi để tự so." khongChiMuc>
+  <div class="wrap xg hs">
+    <header class="xg-dau">
+      <p class="xg-ve"><a href="/phong-kiem-dinh/xuong/">Xưởng dụng cụ</a></p>
+      <h1>Hồ sơ mẫu vật</h1>
+    </header>
+
+    <p class="hs-cho" data-cho>Đang mở hồ sơ…</p>
+    <p class="hs-trong" data-trong hidden>
+      Chưa có hồ sơ. Ở trang một dụng cụ trong <a href="/phong-kiem-dinh/xuong/">Xưởng</a>, chọn đá rồi bấm “Mở hồ sơ”.
+    </p>
+
+    <article class="hs-phieu" data-phieu hidden aria-labelledby="hs-ten">
+      <header class="hs-dau">
+        <img data-icon src="" alt="" width="56" height="56" />
+        <div>
+          <h2 id="hs-ten"><a data-ten href="/da/"></a></h2>
+          <p class="hs-phu" data-phu hidden></p>
+        </div>
+      </header>
+      <dl class="hs-thong">
+        <div><dt>Mở hồ sơ</dt><dd data-mo-luc></dd></div>
+        <div><dt>Phép đo</dt><dd data-tien></dd></div>
+        <div data-tu-link-dong hidden><dt>Nguồn phiếu</dt><dd>Link chia sẻ, chỉ xem</dd></div>
+      </dl>
+      <table class="hs-bang">
+        <caption class="xg-an">Phép đo trong hồ sơ, mỗi dụng cụ một hàng</caption>
+        <thead><tr><th scope="col">Dụng cụ</th><th scope="col">Bạn đọc</th><th scope="col">Bài ghi</th></tr></thead>
+        <tbody data-hang></tbody>
+      </table>
+      <p class="hs-ghi">Không phải chứng thư. Bài ghi lấy từ bài <a data-link-bai href="/da/"></a>.</p>
+    </article>
+
+    <p class="hs-nut" data-nut hidden>
+      <button type="button" class="xg-nut" data-in>In hồ sơ</button>
+      <button type="button" class="xg-nut" data-chep>Chép link chia sẻ</button>
+      <span class="hs-da-chep" data-da-chep role="status"></span>
+    </p>
+    <p class="xg-cuoi"><a href="/lich-su/">Lịch sử</a></p>
+  </div>
+</Base>
+
+<style is:global>
+  .hs-cho, .hs-trong { margin: 0 0 1.5rem; line-height: 1.6; max-width: 60ch; }
+  .hs-trong a { font-weight: 500; }
+  .hs-phieu {
+    max-width: 56rem; margin: 0 0 1rem; padding: 1rem 1.1rem 1.1rem; box-sizing: border-box;
+    background: var(--nhan); border: 2px solid var(--muc); outline: 1px solid var(--muc); outline-offset: -6px; border-radius: 4px;
+  }
+  .hs-phieu[hidden], .hs-nut[hidden] { display: none; }
+  .hs-dau { display: flex; align-items: center; gap: 0.85rem; margin-bottom: 0.6rem; }
+  .hs-dau img {
+    flex: none; width: 56px; height: 56px; padding: 6px; box-sizing: content-box; border-radius: 4px;
+    background: color-mix(in oklab, var(--gem, var(--ke)) 22%, var(--nhan));
+  }
+  .hs-dau h2 { margin: 0; font: 500 1.5rem/1.25 var(--serif); }
+  .hs-dau h2 a { color: inherit; }
+  .hs-phu { margin: 0.1rem 0 0; color: var(--phu); }
+  .hs-thong { display: flex; flex-wrap: wrap; gap: 0.35rem 1.75rem; margin: 0 0 0.75rem; font-size: 0.92rem; }
+  .hs-thong div { display: flex; gap: 0.4rem; }
+  .hs-thong div[hidden] { display: none; }
+  .hs-thong dt { color: var(--phu); }
+  .hs-thong dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .hs-bang { width: 100%; border-collapse: collapse; font-size: 0.95rem; line-height: 1.5; }
+  .hs-bang th, .hs-bang td { text-align: left; vertical-align: top; padding: 0.5rem 0.6rem 0.5rem 0; border-top: 1px solid var(--ke); }
+  .hs-bang thead th { font-weight: 500; color: var(--phu); font-size: 0.85rem; border-top: 0; }
+  .hs-bang tbody th { font-weight: 500; width: 11rem; }
+  .hs-bang tbody th a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -0.5rem; color: var(--muc); }
+  .hs-bang td { width: 40%; overflow-wrap: anywhere; }
+  .hs-bang p { margin: 0; }
+  .hs-bang .hs-so { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .hs-bang .hs-chi-tiet, .hs-bang time { display: block; color: var(--phu); font-size: 0.875rem; }
+  .hs-bang .hs-chua { color: var(--phu); }
+  .hs-bang .hs-do {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; margin-block: -0.5rem;
+    padding: 0 0.75rem; box-sizing: border-box; border: 1px solid var(--muc); border-radius: 8px; color: var(--muc); font-weight: 500;
+  }
+  .hs-bang .hs-do:hover { background: color-mix(in oklab, var(--lien-ket) 10%, var(--nhan)); }
+  .hs-ghi { margin: 0.75rem 0 0; font-size: 0.875rem; color: var(--phu); }
+  .hs-ghi a { font-weight: 500; }
+  .hs-nut { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0; }
+  .hs-da-chep { font-size: 0.9rem; color: var(--phu); }
+  /* Di động: mỗi dụng cụ một khối, nhãn cột đứng trước ô. */
+  @media (max-width: 40rem) {
+    .hs-bang thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .hs-bang, .hs-bang tbody, .hs-bang tr, .hs-bang th, .hs-bang td { display: block; width: auto; }
+    .hs-bang tr { padding: 0.5rem 0; border-top: 1px solid var(--ke); }
+    .hs-bang th, .hs-bang td { border: 0; padding: 0.15rem 0; }
+    .hs-bang tbody th a { margin-block: 0; }
+    .hs-bang td::before { content: attr(data-nhan); display: block; font-size: 0.8rem; color: var(--phu); }
+    .hs-bang .hs-do { margin-block: 0.15rem; }
+  }
+  /* Toàn cục: hàng bảng do script dựng, không mang thuộc tính phạm vi của Astro. In: chỉ phiếu (đầu trang, chân trang đã bỏ ở Base.astro). Bảng giữ ba cột cả khi giấy hẹp. */
+  @media print {
+    .hs > :not(.hs-phieu) { display: none !important; }
+    .hs-phieu { max-width: none; border-color: #000; outline-color: #000; }
+    .hs-bang tr { break-inside: avoid; }
+    .hs-bang .hs-do { border: 0; padding: 0; min-height: 0; color: #444; }
+    .hs-bang .hs-do::after { content: ': chưa đo'; }
+  }
+</style>
+
+<script>
+  import { docHoSo, giaiMaHoSo, maHoaHoSo, type HoSoMau } from '../../game/luu';
+  import { baiGhiCho, chuSoDoc, dungCuCuaDaHoSo, tienDoHoSo } from '../../xuong/ho-so';
+  import { napDuLieuBoSung } from '../../xuong/nap';
+  import { urlXuong } from '../../xuong/khung';
+  import { tenHaiDong } from '../../ten-da';
+
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const cho = $('[data-cho]');
+  const trong = $('[data-trong]');
+  const phieu = $('[data-phieu]');
+  const nut = $('[data-nut]');
+
+  /** #h=… là hồ sơ người khác chia sẻ (chỉ xem); không có thì hồ sơ trên trình duyệt này. */
+  function docNguon(): { h: HoSoMau | null; tuLink: boolean } {
+    const m = location.hash.match(/^#h=([A-Za-z0-9_-]+)$/);
+    if (m) return { h: giaiMaHoSo(m[1]!), tuLink: true };
+    return { h: docHoSo(), tuLink: false };
+  }
+
+  const ngay = new Intl.DateTimeFormat('vi', { dateStyle: 'medium', timeStyle: 'short' });
+
+  async function ve() {
+    const { h, tuLink } = docNguon();
+    if (!h) { cho.hidden = true; trong.hidden = false; phieu.hidden = true; nut.hidden = true; return; }
+    let dl;
+    try { dl = await napDuLieuBoSung(); } catch {
+      cho.textContent = 'Không tải được dữ liệu. Kiểm tra mạng rồi tải lại trang.';
+      return;
+    }
+    const d = dl.theoSlug.get(h.da);
+    if (!d) { cho.hidden = true; trong.hidden = false; return; }
+    cho.hidden = true;
+    const ten = tenHaiDong(d);
+    const link = $<HTMLAnchorElement>('[data-ten]');
+    link.href = `/da/${d.slug}/`;
+    link.textContent = ten.chinh;
+    const phu = $('[data-phu]');
+    phu.hidden = !ten.phu;
+    phu.textContent = ten.phu ?? '';
+    const icon = $<HTMLImageElement>('[data-icon]');
+    icon.src = `/icon-da/${d.slug}.svg`;
+    phieu.style.setProperty('--gem', d.mau);
+    $<HTMLAnchorElement>('[data-link-bai]').href = `/da/${d.slug}/`;
+    $<HTMLAnchorElement>('[data-link-bai]').textContent = ten.chinh;
+    $('[data-mo-luc]').textContent = ngay.format(h.moLuc);
+    const t = tienDoHoSo(h.phepDo, d);
+    $('[data-tien]').textContent = `${t.n}/${t.tong}`;
+    $('[data-tu-link-dong]').hidden = !tuLink;
+    document.title = `Hồ sơ ${ten.chinh} — Ngọc`;
+
+    const hang = dungCuCuaDaHoSo(d).map((tt) => {
+      const tr = document.createElement('tr');
+      const th = document.createElement('th');
+      th.scope = 'row';
+      const a = document.createElement('a');
+      a.href = urlXuong(tt.ma, d.slug);
+      a.textContent = tt.ten;
+      th.append(a);
+      const tdDoc = document.createElement('td');
+      tdDoc.dataset.nhan = 'Bạn đọc';
+      const p = h.phepDo[tt.ma];
+      if (p) {
+        const so = chuSoDoc(p);
+        if (so) tdDoc.append(Object.assign(document.createElement('p'), { className: 'hs-so', textContent: so }));
+        tdDoc.append(Object.assign(document.createElement('p'), { className: so ? 'hs-chi-tiet' : '', textContent: p.doc }));
+        const tg = document.createElement('time');
+        tg.dateTime = new Date(p.luc).toISOString();
+        tg.textContent = ngay.format(p.luc);
+        tdDoc.append(tg);
+      } else {
+        const do_ = document.createElement('a');
+        do_.className = 'hs-do';
+        do_.href = urlXuong(tt.ma, d.slug);
+        do_.textContent = 'Đo';
+        do_.setAttribute('aria-label', `Đo bằng ${tt.ten.toLocaleLowerCase('vi')}`);
+        tdDoc.append(do_);
+      }
+      const tdBai = document.createElement('td');
+      tdBai.dataset.nhan = 'Bài ghi';
+      const bai = baiGhiCho(tt.ma, d);
+      if (bai.length) for (const dong of bai) tdBai.append(Object.assign(document.createElement('p'), { textContent: dong }));
+      else tdBai.append(Object.assign(document.createElement('p'), { className: 'hs-chua', textContent: 'Bài chưa ghi' }));
+      tr.append(th, tdDoc, tdBai);
+      return tr;
+    });
+    $('[data-hang]').replaceChildren(...hang);
+    phieu.hidden = false;
+    nut.hidden = false;
+
+    const chep = $<HTMLButtonElement>('[data-chep]');
+    const baoChep = $('[data-da-chep]');
+    chep.onclick = async () => {
+      const u = new URL(location.href);
+      u.hash = `h=${maHoaHoSo(h)}`;
+      try {
+        await navigator.clipboard.writeText(u.href);
+        baoChep.textContent = 'Đã chép link.';
+      } catch {
+        // Không chép được (trình duyệt chặn): đưa link lên thanh địa chỉ để tự chép.
+        history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+        baoChep.textContent = 'Không chép được, link đã ở thanh địa chỉ.';
+      }
+    };
+  }
+
+  $('[data-in]').addEventListener('click', () => print());
+  addEventListener('hashchange', () => void ve());
+  addEventListener('pageshow', (e) => { if ((e as PageTransitionEvent).persisted) void ve(); });
+  void ve();
+</script>

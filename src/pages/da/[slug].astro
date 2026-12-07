@@ -19,6 +19,7 @@ import { chonAnhMoDau, khopDeNham, sapChuDe } from '../../trang-da';
 import { slugChoiDuoc, urlThu } from '../../game/lien-ket-game';
 import { dungCuCuaDa, giuaCau, urlXuong } from '../../xuong/lien-ket-bai';
 import { chonDungCuHang, maCoHang, xepTheoHang } from '../../xuong/anh-xa-hang';
+import { urlBanDoi } from '../../xuong/ban-doi';
 import { tenVietRieng } from '../../ten-da';
 
 export async function getStaticPaths() {
@@ -262,6 +263,7 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
                   <span class="nut-cap" data-pagefind-ignore>
                     <a class="nut-so-sanh" href={`/so-sanh/?a=${entry.id}&b=${d.trang.id}`} aria-label={`So sánh ${data.ten} với ${d.trang.ten}`}>So sánh</a>
                     <a class="nut-so-sanh" href={`/so-sanh/?a=${entry.id}&b=${d.trang.id}#dat-len`} aria-label={`Đặt cạnh nhau trong Xưởng: ${data.ten} và ${d.trang.ten}`}>Đặt cạnh nhau trong Xưởng</a>
+                    <a class="nut-so-sanh" href={urlBanDoi(entry.id, d.trang.id)} aria-label={`Mở bàn đôi: ${data.ten} và ${d.trang.ten}`}>Mở bàn đôi</a>
                   </span>
                 )}
                 {d.nhomLink && <small class="xem-nhom" data-pagefind-ignore>Xem nhóm {d.nhomLink.ten}</small>}

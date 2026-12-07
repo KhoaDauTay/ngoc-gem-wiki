@@ -380,3 +380,56 @@
 @media (pointer: coarse) { .bt-bang input[type='range'] { min-height: 48px; } }
 /* Cột nghi vấn: lời giải thích Loại / Kết luận cho người mới. */
 .bt-cach-nv { margin-bottom: 0.25rem; }
+
+/* ---------- Review sản phẩm 2.7: thị kính lớn ở màn hẹp, tủ dụng cụ phụ ---------- */
+/* Dụng cụ quang đang mở (data-quang do chonDungCu đặt) ở màn ≤ 900px: sân khấu chiếm cả bề ngang bàn, gần vuông; thị
+   kính 96% cạnh ngắn, chừa trên cùng cho nút "Rời mắt khỏi thị kính" (thi-kinh.ts đọc --tk-ti và padding-top). Rời mắt
+   thì chonDungCu(null) xoá data-quang, bàn về như cũ. */
+@media (max-width: 56.25rem) {
+  .bt-ban:has(> .bt-san[data-quang='co']) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'phieu' 'san' 'bang' 'gia'; grid-template-rows: none; }
+  .bt-ban:has(> .bt-san[data-quang='co']):has(> .hd-bong[data-cho='ngoai']:not([hidden])) { grid-template-areas: 'phieu' 'san' 'hd' 'bang' 'gia'; }
+  .bt-ban:has(> .bt-san[data-quang='co']) > .bt-gia { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+  .bt-san[data-quang='co'] { width: 100%; height: auto; min-height: 0; aspect-ratio: 1 / 1.14; max-height: 80svh; }
+  .bt-san[data-quang='co'] .tk { --tk-ti: 0.96; padding-top: 3.25rem; box-sizing: border-box; }
+}
+
+/* Tủ dụng cụ phụ (ban-ui/tu-phu.ts): ngăn kéo dưới giá, hết bề ngang bàn. Vùng nhìn tối như sân khấu, vùng núm nền
+   giấy (núm của Xưởng viết cho nền sáng). Trích bài và link trang đá của dụng cụ Xưởng ẩn trong ca (không lộ tên). */
+.tp { grid-column: 1 / -1; min-width: 0; border: 1px solid var(--ban-ke); border-radius: 8px; background: var(--ban-o); color: var(--ban-chu); }
+.tp[hidden] { display: none; }
+.tp > summary {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.75rem; min-height: 44px; box-sizing: border-box;
+  padding: 0.6rem 0.9rem; cursor: pointer; border-radius: 8px;
+}
+.tp > summary::before { content: '+'; display: inline-block; width: 1ch; font-weight: 600; color: var(--ban-nhan); }
+.tp[open] > summary::before { content: '−'; }
+.tp > summary::-webkit-details-marker { display: none; }
+.tp > summary { list-style: none; }
+.tp > summary:hover { background: var(--ban-o-re); }
+.tp > summary:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }
+.tp-ten { font-weight: 600; }
+.tp-phu { font-size: 0.875rem; color: var(--ban-phu); }
+.tp-noi { display: grid; gap: 0.75rem; padding: 0 0.75rem 0.75rem; }
+.tp-gia { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+.tp-dc { background: var(--ban-nen); }
+.tp-mo { display: grid; gap: 0.5rem; min-width: 0; }
+.tp-mo[hidden] { display: none; }
+.tp-dau { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.tp-ten-dc { margin: 0; font-size: 0.95rem; font-weight: 600; }
+.tp-cat {
+  min-height: 44px; padding: 0 0.9rem; border: 1px solid var(--ban-chu); border-radius: 999px; background: var(--ban-nen);
+  color: var(--ban-chu); font: inherit; font-size: 0.875rem; cursor: pointer;
+}
+.tp-cat:hover { background: var(--ban-o-re); }
+.tp-cat:focus-visible { outline: 2px solid var(--vang); outline-offset: 2px; }
+.tp-thay { margin: 0; min-height: 1.5em; font-size: 0.9rem; line-height: 1.5; color: var(--ban-nhan); }
+.tp-vung { display: grid; gap: 0.75rem; min-width: 0; }
+@media (min-width: 48rem) { .tp-vung { grid-template-columns: minmax(0, 1.25fr) minmax(16rem, 1fr); align-items: start; } }
+.tp-nhin {
+  position: relative; display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
+  min-width: 0; height: clamp(16rem, 42svh, 26rem); overflow: hidden; border-radius: 8px; background: #2b3a46; color: #fff;
+}
+.tp-trong { margin: auto; padding: 1rem; max-width: 34ch; text-align: center; line-height: 1.6; color: #d9e2e6; }
+.tp-num { min-width: 0; padding: 0.75rem; border-radius: 8px; background: var(--nhan); color: var(--muc); }
+.tp-num:empty { display: none; }
+.tp .xg-bai-ghi, .tp a[href^='/da/'] { display: none !important; }

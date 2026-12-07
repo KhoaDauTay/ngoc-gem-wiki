@@ -151,6 +151,8 @@ export type CaDangLuu = {
   ca: unknown;
   ghi: [string, string][]; thuTu: string[]; doanSai: string[]; loaiTay: string[];
   buocNguonGoc: boolean; chonNguonGoc: string | null; soCa: number; caTruc: unknown[];
+  /** Dòng tủ dụng cụ phụ: [mã, { chu, sau }] (sau = số dòng giá chính lúc ghi lần đầu). */
+  phu?: [string, { chu: string; sau: number }][];
 };
 const KHOA_CA = 'ngoc-pkd-ca';
 const HAN_CA = 2 * 60 * 60 * 1000;
@@ -169,6 +171,10 @@ export function docCa(): CaDangLuu | null {
     phienBan: 1, luc: v.luc, ca: v.ca, ghi: v.ghi, thuTu: v.thuTu, doanSai: v.doanSai, loaiTay: v.loaiTay,
     buocNguonGoc: !!v.buocNguonGoc, chonNguonGoc: typeof v.chonNguonGoc === 'string' ? v.chonNguonGoc : null,
     soCa: laSo(v.soCa) ? v.soCa : 0, caTruc: Array.isArray(v.caTruc) ? v.caTruc : [],
+    phu: Array.isArray(v.phu)
+      ? v.phu.filter((x): x is [string, { chu: string; sau: number }] =>
+        Array.isArray(x) && typeof x[0] === 'string' && typeof x[1]?.chu === 'string' && laSo(x[1]?.sau))
+      : [],
   };
 }
 export function xoaCa(): void {
@@ -607,4 +613,111 @@ export function demThamDinh(choiDuoc: Iterable<string>, daQua: Set<string> = daT
   let n = 0;
   for (const s of choi) if (daQua.has(s)) n++;
   return { n, tong: choi.size };
+}
+
+// --- Hồ sơ mẫu vật (review-san-pham.md 3.1): một đá, nhiều phép đo ở Xưởng, một phiếu ---
+// Một hồ sơ một lúc (localStorage). Đóng hồ sơ thì thôi ghi nhưng còn xem được ở /phong-kiem-dinh/ho-so/ tới khi mở hồ
+// sơ khác. Mỗi dụng cụ giữ lần đọc cuối: `doc` = câu kết quả người dùng tự đọc (câu Lịch sử của dụng cụ), số đọc
+// (cs, tt, ttTu–ttDen) khi dụng cụ báo. Không chấm, không lưu số bài.
+export type PhepDoHoSo = { doc: string; luc: number; cs?: number; tt?: number; ttTu?: number; ttDen?: number };
+export type HoSoMau = { phienBan: 1; da: string; moLuc: number; dangMo: boolean; phepDo: Record<string, PhepDoHoSo> };
+const KHOA_HO_SO = 'ngoc-ho-so';
+/** Bản trong phiên, chỉ khi lần ghi storage gần nhất thất bại (bị chặn, đầy). */
+let hoSoPhien: HoSoMau | null = null;
+const SLUG_HO_SO = /^[a-z0-9][a-z0-9-]{0,80}$/;
+const TOI_DA_DOC = 200;
+
+function phepDoHopLe(v: unknown): PhepDoHoSo | null {
+  if (!v || typeof v !== 'object') return null;
+  const p = v as Record<string, unknown>;
+  if (!laChuoi(p.doc) || !p.doc.trim() || !laSo(p.luc)) return null;
+  const kq: PhepDoHoSo = { doc: p.doc.slice(0, TOI_DA_DOC), luc: p.luc };
+  for (const k of ['cs', 'tt', 'ttTu', 'ttDen'] as const) if (laSo(p[k]) && (p[k] as number) > 0) kq[k] = p[k] as number;
+  return kq;
+}
+
+/** Kiểm và làm sạch hồ sơ đọc từ storage hay từ link chia sẻ; sai thì null. */
+export function hoSoHopLe(v: unknown): HoSoMau | null {
+  if (!v || typeof v !== 'object') return null;
+  const h = v as Record<string, unknown>;
+  if (h.phienBan !== 1 || !laChuoi(h.da) || !SLUG_HO_SO.test(h.da) || !laSo(h.moLuc)) return null;
+  const phepDo: Record<string, PhepDoHoSo> = {};
+  if (h.phepDo && typeof h.phepDo === 'object') {
+    for (const [ma, p] of Object.entries(h.phepDo as Record<string, unknown>)) {
+      if (!SLUG_HO_SO.test(ma)) continue;
+      const ok = phepDoHopLe(p);
+      if (ok) phepDo[ma] = ok;
+    }
+  }
+  return { phienBan: 1, da: h.da, moLuc: h.moLuc, dangMo: h.dangMo === true, phepDo };
+}
+
+/** Hồ sơ gần nhất (đang mở hay đã đóng); null khi chưa có. */
+export function docHoSo(): HoSoMau | null {
+  return hoSoPhien ?? hoSoHopLe(docJson('local', KHOA_HO_SO));
+}
+function ghiHoSo(h: HoSoMau): HoSoMau {
+  hoSoPhien = ghiJson('local', KHOA_HO_SO, h) ? null : h;
+  return h;
+}
+
+/** Mở hồ sơ cho một đá. Đá đang có hồ sơ thì mở lại hồ sơ đó (giữ phép đo); đá khác thì hồ sơ mới thay hồ sơ cũ. */
+export function moHoSo(da: string, bay = Date.now()): HoSoMau | null {
+  if (!SLUG_HO_SO.test(da)) return null;
+  const cu = docHoSo();
+  if (cu && cu.da === da) return ghiHoSo({ ...cu, dangMo: true });
+  return ghiHoSo({ phienBan: 1, da, moLuc: bay, dangMo: true, phepDo: {} });
+}
+
+/** Thôi ghi vào hồ sơ; phiếu vẫn xem được. */
+export function dongHoSo(): void {
+  const cu = docHoSo();
+  if (cu?.dangMo) ghiHoSo({ ...cu, dangMo: false });
+}
+
+/** Hồ sơ đang mở của đá `da` (null nếu không mở, hoặc mở cho đá khác). */
+export function hoSoDangMo(da?: string | null): HoSoMau | null {
+  const h = docHoSo();
+  return h?.dangMo && (da == null || h.da === da) ? h : null;
+}
+
+/**
+ * Ghi một phép đo vào hồ sơ đang mở, chỉ khi hồ sơ là của đá `da`. Mỗi dụng cụ giữ lần đọc cuối. `doc` rỗng thì giữ câu
+ * cũ và chỉ cập nhật số đọc (dụng cụ báo số trước khi câu kết quả tới). Trả hồ sơ mới, hoặc null nếu không ghi.
+ */
+export function ghiPhepDoHoSo(
+  da: string, dungCu: string, p: { doc?: string | null; cs?: number; tt?: number; ttTu?: number; ttDen?: number },
+  bay = Date.now(),
+): HoSoMau | null {
+  const h = hoSoDangMo(da);
+  if (!h || !SLUG_HO_SO.test(dungCu)) return null;
+  const cu = h.phepDo[dungCu];
+  const doc = p.doc?.trim() || cu?.doc;
+  if (!doc) return null;
+  const moi = phepDoHopLe({ ...(p.doc?.trim() ? {} : cu), ...p, doc, luc: bay });
+  if (!moi) return null;
+  return ghiHoSo({ ...h, phepDo: { ...h.phepDo, [dungCu]: moi } });
+}
+
+/** Hồ sơ → chuỗi cho phần # của link chia sẻ (JSON gọn, base64url, chữ có dấu giữ nguyên qua UTF-8). */
+export function maHoaHoSo(h: HoSoMau): string {
+  const gon = { v: 1, d: h.da, m: h.moLuc, p: Object.fromEntries(Object.entries(h.phepDo).map(([k, x]) => [k, x])) };
+  const byte = new TextEncoder().encode(JSON.stringify(gon));
+  let nhiPhan = '';
+  for (const b of byte) nhiPhan += String.fromCharCode(b);
+  return btoa(nhiPhan).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** Ngược của maHoaHoSo; chuỗi hỏng hay sai dạng thì null. Hồ sơ từ link luôn là "đã đóng" (chỉ xem). */
+export function giaiMaHoSo(s: string): HoSoMau | null {
+  try {
+    const b64 = s.trim().replace(/-/g, '+').replace(/_/g, '/');
+    const nhiPhan = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+    const byte = Uint8Array.from(nhiPhan, (c) => c.charCodeAt(0));
+    const v = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(byte)) as Record<string, unknown>;
+    if (!v || v.v !== 1) return null;
+    return hoSoHopLe({ phienBan: 1, da: v.d, moLuc: v.m, dangMo: false, phepDo: v.p });
+  } catch {
+    return null;
+  }
 }

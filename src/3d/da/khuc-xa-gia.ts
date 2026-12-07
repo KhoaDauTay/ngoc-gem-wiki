@@ -6,7 +6,8 @@
 //   2. Đá giác lồi: lấy các mặt phẳng giác thật của khối (matPhangLoi, đọc từ hinh.ts), tìm mặt tia gặp đầu tiên
 //      (t nhỏ nhất). Tia ló được (không phản xạ toàn phần) thì cộng phần ló theo Fresnel, phần còn lại phản xạ tiếp;
 //      tối đa uKxgNay lần (Vừa 3, Thấp 2). Hết lượt mà vẫn phản xạ toàn phần thì phần còn lại là tối: chính là chỗ
-//      "tắt sáng" làm ra hoa văn giác (kim cương ít cửa sổ, thạch anh có cửa sổ ở giữa).
+//      "tắt sáng" làm ra hoa văn giác (kim cương ít cửa sổ, thạch anh có cửa sổ ở giữa). Thấp bù phần còn lại bằng
+//      một lần đọc môi trường theo hướng phản xạ cuối (KXG_BU_THAP), kẻo nửa dưới đá đen kịt.
 //   3. Ánh sáng tia ló "thấy" = lều sáng (trần sáng, dưới tối) + môi trường PMREM nén đỉnh: cùng mô hình với khúc xạ
 //      BVH bậc Cao (khuc-xa-bvh.ts, lePhong), để ruby ba bậc cùng tông.
 //   4. Hấp thụ Beer–Lambert theo quãng tia trong đá (bậc Thấp: bỏ quãng, nhuộm một mức cố định).
@@ -53,6 +54,11 @@ export const TRUONG_SANG = 0.9;
 export const maTruong = (t: 'sang' | 'toi' | null | undefined) => (t === 'toi' ? 1 : t === 'sang' ? 2 : 0);
 /** Nhoè môi trường lớn nhất (roughness của textureCubeUV) khi lệch nét hẳn (uMoDa = 1). Quy ước trình bày. */
 export const MO_MT_TOI_DA = 0.6;
+/**
+ * Bậc Thấp chỉ nảy 2 lượt: phần năng lượng còn kẹt trong đá sau lượt 2 được bù bằng một lần đọc môi trường theo
+ * hướng phản xạ cuối, nhân hệ số này (quy ước trình bày; < 1 để còn chút hoa văn tắt sáng). Vừa 3 lượt không bù.
+ */
+export const KXG_BU_THAP = 0.8;
 /** Bản dày quy ước cho kiểu chung (khối thô, cabochon trong mờ). */
 const DAY_CHUNG = 1.2;
 /** Kênh lớn nhất của màu hấp thụ sau khi kéo sáng, và phần giữ lại của màu gốc (xem mauHapThu). */
@@ -485,6 +491,9 @@ vec3 kxgDi( vec3 p, vec3 d0, vec3 n0 ) {
     d = reflect( d, n );
     p += d * 1e-3;
   }
+  // Bậc Thấp (2 lượt): phần còn lại coi như ló theo hướng phản xạ cuối (một lần đọc môi trường, không quét mặt giác),
+  // thay cho lượt nảy thứ ba của Vừa. Không có thì nửa dưới đá đen kịt, nhất là trong kính lúp (KXG_BU_THAP).
+  if ( soNay < 3 ) ket += con * ${KXG_BU_THAP.toFixed(2)} * kxgMT( d ) * kxgHap( q );
   return ket;
 }
 `;

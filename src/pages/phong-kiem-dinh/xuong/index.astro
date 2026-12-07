@@ -7,6 +7,7 @@ import Base from '../../../layouts/Base.astro';
 import { taoDuLieuGame } from '../../../game/xuat-du-lieu';
 import { DANH_MUC, TEN_NHOM, coTrenMuc, type NhomXuong } from '../../../xuong/hop-dong';
 import { URL_LICH_SU } from '../../../game/lien-ket-url';
+import { URL_BAN_DOI } from '../../../xuong/ban-doi';
 import { tenHaiDong } from '../../../ten-da';
 import '../../../xuong/xuong.css';
 
@@ -73,6 +74,15 @@ const nhung = {
               </article>
             </li>
           ))}
+          {g.nhom === 'ban' && (
+            <li>
+              <article class="xg-the">
+                <img src="/xuong/luong-sac.svg" alt="" width="64" height="64" loading="lazy" decoding="async" />
+                <h3><a href={URL_BAN_DOI}>Bàn đôi</a></h3>
+                <p>Một cặp đá dễ nhầm qua lần lượt từng dụng cụ, hai đá cạnh nhau</p>
+              </article>
+            </li>
+          )}
         </ul>
       </section>
     ))}

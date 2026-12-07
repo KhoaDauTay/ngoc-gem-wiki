@@ -47,6 +47,9 @@ Thay luật "nghi vấn không khớp tự bị gạch" của V12–V14 (chủ d
 - **(f) Nguồn chỉ ở bài.** Game (mọi chế độ) không in nguồn sách, chỉ một link tới bài; `du-lieu.json` không có trường `nguon`.
 - **(g) Màn kết.** Tối đa 3 dòng chữ, bảng đối chiếu (hàng Mẫu + nghi vấn, cột kênh đã đo, ô loại có ✕), một link bài, nút "Mẫu tiếp". Đã sai một lần thì thêm `<details>` "Cách phân biệt" với một câu `cachPhanBiet`.
 
+- **(h) Tủ dụng cụ phụ** (review sản phẩm 2.7, `ban-ui/tu-phu.ts`, `tu-phu-thuan.ts`). Ngăn kéo 2D dưới giá: kính quang phổ, kính lọc Chelsea, cân thuỷ tĩnh của Xưởng, nhúng qua `napDungCu` với bản sao mẫu đã che tên (tên "mẫu này", không tên Việt/tiếng Anh, chữ bài quang phổ và Chelsea qua `taoCheTen`). Vùng "Vì sao" của Xưởng không gắn, trích bài và link trang đá ẩn. Dụng cụ báo đo xong (`khaiDo` qua `taoTheoDoiDo`) thì ghi một dòng "<Tên dụng cụ>: <kết quả>" vào sổ, mỗi dụng cụ một dòng, đo lại thì thay tại chỗ. Không chấm điểm, không vào bảng số, màn kết, `doKho`; không tự gạch; không lưu khi tải lại trang. Mẫu không có dữ liệu: "Dụng cụ này không cho kết quả với mẫu." như giá chính. Kính hiển vi không vào tủ (trùng kính lúp, đọc bao thể nguyên văn chưa che tên). Ca tập không có tủ.
+- **(i) Thị kính lớn.** Màn ≤ 900px, khi cầm khúc xạ kế, kính phân cực hay kính lưỡng sắc (không bị từ chối), sân khấu chiếm cả bề ngang bàn (giá xuống dưới bảng núm), thị kính 96% cạnh ngắn; "Rời mắt khỏi thị kính" cất dụng cụ, bàn về như cũ.
+
 **Điểm** (`ban.ts` `DIEM`, `diemLoai`):
 
 | Tình huống | Điểm |

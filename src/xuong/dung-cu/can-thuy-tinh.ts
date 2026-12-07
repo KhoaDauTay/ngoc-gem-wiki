@@ -6,6 +6,7 @@
 import type { DaGame } from '../../game/kiem-dinh.ts';
 import type { DungCuXuong, KhaiDo, NguCanhXuong, VungXuong } from '../hop-dong.ts';
 import { baoThay } from '../khung.ts';
+import { laGiaDinh } from '../gia-dinh.ts';
 import {
   chuaCoDuLieu, congTac, docSo, napCss, nut, r2, so2, soTay, soViet, tao, taoSoDoc, thoat, tyTrongDaiDien, vienDa,
 } from '../can-do-2d.ts';
@@ -242,7 +243,8 @@ const dungCu: DungCuXuong = {
           s += `<circle cx="${sx + ox}" cy="${sy + oy}" r="${r}" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width=".8"/>`;
       }
       if (viTri === 'gio' && !gx) s += '<path d="M140 100 q4 -3 8 0 t8 0" fill="none" stroke="#dfe7eb" stroke-width=".8" opacity=".7"/>';
-      s += `<text x="12" y="20" font-size="12" fill="#dfe7eb">${thoat(d.ten)}</text>`;
+      // Mẫu giả định: trang đã đặt nhãn ở đầu vùng nhìn, không in tên chồng lên.
+      if (!laGiaDinh(d)) s += `<text x="12" y="20" font-size="12" fill="#dfe7eb">${thoat(d.ten)}</text>`;
       s += '</svg>';
       const cu = khungHinh.querySelector('[data-man]')?.textContent;
       const cuOn = khungHinh.querySelector('[data-on]')?.textContent;
@@ -272,6 +274,8 @@ const dungCu: DungCuXuong = {
 
       // Thang tỷ trọng: khoảng của bài, số vừa tính.
       let thang = '';
+      // Mẫu giả định: số do người dùng đặt, không phải bài ghi.
+      const ghi = laGiaDinh(d) ? 'đặt' : 'bài ghi';
       if (t) {
         const sgTinh = daTinh && ghiA != null && ghiW != null ? ghiA / (ghiA - ghiW) : null;
         const tso = so?.thongSo.tyTrong ?? null;
@@ -280,14 +284,14 @@ const dungCu: DungCuXuong = {
         const hi = Math.ceil((Math.max(...cacGt) + 0.15) * 10) / 10;
         const x = (v: number) => 20 + ((v - lo) / (hi - lo)) * 280;
         const h = tso ? 92 : 70;
-        thang = `<svg viewBox="0 0 320 ${h}" role="img" aria-label="${thoat(`Thang tỷ trọng. Bài viết ghi ${d.ten}: ${t.goc}.${sgTinh ? ` Số vừa tính: ${so2(sgTinh)}.` : ''}${tso ? ` ${so!.ten}: ${tso.goc}.` : ''}`)}">`;
+        thang = `<svg viewBox="0 0 320 ${h}" role="img" aria-label="${thoat(`Thang tỷ trọng. ${laGiaDinh(d) ? 'Đã đặt' : 'Bài viết ghi'} ${d.ten}: ${t.goc}.${sgTinh ? ` Số vừa tính: ${so2(sgTinh)}.` : ''}${tso ? ` ${so!.ten}: ${tso.goc}.` : ''}`)}">`;
         thang += `<line x1="20" y1="40" x2="300" y2="40" stroke="#52646b"/>`;
         const buoc = hi - lo > 2 ? 0.5 : hi - lo > 0.8 ? 0.2 : 0.1;
         for (let v = Math.ceil(lo / buoc) * buoc; v <= hi + 1e-9; v += buoc)
           thang += `<line x1="${x(v)}" y1="37" x2="${x(v)}" y2="43" stroke="#52646b"/><text x="${x(v)}" y="56" font-size="10" text-anchor="middle" fill="#52646b">${soViet(Math.round(v * 10) / 10, 1)}</text>`;
         for (const k of t.doan)
           thang += `<rect x="${x(k.min) - 1.5}" y="30" width="${Math.max(3, x(k.max) - x(k.min) + 3)}" height="8" fill="${thoat(d.mau)}" stroke="#13212a" stroke-width=".8"/>`;
-        thang += `<text x="20" y="20" font-size="11" fill="#13212a">${thoat(d.ten)}, bài ghi ${thoat(t.goc)}</text>`;
+        thang += `<text x="20" y="20" font-size="11" fill="#13212a">${thoat(d.ten)}, ${ghi} ${thoat(t.goc)}</text>`;
         if (tso) {
           for (const k of tso.doan)
             thang += `<rect x="${x(k.min) - 1.5}" y="62" width="${Math.max(3, x(k.max) - x(k.min) + 3)}" height="8" fill="none" stroke="#13212a" stroke-dasharray="3 2"/>`;

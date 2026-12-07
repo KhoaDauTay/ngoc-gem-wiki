@@ -10,6 +10,7 @@ import type { DaGame } from '../../game/kiem-dinh.ts';
 import type { DungCuXuong, PhienDungCu } from '../hop-dong.ts';
 import { khaiDoKxk, TRANG_THAI_DAU_KXK, type TrangThaiKxk } from '../doc-quang.ts';
 import { baoThay, chuGiai, datBaiGhi } from '../khung.ts';
+import { doiMau, laGiaDinh } from '../gia-dinh.ts';
 import { chonMot, congTac, giam, h, napCss, phong, soViet, taoCanvas, thanhTruot } from '../quang-2d.ts';
 import { napCss as napCssXd } from '../can-do-2d.ts';
 import { coWebGL, datMo, taoBoCuc } from '../x1.ts';
@@ -354,7 +355,8 @@ const dungCu: DungCuXuong = {
       chonHang = null;
       // Số bài chỉ nằm trong "Bài viết ghi gì" (gập sẵn); nút chọn hàng không in số để khỏi đọc thang hộ.
       const chuHang = (x: { min: number; max: number }) => (x.min === x.max ? soViet(x.min, 3) : `${soViet(x.min, 3)}–${soViet(x.max, 3)}`);
-      if (ds.length) datBaiGhi(numNgoai, `Chiết suất: ${ds.map((x, i) => `${ds.length > 1 ? `hàng ${i + 1}: ` : ''}${chuHang(x)}`).join('; ')}.`);
+      // Mẫu giả định: không có bài, không có "Xem trích từ bài".
+      if (ds.length && !laGiaDinh(da)) datBaiGhi(numNgoai, `Chiết suất: ${ds.map((x, i) => `${ds.length > 1 ? `hàng ${i + 1}: ` : ''}${chuHang(x)}`).join('; ')}.`);
       else numNgoai.querySelector(':scope > .xg-bai-ghi')?.remove();
       if (ds.length < 2) return;
       chonHang = chonMot('Hàng bài', ds.map((_, i) => ({ gt: String(i), chu: `Hàng ${i + 1}` })), String(hang), (v) => { hang = Number(v); daDoc.clear(); thaoTac(); });
@@ -509,12 +511,16 @@ const dungCu: DungCuXuong = {
 
     function doiDa(d: DaGame, s?: DaGame | null) {
       const doiKieu = d.kieu !== da.kieu;
-      if (d.slug !== da.slug) daDoc.clear();
+      // Đổi biến của mẫu giả định cũng là mẫu mới: số đã đọc của mẫu cũ không còn đúng.
+      const moi = doiMau(da, d);
+      if (moi) daDoc.clear();
+      const cungGiaDinh = laGiaDinh(d) && laGiaDinh(da);
       da = d; so = s ?? null;
       hang = 0;
       dungHang();
       if (doiKieu) { cach = KIEU_DO_DIEM.has(da.kieu) ? 'diem' : 'giac'; chonCach.dat(cach); }
-      if (kx3) void kx3.datDa(da);
+      // Kéo biến của mẫu giả định: viên đá 3D giữ nguyên (chỉ thị kính đổi), khỏi dựng lại mỗi nấc kéo.
+      if (kx3 && !cungGiaDinh) void kx3.datDa(da);
       capNhat();
       baoSo();
     }

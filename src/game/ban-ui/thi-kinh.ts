@@ -151,9 +151,13 @@ export const taoThiKinh: TaoThiKinh = (ui, khung) => {
   /** Cỡ khung tròn (px CSS) lần đo gần nhất. */
   let khungPx = 0;
 
-  // Khung tròn 72% cạnh ngắn của sân khấu.
+  // Khung tròn 72% cạnh ngắn của sân khấu. Bên chứa đổi được qua CSS (2.7, thị kính lớn ở màn hẹp): `--tk-ti` trên .tk
+  // là tỉ lệ thay cho 0,72; padding-top của .tk chừa chỗ nút "Rời mắt", khung tròn đo trong phần còn lại.
   const coLai = () => {
-    const c = Math.round(0.72 * Math.min(khung.clientWidth, khung.clientHeight));
+    const cs = getComputedStyle(goc);
+    const ti = parseFloat(cs.getPropertyValue('--tk-ti')) || 0.72;
+    const dem = parseFloat(cs.paddingTop) || 0;
+    const c = Math.round(ti * Math.min(khung.clientWidth, khung.clientHeight - dem));
     if (c > 0) {
       goc.style.setProperty('--tk-co', `${c}px`);
       if (Math.abs(c - khungPx) >= 8) cuaSoCu = '';
@@ -322,10 +326,11 @@ export const taoThiKinh: TaoThiKinh = (ui, khung) => {
     mo(tt: TrangThaiThiKinh) {
       clearTimeout(henDong);
       clearTimeout(henChot);
+      goc.removeAttribute('data-xong');
+      // Hiện trước rồi mới đo: CSS của bên chứa có thể đổi cỡ theo lúc thị kính hiện (2.7).
+      goc.hidden = false;
       coLai();
       ve(tt);
-      goc.removeAttribute('data-xong');
-      goc.hidden = false;
       goc.dataset.giam = ui.giam.matches ? '1' : '0';
       // Một khung để trình duyệt nhận trạng thái đóng rồi mới chuyển sang mở (hoạt cảnh 250 ms, giảm chuyển động 150 ms).
       const batMo = () => { if (!goc.hidden) goc.setAttribute('data-mo', ''); };

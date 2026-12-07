@@ -312,6 +312,11 @@ const cssLoc = daCoNoi
     khung.addEventListener('pointerdown', (e) => { bamThem = !!(e.target as Element).closest('.chon-them'); });
     capNhat();
     if (baoKhong) dem.textContent = baoKhong + dem.textContent;
+    // Mở thẳng /mo/?da=<đá trong phần "Hiện thêm">: danh sách mở ra đẩy bản đồ xuống xa, đưa dòng "Đang hiện…" lên đầu màn.
+    if (o?.closest('details') && !location.hash) requestAnimationFrame(() => {
+      const bd = khung.querySelector('.the-gioi');
+      if (bd && bd.getBoundingClientRect().top > innerHeight * 0.5) dem.scrollIntoView({ block: 'start' });
+    });
     // Sau khi chọn lọc từ địa chỉ, mở nước và cuộn lại tới mục #noi-… nếu có.
     moNeo();
     addEventListener('hashchange', moNeo);

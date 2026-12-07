@@ -10,6 +10,7 @@ import { tenDayDu, soTenChinh } from '../../ten-da';
 import { taoDuLieuGame } from '../../game/xuat-du-lieu';
 import { docBangKiemDinh } from '../../game/bang-kiem-dinh';
 import { DANH_MUC, coTrenMuc } from '../../xuong/hop-dong';
+import { urlBanDoi } from '../../xuong/ban-doi';
 
 const ds = (await getCollection('da')).sort((a, b) => soTenChinh(a.data, b.data));
 const cap = await layCapNham(ds);
@@ -80,6 +81,7 @@ const urlXuong = (ma: string, x: string, y: string) => `/phong-kiem-dinh/xuong/$
       <section class="dat-len" id="dat-len" aria-labelledby="tieu-de-dat-len" hidden={dcAB.length === 0}>
         <h2 id="tieu-de-dat-len">Đặt cả hai lên dụng cụ</h2>
         <ul class="chip" id="dat-len-ds">{dcAB.map((t) => <li><a href={urlXuong(t.ma, a.id, b.id)}>{t.ten}</a></li>)}</ul>
+        <p class="ban-doi"><a id="link-ban-doi" href={urlBanDoi(a.id, b.id)}>Mở bàn đôi</a>: từng dụng cụ một, bạn tự ghi chỗ thấy khác</p>
       </section>
       <p class="ban-do"><a id="link-ban-do" href={`/ban-do-thong-so/?da=${a.id},${b.id}`}>Xem trên bản đồ thông số</a></p>
     </div>
@@ -115,6 +117,7 @@ const urlXuong = (ma: string, x: string, y: string) => `/phong-kiem-dinh/xuong/$
 <script>
   import { tenDayDu, tenHaiDong } from '../../ten-da';
   import { docThongSo } from '../../game/doc-thong-so';
+  import { urlBanDoi } from '../../xuong/ban-doi';
   type O = [string] | [string, 1];
   type Da = { id: string; ten: string; tenViet?: string; mau: string; o: Record<string, O> };
   type Cap = { tu: string; toi: string; ten: string; cachPhanBiet: string };
@@ -125,6 +128,7 @@ const urlXuong = (ma: string, x: string, y: string) => `/phong-kiem-dinh/xuong/$
   const datLenDs = document.querySelector<HTMLElement>('#dat-len-ds')!;
   const tieuDeDatLen = document.querySelector<HTMLElement>('#tieu-de-dat-len')!;
   const linkBanDo = document.querySelector<HTMLAnchorElement>('#link-ban-do')!;
+  const linkBanDoi = document.querySelector<HTMLAnchorElement>('#link-ban-doi')!;
 
   const form = document.querySelector<HTMLFormElement>('#chon')!;
   const bang = document.querySelector<HTMLElement>('#bang')!;
@@ -235,6 +239,7 @@ const urlXuong = (ma: string, x: string, y: string) => `/phong-kiem-dinh/xuong/$
         return li;
       }));
       datLen.hidden = dc.length === 0;
+      linkBanDoi.href = urlBanDoi(x.id, y.id);
       linkBanDo.href = `/ban-do-thong-so/?da=${chon.map((d) => encodeURIComponent(d.id)).join(',')}`;
 
       // Cách phân biệt: mục deNham nối giữa hai đá bất kỳ đang chọn, cả hai chiều.
@@ -329,6 +334,8 @@ const urlXuong = (ma: string, x: string, y: string) => `/phong-kiem-dinh/xuong/$
   .tiep { max-width: 52rem; margin: 0 0 1.75rem; }
   .dat-len { margin: 0 0 0.75rem; }
   .ban-do { margin: 0; }
+  .ban-doi { margin: 0.5rem 0 0; color: var(--phu); font-size: 0.95rem; line-height: 1.5; }
+  .ban-doi a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 500; }
   .ban-do a { display: inline-flex; align-items: center; min-height: 2.75rem; }
   [hidden] { display: none !important; }
   .an-mat { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

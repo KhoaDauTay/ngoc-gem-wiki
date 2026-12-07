@@ -43,6 +43,8 @@ import { taoCanh2D } from './ban-ui/canh-2d';
 import { kenhNham, nhanDongDau, oNghiVan, taoManKet, taoTongKet } from './ban-ui/man-ket';
 import { taoHuongDan } from './ban-ui/huong-dan';
 import { taoThiKinh } from './ban-ui/thi-kinh';
+import { taoTuPhu } from './ban-ui/tu-phu';
+import { laMaTuPhu, sapSo, type DongPhu, type MaTuPhu } from './ban-ui/tu-phu-thuan.ts';
 import { ganThuatNgu } from './ban-ui/thuat-ngu-so';
 import { ganKeo, type DieuKhienKeo } from './ban-ui/thao-tac';
 import { URL_SO_MAU } from './lien-ket-url';
@@ -83,6 +85,8 @@ const NGUON_GOC_HOP_LE: NguonGoc[] = ['tu-nhien', 'tong-hop', 'xu-ly'];
 const BAI_NGUON_GOC = '/chu-de/kiem-dinh-7-tong-hop-va-xu-ly/';
 const NHAC_NG = 'Soi kính lúp lại tìm dấu vết tổng hợp hay xử lý, rồi kết luận.';
 const XOAY: MaDungCu[] = ['kinh-lup', 'phan-cuc', 'luong-sac'];
+/** Dụng cụ nhìn qua thị kính (2.7, thị kính lớn ở màn hẹp). */
+const QUANG: MaDungCu[] = ['khuc-xa-ke', 'phan-cuc', 'luong-sac'];
 /** Quán tính khi xoay đá trên sân khấu (kế hoạch 3D 3.1): tắt ≤ 1 s (0,9 mỗi khung 60 Hz ≈ τ 0,16 s). */
 const TAU_XOAY = 0.16;
 /**
@@ -268,6 +272,11 @@ export async function khoiDongBan(goc: HTMLElement) {
     doanSai: string[];
     /** Nghi vấn người chơi tự loại (gạch tay). */
     loaiTay: Set<string>;
+    /**
+     * Dòng sổ của tủ dụng cụ phụ (2.7), mỗi dụng cụ một dòng. Không phải phép đo: không vào thuTu, bảng số, điểm, màn
+     * kết; không lưu (luu.ts chưa có trường này), tải lại trang thì mất.
+     */
+    phu: Map<MaTuPhu, DongPhu>;
     /** Thẻ đang chọn, chờ đóng dấu. */
     chon: string | null;
     xong: boolean;
@@ -854,6 +863,9 @@ export async function khoiDongBan(goc: HTMLElement) {
     try { huongDan.buoc(su); } catch { /* hướng dẫn lỗi không chặn game */ }
   };
   const thiKinh = taoThiKinh(ui, sanKhau);
+  // Tủ dụng cụ phụ (2.7): ngăn kéo dưới giá, dụng cụ Xưởng với mẫu đã che tên. Chỉ ghi sổ, không điểm, không gạch.
+  const tuPhu = taoTuPhu({ dl, ghi: ghiPhu, bao });
+  giaEl.after(tuPhu.el);
 
   // ---------- Chọn ca ----------
   /** Tham số URL chỉ áp cho ca đầu tiên của trang (đo thử, làm lại, ca mới với đá, cầm sẵn dụng cụ). */
@@ -932,7 +944,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     sanKhau.dataset.keo = '';
     if (cheDo === 'thuong' && caTruc.length >= SO_MAU_CA) caTruc = [];
     s = {
-      ca, cheDo, ghi: new Map(), thuTu: [], doanSai: [], loaiTay: new Set(), chon: null, xong: false, dungCu: null,
+      ca, cheDo, ghi: new Map(), thuTu: [], doanSai: [], loaiTay: new Set(), phu: new Map(), chon: null, xong: false, dungCu: null,
       yaw: 0, daXoay: 0, thayCuaSo: false, chi: 1.5, den: 'natri', kxGoc: 0, kxYaw: 0, kxPC: null, kxPhong: false,
       kxThap: Infinity, kxCao: -Infinity, pqUv: null, songUv: null, dangTha: false,
       gocTren: 90, pcCheo: null, pcThu: null, pcCau: false, cauTien: 0, truong: 'toi', lsHuong: 0, lsTruc: new Set(), lsPhi: null, lsCo: false,
@@ -953,6 +965,7 @@ export async function khoiDongBan(goc: HTMLElement) {
       st.doanSai = khoiPhuc.doanSai.filter((x) => ca.nghiVan.some((d) => d.slug === x));
       st.loaiTay = new Set(khoiPhuc.loaiTay.filter((x) => ca.nghiVan.some((d) => d.slug === x)));
       st.buocNguonGoc = khoiPhuc.buocNguonGoc;
+      for (const [m, d] of khoiPhuc.phu ?? []) if (laMaTuPhu(m)) st.phu.set(m, { chu: d.chu, sau: Math.min(d.sau, st.thuTu.length) });
       st.diemLoai = st.buocNguonGoc ? diemLoai(st.doanSai.length, ca.kho) : 0;
       // soCa giữ bất biến caTruc.length + 1 (đặt ở trên): caTruc đã lọc bỏ dòng có đá đổi slug, số lưu có thể lệch.
     }
@@ -966,6 +979,8 @@ export async function khoiDongBan(goc: HTMLElement) {
     vePhieu();
     veGia();
     chonDungCu(null);
+    tuPhu.datMau(cheDo === 'tap' ? null : ca.dapAn); // ca tập: chỉ sáu dụng cụ chính
+    for (const m of s.phu.keys()) tuPhu.danhDauGhi(m, true);
     veSo();
     veNghiVan();
     veBangDiem(bangDiem, tienDo());
@@ -1004,6 +1019,7 @@ export async function khoiDongBan(goc: HTMLElement) {
       ghi: [...st.ghi.entries()], thuTu: [...st.thuTu], doanSai: [...st.doanSai], loaiTay: [...st.loaiTay],
       buocNguonGoc: st.buocNguonGoc && !st.xong, chonNguonGoc: st.chonNguonGoc, soCa: st.soCa,
       caTruc: caTruc.map((d): DongLuu => ({ ...d, da: d.da.slug, khach: d.khach.slug })),
+      phu: [...st.phu.entries()],
     });
   }
   window.addEventListener('pagehide', luuNgay);
@@ -1165,6 +1181,8 @@ export async function khoiDongBan(goc: HTMLElement) {
     dangKeo = false;
     clearTimeout(henGhi);
     sanKhau.dataset.dungCu = ma ?? '';
+    // 2.7: dụng cụ quang đang mở (không bị từ chối): màn hẹp cho sân khấu và thị kính chiếm cả vùng bàn (CSS).
+    sanKhau.dataset.quang = ma && QUANG.includes(ma) && !tuChoiCua(st.ca.hinhThuc, ma) ? 'co' : '';
     choQuaKinh(ma && !tuChoiCua(st.ca.hinhThuc, ma) ? ma : null);
     sanKhau.dataset.batSang = '';
     sanKhau.dataset.keo = '';
@@ -2526,12 +2544,30 @@ export async function khoiDongBan(goc: HTMLElement) {
   // ---------- Sổ ghi: chỉ kết quả đo, dòng mới nhất lên đầu ----------
   function veSo() {
     const st = tt();
-    if (!st.thuTu.length) {
+    const ds = sapSo(st.thuTu, st.ghi, st.phu);
+    if (!ds.length) {
       soGhi.replaceChildren(tao('li', { class: 'bt-so-trong' }, 'Chưa có dòng nào. Đo xong sẽ tự ghi vào đây.'));
       return;
     }
-    soGhi.replaceChildren(...[...st.thuTu].reverse().map((m) => tao('li', {}, st.ghi.get(m)!)));
+    soGhi.replaceChildren(...ds.reverse().map((x) => tao('li', x.phu ? { 'data-phu': '' } : {}, x.chu)));
     ganTu(soGhi);
+  }
+
+  /** Dòng của tủ dụng cụ phụ: thay dòng cũ của cùng dụng cụ, giữ chỗ trong sổ. Không đụng nghi vấn, bảng số, điểm. */
+  function ghiPhu(ma: MaTuPhu, dong: string): boolean {
+    const st = s;
+    if (!st || st.xong) return false;
+    const cu = st.phu.get(ma);
+    if (cu?.chu === dong) return true;
+    st.phu.set(ma, { chu: dong, sau: cu?.sau ?? st.thuTu.length });
+    tuPhu.danhDauGhi(ma, true);
+    luuNgay();
+    phatAm('ghiSo', 150);
+    veSo();
+    const li = [...soGhi.children].find((x) => x.textContent === dong);
+    li?.animate?.(giam() ? [] : [{ background: 'color-mix(in oklab, var(--vang) 45%, transparent)' }, { background: 'transparent' }], 1200);
+    bao(`Đã ghi: ${dong}`);
+    return true;
   }
 
   // ---------- Nghi vấn: Chọn / Loại (người chơi tự gạch), bảng số tham chiếu ----------

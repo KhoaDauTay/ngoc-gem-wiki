@@ -117,11 +117,19 @@ export const SO_DIEM = 4096;
 const SO_DAU = 130;
 const SO_CUOI = 186;
 const SO_O = SO_CUOI - SO_DAU + 1;
-/** Ô số trong atlas (px) và trong khung (đơn vị khung 100). */
-const O_RONG = 80, O_CAO = 48;
-const O_W = 16, O_H = 9.6, O_TAM_X = 31;
+/**
+ * Ô số trong atlas (px) và trong khung (đơn vị khung 100). Chữ cao ~64% ô (CO_SO / 96): cỡ chữ ≈ 6,4 đơn vị khung,
+ * tức ≈ 15 px CSS khi thị kính rộng 240 px (điện thoại 375). Ô 128 × 68 px (57 ô = 3876 px, dưới giới hạn texture 4096
+ * của GPU điện thoại) ≈ 1 texel / px thiết bị ở cỡ đó: sắc mà không nặng. Trước đây chữ 40/96 trong ô 80 × 48 px
+ * (≈ 10 px CSS, kéo giãn từ ~20 px atlas) nên nhỏ và mờ.
+ */
+const O_RONG = 128, O_CAO = 68;
+const O_W = 19, O_H = 10, O_TAM_X = 27.5;
+/** Cỡ chữ số trong ô veChu (canvas logic cao 96); bề rộng logic theo đúng tỉ lệ ô để không méo chữ. */
+const CO_SO = 61;
+const RONG_SO = Math.round((96 * O_RONG) / O_CAO);
 /** Nửa bề dày viền đen của số (đơn vị khung). */
-const VIEN_SO = 0.45;
+const VIEN_SO = 0.5;
 
 /** Phần chiết suất ứng với hàng y% (0–100) của khung: cùng ánh xạ SVG. */
 export function bienBang(a: number, b: number): [number, number] {
@@ -540,6 +548,9 @@ function taoAtlasSo(yeuCauVe: () => void): THREE.CanvasTexture {
   tex.colorSpace = THREE.NoColorSpace; // chỉ đọc kênh a
   tex.generateMipmaps = false;
   tex.minFilter = THREE.LinearFilter;
+  // Thu nhỏ ~2,8× từ canvas veChu: lọc chất lượng cao (mặc định "low" dễ răng cưa, nét mảnh nhoè).
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
   const ve = (i: number, nguon: CanvasImageSource) => {
     g.clearRect(0, i * O_CAO, O_RONG, O_CAO);
     g.drawImage(nguon, 0, i * O_CAO, O_RONG, O_CAO);
@@ -548,7 +559,7 @@ function taoAtlasSo(yeuCauVe: () => void): THREE.CanvasTexture {
     const chu = ((SO_DAU + i) / 100).toFixed(2).replace('.', ',');
     let t: THREE.CanvasTexture | null = null;
     t = veChu(chu, {
-      font: 'be-vietnam', co: 40, mau: '#fff', rong: 160,
+      font: 'be-vietnam', co: CO_SO, mau: '#fff', rong: RONG_SO,
       khiVeLai: () => {
         if (!t) return;
         ve(i, t.image as HTMLCanvasElement);

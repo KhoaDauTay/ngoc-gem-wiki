@@ -7,6 +7,7 @@ import type { DungCuXuong, KhaiDo, NguCanhXuong, PhienDungCu, VungXuong } from '
 import type { ChatLong, DaGame } from '../../game/kiem-dinh.ts';
 import { noiChim, TEN_NOI, type KetQuaNoi } from '../../game/ban.ts';
 import { baoThay, soDocTuCacLo } from '../khung.ts';
+import { doiMau } from '../gia-dinh.ts';
 import { chonMot, napCss, nut, soViet, tao, thoat, tyTrongDaiDien, vienDa } from '../can-do-2d.ts';
 import { giamCD, moSanKhau, nhanMinhHoa, taoDaPhu, taoKhung, type DaPhu } from '../ba-chieu-x1.ts';
 import type { SanKhau } from '../../3d/xuong/san-khau.ts';
@@ -309,7 +310,8 @@ const dungCu: DungCuXuong = {
     return {
       doiDa(d, s) {
         const doi = d.slug !== da.slug || (s?.slug ?? null) !== (so?.slug ?? null);
-        const doiDaChinh = d.slug !== da.slug;
+        // Mẫu giả định đổi tỷ trọng: cùng viên 3D (không dựng lại) nhưng là mẫu mới (bỏ các lần thả cũ).
+        const doiDaChinh = doiMau(da, d);
         da = d;
         so = s ?? null;
         daTha = false;

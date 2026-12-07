@@ -1,6 +1,7 @@
 // Màn kết một mẫu và tổng kết ca trực của bàn thẩm định (P9, V15; docs/phien-ban/v15-chot.md mục 1.3).
 // Khuôn: một tiêu đề (kết quả + điểm), một bảng đối chiếu (kênh đã đo × nghi vấn, ✕ ở ô đã loại), tối đa hai dòng
-// chữ, một link, một nút. Không in nguồn (nguồn chỉ ở bài viết). Bảng chỉ dựng SAU khi người chơi đóng dấu: lúc này
+// chữ, hàng cuối: link bài, link Lịch sử, thêm link "So sánh X và Y" khi đã chọn sai ít nhất một lần (linkSoSanh), một
+// nút "Mẫu tiếp". Không in nguồn (nguồn chỉ ở bài viết). Bảng chỉ dựng SAU khi người chơi đóng dấu: lúc này
 // mới được chỉ ra kênh nào loại nghi vấn nào (luật nghi vấn mới, mục 1.2 d).
 // Import nội bộ có đuôi .ts để man-ket.test.ts chạy bằng node (không import do-vui: file đó kéo luu.ts, cau-hoi.ts).
 import { CAC_BUOC, doanPhanBiet, type DaGame, type DungCu, type MaPhepDo } from '../kiem-dinh.ts';

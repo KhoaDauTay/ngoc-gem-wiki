@@ -123,10 +123,24 @@ Làm theo báo cáo review sản phẩm (`docs/nang-cap/review-san-pham.md`).
 - **Lịch sử:** kiểu xem "Theo đá", mỗi đá một thẻ, ô trống là dụng cụ chưa thử.
 - **Hai bàn:** bàn phân loại làm mờ dụng cụ bài chưa ghi; phiếu bàn phân cấp được lưu, in được.
 
+## Sửa sau lượt kiểm bản chạy thật (7bf5c20)
+- Kho báo bằng chữ khi số đo ngoài khoảng hợp lý.
+- Dung sai đi theo link dưới dạng khoảng (`?tt=3.93-4.07`), Kho và bản đồ thông số ra đúng kết quả đã thấy.
+- Thang số không còn lọt vào đoạn trích tìm kiếm.
+
+## Phòng lab trên web: mẫu giả định, hồ sơ, bàn đôi, tủ phụ
+- **Mẫu giả định** ở khúc xạ kế, chất lỏng nặng, cân thuỷ tĩnh, kính phân cực: tự kéo chiết suất, lưỡng chiết, tỷ trọng, quang tính để xem dụng cụ phản ứng. Nhãn "không phải đá thật" luôn hiện; không ghi Lịch sử.
+- **Hồ sơ mẫu vật** (`/phong-kiem-dinh/ho-so/`): một viên đi qua mọi dụng cụ; phiếu đặt cột "Bạn đọc" cạnh "Bài ghi" để tự so, không chấm; in và chia sẻ bằng link.
+- **Bàn đôi** (`/phong-kiem-dinh/xuong/ban-doi/?a=&b=`): một cặp dễ nhầm qua chuỗi dụng cụ, tự đánh dấu "Thấy khác / Không thấy khác"; vào từ so sánh, trang đá, Xưởng.
+- **Ca kiểm định:** tủ dụng cụ phụ (quang phổ, Chelsea, cân thuỷ tĩnh), tên mẫu được che, kết quả ghi Sổ, không chấm điểm, giữ được khi tải lại; màn hẹp có thị kính lớn chiếm cả bàn.
+- **3D:** đá không còn tối trong kính lúp ở bậc Thấp; số trên thang thị kính khúc xạ kế lớn và sắc hơn.
+- **/mo/?da=** mở thẳng đá ở phần "Hiện thêm" thì cuộn tới bản đồ.
+
 ## Còn treo
 - Chưa xem bản deploy v8.6.
 - Chưa có typecheck: máy chưa cài `typescript`, cần chủ dự án đồng ý.
 - Chưa chụp ảnh mẫu 3D để so sánh.
 - 17 đá chưa có bao thể vì chưa có nguồn.
 - Lỗi kéo sợi chỉ ở khúc xạ kế chưa tái hiện được.
-- Ý đột phá cho đợt sau: hồ sơ mẫu vật đi qua mọi dụng cụ, mẫu giả định tự chỉnh số, bàn đôi cho cặp dễ nhầm, thêm dụng cụ phụ cho bàn thẩm định.
+- Hồ sơ mẫu vật chưa dùng cho mẫu của ca kiểm định.
+- Bàn đôi chưa có thử độ cứng, bút thử kim cương, hộp so màu (ba dụng cụ chỉ vẽ một đá).

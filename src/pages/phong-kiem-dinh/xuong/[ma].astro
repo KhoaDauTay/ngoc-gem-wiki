@@ -9,6 +9,8 @@ import { DANH_MUC, THEO_MA, type MaXuong } from '../../../xuong/hop-dong';
 import { coDungCu } from '../../../xuong/nap';
 import { NEN_THU } from '../../../xuong/nen-thu';
 import { URL_CA } from '../../../game/lien-ket-url';
+import { BIEN_THEO_MA, KHOANG_GD, NHAN_GIA_DINH, TEN_QT, THAM_SO_DAU } from '../../../xuong/gia-dinh';
+import { URL_HO_SO } from '../../../xuong/ho-so';
 import '../../../xuong/xuong.css';
 
 // getStaticPaths chạy tách khỏi phần còn lại của frontmatter: không dùng biến khai báo ngoài nó.
@@ -36,6 +38,12 @@ const TREN_BAN = new Set(['kinh-lup', 'khuc-xa-ke', 'phan-cuc', 'luong-sac', 'ch
 const urlCa = TREN_BAN.has(ma) ? `${URL_CA}?dc=${ma}` : URL_CA;
 const coModule = coDungCu(ma);
 
+// 3.4: mẫu giả định ở bốn dụng cụ; mỗi dụng cụ chỉ hiện biến nó cần.
+const bienGD = BIEN_THEO_MA[ma] ?? [];
+const bienSo = bienGD.filter((b): b is 'cs' | 'lc' | 'tt' => b !== 'qt');
+const TEN_BIEN = { cs: 'Chiết suất', lc: 'Lưỡng chiết', tt: 'Tỷ trọng' } as const;
+const goiYGD = bienGD.includes('qt') ? 'Tự chọn quang tính' : `Tự đặt ${bienSo.map((b) => TEN_BIEN[b].toLocaleLowerCase('vi')).join(', ')}`;
+
 const nhung = {
   ma,
   ten: t.ten,
@@ -58,6 +66,13 @@ const nhung = {
       <p class="xg-bai xg-dan">Đọc bài <a href={t.bai.href}>{t.bai.ten}</a></p>
     </header>
 
+    {/* 3.1: thanh hồ sơ mẫu vật, hiện khi có hồ sơ đang mở (script điền). */}
+    <div class="xg-ho-so" data-ho-so hidden>
+      <p><span data-ho-so-chu></span> <a href={URL_HO_SO}>Xem hồ sơ</a></p>
+      <button type="button" class="xg-nut xg-nut-nho" data-ho-so-dat hidden></button>
+      <button type="button" class="xg-nut xg-nut-nho" data-ho-so-dong>Đóng hồ sơ</button>
+    </div>
+
     <div class="xg-san">
       <div class="xg-cot-trai">
         <div class="xg-nhin" data-vung-nhin role="group" aria-label={`Vùng nhìn của ${t.ten.toLowerCase()}`}>
@@ -68,12 +83,34 @@ const nhung = {
               : <><strong>Đang làm</strong><span>Dụng cụ này chưa xong. Trong lúc chờ, đọc bài hoặc thử dụng cụ khác.</span></>}
           </p>
         </div>
+        {bienGD.length > 0 && <p class="xg-gd-nhan" data-gd-nhan hidden>{NHAN_GIA_DINH}</p>}
         <p class="xg-thay" data-ban-dang-thay aria-live="polite"></p>
         {/* 2.9: hiện khi người dùng đã tự đọc ra một số trên dụng cụ (NguCanhXuong.baoSoDoc). */}
         <p class="xg-tra-so" data-tra-so hidden><a href="/da/">Đá nào có số này</a></p>
       </div>
 
       <div class="xg-cot-phai">
+        {bienGD.length > 0 && (
+          <section class="xg-gd" data-gd hidden aria-labelledby="xg-gd-tieu-de">
+            <h2 id="xg-gd-tieu-de">Mẫu giả định</h2>
+            {bienSo.map((b) => (
+              <div class="xg-gd-truot">
+                <label for={`xg-gd-${b}`}>{TEN_BIEN[b]}</label>
+                <output for={`xg-gd-${b}`} data-gd-ra={b}></output>
+                <input type="range" id={`xg-gd-${b}`} data-gd-bien={b}
+                  min={KHOANG_GD[b].min} max={KHOANG_GD[b].max} step={KHOANG_GD[b].buoc} value={THAM_SO_DAU[b]} />
+              </div>
+            ))}
+            {bienGD.includes('qt') && (
+              <div class="xg-gd-qt" role="group" aria-labelledby="xg-gd-qt-nhan">
+                <span id="xg-gd-qt-nhan">Quang tính</span>
+                {Object.entries(TEN_QT).map(([gt, chu]) => (
+                  <button type="button" class="xg-nut xg-nut-nho" data-gd-qt={gt} aria-pressed={String(gt === THAM_SO_DAU.qt)}>{chu}</button>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
         <section class="xg-num" data-vung-num aria-label="Núm chỉnh"></section>
         <details class="xg-visao" data-visao-gap open>
           <summary>Vì sao</summary>
@@ -92,6 +129,7 @@ const nhung = {
               <span>Đang đặt: <a data-link-da href="#">…</a></span>
               <span data-dang-so hidden>So với: <a data-link-so href="#">…</a></span>
               <button type="button" class="xg-nut xg-nut-nho" data-nut-so aria-expanded="false" aria-controls="xg-chon-so">So với…</button>
+              <button type="button" class="xg-nut xg-nut-nho" data-mo-ho-so hidden>Mở hồ sơ</button>
             </p>
             {/* Đang so: một danh sách đá, cặp nút chọn danh sách đang đặt đá mẫu hay đá để so. */}
             <div class="xg-che-do" data-che-do role="group" aria-label="Danh sách bên dưới đặt" hidden>
@@ -100,6 +138,12 @@ const nhung = {
               <button type="button" class="xg-nut xg-nut-nho xg-bo-so" data-bo-so>Bỏ so sánh</button>
             </div>
             <div data-chon-da></div>
+            {bienGD.length > 0 && (
+              <p class="xg-gd-chon" data-gd-chon>
+                <button type="button" class="xg-chip xg-chip-gd" data-chon-gd aria-pressed="false">Mẫu giả định</button>
+                <span>{goiYGD}, không phải đá thật</span>
+              </p>
+            )}
             <div id="xg-chon-so" data-chon-so hidden></div>
           </>}
     </section>
@@ -119,6 +163,7 @@ const nhung = {
     )}
 
     <p class="xg-cuoi"><a href={urlCa}>Dùng cùng các dụng cụ khác trong một ca</a></p>
+    <p class="xg-cuoi xg-cuoi-tiep"><a href={URL_HO_SO}>Hồ sơ mẫu vật</a></p>
   </div>
   <script type="application/json" id="xg-du-lieu" set:html={JSON.stringify(nhung)} />
 </Base>
@@ -128,7 +173,13 @@ const nhung = {
   import { tenDayDu } from '../../../ten-da';
   import { napDuLieu, napDungCu } from '../../../xuong/nap';
   import type { DaGame } from '../../../game/kiem-dinh';
-  import { taoTheoDoiDo, type DungCuXuong, type MaXuong, type PhienDungCu, type VungXuong } from '../../../xuong/hop-dong';
+  import { taoTheoDoiDo, type DungCuXuong, type MaXuong, type PhienDungCu, type SoDoc, type VungXuong } from '../../../xuong/hop-dong';
+  import {
+    docThamSo, kep, MAU_GIA_DINH, moTaGiaDinh, SLUG_GIA_DINH, soGD, taoDaGiaDinh, TEN_GIA_DINH, thamSoUrl,
+    type QuangTinhGD, type ThamSoGiaDinh,
+  } from '../../../xuong/gia-dinh';
+  import { tienDoHoSo } from '../../../xuong/ho-so';
+  import { docHoSo, dongHoSo, ghiPhepDoHoSo, hoSoDangMo, moHoSo } from '../../../game/luu';
 
   type DaTrang = DaChon & { deNham: string[] };
   const nd = JSON.parse(document.getElementById('xg-du-lieu')!.textContent!) as {
@@ -149,6 +200,9 @@ const nhung = {
   // để kéo "Xoay kính" vẫn thấy thị kính. Cuộn tới "Vì sao" thì thôi dính. Cỡ vùng nhìn không đổi (CSS đặt sẵn trần
   // min(45svh, 100vw) cho mọi lúc trên di động), nên canvas không đổi cỡ khi bật/tắt dính.
   const cotTrai = $<HTMLElement>('.xg-cot-trai')!;
+  // 3.4: bảng biến của mẫu giả định đứng trên núm, tính như núm (kéo thanh thì vùng nhìn dính).
+  const gdEl = $<HTMLElement>('[data-gd]');
+  const trongNum = (n: Node | null) => !!n && (vung.num.contains(n) || !!gdEl?.contains(n));
   const hep = matchMedia('(max-width: 40rem)');
   let dangKeo = false;
   // Đã chạm vào núm (Safari không focus nút khi chạm): giữ dính tới khi chạm/focus ra ngoài núm và vùng nhìn.
@@ -156,7 +210,7 @@ const nhung = {
   let henDinh = 0;
   function capNhatDinh() {
     henDinh = 0;
-    let dinh = hep.matches && (dangKeo || thaoTac || vung.num.contains(document.activeElement));
+    let dinh = hep.matches && (dangKeo || thaoTac || trongNum(document.activeElement));
     if (dinh) dinh = gapVs.getBoundingClientRect().top > cotTrai.offsetHeight;
     if (dinh === cotTrai.hasAttribute('data-dinh')) return;
     cotTrai.toggleAttribute('data-dinh', dinh);
@@ -164,19 +218,22 @@ const nhung = {
   const henCapNhat = () => { if (!henDinh) henDinh = requestAnimationFrame(capNhatDinh); };
   /** Phần tử vừa chạm nằm dưới vùng dính thì cuộn cho nó ra dưới vùng dính (chỉ lúc bắt đầu, không cuộn khi đang kéo). */
   function dePhanTu(el: Element | null) {
-    if (!hep.matches || !(el instanceof HTMLElement) || !vung.num.contains(el)) return;
+    if (!hep.matches || !(el instanceof HTMLElement) || !trongNum(el)) return;
     capNhatDinh();
     if (!cotTrai.hasAttribute('data-dinh')) return;
     const h = cotTrai.offsetHeight;
     const r = el.getBoundingClientRect();
     if (r.top < h + 8) scrollBy({ top: r.top - h - 8, behavior: 'instant' });
   }
-  vung.num.addEventListener('focusin', (e) => dePhanTu(e.target as Element));
-  vung.num.addEventListener('focusout', henCapNhat);
-  vung.num.addEventListener('pointerdown', (e) => { dangKeo = true; thaoTac = true; dePhanTu(e.target as Element); });
+  for (const el of [vung.num, gdEl]) {
+    if (!el) continue;
+    el.addEventListener('focusin', (e) => dePhanTu(e.target as Element));
+    el.addEventListener('focusout', henCapNhat);
+    el.addEventListener('pointerdown', (e) => { dangKeo = true; thaoTac = true; dePhanTu(e.target as Element); });
+  }
   const raNgoai = (e: Event) => {
     const t = e.target as Node;
-    if (!thaoTac || vung.num.contains(t) || cotTrai.contains(t)) return;
+    if (!thaoTac || trongNum(t) || cotTrai.contains(t)) return;
     thaoTac = false;
     henCapNhat();
   };
@@ -188,11 +245,19 @@ const nhung = {
 
   // ---------- Trạng thái đá ----------
   const url = docUrl();
-  let da: string | null = url.da && theoSlug.has(url.da) ? url.da : nd.macDinh;
-  let so: string | null = url.so && theoSlug.has(url.so) && url.so !== da ? url.so : null;
+  // 3.4: ?da=gia-dinh&cs=&lc=&tt=&qt= (chỉ ở dụng cụ có bảng biến).
+  const coGD = !!gdEl;
+  let ts: ThamSoGiaDinh = docThamSo(new URLSearchParams(location.search));
+  const hopLe = (s: string) => theoSlug.has(s) || (coGD && s === SLUG_GIA_DINH);
+  const laGD = () => da === SLUG_GIA_DINH;
+  // 3.1: mở trang không có ?da= mà đang có hồ sơ thì đặt sẵn đá của hồ sơ (nếu dụng cụ có dữ liệu cho đá đó).
+  const hoSoDau = hoSoDangMo();
+  let da: string | null = url.da && hopLe(url.da) ? url.da
+    : !url.da && hoSoDau && theoSlug.has(hoSoDau.da) ? hoSoDau.da : nd.macDinh;
+  let so: string | null = url.so && theoSlug.has(url.so) && url.so !== da && da !== SLUG_GIA_DINH ? url.so : null;
   // ?da= không khớp đá nào có số đo cho dụng cụ này: nói rõ đang đặt đá nào thay vì đổi im lặng.
   const khongThay = $<HTMLElement>('[data-khong-thay]');
-  if (khongThay && url.da && !theoSlug.has(url.da) && da) {
+  if (khongThay && url.da && !hopLe(url.da) && da) {
     const ngoai = nd.ngoai.find((d) => d.slug === url.da);
     khongThay.textContent = ngoai
       ? `Chưa có dữ liệu cho ${tenDayDu(ngoai)} ở dụng cụ này, đang đặt ${tenDayDu(theoSlug.get(da)!)}.`
@@ -206,15 +271,29 @@ const nhung = {
   const nutSo = $<HTMLButtonElement>('[data-nut-so]');
   const cheDoEl = $<HTMLElement>('[data-che-do]');
 
+  const nutGD = $<HTMLButtonElement>('[data-chon-gd]');
+  const dongGD = $<HTMLElement>('[data-gd-chon]');
+  const nhanGD = $<HTMLElement>('[data-gd-nhan]');
+
   function veNhan() {
-    const d = da ? theoSlug.get(da) : null;
+    const gd = laGD();
+    const d = da && !gd ? theoSlug.get(da) : null;
     const s = so ? theoSlug.get(so) : null;
-    if (linkDa && d) { linkDa.href = `/da/${d.slug}/`; linkDa.textContent = tenDayDu(d); }
+    if (linkDa && gd) { linkDa.removeAttribute('href'); linkDa.textContent = `${TEN_GIA_DINH}: ${moTaGiaDinh(ts, nd.ma)}`; }
+    else if (linkDa && d) { linkDa.href = `/da/${d.slug}/`; linkDa.textContent = tenDayDu(d); }
     if (dongSo && linkSo) {
       dongSo.hidden = !s;
       if (s) { linkSo.href = `/da/${s.slug}/`; linkSo.textContent = tenDayDu(s); }
     }
-    if (d) nhin.style.setProperty('--gem', d.mau);
+    if (gd) nhin.style.setProperty('--gem', MAU_GIA_DINH);
+    else if (d) nhin.style.setProperty('--gem', d.mau);
+    // Mẫu giả định: nhãn luôn hiện trên vùng nhìn, viền nét đứt, bảng biến thay "So với…".
+    nhin.toggleAttribute('data-gia-dinh', gd);
+    if (nhanGD) nhanGD.hidden = !gd;
+    if (gdEl) gdEl.hidden = !gd;
+    nutGD?.setAttribute('aria-pressed', String(gd));
+    if (nutSo) nutSo.hidden = gd || !cheDoEl?.hidden;
+    void capNhatHoSo();
   }
 
   const goc = $<HTMLElement>('[data-chon-da]');
@@ -244,6 +323,7 @@ const nhung = {
   // Một danh sách hiện một lúc: đang so thì cặp nút "Đá mẫu / Đá để so" chọn danh sách nào hiện.
   function datCheDo(c: 'da' | 'so') {
     if (goc) goc.hidden = c !== 'da';
+    if (dongGD) dongGD.hidden = c !== 'da';
     if (gocSo) gocSo.hidden = c !== 'so';
     for (const b of cheDoEl?.querySelectorAll<HTMLButtonElement>('[data-che]') ?? []) b.setAttribute('aria-pressed', String(b.dataset.che === c));
   }
@@ -272,7 +352,14 @@ const nhung = {
   let theoDoi: ReturnType<typeof taoTheoDoiDo<unknown>> | null = null;
   let theoDoiCua: DungCuXuong | null = null;
   let daTheoDoi: string | null = null;
-  const ghiVao = (tom: string) => { if (da) ghiLichSuXuong(nd.ma, da, so, tom); };
+  /** Số đọc gần nhất dụng cụ báo cho đá đang đặt (2.9), đi kèm câu kết quả vào hồ sơ. */
+  let soDocCuoi: SoDoc | null = null;
+  // Mẫu giả định không ghi Lịch sử, không ghi hồ sơ (decision.md 2026-12-07).
+  const ghiVao = (tom: string) => {
+    if (!da || laGD()) return;
+    ghiLichSuXuong(nd.ma, da, so, tom);
+    if (ghiPhepDoHoSo(da, nd.ma, { doc: tom, ...(soDocCuoi ?? {}) })) void capNhatHoSo();
+  };
   function layTheoDoi(dc: DungCuXuong) {
     if (!dc.khaiDo) return null;
     if (theoDoiCua !== dc) { theoDoi?.huy(); theoDoi = taoTheoDoiDo(dc.khaiDo, ghiVao); theoDoiCua = dc; daTheoDoi = da; }
@@ -324,7 +411,7 @@ const nhung = {
       choDung = new Promise<void>((r) => { moKhoa = r; });
       await truoc;
       if (lan !== dangGan) return;
-      const d = duLieu.theoSlug.get(da) as DaGame | undefined;
+      const d = laGD() ? daGiaDinh() : (duLieu.theoSlug.get(da) as DaGame | undefined);
       const s = so ? (duLieu.theoSlug.get(so) as DaGame | undefined) ?? null : null;
       if (!dc) { choChu('Đang làm', 'Dụng cụ này chưa xong. Trong lúc chờ, đọc bài hoặc thử dụng cụ khác.'); return; }
       if (!d) { choChu('Chưa có dữ liệu', 'Không tìm thấy đá này trong dữ liệu.'); return; }
@@ -346,7 +433,14 @@ const nhung = {
         // Dụng cụ đã khai khaiDo thì chỉ ghi qua baoTrangThai, ghiDo cũ bỏ qua để không ghi hai lần.
         ghiDo: (tom) => { if (!td) ghiVao(tom); },
         doiDa: (slug) => { if (theoSlug.has(slug)) datDa(slug, so === slug ? null : so); },
-        baoSoDoc: (sd) => datTraSo(urlTraSo(sd)),
+        baoSoDoc: (sd) => {
+          soDocCuoi = sd;
+          // Mẫu giả định: không tra Kho (không gắn số tự đặt với đá nào).
+          if (laGD()) { datTraSo(null); return; }
+          datTraSo(urlTraSo(sd));
+          // Số tới sau câu kết quả: cập nhật số của phép đo đã ghi (không tạo dòng mới khi chưa có câu).
+          if (sd && da && ghiPhepDoHoSo(da, nd.ma, { ...sd })) void capNhatHoSo();
+        },
       });
     } catch (err) {
       console.error(err);
@@ -359,10 +453,11 @@ const nhung = {
   function datDa(moiDa: string | null, moiSo: string | null) {
     if (khongThay) khongThay.hidden = true;
     // Đổi đá: bỏ lần ghi đang chờ của đá cũ, để nó không rơi vào dòng Lịch sử của đá mới.
-    if (moiDa !== da) { theoDoi?.datLai(); daTheoDoi = moiDa; datTraSo(null); }
+    if (moiDa !== da) { theoDoi?.datLai(); daTheoDoi = moiDa; datTraSo(null); soDocCuoi = null; }
     da = moiDa;
-    so = moiSo && moiSo !== moiDa ? moiSo : null;
+    so = moiSo && moiSo !== moiDa && moiDa !== SLUG_GIA_DINH ? moiSo : null;
     ghiUrl(da, so);
+    ghiUrlGD();
     oDa?.chon(da);
     capNhatSo();
     veNhan();
@@ -379,7 +474,118 @@ const nhung = {
     });
   }
 
+  // ---------- 3.4: mẫu giả định ----------
+  /** Mẫu giả định của biến hiện tại; cùng biến thì cùng đối tượng (dụng cụ so đối tượng để biết mẫu đổi). */
+  let gdCache: { khoa: string; d: DaGame } | null = null;
+  function daGiaDinh(): DaGame {
+    const khoa = JSON.stringify(thamSoUrl(ts, nd.ma));
+    if (gdCache?.khoa !== khoa) gdCache = { khoa, d: taoDaGiaDinh(ts, nd.ma) };
+    return gdCache.d;
+  }
+  /** Ghi biến vào URL (chỉ khi đang đặt mẫu giả định), để chia sẻ được. */
+  function ghiUrlGD() {
+    if (!coGD) return;
+    const u = new URL(location.href);
+    for (const k of ['cs', 'lc', 'tt', 'qt']) u.searchParams.delete(k);
+    if (laGD()) for (const [k, v] of thamSoUrl(ts, nd.ma)) u.searchParams.set(k, v);
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  }
+  const truotGD = [...document.querySelectorAll<HTMLInputElement>('[data-gd-bien]')];
+  const nutQT = [...document.querySelectorAll<HTMLButtonElement>('[data-gd-qt]')];
+  function veGD() {
+    for (const inp of truotGD) {
+      const b = inp.dataset.gdBien as 'cs' | 'lc' | 'tt';
+      inp.value = String(ts[b]);
+      inp.setAttribute('aria-valuetext', soGD(b, ts[b]));
+      const ra = document.querySelector<HTMLOutputElement>(`[data-gd-ra="${b}"]`);
+      if (ra) ra.textContent = soGD(b, ts[b]);
+    }
+    for (const b of nutQT) b.setAttribute('aria-pressed', String(b.dataset.gdQt === ts.qt));
+  }
+  let henGD = 0;
+  function doiBienGD() {
+    ghiUrlGD();
+    veNhan();
+    // Kéo liên tục: dựng lại tối đa một lần mỗi khung hình.
+    if (!henGD) henGD = requestAnimationFrame(() => { henGD = 0; void gan(); });
+  }
+  for (const inp of truotGD) {
+    inp.addEventListener('input', () => {
+      const b = inp.dataset.gdBien as 'cs' | 'lc' | 'tt';
+      ts = { ...ts, [b]: kep(b, Number(inp.value)) };
+      veGD();
+      doiBienGD();
+    });
+  }
+  for (const b of nutQT) b.addEventListener('click', () => { ts = { ...ts, qt: b.dataset.gdQt as QuangTinhGD }; veGD(); doiBienGD(); });
+  nutGD?.addEventListener('click', () => {
+    if (laGD()) return;
+    moSo(false);
+    datDa(SLUG_GIA_DINH, null);
+    veSanKhau();
+  });
+  veGD();
+
+  // ---------- 3.1: hồ sơ mẫu vật ----------
+  const tenMoiDa = new Map<string, DaChon>([...nd.da, ...nd.ngoai].map((d) => [d.slug, d]));
+  const thanhHS = $<HTMLElement>('[data-ho-so]')!;
+  const chuHS = $<HTMLElement>('[data-ho-so-chu]')!;
+  const nutDatHS = $<HTMLButtonElement>('[data-ho-so-dat]')!;
+  const nutMoHS = $<HTMLButtonElement>('[data-mo-ho-so]');
+  let luotHS = 0;
+  async function capNhatHoSo() {
+    const h = hoSoDangMo();
+    const lan = ++luotHS;
+    if (nutMoHS) {
+      nutMoHS.hidden = !da || laGD() || h?.da === da;
+      nutMoHS.textContent = h ? 'Mở hồ sơ mới' : 'Mở hồ sơ';
+    }
+    thanhHS.hidden = !h;
+    if (!h) return;
+    const dTen = tenMoiDa.get(h.da);
+    const ten = dTen ? tenDayDu(dTen) : h.da;
+    let tien = '';
+    try {
+      const dl = await napDuLieu();
+      if (lan !== luotHS) return;
+      const dg = dl.theoSlug.get(h.da);
+      if (dg) { const t = tienDoHoSo(h.phepDo, dg); tien = `, ${t.n}/${t.tong} phép đo`; }
+    } catch { /* không tải được dữ liệu: bỏ số phép đo */ }
+    let them = '';
+    nutDatHS.hidden = true;
+    if (h.da !== da) {
+      if (theoSlug.has(h.da)) {
+        them = '. Đang đặt mẫu khác nên chưa ghi.';
+        nutDatHS.textContent = `Đặt ${dTen?.ten ?? h.da}`;
+        nutDatHS.hidden = false;
+      } else them = '. Dụng cụ này chưa có dữ liệu cho đá này.';
+    }
+    chuHS.textContent = `Hồ sơ: ${ten}${tien}${them}`;
+  }
+  nutMoHS?.addEventListener('click', () => {
+    if (!da || laGD()) return;
+    moHoSo(da);
+    void capNhatHoSo();
+    $<HTMLButtonElement>('[data-ho-so-dong]')?.focus({ preventScroll: true });
+  });
+  $('[data-ho-so-dong]')?.addEventListener('click', () => {
+    dongHoSo();
+    void capNhatHoSo();
+    nutMoHS?.focus({ preventScroll: true });
+  });
+  nutDatHS.addEventListener('click', () => {
+    const h = docHoSo();
+    if (!h || !theoSlug.has(h.da)) return;
+    moSo(false);
+    datDa(h.da, null);
+    veSanKhau();
+  });
+  // Tab khác mở hay đóng hồ sơ, hoặc quay lại trang từ bộ nhớ đệm: vẽ lại thanh.
+  addEventListener('storage', (e) => { if (e.key === null || e.key === 'ngoc-ho-so') void capNhatHoSo(); });
+  addEventListener('pageshow', (e) => { if ((e as PageTransitionEvent).persisted) void capNhatHoSo(); });
+
   ghiUrl(da, so);
+  ghiUrlGD();
   capNhatSo();
   veNhan();
   gan();

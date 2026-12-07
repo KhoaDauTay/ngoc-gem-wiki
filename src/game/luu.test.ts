@@ -284,3 +284,46 @@ test('rutGon cắt ở ranh giới chữ, thêm dấu ba chấm', () => {
   assert.ok(dai.startsWith(r.slice(0, -1)));
   assert.ok(!/[, ]…$/.test(r));
 });
+
+test('hồ sơ mẫu vật: mở, ghi phép đo chỉ cho đúng đá, đóng vẫn đọc được, mở đá khác thì thay', () => {
+  assert.equal(L.docHoSo(), null);
+  const h = L.moHoSo('hong-ngoc', GOC)!;
+  assert.deepEqual(h, { phienBan: 1, da: 'hong-ngoc', moLuc: GOC, dangMo: true, phepDo: {} });
+  assert.equal(L.ghiPhepDoHoSo('spinel', 'khuc-xa-ke', { doc: 'Sợi chỉ ở ranh giới: 1,718' }), null, 'đá khác không ghi');
+  L.ghiPhepDoHoSo('hong-ngoc', 'khuc-xa-ke', { doc: 'Sợi chỉ ở ranh giới: 1,762', cs: 1.762 }, GOC + 1);
+  L.ghiPhepDoHoSo('hong-ngoc', 'chat-long', { doc: 'Methylen iodua 3,33: chìm' }, GOC + 2);
+  // Số đọc tới sau, không kèm câu: giữ câu cũ.
+  L.ghiPhepDoHoSo('hong-ngoc', 'chat-long', { ttTu: 3.33, ttDen: 4.2 }, GOC + 3);
+  // Lần đọc mới thay lần cũ của cùng dụng cụ.
+  L.ghiPhepDoHoSo('hong-ngoc', 'khuc-xa-ke', { doc: 'Sợi chỉ ở ranh giới: 1,762 và 1,770', cs: 1.77 }, GOC + 4);
+  const d = L.docHoSo()!;
+  assert.deepEqual(d.phepDo['khuc-xa-ke'], { doc: 'Sợi chỉ ở ranh giới: 1,762 và 1,770', luc: GOC + 4, cs: 1.77 });
+  assert.deepEqual(d.phepDo['chat-long'], { doc: 'Methylen iodua 3,33: chìm', luc: GOC + 3, ttTu: 3.33, ttDen: 4.2 });
+  assert.equal(L.hoSoDangMo('hong-ngoc')?.da, 'hong-ngoc');
+  assert.equal(L.hoSoDangMo('spinel'), null);
+  L.dongHoSo();
+  assert.equal(L.hoSoDangMo(), null);
+  assert.equal(L.docHoSo()?.dangMo, false, 'đóng rồi vẫn còn phiếu');
+  assert.equal(L.ghiPhepDoHoSo('hong-ngoc', 'uv', { doc: 'Sóng dài: đỏ' }), null, 'đã đóng thì không ghi');
+  // Mở lại cùng đá: giữ phép đo.
+  assert.equal(Object.keys(L.moHoSo('hong-ngoc')!.phepDo).length, 2);
+  // Đá khác: hồ sơ mới.
+  assert.deepEqual(L.moHoSo('spinel', GOC + 9)!.phepDo, {});
+  assert.equal(L.moHoSo('Không hợp lệ'), null);
+});
+
+test('hồ sơ mẫu vật: link chia sẻ mã hoá rồi giải được, chữ có dấu nguyên vẹn, chuỗi hỏng thì null', () => {
+  L.moHoSo('ngoc-luc-bao', GOC);
+  const h = L.ghiPhepDoHoSo('ngoc-luc-bao', 'luong-sac', { doc: 'Hai màu: lục ánh vàng, lục ánh lam — ữ ặ ễ ỹ ở Ộ Ữ' }, GOC + 5)!;
+  const s = L.maHoaHoSo(h);
+  assert.match(s, /^[A-Za-z0-9_-]+$/, 'an toàn cho phần # của URL');
+  const g = L.giaiMaHoSo(s)!;
+  assert.equal(g.dangMo, false, 'hồ sơ từ link chỉ để xem');
+  assert.equal(g.da, 'ngoc-luc-bao');
+  assert.deepEqual(g.phepDo, h.phepDo);
+  assert.equal(L.giaiMaHoSo('khong-phai-ho-so'), null);
+  assert.equal(L.giaiMaHoSo(''), null);
+  // Dữ liệu lạ trong link bị lọc.
+  const la = btoa(JSON.stringify({ v: 1, d: 'ruby', m: 1, p: { 'khuc-xa-ke': { doc: 'x', luc: 1, cs: 'abc' }, '../x': { doc: 'y', luc: 1 } } }));
+  assert.deepEqual(L.giaiMaHoSo(la)?.phepDo, { 'khuc-xa-ke': { doc: 'x', luc: 1 } });
+});

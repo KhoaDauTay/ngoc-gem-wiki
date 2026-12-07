@@ -1,0 +1,448 @@
+---
+// Bàn đôi (review-san-pham.md mục 3.5): một cặp đá qua chuỗi dụng cụ Xưởng, mỗi bước là dụng cụ ở chế độ "So với…"
+// (trái a, phải b). Dụng cụ dựng bằng napDungCu như [ma].astro, không viết lại. Thứ tự cố định theo DANH_MUC, không xếp
+// theo khả năng tách cặp; người dùng tự đánh dấu "Thấy khác / Không thấy khác", phiếu lưu localStorage (ban-doi.ts).
+// URL ?a=&b=[&buoc=]. Thiếu hay sai cặp thì hiện ô chọn hai đá, cặp gợi ý lấy từ deNham.
+import { getCollection } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import { taoDuLieuGame } from '../../../game/xuat-du-lieu';
+import { DANH_MUC, coTrenMuc } from '../../../xuong/hop-dong';
+import { coDungCu } from '../../../xuong/nap';
+import { CHI_MOT_DA, URL_BAN_DOI, buocCuaCap, capGoiY, khoaCap, urlBanDoi } from '../../../xuong/ban-doi';
+import { tenDayDu } from '../../../ten-da';
+import { chonCapHayNham, layCapNham } from '../../../so-sanh';
+import '../../../xuong/xuong.css';
+
+const dl = await taoDuLieuGame();
+const dsTrang = await getCollection('da');
+const coTrang = new Set(dsTrang.map((d) => d.id));
+const da = dl.da.filter((d) => coTrang.has(d.slug)).sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
+const slugs = new Set(da.map((d) => d.slug));
+
+// Dụng cụ của bàn đôi: đã lên trang mục Xưởng, đã có file, vẽ được hai đá cạnh nhau. Hai bàn phân loại, phân cấp không vào.
+const dungCu = DANH_MUC.filter((t) => t.nhom !== 'ban' && !CHI_MOT_DA.has(t.ma) && coTrenMuc(t, dl.da) && coDungCu(t.ma));
+const coDl: Record<string, number[]> = Object.fromEntries(
+  da.map((d) => [d.slug, dungCu.flatMap((t, i) => (t.canDuLieu(d) ? [i] : []))]),
+);
+const theoSlug = new Map(da.map((d) => [d.slug, d]));
+// Mọi cặp deNham mở được (≥ 1 bước): chọn đá thứ nhất thì hiện các cặp của đá đó. Không chọn thì 10 cặp hay nhầm
+// (cùng cách chọn với chip ở /so-sanh/).
+const goiY = capGoiY(
+  da.map((d) => ({ slug: d.slug, deNham: d.deNham.flatMap((n) => n.daKhop) })),
+  slugs,
+  (a, b) => buocCuaCap(dungCu, coDl, a, b).length,
+);
+const moDuoc = new Set(goiY.map(([a, b]) => khoaCap(a, b)));
+const hayNham = chonCapHayNham(await layCapNham(dsTrang), dsTrang, 40)
+  .filter((c) => moDuoc.has(khoaCap(c.a, c.b)))
+  .slice(0, 10)
+  .map((c) => ({ href: urlBanDoi(c.a, c.b), ten: `${tenDayDu(theoSlug.get(c.a)!)} và ${tenDayDu(theoSlug.get(c.b)!)}` }));
+
+const nhung = {
+  dc: dungCu.map((t) => ({ ma: t.ma, ten: t.ten, bai: t.bai })),
+  da: Object.fromEntries(da.map((d) => [d.slug, { ten: d.ten, mau: d.mau, ...(d.tenViet ? { tenViet: d.tenViet } : {}), t: coDl[d.slug] }])),
+  cap: goiY,
+};
+const json = JSON.stringify(nhung).replace(/</g, '\\u003c');
+---
+<Base title="Bàn đôi — Xưởng dụng cụ — Ngọc" description="Đặt một cặp đá dễ nhầm lên lần lượt từng dụng cụ của Xưởng, hai đá cạnh nhau, rồi tự ghi dụng cụ nào cho bạn thấy khác.">
+  <div class="wrap xg xg-dc bd" id="ban-doi" data-slugs={[...slugs].join(' ')}>
+    <script is:inline>
+      // Có cặp hợp lệ thì giấu ô chọn ngay khi dựng trang (không nháy ô chọn rồi mới đổi sang bàn).
+      (function () {
+        var w = document.getElementById('ban-doi');
+        var q = new URLSearchParams(location.search), a = q.get('a'), b = q.get('b');
+        var s = w.dataset.slugs.split(' ');
+        if (a && b && a !== b && s.indexOf(a) >= 0 && s.indexOf(b) >= 0) w.classList.add('co-cap');
+      })();
+    </script>
+    <header class="xg-dau">
+      <p class="xg-ve"><a href="/phong-kiem-dinh/xuong/">Xưởng dụng cụ</a></p>
+      <h1>Bàn đôi</h1>
+      <p class="xg-mo-dau bd-chi-chon">Đặt hai đá dễ nhầm cạnh nhau trên lần lượt từng dụng cụ. Ở mỗi dụng cụ, bạn tự ghi mình có thấy khác hay không.</p>
+      <p class="bd-cap bd-chi-ban" data-cap></p>
+    </header>
+
+    <section class="bd-chon bd-chi-chon" aria-labelledby="bd-chon-tieu-de">
+      <h2 id="bd-chon-tieu-de" class="xg-an">Chọn hai đá</h2>
+      <p class="xg-khong-thay" role="status" data-bao-sai hidden></p>
+      <form class="bd-form" method="get" action={URL_BAN_DOI} data-form>
+        <label>Đá thứ nhất
+          <select name="a" required>
+            <option value="">Chọn đá</option>
+            {da.map((d) => <option value={d.slug}>{tenDayDu(d)}</option>)}
+          </select>
+        </label>
+        <label>Đá thứ hai
+          <select name="b" required>
+            <option value="">Chọn đá</option>
+            {da.map((d) => <option value={d.slug}>{tenDayDu(d)}</option>)}
+          </select>
+        </label>
+        <button type="submit" class="xg-nut">Mở bàn đôi</button>
+      </form>
+      <div data-cap-cua hidden>
+        <h2 class="bd-h2" data-cap-cua-tieu-de></h2>
+        <ul class="bd-chip"></ul>
+      </div>
+      {hayNham.length > 0 && (
+        <div data-hay-nham>
+          <h2 class="bd-h2">Cặp hay nhầm</h2>
+          <ul class="bd-chip">{hayNham.map((g) => <li><a href={g.href}>{g.ten}</a></li>)}</ul>
+        </div>
+      )}
+    </section>
+
+    <section class="bd-ban bd-chi-ban" aria-labelledby="bd-buoc-tieu-de" data-ban>
+      <div class="bd-dau-buoc">
+        <h2 id="bd-buoc-tieu-de" class="bd-buoc" data-tieu-de-buoc tabindex="-1"></h2>
+        <p class="bd-hai-ben" data-hai-ben></p>
+      </div>
+
+      <p class="bd-trong" data-trong hidden></p>
+
+      <div data-co-buoc>
+        <div class="xg-san">
+          <div class="xg-cot-trai">
+            <div class="xg-nhin" data-vung-nhin role="group" aria-label="Vùng nhìn">
+              <p class="xg-nhin-cho"><strong>Đang tải</strong><span>Dụng cụ đang được đặt lên bàn.</span></p>
+            </div>
+            <p class="xg-thay" data-ban-dang-thay aria-live="polite"></p>
+          </div>
+          <div class="xg-cot-phai">
+            <section class="xg-num" data-vung-num aria-label="Núm chỉnh"></section>
+            <details class="xg-visao" open>
+              <summary>Vì sao</summary>
+              <div class="xg-visao-noi" data-vung-visao></div>
+            </details>
+          </div>
+        </div>
+
+        <div class="bd-ket">
+          <div class="bd-dau" role="group" aria-labelledby="bd-dau-hoi">
+            <p id="bd-dau-hoi" class="bd-hoi">Bạn có thấy hai đá khác nhau ở dụng cụ này không?</p>
+            <div class="bd-dau-nut">
+              <button type="button" class="xg-nut" data-dau="khac" aria-pressed="false">Thấy khác</button>
+              <button type="button" class="xg-nut" data-dau="giong" aria-pressed="false">Không thấy khác</button>
+              <button type="button" class="xg-nut" data-dau="" aria-pressed="true">Bỏ qua</button>
+            </div>
+          </div>
+          <nav class="bd-dieu-huong" aria-label="Chuyển dụng cụ">
+            <button type="button" class="xg-nut" data-truoc>Trước</button>
+            <span class="bd-so" data-so-buoc></span>
+            <button type="button" class="xg-nut" data-tiep>Tiếp</button>
+          </nav>
+          <p class="bd-rieng xg-dan"><a data-link-rieng href="/phong-kiem-dinh/xuong/">Mở dụng cụ này riêng</a>, đọc bài <a data-link-bai href="/">…</a></p>
+        </div>
+
+        <section class="bd-phieu" aria-labelledby="bd-phieu-tieu-de">
+          <h2 id="bd-phieu-tieu-de">Phiếu của bạn</h2>
+          <p class="bd-phieu-dan">Chỉ ghi điều bạn tự đánh dấu, lưu trên máy này.</p>
+          <div class="bd-nhom" data-nhom="khac"><h3>Thấy khác</h3><ul></ul></div>
+          <div class="bd-nhom" data-nhom="giong"><h3>Không thấy khác</h3><ul></ul></div>
+          <div class="bd-nhom" data-nhom="chua"><h3>Chưa đánh dấu</h3><ul></ul></div>
+          <button type="button" class="xg-nut xg-nut-nho" data-xoa-phieu>Xoá phiếu của cặp này</button>
+        </section>
+      </div>
+
+      <p class="bd-doi"><a href={URL_BAN_DOI}>Đổi cặp</a> <a data-link-so-sanh href="/so-sanh/">So sánh thông số</a></p>
+    </section>
+  </div>
+  <script type="application/json" id="bd-du-lieu" set:html={json} />
+</Base>
+
+<style>
+  .bd:not(.co-cap) .bd-chi-ban, .bd.co-cap .bd-chi-chon { display: none; }
+  .bd [hidden] { display: none !important; }
+  .bd-cap { margin: 0; font-size: 1.05rem; line-height: 1.6; }
+  .bd-h2 { font-size: 1.15rem; margin: 1.75rem 0 0.6rem; }
+  .bd-form { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem 1.5rem; max-width: 46rem; }
+  .bd-form label { display: grid; gap: 0.2rem; font-size: 0.9rem; color: var(--phu); min-width: 0; flex: 1 1 14rem; }
+  .bd-form select { font: inherit; font-size: 1rem; color: var(--muc); padding: 0.4rem 0.6rem; min-height: 44px; min-width: 0; max-width: 100%; border: 1px solid #788883; border-radius: 4px; background: #fff; }
+  .bd-chip { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; max-width: 60rem; }
+  .bd-chip :global(a) { box-shadow: none; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0.4rem 0.95rem; color: var(--muc); font-weight: 500; font-size: 0.95rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 1.4rem; }
+  .bd-chip :global(a:hover) { border-color: var(--lien-ket); background: color-mix(in oklab, var(--lien-ket) 8%, var(--nhan)); }
+  .bd-chip :global(a:focus-visible) { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+
+  .bd-dau-buoc { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1.25rem; margin: 0 0 0.75rem; }
+  .bd-buoc { margin: 0; font: 500 1.4rem/1.3 var(--serif); }
+  .bd-buoc:focus { outline: none; }
+  .bd-buoc :global(small) { display: block; font-family: var(--sans, inherit); font-size: 0.9rem; font-weight: 400; color: var(--phu); }
+  .bd-hai-ben { margin: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.95rem; color: var(--phu); }
+  .bd-hai-ben :global(span) { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .bd-hai-ben :global(i) { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--gem); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
+  .bd-trong { max-width: 42rem; }
+
+  .bd-ket { display: grid; gap: 0.75rem; margin: 0 0 2rem; padding: 1rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
+  .bd-hoi { margin: 0 0 0.4rem; font-weight: 500; }
+  .bd-dau-nut, .bd-dieu-huong { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .bd-dau-nut [data-dau="khac"][aria-pressed="true"], .bd-dau-nut [data-dau="giong"][aria-pressed="true"] { background: var(--muc); color: #fff; }
+  .bd-dau-nut [data-dau=""][aria-pressed="true"] { background: var(--nen); color: var(--muc); }
+  .bd-dieu-huong { padding-top: 0.75rem; border-top: 1px solid var(--ke); }
+  .bd-so { min-width: 6.5rem; text-align: center; color: var(--phu); font-variant-numeric: tabular-nums; }
+  .bd-dieu-huong .xg-nut:disabled { opacity: 0.45; cursor: default; background: var(--nhan); }
+  .bd-rieng { margin: 0; font-size: 0.92rem; line-height: 1.6; }
+
+  .bd-phieu { max-width: 46rem; margin: 0 0 1.5rem; }
+  .bd-phieu h2 { font-size: 1.25rem; margin: 0 0 0.25rem; }
+  .bd-phieu-dan { margin: 0 0 0.75rem; color: var(--phu); font-size: 0.92rem; }
+  .bd-nhom { margin: 0 0 0.75rem; }
+  .bd-nhom h3 { margin: 0 0 0.35rem; font: 500 1rem/1.4 var(--serif); }
+  .bd-nhom ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .bd-nhom :global(button) { font: inherit; font-size: 0.92rem; min-height: 44px; padding: 0.3rem 0.85rem; color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 1.4rem; cursor: pointer; }
+  .bd-nhom :global(button:hover) { border-color: var(--lien-ket); }
+  .bd-nhom :global(button[aria-current="step"]) { border-color: var(--muc); box-shadow: inset 0 0 0 1px var(--muc); }
+  .bd-nhom :global(button:focus-visible) { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .bd-nhom:has(ul:empty) { display: none; }
+  .bd-doi { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin: 0 0 2rem; }
+  .bd-doi a { display: inline-flex; align-items: center; min-height: 44px; }
+</style>
+
+<script>
+  import { ghiLichSuXuong, SU_KIEN_THAY, urlXuong } from '../../../xuong/khung';
+  import { tenDayDu } from '../../../ten-da';
+  import { napDuLieu, napDungCu } from '../../../xuong/nap';
+  import { taoTheoDoiDo, type DungCuXuong, type MaXuong, type PhienDungCu, type VungXuong } from '../../../xuong/hop-dong';
+  import { buocCuaCap, capHopLe, urlBanDoi, docPhieu, docSoBuoc, ghiDau, tomTat, xoaPhieu, type Dau, type Phieu } from '../../../xuong/ban-doi';
+
+  type Dc = { ma: MaXuong; ten: string; bai: { ten: string; href: string } };
+  type DaNhe = { ten: string; tenViet?: string; mau: string; t: number[] };
+  const nd = JSON.parse(document.getElementById('bd-du-lieu')!.textContent!) as { dc: Dc[]; da: Record<string, DaNhe>; cap: [string, string][] };
+  const coTrang = new Set(Object.keys(nd.da));
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const q = new URLSearchParams(location.search);
+  const qa = q.get('a'), qb = q.get('b');
+
+  if (!capHopLe(qa, qb, coTrang)) {
+    // Ô chọn: điền sẵn đá đúng trong URL; nói rõ khi cặp không mở được.
+    const form = $<HTMLFormElement>('[data-form]');
+    const [sa, sb] = ['a', 'b'].map((k) => form.querySelector<HTMLSelectElement>(`select[name="${k}"]`)!);
+    if (qa && coTrang.has(qa)) sa.value = qa;
+    if (qb && coTrang.has(qb) && qb !== qa) sb.value = qb;
+    const bao = $('[data-bao-sai]');
+    if (qa || qb) {
+      bao.textContent = qa && qa === qb
+        ? 'Hai bên đang là cùng một đá. Chọn hai đá khác nhau.'
+        : 'Bàn đôi chỉ mở cho hai đá có trang đá trên site. Chọn lại hai đá.';
+      bao.hidden = false;
+    }
+    // Đã chọn đá thứ nhất: các cặp dễ nhầm của đá đó (deNham, cả hai chiều) thay cho danh sách cặp hay nhầm.
+    const capCua = $('[data-cap-cua]');
+    const hayNham = document.querySelector<HTMLElement>('[data-hay-nham]');
+    function veCapCua() {
+      const x = sa.value;
+      const ds = x ? nd.cap.flatMap(([p, r]) => (p === x ? [r] : r === x ? [p] : [])) : [];
+      capCua.hidden = ds.length === 0;
+      if (hayNham) hayNham.hidden = ds.length > 0;
+      if (!ds.length) return;
+      $('[data-cap-cua-tieu-de]').textContent = `Dễ nhầm với ${tenDayDu(nd.da[x])}`;
+      capCua.querySelector('ul')!.replaceChildren(...ds.map((y) => {
+        const li = document.createElement('li');
+        const el = document.createElement('a');
+        el.href = urlBanDoi(x, y);
+        el.textContent = tenDayDu(nd.da[y]);
+        li.append(el);
+        return li;
+      }));
+    }
+    sa.addEventListener('change', veCapCua);
+    veCapCua();
+    form.addEventListener('submit', (e) => {
+      if (sa.value && sa.value === sb.value) {
+        e.preventDefault();
+        bao.textContent = 'Hai bên đang là cùng một đá. Chọn hai đá khác nhau.';
+        bao.hidden = false;
+        sb.focus();
+      }
+    });
+  } else {
+    const a = qa!, b = qb!;
+    const A = nd.da[a], B = nd.da[b];
+    const coDl = { [a]: A.t, [b]: B.t };
+    const buoc = buocCuaCap(nd.dc, coDl, a, b);
+    let i = docSoBuoc(q.get('buoc'), buoc.length);
+    let phieu: Phieu = docPhieu(localStorage, a, b);
+
+    const linkDa = (slug: string, d: DaNhe) => {
+      const el = document.createElement('a');
+      el.href = `/da/${slug}/`;
+      el.textContent = tenDayDu(d);
+      return el;
+    };
+    $('[data-cap]').append(linkDa(a, A), ' và ', linkDa(b, B));
+    document.title = `Bàn đôi: ${tenDayDu(A)} và ${tenDayDu(B)} — Xưởng dụng cụ — Ngọc`;
+    $<HTMLAnchorElement>('[data-link-so-sanh]').href = `/so-sanh/?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`;
+    const ben = (nhan: string, d: DaNhe) => {
+      const s = document.createElement('span');
+      const ch = document.createElement('i');
+      ch.style.setProperty('--gem', d.mau);
+      s.append(ch, `${nhan}: ${tenDayDu(d)}`);
+      return s;
+    };
+    $('[data-hai-ben]').append(ben('Đặt', A), ben('So với', B));
+
+    const tieuDe = $('[data-tieu-de-buoc]');
+    if (buoc.length === 0) {
+      tieuDe.textContent = 'Chưa có dụng cụ cho cặp này';
+      $('[data-hai-ben]').hidden = true;
+      $('[data-co-buoc]').hidden = true;
+      const trong = $('[data-trong]');
+      trong.textContent = 'Bài viết chưa có số đo của cùng một dụng cụ cho cả hai đá, nên chưa đặt được hai đá cạnh nhau. Bảng so sánh vẫn đặt thông số hai đá cạnh nhau.';
+      trong.hidden = false;
+    } else {
+      const nhin = $('[data-vung-nhin]');
+      const vung: VungXuong = { nhin, num: $('[data-vung-num]'), viSao: $('[data-vung-visao]') };
+      const thay = $('[data-ban-dang-thay]');
+      const soBuoc = $('[data-so-buoc]');
+      const nutTruoc = $<HTMLButtonElement>('[data-truoc]');
+      const nutTiep = $<HTMLButtonElement>('[data-tiep]');
+      const nutDau = [...document.querySelectorAll<HTMLButtonElement>('[data-dau]')];
+      const linkRieng = $<HTMLAnchorElement>('[data-link-rieng]');
+      const linkBai = $<HTMLAnchorElement>('[data-link-bai]');
+      nhin.style.setProperty('--gem', A.mau);
+
+      nhin.addEventListener(SU_KIEN_THAY, (e) => {
+        const chu = (e as CustomEvent<string>).detail;
+        if (typeof chu === 'string' && thay.textContent !== chu) thay.textContent = chu;
+      });
+
+      // ---------- Phiếu ----------
+      function vePhieu() {
+        const t = tomTat(buoc, phieu);
+        for (const k of ['khac', 'giong', 'chua'] as const) {
+          const ul = document.querySelector<HTMLUListElement>(`[data-nhom="${k}"] ul`)!;
+          ul.replaceChildren(...t[k].map((dc) => {
+            const li = document.createElement('li');
+            const nut = document.createElement('button');
+            nut.type = 'button';
+            nut.textContent = dc.ten;
+            const j = buoc.indexOf(dc);
+            if (j === i) nut.setAttribute('aria-current', 'step');
+            nut.addEventListener('click', () => { denBuoc(j); tieuDe.focus({ preventScroll: true }); veSanKhau(); });
+            li.append(nut);
+            return li;
+          }));
+        }
+        $<HTMLButtonElement>('[data-xoa-phieu]').hidden = t.chua.length === buoc.length;
+        const dau = phieu[buoc[i].ma] ?? '';
+        for (const n of nutDau) n.setAttribute('aria-pressed', String(n.dataset.dau === dau));
+      }
+      for (const n of nutDau) {
+        n.addEventListener('click', () => {
+          phieu = ghiDau(localStorage, a, b, buoc[i].ma, (n.dataset.dau || null) as Dau | null);
+          vePhieu();
+        });
+      }
+      $('[data-xoa-phieu]').addEventListener('click', () => {
+        xoaPhieu(localStorage, a, b);
+        phieu = {};
+        vePhieu();
+        nutDau[0].focus();
+      });
+
+      // ---------- Dụng cụ (như gan() của [ma].astro, đá cố định: da = a, so = b) ----------
+      let phien: PhienDungCu | null = null;
+      let lanGan = 0;
+      let choDung: Promise<void> = Promise.resolve();
+      let theoDoi: ReturnType<typeof taoTheoDoiDo<unknown>> | null = null;
+
+      function choChu(tieu: string, chu: string) {
+        const p = document.createElement('p');
+        p.className = 'xg-nhin-cho';
+        const s1 = document.createElement('strong');
+        s1.textContent = tieu;
+        const s2 = document.createElement('span');
+        s2.textContent = chu;
+        p.append(s1, s2);
+        nhin.replaceChildren(p);
+      }
+
+      async function gan() {
+        const lan = ++lanGan;
+        const ma = buoc[i].ma;
+        let moKhoa: () => void = () => {};
+        try {
+          const [dc, duLieu] = await Promise.all([napDungCu(ma), napDuLieu()]);
+          if (lan !== lanGan) return;
+          const truoc = choDung;
+          choDung = new Promise<void>((r) => { moKhoa = r; });
+          await truoc;
+          if (lan !== lanGan) return;
+          theoDoi?.huy();
+          theoDoi = null;
+          phien?.huy();
+          phien = null;
+          nhin.replaceChildren();
+          vung.num.replaceChildren();
+          vung.viSao.replaceChildren();
+          thay.textContent = '';
+          const d = duLieu.theoSlug.get(a);
+          const s = duLieu.theoSlug.get(b) ?? null;
+          if (!dc) { choChu('Đang làm', 'Dụng cụ này chưa xong.'); return; }
+          if (!d || !s) { choChu('Chưa có dữ liệu', 'Không tìm thấy đá này trong dữ liệu.'); return; }
+          const ghi = (tom: string) => { ghiLichSuXuong(ma, a, b, tom); };
+          const td = dc.khaiDo ? taoTheoDoiDo((dc as Required<DungCuXuong>).khaiDo, ghi) : null;
+          theoDoi = td;
+          phien = await dc.gan(vung, {
+            da: d,
+            so: s,
+            duLieu,
+            baoTrangThai: (t, tom) => { td?.bao(t, tom); },
+            ghiDo: (tom) => { if (!td) ghi(tom); },
+            // Bàn đôi giữ cố định cặp: dụng cụ xin đổi đá thì không đổi.
+            doiDa: () => {},
+          });
+          if (lan !== lanGan) { phien.huy(); phien = null; }
+        } catch (err) {
+          console.error(err);
+          if (lan === lanGan) choChu('Không tải được', 'Kiểm tra mạng rồi tải lại trang.');
+        } finally {
+          moKhoa();
+        }
+      }
+
+      function denBuoc(j: number) {
+        i = Math.max(0, Math.min(buoc.length - 1, j));
+        const dc = buoc[i];
+        tieuDe.replaceChildren(Object.assign(document.createElement('small'), { textContent: `Bước ${i + 1}/${buoc.length}` }), dc.ten);
+        soBuoc.textContent = `Bước ${i + 1}/${buoc.length}`;
+        nutTruoc.disabled = i === 0;
+        nutTiep.disabled = i === buoc.length - 1;
+        nhin.setAttribute('aria-label', `Vùng nhìn của ${dc.ten.toLowerCase()}`);
+        linkRieng.href = urlXuong(dc.ma, a, b);
+        linkBai.href = dc.bai.href;
+        linkBai.textContent = dc.bai.ten;
+        const u = new URL(location.href);
+        if (i > 0) u.searchParams.set('buoc', String(i + 1)); else u.searchParams.delete('buoc');
+        history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+        vePhieu();
+        void gan();
+      }
+
+      const itChuyenDong = matchMedia('(prefers-reduced-motion: reduce)');
+      function veSanKhau() {
+        const r = tieuDe.getBoundingClientRect();
+        if (r.top >= 0 && r.top < innerHeight / 2) return;
+        scrollTo({ top: Math.max(0, r.top + scrollY - 12), behavior: itChuyenDong.matches ? 'instant' : 'smooth' });
+      }
+      nutTruoc.addEventListener('click', () => { denBuoc(i - 1); veSanKhau(); if (nutTruoc.disabled) nutTiep.focus(); });
+      nutTiep.addEventListener('click', () => { denBuoc(i + 1); veSanKhau(); if (nutTiep.disabled) nutTruoc.focus(); });
+
+      denBuoc(i);
+
+      // Như [ma].astro: sân khấu 3D báo context WebGL trở lại thì dựng lại dụng cụ.
+      document.querySelector('.xg-san')?.addEventListener('san-khau-phuc-hoi', (e) => {
+        e.preventDefault();
+        phien?.huy();
+        phien = null;
+        queueMicrotask(() => { void gan(); });
+      });
+      addEventListener('pagehide', (e) => {
+        if ((e as PageTransitionEvent).persisted) return;
+        theoDoi?.huy();
+        phien?.huy();
+        phien = null;
+      });
+    }
+  }
+</script>
