@@ -78,13 +78,12 @@ const MANH = /* glsl */ `
 precision highp isampler2D;
 precision highp usampler2D;
 #include <common>
-#include <cube_uv_reflection_fragment>
 ${BVHShaderGLSL.bvh_struct_definitions}
 ${BVHShaderGLSL.common_functions}
 ${BVHShaderGLSL.bvh_ray_functions}
 
 uniform BVH bvh;
-uniform sampler2D envMap;
+uniform samplerCube envMap;
 uniform float ior;
 uniform float uLech[ 6 ];
 uniform vec3 uTrong[ 6 ];
@@ -104,7 +103,7 @@ varying vec3 vViTri;
 varying vec3 vPhap;
 ${GLSL_DA_SAC}
 
-vec3 moiTruong( vec3 d ) { return textureCubeUV( envMap, d, 0.0 ).rgb; }
+vec3 moiTruong( vec3 d ) { return textureLod( envMap, d, 0.0 ).rgb; }
 // Nén đỉnh giữ sắc độ: c / (1 + max(c)/k), giá trị nhỏ gần như giữ nguyên, đèn chói không vượt k.
 vec3 nenDinh( vec3 c, float k ) { return c / ( 1.0 + max( max( c.r, c.g ), c.b ) / k ); }
 // Ánh sáng tia ló "thấy": lều sáng (trần sáng, ngang vừa, dưới tối, nên các giác sáng tối xen nhau) + đèn PMREM đã nén
@@ -221,17 +220,14 @@ export type KhucXaBvh = {
   dispose(): void;
 };
 
-/** Kích thước cube UV của texture PMREM (cùng công thức WebGLProgram.generateCubeUVSize của three r181). */
+/**
+ * Môi trường dùng được cho khúc xạ: texture PMREM của three r187 (cube texture có mipmap, `isPMREMTexture`).
+ * Trả bản định nghĩa cho shader (số mip lớn nhất), hoặc null khi không phải PMREM.
+ */
 function dinhNghiaCubeUV(t: THREE.Texture): Record<string, string> | null {
-  const h = (t.image as { height?: number } | undefined)?.height;
-  if (t.mapping !== THREE.CubeUVReflectionMapping || !h) return null;
-  const maxMip = Math.log2(h) - 2;
-  return {
-    ENVMAP_TYPE_CUBE_UV: '',
-    CUBEUV_TEXEL_WIDTH: String(1 / (3 * Math.max(2 ** maxMip, 7 * 16))),
-    CUBEUV_TEXEL_HEIGHT: String(1 / h),
-    CUBEUV_MAX_MIP: maxMip.toFixed(1),
-  };
+  const pm = t as THREE.Texture & { isPMREMTexture?: boolean };
+  if (pm.isPMREMTexture !== true || !t.mipmaps?.length) return null;
+  return { ENVMAP_MAX_LOD: (t.mipmaps.length - 1).toFixed(1) };
 }
 
 /**
