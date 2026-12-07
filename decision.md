@@ -24,6 +24,15 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 - **Khung xem trước (chủ dự án: ba nút chồng nhau che phần đọc):** chỉ nút chính "Mở trang …" dính đáy, một hàng rộng hết khung; "Bàn thẩm định" và "Xưởng dụng cụ" thành hai chip nhỏ nằm trong nội dung sau đoạn mô tả, dưới dòng "Thử với viên này".
 - **Dev server:** `astro.config.mjs` thêm `vite.server.watch.ignored` cho `.claude/**`, `.vercel/**`, `dist/**`: build trong worktree agent làm dev server nạp lại liên tục, không phục vụ được trang.
 
+### 2026-12-07 — Lấp bao thể cho 7 đá và nhân đôi cạnh giác của kunzite
+- **Thêm hàng "Bao thể, …" vào bảng "Nhận biết & kiểm định"** (khuôn malachite; `docBangKiemDinh` đọc hàng bảng khi bài không có mục `### Bao thể`, nên kính lúp, hiển vi ở Xưởng nhận ngay):
+  - **Hematite** và **onyx**: Johnson, McClure, DeGhionno, "Some Gemological Challenges in Identifying Black Opaque Gem Materials", G&G 32(4) 1996, tr. 253–256. Hematit: mép mỏng hiện đỏ dưới đèn xiên góc thấp. Onyx: dải nổi chênh nhau dưới ánh phản xạ; onyx đen nhuộm có khi chỉ lộ dải ở mép mỏng dưới đèn sợi quang.
+  - **Jet**: Whitby Museum, Jet FAQ: cấu trúc thớ gỗ, có khi thấy vòng năm, dưới kính hiển vi; lát mỏng 120 lần. Ghi rõ là kính hiển vi/lát mỏng, không phải lúp trên viên đánh bóng.
+  - **Chrysocolla**: G&G 51(1) 2015, GNI "Chrysocolla in Quartz" (đã có trong nguồn, tr. 89–90). Chỉ tả mẫu chrysocolla trong thạch anh ở Globe (Arizona), có ghi rõ mẫu.
+  - **Variscite**: Litvinenko và cộng sự, G&G 52(1) 2016, tr. 61–62 (ẩn tinh, mọc xen strengit, đôi khi lẫn thạch anh) + IGS (vân mạng nhện, "amatrix" ở Ely, Nevada). Không dùng "G&G Spring 2024 tr. 58": mục đó là GNI về buôn bán (Out of Our Mines), không tả bao thể, không thấy số trang.
+- **Bỏ qua, không có nguồn tả bao thể**: **pyrite** (bài G&G 1996 chỉ nói "vàng đồng dưới ánh phản xạ", quá mỏng), **uvarovite** (IGS chỉ nói đá "hiếm khi sạch", không tả bao thể). Không thêm hàng giữ chỗ vì hàng bảng nào cũng bị xuất thành bao thể thật.
+- **Kunzite, nhân đôi cạnh giác: không thêm.** Chỉ có bằng chứng gián tiếp: The Gemology Project ghi diopside "nhân đôi cạnh sau mạnh hơn" (trong bảng tách hiddenite, không phải kunzite); gemdat ghi 0,005 mm/mm nhưng không dẫn nguồn. Thêm chữ "nhân đôi" vào bài sẽ bật `nhanDoi` cho 3D, nên chờ nguồn trực tiếp. Bài hiddenite (cùng loài) cũng không có câu này.
+
 ### 2026-12-07 — Làm các việc trong HANDOFF "Việc cần làm (cho phiên sau)" (chủ dự án: "làm hết", xong thì push main)
 - **Việc 1, "Page already revealed":** đã kiểm trên Chrome thật (bản chạy thật): chuyển trang có view transition (`pageswap` có `viewTransition`), console không có lỗi này. Lỗi chỉ do khung trình duyệt kiểm thử không vẽ khung hình. **Giữ** `@view-transition` cả site, không thu hẹp.
 - **Việc 2 (góp ý game) và việc 3 (xoá localStorage cũ):** không làm. Việc 2 chờ chủ dự án chơi thử. Việc 3 có điều kiện "sau vài tuần IndexedDB chạy không lỗi" mà IndexedDB mới lên hôm nay, và xoá là không đảo ngược được.
