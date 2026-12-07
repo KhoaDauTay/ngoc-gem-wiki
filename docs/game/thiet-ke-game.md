@@ -41,7 +41,7 @@ Thay luật "nghi vấn không khớp tự bị gạch" của V12–V14 (chủ d
 
 - **(a) Game không tự gạch.** Đo xong, sổ chỉ ghi kết quả đo (dòng ngắn, ≤ 10 từ; dòng bao thể và dấu vết ≤ 14 từ), dòng mới nhất lên đầu. Không có dòng "gạch N", "còn khả năng", "không khớp".
 - **(b) Người chơi tự loại.** Mỗi thẻ nghi vấn có số + tên, nút "Chọn" và nút "Loại" (bật tắt, `aria-pressed`). Loại chỉ là ghi nháp, không ảnh hưởng điểm. Phím 1–6 tới thẻ, Delete hoặc x bật tắt Loại.
-- **(c) Bảng số tham chiếu.** Dưới thẻ có bảng: hàng "Mẫu" (kết quả đo) và một hàng mỗi nghi vấn, **chỉ cột của kênh đã đo**, số lấy từ `doan` của bài (không câu nguồn). Không tô màu, không ký hiệu khớp: người chơi tự so.
+- **(c) Bảng số tham chiếu.** Dưới thẻ có bảng: hàng "Mẫu" (kết quả đo) và hàng của **nghi vấn đang chọn** (chưa chọn thì một dòng "Chọn một nghi vấn để xem số trong bài."; 2026-12-07, chủ dự án: bảng cả bốn đá làm một lần thả cốc là lọc ngay), **chỉ cột của kênh đã đo**, số lấy từ `doan` của bài (không câu nguồn). Không tô màu, không ký hiệu khớp: người chơi tự so.
 - **(d) Kết luận hai bước.** "Chọn" một thẻ, rồi nút dính đáy "Đóng dấu: X". Sai lần đầu chỉ báo "Sai: không phải X." và "Còn 1 lần."; không gợi ý dụng cụ, không link; thẻ X tự chuyển sang Loại (là kết quả của lần chọn, không phải game giải hộ). Sai lần hai: trả mẫu.
 - **(e) Nguồn gốc giữ như V14** (đúng loài mới mở; một lần chọn; gửi phòng lab là kết luận đúng khi chưa đủ căn cứ). Sai nguồn gốc vẫn giữ điểm loài.
 - **(f) Nguồn chỉ ở bài.** Game (mọi chế độ) không in nguồn sách, chỉ một link tới bài; `du-lieu.json` không có trường `nguon`.

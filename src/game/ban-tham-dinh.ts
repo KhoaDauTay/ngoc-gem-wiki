@@ -2659,7 +2659,10 @@ export async function khoiDongBan(goc: HTMLElement) {
     if (focus) nut.focus();
   }
 
-  /** Bảng số: hàng Mẫu (kết quả đo) + mỗi nghi vấn; chỉ cột của kênh đã đo; không tô màu, không ký hiệu khớp. */
+  /**
+   * Bảng số: hàng Mẫu (kết quả đo) + số trong bài của nghi vấn đang chọn; chỉ cột của kênh đã đo; không tô màu, không
+   * ký hiệu khớp. Chỉ một nghi vấn mỗi lúc (góp ý chủ dự án 2026-12-07): bảng cả bốn đá làm một lần đo là lọc ngay.
+   */
   function veBangSo() {
     const st = tt();
     const cot = [...new Set(st.thuTu.map(cotCua).filter((c): c is string => !!c && c in TEN_COT))];
@@ -2669,13 +2672,15 @@ export async function khoiDongBan(goc: HTMLElement) {
       return;
     }
     const maCua = (c: string) => st.thuTu.find((m) => cotCua(m) === c)!;
+    const dangChon = st.chon ? st.ca.nghiVan.find((d) => d.slug === st.chon) ?? null : null;
     const bang = tao('table', { class: 'bt-bang-so' },
-      tao('caption', { class: 'visually-hidden' }, 'Số đo của mẫu và số liệu trong bài của từng nghi vấn'),
+      tao('caption', { class: 'visually-hidden' }, 'Số đo của mẫu và số liệu trong bài của nghi vấn đang chọn'),
       tao('thead', {}, tao('tr', {}, tao('th', { scope: 'col' }, 'Đá'), ...cot.map((c) => tao('th', { scope: 'col', 'data-cot': c }, TEN_COT[c])))),
       tao('tbody', {},
         tao('tr', { class: 'bt-hang-mau' }, tao('th', { scope: 'row' }, 'Mẫu'), ...cot.map((c) => tao('td', {}, giaTriMau(c, st.thuTu, st.ca.quanSat, dc)))),
-        ...st.ca.nghiVan.map((d) => tao('tr', st.loaiTay.has(d.slug) || st.doanSai.includes(d.slug) ? { 'data-loai': '' } : {},
-          tao('th', { scope: 'row' }, d.ten), ...cot.map((c) => tao('td', {}, oNghiVan(d, maCua(c))))))));
+        ...(dangChon
+          ? [tao('tr', {}, tao('th', { scope: 'row' }, dangChon.ten), ...cot.map((c) => tao('td', {}, oNghiVan(dangChon, maCua(c)))))]
+          : [tao('tr', { class: 'bt-hang-goi-y' }, tao('td', { colspan: String(cot.length + 1) }, 'Chọn một nghi vấn để xem số trong bài.'))])));
     bangSoEl.hidden = false;
     bangSoEl.replaceChildren(tao('div', { class: 'bt-cuon', tabindex: '0', role: 'region', 'aria-label': 'Bảng số, cuộn ngang được' }, bang));
     ganTieuDePhanCuc(bangSoEl);

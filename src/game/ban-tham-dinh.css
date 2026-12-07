@@ -263,6 +263,7 @@
 .bt-bang-so table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .bt-bang-so th, .bt-bang-so td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--ke); text-align: left; vertical-align: top; }
 .bt-bang-so thead th { font-weight: 500; color: var(--phu); }
+.bt-hang-goi-y td { color: var(--phu); }
 .bt-bang-so tbody th { font-weight: 500; }
 .bt-bang-so .bt-hang-mau { background: var(--ban-giay); }
 .bt-bang-so tr[data-loai] th { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--phu); }

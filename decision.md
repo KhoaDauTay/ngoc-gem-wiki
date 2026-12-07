@@ -4,6 +4,11 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-07 — Bàn thẩm định: bảng số chỉ hiện nghi vấn đang chọn (chủ dự án góp ý)
+- **Vấn đề:** người chơi thả đá vào đủ bốn cốc chất lỏng nặng, bảng số hiện khoảng tỷ trọng của cả bốn nghi vấn ngay dưới, đối một lượt là ra đáp án.
+- **Đã thử rồi bỏ:** giới hạn lượt đo mỗi mẫu. Chủ dự án chỉ ra: chỉ một cốc đầu cùng bảng bốn đá đã đủ lọc, nên chặn số lượt không giải quyết.
+- **Chốt (theo chủ dự án):** bảng số giữ hàng Mẫu, chỉ thêm hàng của nghi vấn đang chọn; chưa chọn thì một dòng nhắc. Người chơi phải nghĩ tới một đá rồi mới xem số trong bài của đá đó. Màn kết vẫn hiện đủ bảng đối chiếu (đã kết luận xong). Áp dụng cho mọi cột, không riêng tỷ trọng, để luật như nhau.
+
 ### 2026-12-07 — Đợt B (docs/nang-cap/thu-vien.md): kho lớn sang IndexedDB (idb-keyval)
 - **Kho chuyển:** sổ Lịch sử `ngoc-lich-su` (mọi ca, lượt, lần đo; docLichSu/ghiMau đọc ghi trong sổ này), hồ sơ mẫu vật `ngoc-ho-so`, phiếu bàn đôi `ngoc-ban-doi`, phiếu bàn phân cấp `ngoc-phieu-phan-cap`. Giữ localStorage: tiến độ điểm, tuỳ chọn, cờ hướng dẫn, đếm ca tập, Sổ mẫu (≤ 107 dòng), bậc 3D, khay bàn phân loại. Khoá cũ V15 `ngoc-pkd-lich-su` vẫn chỉ đọc từ localStorage để chuyển vào sổ.
 - **Một lớp `src/game/kho-lon.ts`, API kiểu Storage đồng bộ:** đọc từ RAM, ghi vào RAM ngay rồi gộp ghi IndexedDB sau 120 ms (một giao dịch `setMany`), ghi ngay khi ẩn tab hay `pagehide`. luu.ts chỉ đổi hai khoá sang kho này; ban-doi.ts nhận kho qua tham số như cũ (trang truyền `khoLon` thay `localStorage`). Không phải sửa chỗ gọi `docSo`, `ghiDoXuong`…; chỉ trang đọc lúc tải thêm `await napKho()`.
