@@ -7,7 +7,7 @@ export const URL_BAN_DOI = '/phong-kiem-dinh/xuong/ban-doi/';
 export const urlBanDoi = (a: string, b: string) =>
   `${URL_BAN_DOI}?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`;
 
-/** Khoá localStorage của mọi phiếu bàn đôi (riêng, không chung Lịch sử). */
+/** Khoá của mọi phiếu bàn đôi (riêng, không chung Lịch sử). Nằm trong kho lớn (IndexedDB, game/kho-lon.ts). */
 export const KHOA_BAN_DOI = 'ngoc-ban-doi';
 
 /**
@@ -22,7 +22,7 @@ export type Dau = 'khac' | 'giong';
 export type Phieu = Record<string, Dau>;
 type Kho = { v: 1; cap: Record<string, { dau: Phieu; luc: number }> };
 
-/** Kho kiểu localStorage (test truyền bản giả). */
+/** Kho kiểu localStorage: trang truyền khoLon (kho-lon.ts), test truyền bản giả. */
 export type KhoChu = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Giữ tối đa bấy nhiêu cặp, bỏ cặp cũ nhất. */
@@ -108,6 +108,19 @@ export function ghiDau(kho: KhoChu, a: string, b: string, ma: string, dau: Dau |
   }
   try { kho.setItem(KHOA_BAN_DOI, JSON.stringify(k)); } catch { /* chế độ riêng tư, đầy bộ nhớ */ }
   return phieu;
+}
+
+/**
+ * Gộp hai bản kho (chuỗi JSON) khi hai tab cùng ghi: mỗi cặp lấy bản có `luc` mới hơn, hoà thì bản `ram`. Cặp chỉ một
+ * bên có thì giữ (bản gộp không xoá được cặp vừa xoá ở tab kia: chấp nhận, xoá phiếu hiếm). Giữ TOI_DA_CAP cặp mới nhất.
+ */
+export function hopNhatBanDoi(nen: string, ram: string): string {
+  const doc = (s: string) => docKho({ getItem: () => s, setItem: () => {} });
+  const a = doc(nen).cap, b = doc(ram).cap;
+  const cap: Kho['cap'] = { ...a };
+  for (const [k, v] of Object.entries(b)) if (!cap[k] || !(cap[k].luc > v.luc)) cap[k] = v;
+  const ds = Object.entries(cap).sort((x, y) => y[1].luc - x[1].luc).slice(0, TOI_DA_CAP);
+  return JSON.stringify({ v: 1, cap: Object.fromEntries(ds) } satisfies Kho);
 }
 
 /** Xoá phiếu của cặp. */

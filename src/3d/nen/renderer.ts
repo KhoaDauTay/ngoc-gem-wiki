@@ -19,10 +19,12 @@
 // ?debug=mat-context: sau khung đầu, mất context một lần rồi trả (WEBGL_lose_context), mỗi lần nạp trang một lần.
 // v7 3D-6: trước khung đầu chỉ biên dịch vật đang hiện (bienDichPhanHien), không compileAsync cả cảnh (biên dịch đồng
 // bộ mọi dụng cụ ẩn, phần lớn thời gian chuẩn bị ở 375); đổi bậc chờ phần đầu của chuanBiCanh, phần nền chạy sau.
+// Đợt B (thư viện): ?debug=gui nạp động go-loi.ts (stats-gl + lil-gui, chunk riêng) và bao lượt ve() bằng truocVe/sauVe.
 import * as THREE from 'three';
 import type { Bac, NguCanh, PhanCanh } from '../hop-dong';
 import { bacDuoi, duocTuHa, ghiBac, giamChuyenDong } from './kha-nang';
 import { bienDichPhanHien, chuanBiCanh, taoHud, type Hud } from '../hieu-nang';
+import type { CongCuGoLoi } from './go-loi';
 
 export type TuyChonNguCanh = {
   bac: Bac;
@@ -83,6 +85,14 @@ const MS_CHO_BAC = 2500;
 const debugHieuNang = () => {
   try {
     return new URLSearchParams(location.search).get('debug') === 'hieu-nang';
+  } catch {
+    return false;
+  }
+};
+
+const debugGui = () => {
+  try {
+    return new URLSearchParams(location.search).get('debug') === 'gui';
   } catch {
     return false;
   }
@@ -296,7 +306,9 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
     if (bongCan) renderer.shadowMap.needsUpdate = true;
     renderer.info.reset();
     hud?.truocVe();
+    goLoi?.truocVe();
     ve();
+    goLoi?.sauVe();
     hud?.sauVe(lien ? dtTho : 0);
     canVe = false;
     bongCan = false;
@@ -360,6 +372,21 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
     }, 5000);
   }
 
+  let goLoi: CongCuGoLoi | null = null;
+  if (debugGui()) {
+    import('./go-loi').then(
+      ({ taoCongCuGoLoi }) => {
+        if (daHuy) return;
+        goLoi = taoCongCuGoLoi({
+          khung, renderer, canh, layBac: () => bac, datBac, yeuCauVe: () => { canVe = true; },
+          giuVe: (id, bat) => nc.giuVe(id, bat),
+        });
+        canVe = true;
+      },
+      (e) => console.info('[go-loi] không nạp được công cụ gỡ lỗi', e),
+    );
+  }
+
   const nc: NguCanhDayDu = {
     renderer, canh, may, canvas, bac, giam, nhe: bac === 'thap',
     yeuCauVe() { canVe = true; },
@@ -402,6 +429,8 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
       window.clearInterval(henDebug);
       hud?.huy();
       hud = null;
+      goLoi?.huy();
+      goLoi = null;
       ro.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', khiDoiTab);

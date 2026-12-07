@@ -1,7 +1,10 @@
-// Lưu tiến độ trong localStorage. Mọi lần đọc/ghi bọc try/catch: chế độ riêng tư, bộ nhớ đầy hay
+// Lưu tiến độ trong localStorage (sổ Lịch sử, hồ sơ mẫu vật: IndexedDB qua kho-lon.ts). Mọi lần đọc/ghi bọc try/catch: chế độ riêng tư, bộ nhớ đầy hay
 // trình duyệt chặn lưu trữ thì game vẫn chạy, chỉ nhớ trong phiên (biến trong bộ nhớ).
 import type { HinhThuc, KetLuanNguonGoc } from './ban';
 import { urlLamLai } from './lien-ket-url';
+import { khoLon, napKho } from './kho-lon';
+// Sổ Lịch sử và hồ sơ mẫu vật nằm trong kho lớn (IndexedDB, kho-lon.ts); trang đọc chúng lúc tải gọi `await napKho()`.
+export { napKho };
 export type CheDo = 'kiemDinh' | 'thatGia' | 'thuatNgu' | 'nguonGoc';
 export type TienDo = {
   diem: number;
@@ -115,8 +118,9 @@ export function ghiPhimSo(bat: boolean) {
 // ---------- V15: ca đang chơi, Sổ mẫu, lịch sử kiểm định, cờ hướng dẫn (v15-chot.md mục 3.4) ----------
 // Mọi đọc/ghi bọc try/catch như phần trên: bị chặn hay đầy bộ nhớ thì chỉ nhớ trong phiên.
 
-type Kho = 'local' | 'session';
-const khoLuu = (kho: Kho) => (kho === 'local' ? localStorage : sessionStorage);
+/** 'lon': kho lớn (IndexedDB, RAM đồng bộ; không có IndexedDB thì chính localStorage). */
+type Kho = 'local' | 'session' | 'lon';
+const khoLuu = (kho: Kho) => (kho === 'local' ? localStorage : kho === 'lon' ? khoLon : sessionStorage);
 /** Đọc JSON từ kho lưu; lỗi hay rỗng thì trả null. */
 function docJson(kho: Kho, khoa: string): unknown {
   try {
@@ -358,7 +362,7 @@ function boMoLaiTra(b: BanGhi): BanGhi {
 function ghiSo(so: SoChung): boolean {
   soPhien = so;
   let ds = so.ds;
-  while (!ghiJson('local', KHOA_SO, { ...so, ds })) {
+  while (!ghiJson('lon', KHOA_SO, { ...so, ds })) {
     if (ds.length <= 1) return false;
     ds = ds.slice(Math.ceil(ds.length / 2));
   }
@@ -374,7 +378,7 @@ function ghep(cu: BanGhi[], moi: BanGhi[]): BanGhi[] {
 
 /** Đọc sổ thô (có `daChuyen`), chuyển dữ liệu cũ nếu chưa chuyển. */
 function docSoDayDu(): SoChung {
-  const v = docJson('local', KHOA_SO) as Partial<SoChung> | null;
+  const v = docJson('lon', KHOA_SO) as Partial<SoChung> | null;
   let so: SoChung = v && v.phienBan === 1 && Array.isArray(v.ds)
     ? { phienBan: 1, ds: v.ds.filter(banGhiHopLe).map(boMoLaiTra), daChuyen: Array.isArray(v.daChuyen) ? v.daChuyen.filter(laChuoi) : [] }
     : soPhien ? { ...soPhien, ds: [...soPhien.ds], daChuyen: [...soPhien.daChuyen] } : { phienBan: 1, ds: [], daChuyen: [] };
@@ -387,6 +391,27 @@ function docSoDayDu(): SoChung {
   }
   return so;
 }
+
+/**
+ * Gộp hai bản sổ (chuỗi JSON): bản trong IndexedDB do tab khác ghi và bản trong RAM chưa ghi xuống. Dòng cùng id lấy
+ * bản `ram`, `daChuyen` hợp lại. Một bản hỏng thì lấy bản kia.
+ */
+export function hopNhatSo(nen: string, ram: string): string {
+  const doc = (s: string): SoChung | null => {
+    try {
+      const v = JSON.parse(s) as Partial<SoChung> | null;
+      return v && v.phienBan === 1 && Array.isArray(v.ds)
+        ? { phienBan: 1, ds: v.ds.filter(banGhiHopLe), daChuyen: Array.isArray(v.daChuyen) ? v.daChuyen.filter(laChuoi) : [] }
+        : null;
+    } catch {
+      return null;
+    }
+  };
+  const a = doc(nen), b = doc(ram);
+  if (!a || !b) return b ? ram : a ? nen : ram;
+  return JSON.stringify({ phienBan: 1, ds: ghep(a.ds, b.ds), daChuyen: [...new Set([...a.daChuyen, ...b.daChuyen])] });
+}
+khoLon.datHopNhat(KHOA_SO, hopNhatSo);
 
 /** Toàn bộ sổ, cũ trước mới sau. Đã chuyển dữ liệu cũ. */
 export function docSo(): BanGhi[] {
@@ -491,6 +516,8 @@ export function ghiMau(m: MauDaQua): void {
 export function xoaLichSu(): void {
   soPhien = null;
   soMauPhien = {};
+  xoaKhoa('lon', KHOA_SO);
+  // Người dùng chủ động xoá: bỏ cả bản localStorage giữ lại từ lúc chuyển sang IndexedDB, để khỏi hiện lại.
   xoaKhoa('local', KHOA_SO);
   xoaKhoa('local', KHOA_LICH_SU_CU);
   xoaKhoa('local', KHOA_SO_MAU);
@@ -616,7 +643,7 @@ export function demThamDinh(choiDuoc: Iterable<string>, daQua: Set<string> = daT
 }
 
 // --- Hồ sơ mẫu vật (review-san-pham.md 3.1): một đá, nhiều phép đo ở Xưởng, một phiếu ---
-// Một hồ sơ một lúc (localStorage). Đóng hồ sơ thì thôi ghi nhưng còn xem được ở /phong-kiem-dinh/ho-so/ tới khi mở hồ
+// Một hồ sơ một lúc (kho lớn: IndexedDB, kho-lon.ts). Đóng hồ sơ thì thôi ghi nhưng còn xem được ở /phong-kiem-dinh/ho-so/ tới khi mở hồ
 // sơ khác. Mỗi dụng cụ giữ lần đọc cuối: `doc` = câu kết quả người dùng tự đọc (câu Lịch sử của dụng cụ), số đọc
 // (cs, tt, ttTu–ttDen) khi dụng cụ báo. Không chấm, không lưu số bài.
 export type PhepDoHoSo = { doc: string; luc: number; cs?: number; tt?: number; ttTu?: number; ttDen?: number };
@@ -654,10 +681,10 @@ export function hoSoHopLe(v: unknown): HoSoMau | null {
 
 /** Hồ sơ gần nhất (đang mở hay đã đóng); null khi chưa có. */
 export function docHoSo(): HoSoMau | null {
-  return hoSoPhien ?? hoSoHopLe(docJson('local', KHOA_HO_SO));
+  return hoSoPhien ?? hoSoHopLe(docJson('lon', KHOA_HO_SO));
 }
 function ghiHoSo(h: HoSoMau): HoSoMau {
-  hoSoPhien = ghiJson('local', KHOA_HO_SO, h) ? null : h;
+  hoSoPhien = ghiJson('lon', KHOA_HO_SO, h) ? null : h;
   return h;
 }
 

@@ -327,3 +327,23 @@ test('hồ sơ mẫu vật: link chia sẻ mã hoá rồi giải được, chữ
   const la = btoa(JSON.stringify({ v: 1, d: 'ruby', m: 1, p: { 'khuc-xa-ke': { doc: 'x', luc: 1, cs: 'abc' }, '../x': { doc: 'y', luc: 1 } } }));
   assert.deepEqual(L.giaiMaHoSo(la)?.phepDo, { 'khuc-xa-ke': { doc: 'x', luc: 1 } });
 });
+
+test('hopNhatSo: gộp sổ hai tab theo id, bản RAM thắng khi trùng id, daChuyen hợp lại, bản hỏng thì lấy bản kia', () => {
+  const b = (id: string, cuoi: number, tom = id) => ({ id, tro: 'xuong', luc: cuoi, cuoi, ket: 'do', tom });
+  const nen = JSON.stringify({ phienBan: 1, ds: [b('a', 1), b('c', 3, 'c cũ')], daChuyen: ['ngoc-pkd-lich-su'] });
+  const ram = JSON.stringify({ phienBan: 1, ds: [b('b', 2), b('c', 4, 'c mới')], daChuyen: [] });
+  const g = JSON.parse(L.hopNhatSo(nen, ram));
+  assert.deepEqual(g.ds.map((x: { id: string }) => x.id), ['a', 'b', 'c']);
+  assert.equal(g.ds[2].tom, 'c mới');
+  assert.deepEqual(g.daChuyen, ['ngoc-pkd-lich-su']);
+  assert.equal(L.hopNhatSo('{hỏng', ram), ram);
+  assert.equal(L.hopNhatSo(nen, 'null'), nen);
+});
+
+test('không có IndexedDB (node): sổ và hồ sơ ghi thẳng localStorage như trước, napKho xong ngay', async () => {
+  await L.napKho();
+  L.ghiBanGhi({ tro: 'thuat-ngu', ket: 'xong', tom: '1/10 đúng' });
+  assert.equal(docSoTho().ds.length, 1);
+  L.moHoSo('hong-ngoc', GOC);
+  assert.equal(JSON.parse(kho.getItem('ngoc-ho-so') ?? 'null')?.da, 'hong-ngoc');
+});

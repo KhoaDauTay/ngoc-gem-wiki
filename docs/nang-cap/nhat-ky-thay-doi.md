@@ -140,10 +140,19 @@ Làm theo báo cáo review sản phẩm (`docs/nang-cap/review-san-pham.md`).
 - Cài `typescript`, `@astrojs/check`, `@types/node`, `@types/three` (chỉ lúc phát triển). Lệnh mới `npm run kieu`.
 - Lần chạy đầu 458 lỗi, phần lớn do thiếu khai báo kiểu; sửa hết còn 0. Một lỗi thật: tuỳ chọn `maxLeafSize` của three-mesh-bvh không tồn tại nên vốn bị bỏ qua; bỏ đi, hình 3D không đổi.
 
+## Thư viện đợt A và B (theo docs/nang-cap/thu-vien.md)
+- **Chuyển trang:** cả site hoà mờ ngắn giữa hai trang (View Transitions, không thêm gói). Từ kho vào trang đá thì icon và tên đá bay lên đầu trang. Người bật giảm chuyển động thì không có hiệu ứng.
+- **Kho:** đổi thư mục, kiểu xem, cách xếp, bật/tắt xem trước, chọn đá thì hoà mờ; gõ lọc vẫn cập nhật thẳng.
+- **Hộp Mục lục, chú giải thuật ngữ:** hiện/ẩn hoà mờ. **Thanh tiến độ đọc** 3px ở đỉnh trang đá (màu đá) và trang chủ đề.
+- **Lưu trữ:** Lịch sử, hồ sơ mẫu vật, phiếu bàn đôi, phiếu bàn phân cấp chuyển sang IndexedDB (`idb-keyval`, `src/game/kho-lon.ts`), tự chép dữ liệu cũ, giữ bản localStorage; nhiều tab tự đồng bộ.
+- **Gỡ lỗi 3D:** `?debug=gui` hiện FPS, thời gian CPU/GPU (`stats-gl`) và bảng chỉnh bậc, độ sáng, tán sắc, lượt nảy (`lil-gui`); chỉ tải khi có cờ.
+- **Không dùng troika-three-text:** không đọc được font woff2 của site, thiếu font thì tải từ CDN; chữ canvas hiện đã đủ sắc.
+
 ## Còn treo
 - Chưa xem bản deploy v8.6.
 - Chưa chụp ảnh mẫu 3D để so sánh.
 - 17 đá chưa có bao thể vì chưa có nguồn.
 - Lỗi kéo sợi chỉ ở khúc xạ kế chưa tái hiện được.
 - Hồ sơ mẫu vật chưa dùng cho mẫu của ca kiểm định.
+- Chuyển trang in "Page already revealed" ở console trong khung trình duyệt kiểm thử; chưa thấy trên Chrome thường. Nếu có thì thu hẹp lại về kho và trang đá (`Base.astro`).
 - Bàn đôi chưa có thử độ cứng, bút thử kim cương, hộp so màu (ba dụng cụ chỉ vẽ một đá).

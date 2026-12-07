@@ -74,6 +74,7 @@ const loatDau = loTrinh ? undefined : (await loatChua('chuDe', entry.id))[0];
 const docTiep = await baiDocTiep(dsKhu, entry.id);
 ---
 <Base title={`${data.ten} — Ngọc`} description={data.moTa}>
+  <div class="tien-do-doc" aria-hidden="true"></div>
   <article class="wrap" data-bo-anh>
     <header class:list={['dau', kieuBia && `bia-${kieuBia}`]}>
       <div class="chu">

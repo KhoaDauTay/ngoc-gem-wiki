@@ -376,10 +376,11 @@ const soMoKhac = moAll.length - khoiMo.length;
 
 <script>
   import {
-    daThamDinh, demThamDinh, docCo, docLichSu, docSo, docSoMau, docTienDo, xoaLichSu, TEN_TRO,
+    daThamDinh, demThamDinh, docCo, docLichSu, docSo, docSoMau, docTienDo, napKho, xoaLichSu, TEN_TRO,
     type BanGhi, type CheDo, type LoaiTro,
   } from '../game/luu';
   import { urlCaMoi, urlXuong } from '../game/lien-ket-url';
+  import { SU_KIEN_DOI } from '../game/kho-lon';
   import { gomTheoDa, gopLienNhau, laBoDo, thoiGianTuongDoi, tomNgan, type TheDa } from '../game/lich-su-theo-da';
   import type { MaXuong } from '../xuong/hop-dong';
 
@@ -862,6 +863,10 @@ const soMoKhac = moAll.length - khoiMo.length;
   // Quay lại bằng nút Back (bfcache) hay tab khác vừa ghi: vẽ lại theo dữ liệu mới.
   addEventListener('pageshow', (e) => { if (e.persisted) ve(); });
   addEventListener('storage', (e) => { if (!e.key || e.key.startsWith('ngoc-')) ve(); });
+  // Sổ nằm trong IndexedDB: tab khác ghi thì kho-lon.ts báo sự kiện này (localStorage không còn bắn `storage` cho sổ).
+  addEventListener(SU_KIEN_DOI, () => ve());
   capNhatUrl();
+  // Chờ nạp sổ từ IndexedDB rồi mới vẽ, để khỏi chớp "chưa có" trước khi dữ liệu tới.
+  await napKho();
   ve();
 </script>

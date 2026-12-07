@@ -1,7 +1,7 @@
 ---
 // Bàn đôi (review-san-pham.md mục 3.5): một cặp đá qua chuỗi dụng cụ Xưởng, mỗi bước là dụng cụ ở chế độ "So với…"
 // (trái a, phải b). Dụng cụ dựng bằng napDungCu như [ma].astro, không viết lại. Thứ tự cố định theo DANH_MUC, không xếp
-// theo khả năng tách cặp; người dùng tự đánh dấu "Thấy khác / Không thấy khác", phiếu lưu localStorage (ban-doi.ts).
+// theo khả năng tách cặp; người dùng tự đánh dấu "Thấy khác / Không thấy khác", phiếu lưu trong kho lớn (IndexedDB, kho-lon.ts; ban-doi.ts).
 // URL ?a=&b=[&buoc=]. Thiếu hay sai cặp thì hiện ô chọn hai đá, cặp gợi ý lấy từ deNham.
 import { getCollection } from 'astro:content';
 import Base from '../../../layouts/Base.astro';
@@ -203,7 +203,11 @@ const json = JSON.stringify(nhung).replace(/</g, '\\u003c');
   import { tenDayDu } from '../../../ten-da';
   import { napDuLieu, napDungCu } from '../../../xuong/nap';
   import { taoTheoDoiDo, type DungCuXuong, type MaXuong, type PhienDungCu, type VungXuong } from '../../../xuong/hop-dong';
-  import { buocCuaCap, capHopLe, urlBanDoi, docPhieu, docSoBuoc, ghiDau, tomTat, xoaPhieu, type Dau, type Phieu } from '../../../xuong/ban-doi';
+  import { buocCuaCap, capHopLe, urlBanDoi, docPhieu, docSoBuoc, ghiDau, hopNhatBanDoi, KHOA_BAN_DOI, tomTat, xoaPhieu, type Dau, type Phieu } from '../../../xuong/ban-doi';
+  import { khoLon, napKho, SU_KIEN_DOI } from '../../../game/kho-lon';
+
+  // Phiếu bàn đôi trong IndexedDB: hai tab cùng đánh dấu thì gộp theo cặp.
+  khoLon.datHopNhat(KHOA_BAN_DOI, hopNhatBanDoi);
 
   type Dc = { ma: MaXuong; ten: string; bai: { ten: string; href: string } };
   type DaNhe = { ten: string; tenViet?: string; mau: string; t: number[] };
@@ -261,7 +265,8 @@ const json = JSON.stringify(nhung).replace(/</g, '\\u003c');
     const coDl = { [a]: A.t, [b]: B.t };
     const buoc = buocCuaCap(nd.dc, coDl, a, b);
     let i = docSoBuoc(q.get('buoc'), buoc.length);
-    let phieu: Phieu = docPhieu(localStorage, a, b);
+    await napKho();
+    let phieu: Phieu = docPhieu(khoLon, a, b);
 
     const linkDa = (slug: string, d: DaNhe) => {
       const el = document.createElement('a');
@@ -329,15 +334,21 @@ const json = JSON.stringify(nhung).replace(/</g, '\\u003c');
       }
       for (const n of nutDau) {
         n.addEventListener('click', () => {
-          phieu = ghiDau(localStorage, a, b, buoc[i].ma, (n.dataset.dau || null) as Dau | null);
+          phieu = ghiDau(khoLon, a, b, buoc[i].ma, (n.dataset.dau || null) as Dau | null);
           vePhieu();
         });
       }
       $('[data-xoa-phieu]').addEventListener('click', () => {
-        xoaPhieu(localStorage, a, b);
+        xoaPhieu(khoLon, a, b);
         phieu = {};
         vePhieu();
         nutDau[0].focus();
+      });
+      // Tab khác đánh dấu cùng cặp: đọc lại phiếu.
+      addEventListener(SU_KIEN_DOI, (e) => {
+        if ((e as CustomEvent<{ khoa: string }>).detail?.khoa !== KHOA_BAN_DOI) return;
+        phieu = docPhieu(khoLon, a, b);
+        vePhieu();
       });
 
       // ---------- Dụng cụ (như gan() của [ma].astro, đá cố định: da = a, so = b) ----------

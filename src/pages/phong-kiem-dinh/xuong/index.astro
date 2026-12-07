@@ -154,6 +154,7 @@ const nhung = {
 <script>
   import { docUrl, ghiUrl, ganOChonDa, ganDayXuong, luc, type DaChon } from '../../../xuong/khung';
   import { tenDayDu } from '../../../ten-da';
+  import { napKho } from '../../../game/luu';
 
   const nd = JSON.parse(document.getElementById('xg-du-lieu')!.textContent!) as { da: DaChon[]; co: Record<string, number[]>; ten: Record<string, string>; quen: string[] };
   const theoSlug = new Map(nd.da.map((d, i) => [d.slug, i]));
@@ -211,6 +212,8 @@ const nhung = {
   });
 
   // Gần đây: đọc từ Lịch sử chung, không có lịch sử riêng của Xưởng.
+  // Sổ Lịch sử nằm trong IndexedDB: chờ nạp rồi mới đọc lần dùng gần đây.
+  await napKho();
   const gd = ganDayXuong(3);
   if (gd.length) {
     const ds = document.querySelector<HTMLElement>('[data-gan-day-ds]')!;

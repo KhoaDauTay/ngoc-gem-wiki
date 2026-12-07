@@ -36,8 +36,6 @@ const menu = [
 ];
 // Tìm kiếm không nằm trong menu cuộn: nút tìm (màn hẹp) hoặc ô tìm (từ 64rem) luôn ở mép phải đầu trang.
 const oTrangTim = duongChuan.startsWith('/tim-kiem/');
-// Chuyển trang có hiệu ứng chỉ giữa kho (/, /da/) và trang đá: chỉ các trang này bật @view-transition.
-const coChuyenCanh = duongChuan === '/' || /^\/da\/([^/]+\/)?$/.test(duongChuan);
 const chanTrang = [
   { ma: 'doc', ten: 'Đọc', link: [['/da/', 'Đá quý'], ['/nhom/', 'Nhóm khoáng vật'], ['/chu-de/', 'Chủ đề'], ['/loat-bai/', 'Loạt bài'], ['/mo/', 'Mỏ']] },
   { ma: 'tra', ten: 'Tra cứu', link: [['/thuat-ngu/', 'Thuật ngữ'], ['/so-sanh/', 'So sánh đá'], ['/tim-kiem/', 'Tìm kiếm']] },
@@ -80,15 +78,13 @@ const loaiTrang = (
     <Font cssVariable="--font-literata" preload={[{ weight: 500, style: 'normal' }]} />
     <title>{title}</title>
     {loaiTrang && <meta data-pagefind-filter="Loại trang[content]" content={loaiTrang} />}
-    <!-- Chuyển trang có hiệu ứng chỉ để ô đá bay từ kho (/, /da/) vào trang đá, nên chỉ kho và trang đá bật @view-transition.
-         Lượt chuyển cảnh bị trình duyệt bỏ giữa chừng in "Page already revealed" ra console dù đã bắt promise (Chrome),
-         và gọi skipTransition() trong pagereveal cũng gây đúng lỗi đó: không bỏ bằng JS, chỉ không bật ở trang khác. -->
-    {coChuyenCanh && (
-      <style is:inline>
-        @view-transition { navigation: auto; }
-        @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
-      </style>
-    )}
+    <!-- Chuyển trang (đợt A, 2026-12): cả site hoà mờ ngắn giữa hai trang; điều hướng thật nên script mỗi trang
+         chạy lại như thường (không dùng <ClientRouter>). Giảm chuyển động thì không bật.
+         Lượt chuyển cảnh bị trình duyệt bỏ giữa chừng có thể in "Page already revealed" (Chrome); không bỏ bằng
+         skipTransition() trong pagereveal vì gây đúng lỗi đó. -->
+    <style is:inline>
+      @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+    </style>
     <script is:inline>
       ['pagereveal', 'pageswap'].forEach(function (ten) {
         addEventListener(ten, function (e) {
@@ -254,11 +250,37 @@ const loaiTrang = (
   }
   ::placeholder { color: var(--phu); opacity: 1; }
   @media (prefers-reduced-motion: reduce) { *, ::before, ::after, ::backdrop { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
-  /* View Transitions giữa hai trang. Cả trang đổi ngay, không mờ dần; chỉ khung icon/ảnh đá (tên da-anh) bay
-     từ ô trong kho tới đầu trang đá. Tên da-anh chỉ được gán khi đi từ kho vào trang đá (Kho.astro gán ở trang đi,
-     da/[slug].astro gán ở trang đến). @view-transition chỉ bật ở kho và trang đá (xem <head>). */
-  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-  ::view-transition-group(da-anh) { animation-duration: 0.3s; animation-timing-function: cubic-bezier(0.2, 0, 0, 1); }
+  /* View Transitions (giữa hai trang và trong kho): cả trang hoà mờ 180 ms. Khung icon/ảnh đá (da-anh) và tên đá
+     (da-ten) bay từ ô trong kho tới đầu trang đá; hai tên này chỉ được gán khi đi từ kho vào trang đá (Kho.astro gán
+     ở trang đi, da/[slug].astro gán ở trang đến), nên mỗi trang chỉ có một phần tử mang mỗi tên. */
+  ::view-transition-group(root) { animation-duration: 180ms; animation-timing-function: ease-out; }
+  ::view-transition-group(da-anh), ::view-transition-group(da-ten) { animation-duration: 0.3s; animation-timing-function: cubic-bezier(0.2, 0, 0, 1); }
+  /* Tên đá: giữ cỡ chữ thật của mỗi ảnh chụp (không kéo giãn chữ), neo góc trên trái, hoà mờ chữ nhỏ sang chữ lớn. */
+  ::view-transition-old(da-ten), ::view-transition-new(da-ten) { width: auto; height: auto; object-fit: none; }
+  /* Thanh tiến độ đọc (trang đá, trang chủ đề): chạy theo cuộn trang, thuần CSS. Trình duyệt chưa có
+     animation-timeline hoặc người đọc giảm chuyển động thì không hiện. */
+  .tien-do-doc { display: none; }
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .tien-do-doc {
+        display: block; position: fixed; inset: 0 0 auto; z-index: 30; height: 3px; pointer-events: none;
+        background: var(--gem, var(--lien-ket)); transform-origin: 0 50%; transform: scaleX(0);
+        animation: tien-do-doc linear both; animation-timeline: scroll(root block);
+      }
+      @keyframes tien-do-doc { to { transform: scaleX(1); } }
+    }
+  }
+  /* Chú giải thuật ngữ (popover của Tu.astro): hiện/ẩn hoà mờ, không cần JS. */
+  @media (prefers-reduced-motion: no-preference) {
+    .tu > .giai[popover] {
+      opacity: 0;
+      transition: opacity 0.15s ease-out, display 0.15s allow-discrete, overlay 0.15s allow-discrete;
+    }
+    .tu > .giai[popover]:popover-open {
+      opacity: 1;
+      @starting-style { opacity: 0; }
+    }
+  }
   img { max-width: 100%; height: auto; }
   h2, h3 { scroll-margin-top: 1.5rem; }
   dd, td { font-variant-numeric: tabular-nums; }
@@ -375,7 +397,7 @@ const loaiTrang = (
   @media print {
     @page { margin: 1.6cm 1.5cm; }
     body { background: #fff; color: #000; font-size: 11pt; line-height: 1.6; }
-    .bo-qua, .site-header, .site-footer, .muc-luc, .thanh-bai, .nut-ml-day, .hop-ml, .hop-anh, .thu-dung-cu, .khoi-thu, .nut-thu, .tu .giai, dialog { display: none !important; }
+    .bo-qua, .site-header, .site-footer, .muc-luc, .thanh-bai, .nut-ml-day, .hop-ml, .hop-anh, .thu-dung-cu, .khoi-thu, .nut-thu, .tu .giai, .tien-do-doc, dialog { display: none !important; }
     main { min-height: 0; }
     .wrap { width: auto; }
     a { color: inherit; }

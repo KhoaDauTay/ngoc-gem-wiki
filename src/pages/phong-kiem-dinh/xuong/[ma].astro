@@ -179,7 +179,8 @@ const nhung = {
     type QuangTinhGD, type ThamSoGiaDinh,
   } from '../../../xuong/gia-dinh';
   import { tienDoHoSo } from '../../../xuong/ho-so';
-  import { docHoSo, dongHoSo, ghiPhepDoHoSo, hoSoDangMo, moHoSo } from '../../../game/luu';
+  import { docHoSo, dongHoSo, ghiPhepDoHoSo, hoSoDangMo, moHoSo, napKho } from '../../../game/luu';
+  import { SU_KIEN_DOI } from '../../../game/kho-lon';
 
   type DaTrang = DaChon & { deNham: string[] };
   const nd = JSON.parse(document.getElementById('xg-du-lieu')!.textContent!) as {
@@ -251,6 +252,8 @@ const nhung = {
   const hopLe = (s: string) => theoSlug.has(s) || (coGD && s === SLUG_GIA_DINH);
   const laGD = () => da === SLUG_GIA_DINH;
   // 3.1: mở trang không có ?da= mà đang có hồ sơ thì đặt sẵn đá của hồ sơ (nếu dụng cụ có dữ liệu cho đá đó).
+  // Hồ sơ nằm trong IndexedDB: chờ nạp xong mới đọc (thường vài chục ms, module đã bắt đầu nạp lúc import).
+  await napKho();
   const hoSoDau = hoSoDangMo();
   let da: string | null = url.da && hopLe(url.da) ? url.da
     : !url.da && hoSoDau && theoSlug.has(hoSoDau.da) ? hoSoDau.da : nd.macDinh;
@@ -582,6 +585,7 @@ const nhung = {
   });
   // Tab khác mở hay đóng hồ sơ, hoặc quay lại trang từ bộ nhớ đệm: vẽ lại thanh.
   addEventListener('storage', (e) => { if (e.key === null || e.key === 'ngoc-ho-so') void capNhatHoSo(); });
+  addEventListener(SU_KIEN_DOI, (e) => { if ((e as CustomEvent<{ khoa: string }>).detail?.khoa === 'ngoc-ho-so') void capNhatHoSo(); });
   addEventListener('pageshow', (e) => { if ((e as PageTransitionEvent).persisted) void capNhatHoSo(); });
 
   ghiUrl(da, so);

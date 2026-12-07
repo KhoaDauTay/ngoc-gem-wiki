@@ -596,10 +596,24 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     }
   }
 
-  function moThuMuc(tm: string) {
-    st.tm = tm;
-    veDanhSach();
-    if (hep.matches) datCay(false);
+  // Chuyển cảnh cùng trang (View Transitions) khi đổi thư mục, kiểu xem, cách xếp, đá xem trước: cả kho hoà mờ 180 ms
+  // (Base.astro). Gõ lọc thì cập nhật thẳng, không chuyển cảnh mỗi phím. Không có API, giảm chuyển động hay tab ẩn:
+  // cập nhật thẳng. Lượt mới đè lượt đang chạy thì trình duyệt bỏ lượt cũ: bắt promise để không báo lỗi.
+  const giamCD = matchMedia('(prefers-reduced-motion: reduce)');
+  function chuyenCanh(capNhat: () => void) {
+    if (!document.startViewTransition || giamCD.matches || document.hidden) { capNhat(); return; }
+    const vt = document.startViewTransition(capNhat);
+    for (const p of [vt.ready, vt.finished, vt.updateCallbackDone]) p.catch(() => {});
+  }
+
+  // sau: việc cần DOM mới (vd. focus vào ô vừa hiện), chạy ngay sau khi cập nhật.
+  function moThuMuc(tm: string, sau?: () => void) {
+    chuyenCanh(() => {
+      st.tm = tm;
+      veDanhSach();
+      if (hep.matches) datCay(false);
+      sau?.();
+    });
   }
 
   // ---- Chọn và xem trước ----
@@ -704,7 +718,8 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     if (e.detail === 0 || !coXemTruoc()) return;
     e.preventDefault();
     a.focus({ preventScroll: true });
-    chon(a.closest('li')!.dataset.id!, true);
+    const id = a.closest('li')!.dataset.id!;
+    id === st.chon ? chon(id, true) : chuyenCanh(() => chon(id, true));
   });
   ul.addEventListener('focusin', (e) => {
     const li = (e.target as HTMLElement).closest<HTMLLIElement>('li[data-id]');
@@ -724,7 +739,8 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
       const li = (e.target as HTMLElement).closest<HTMLLIElement>('li[data-id]');
       if (!li || !coXemTruoc()) return;
       e.preventDefault();
-      chon(li.dataset.id!, true);
+      const id = li.dataset.id!;
+      id === st.chon ? chon(id, true) : chuyenCanh(() => chon(id, true));
       return;
     }
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(k)) return;
@@ -758,9 +774,8 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     if (!b || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     datTabCay(b);
-    moThuMuc(b.dataset.tm!);
     // Bấm chuột/chạm vào "Tra theo số đo": đưa con trỏ vào ô chiết suất. Phím (Enter, phím cách) thì focus ở lại cây.
-    if (b.dataset.tm === 'so-do' && e.detail > 0) oTra.cs.focus();
+    moThuMuc(b.dataset.tm!, b.dataset.tm === 'so-do' && e.detail > 0 ? () => oTra.cs.focus() : undefined);
   });
 
   // Phím trong cây (mẫu tree của APG): lên/xuống tới mục thấy được kế bên, phải mở nhánh hoặc vào mục con đầu, trái gập
@@ -813,23 +828,27 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     if (!e.viewTransition) return;
     const den = e.activation?.entry?.url ? new URL(e.activation.entry.url).pathname.match(/^\/da\/([^/]+)\/$/)?.[1] : undefined;
     if (!den) return;
-    const ungVien = [
-      ...(st.chon === den && coXemTruoc() ? [$('san')] : []),
-      ...(theoId.get(den)?.li.querySelectorAll<HTMLElement>('.to, .icon-nho') ?? []),
-    ];
-    const el = ungVien.find((x) => x.getBoundingClientRect().width > 0);
-    if (el) el.style.viewTransitionName = 'da-anh';
+    // Mỗi tên gán cho đúng một phần tử đang hiện: khung xem trước nếu đang xem đá này, không thì ô của đá trong danh sách.
+    // Phần tử inline bị ngắt sang hai dòng (nhiều mảnh hộp) làm trình duyệt bỏ cả lượt chuyển cảnh: chỉ nhận đúng một mảnh.
+    const xt = st.chon === den && coXemTruoc();
+    const li = theoId.get(den)?.li;
+    const gan = (ten: string, ungVien: (HTMLElement | null | undefined)[]) => {
+      const el = ungVien.find((x) => x && x.getClientRects().length === 1 && x.getBoundingClientRect().width > 0);
+      if (el) el.style.viewTransitionName = ten;
+    };
+    gan('da-anh', [...(xt ? [$('san')] : []), ...(li?.querySelectorAll<HTMLElement>('.to, .icon-nho') ?? [])]);
+    gan('da-ten', [xt ? $('xt-noi-dung').querySelector<HTMLElement>('.xt-ten') : null, li?.querySelector<HTMLElement>('.ten')]);
   });
   addEventListener('pageshow', () => document.querySelectorAll<HTMLElement>('[style*="view-transition-name"]').forEach((el) => (el.style.viewTransitionName = '')));
 
   tim.addEventListener('input', () => { st.q = tim.value.trim(); veDanhSach(); });
-  selXem.addEventListener('change', () => { ghi('xem', selXem.value); veDanhSach(); });
+  selXem.addEventListener('change', () => { ghi('xem', selXem.value); chuyenCanh(veDanhSach); });
   function datXep(k: string, giam: boolean) {
     st.xep = k;
     st.giam = giam;
     selXep.value = k;
     ghi('xep', (giam ? '-' : '') + k);
-    veDanhSach();
+    chuyenCanh(veDanhSach);
   }
   // Đổi tiêu chí: tên, nhóm xếp A–Z; độ cứng, chiết suất, tỷ trọng xếp từ lớn tới nhỏ.
   selXep.addEventListener('change', () => datXep(selXep.value, selXep.value.endsWith('So')));
@@ -839,7 +858,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     if (!k || !map[k]) return;
     datXep(map[k], st.xep === map[k] ? !st.giam : map[k].endsWith('So'));
   });
-  $('trong-tat-ca').addEventListener('click', () => { moThuMuc(''); tim.focus(); });
+  $('trong-tat-ca').addEventListener('click', () => { moThuMuc('', () => tim.focus()); });
   $('tra-so').addEventListener('input', () => { docOTra(); veDanhSach(); });
   $('tra-so').addEventListener('submit', (e) => e.preventDefault());
   $('trong-noi').addEventListener('click', () => {
@@ -867,7 +886,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   }
   $('nut-xem-truoc').addEventListener('click', () => {
     const bat = kho.classList.contains('khong-xem-truoc');
-    datXemTruoc(bat);
+    chuyenCanh(() => datXemTruoc(bat));
     ghi('xem-truoc', bat ? '1' : '0');
   });
   moNgay.addEventListener('change', () => {

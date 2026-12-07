@@ -113,19 +113,24 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
   <!-- Khung đầu trang nhận ô đá "bay" từ kho, chỉ khi vừa mở từ trang chủ hoặc /da/ (xem Base.astro, Kho.astro).
        Đặt trong <head> để kịp nghe pagereveal trước khung hình đầu. -->
   <script is:inline slot="head">
-    addEventListener('pagereveal', function (e) {
-      var tu = window.navigation && navigation.activation && navigation.activation.from;
-      var p = tu && tu.url ? new URL(tu.url).pathname : '';
-      if (!e.viewTransition || (p !== '/' && p !== '/da/')) return;
-      var k = document.querySelector('.khung-anh');
-      if (k) k.style.viewTransitionName = 'da-anh';
-    });
-    // Rời trang đá thì gỡ tên, để trang kế tiếp không nhận hiệu ứng.
-    addEventListener('pageswap', function () {
-      var k = document.querySelector('.khung-anh');
-      if (k) k.style.viewTransitionName = '';
-    });
+    // Khung ảnh nhận ô đá (da-anh), tên h1 nhận tên đá trong ô (da-ten). Mỗi tên chỉ một phần tử trên trang.
+    (function () {
+      var CANH = [['.khung-anh', 'da-anh'], ['.dau h1', 'da-ten']];
+      var dat = function (bat) {
+        CANH.forEach(function (c) { var k = document.querySelector(c[0]); if (k) k.style.viewTransitionName = bat ? c[1] : ''; });
+      };
+      addEventListener('pagereveal', function (e) {
+        var tu = window.navigation && navigation.activation && navigation.activation.from;
+        var p = tu && tu.url ? new URL(tu.url).pathname : '';
+        if (!e.viewTransition || (p !== '/' && p !== '/da/')) return;
+        dat(true);
+        e.viewTransition.finished.then(function () { dat(false); }, function () { dat(false); });
+      });
+      // Rời trang đá thì gỡ tên, để trang kế tiếp không nhận hiệu ứng.
+      addEventListener('pageswap', function () { dat(false); });
+    })();
   </script>
+  <div class="tien-do-doc" style={`--gem:${data.mau}`} aria-hidden="true"></div>
   <header class="wrap dau" style={`--gem:${data.mau}`} data-bo-anh={anhMoDau ? '' : undefined}>
     <p class="vet"><a href="/da/">Đá quý</a>{nhom && <> / <a href={`/nhom/${nhom.id}/`}>{nhom.data.ten}</a></>}</p>
     <!-- Nhãn mẫu vật: tên, tên khoa học, vài dữ kiện nhận diện, như nhãn trong tủ bảo tàng khoáng vật -->

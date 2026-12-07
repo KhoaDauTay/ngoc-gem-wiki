@@ -23,8 +23,11 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "astro": "^7.4.14",
+    "idb-keyval": "^6.3.0",
+    "lil-gui": "^0.21.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "stats-gl": "^4.2.3",
     "three": "^0.181.0",
     "three-mesh-bvh": "^0.10.0"
   },

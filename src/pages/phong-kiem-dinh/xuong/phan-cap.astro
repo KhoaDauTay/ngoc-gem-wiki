@@ -216,6 +216,7 @@ const nhung = {
     type MaTram, type PhieuPhanCap, type VungTram,
   } from '../../../xuong/phan-cap';
   import { ghiDoXuong } from '../../../game/luu';
+  import { khoLon, napKho } from '../../../game/kho-lon';
   import type { MaXuong, PhienDungCu } from '../../../xuong/hop-dong';
   import { taoTheoDoiDo } from '../../../xuong/hop-dong';
   import { moLop3D, nenMo3D } from '../../../3d/xuong/ban-mo';
@@ -236,16 +237,17 @@ const nhung = {
   const gapVs = $<HTMLDetailsElement>('[data-visao-gap]');
   if (matchMedia('(min-width: 64rem)').matches) gapVs.open = true;
 
-  // ---------- Phiếu (lưu localStorage theo trạm; trạm theo đá giữ một dòng cho mỗi đá) ----------
+  // ---------- Phiếu (lưu theo trạm trong kho lớn: IndexedDB, kho-lon.ts; trạm theo đá giữ một dòng cho mỗi đá) ----------
   let phieu: PhieuPhanCap = {};
+  await napKho();
   try {
     // Bản cũ giữ trong phiên (sessionStorage): đọc một lần nếu chưa có bản lưu.
-    phieu = docPhieu(localStorage.getItem(KHOA_PHIEU) ?? sessionStorage.getItem(KHOA_PHIEU));
+    phieu = docPhieu(khoLon.getItem(KHOA_PHIEU) ?? sessionStorage.getItem(KHOA_PHIEU));
   } catch { phieu = {}; }
   const luuPhieu = () => {
     try {
-      if (Object.keys(phieu).length) localStorage.setItem(KHOA_PHIEU, JSON.stringify(phieu));
-      else localStorage.removeItem(KHOA_PHIEU);
+      if (Object.keys(phieu).length) khoLon.setItem(KHOA_PHIEU, JSON.stringify(phieu));
+      else khoLon.removeItem(KHOA_PHIEU);
       sessionStorage.removeItem(KHOA_PHIEU);
     } catch { /* bộ nhớ đầy hoặc bị chặn: phiếu chỉ sống trong lần mở trang */ }
   };

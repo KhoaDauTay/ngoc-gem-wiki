@@ -19,7 +19,7 @@ import { dangThoCua } from '../3d/da/dang-tho.ts';
 import { $, tao, taiDuLieu, veBangDiem, ganPhimSo } from './do-vui';
 import {
   docTienDo, ghiTienDo, luuCa, docCa, xoaCa, ghiSoMau, docLichSu, ghiMau, trongSoChon, docCo, ghiCo, bacCaTruc,
-  docLanTap, tangLanTap, tienDoBac,
+  docLanTap, tangLanTap, tienDoBac, napKho,
   type CaDangLuu, type MauDaQua,
 } from './luu';
 import { soViet } from './doc-thong-so.ts';
@@ -194,7 +194,8 @@ export async function khoiDongBan(goc: HTMLElement) {
   const dangTai = $('[data-dang-tai]', goc);
   dangTai.textContent = 'Đang tải dữ liệu…';
   // 3D-Đ5: không tải module 3D (và three) lúc mở trang; dung3D chỉ chạy sau choGanMan (cuối hàm).
-  const dlTai = await taiDuLieu(goc);
+  // Sổ Lịch sử (IndexedDB, kho-lon.ts) nạp song song với dữ liệu game: chọn ca, bậc ca trực đọc nó.
+  const [dlTai] = await Promise.all([taiDuLieu(goc), napKho()]);
   if (!dlTai) {
     // Lỗi tải (mạng, trang vừa cập nhật): một nút thử lại, không bắt người chơi tìm nút tải lại của trình duyệt.
     const nut = tao('button', { type: 'button', class: 'pkd-nut' }, 'Thử lại');

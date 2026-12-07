@@ -109,7 +109,8 @@ import '../../xuong/xuong.css';
 </style>
 
 <script>
-  import { docHoSo, giaiMaHoSo, maHoaHoSo, type HoSoMau } from '../../game/luu';
+  import { docHoSo, giaiMaHoSo, maHoaHoSo, napKho, type HoSoMau } from '../../game/luu';
+  import { SU_KIEN_DOI } from '../../game/kho-lon';
   import { baiGhiCho, chuSoDoc, dungCuCuaDaHoSo, tienDoHoSo } from '../../xuong/ho-so';
   import { napDuLieuBoSung } from '../../xuong/nap';
   import { urlXuong } from '../../xuong/khung';
@@ -217,5 +218,8 @@ import '../../xuong/xuong.css';
   $('[data-in]').addEventListener('click', () => print());
   addEventListener('hashchange', () => void ve());
   addEventListener('pageshow', (e) => { if ((e as PageTransitionEvent).persisted) void ve(); });
+  // Hồ sơ nằm trong IndexedDB: chờ nạp rồi mới vẽ; tab Xưởng khác ghi phép đo thì vẽ lại.
+  addEventListener(SU_KIEN_DOI, (e) => { if ((e as CustomEvent<{ khoa: string }>).detail?.khoa === 'ngoc-ho-so') void ve(); });
+  await napKho();
   void ve();
 </script>

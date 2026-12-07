@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  KHOA_BAN_DOI, TOI_DA_CAP, buocCuaCap, capGoiY, capHopLe, docPhieu, docSoBuoc, ghiDau, khoaCap, tomTat, urlBanDoi, xoaPhieu,
+  KHOA_BAN_DOI, TOI_DA_CAP, buocCuaCap, capGoiY, capHopLe, docPhieu, docSoBuoc, ghiDau, hopNhatBanDoi, khoaCap, tomTat, urlBanDoi, xoaPhieu,
   type KhoChu,
 } from './ban-doi.ts';
 
@@ -106,4 +106,18 @@ test('tomTat theo thứ tự bước, bỏ dấu của dụng cụ không còn',
 
 test('urlBanDoi mã hoá tham số', () => {
   assert.equal(urlBanDoi('hong-ngoc', 'spinel'), '/phong-kiem-dinh/xuong/ban-doi/?a=hong-ngoc&b=spinel');
+});
+
+test('hopNhatBanDoi: hai tab ghi cặp khác nhau thì giữ cả hai, cùng cặp thì lấy bản mới hơn, bản hỏng bỏ qua', () => {
+  const A = taoKho(), B = taoKho();
+  ghiDau(A, 'a', 'b', 'uv', 'khac', 10);
+  ghiDau(A, 'a', 'c', 'uv', 'giong', 30);
+  ghiDau(B, 'a', 'c', 'uv', 'khac', 20);
+  ghiDau(B, 'b', 'c', 'kinh-lup', 'giong', 5);
+  const g = taoKho({ [KHOA_BAN_DOI]: hopNhatBanDoi(A.m.get(KHOA_BAN_DOI)!, B.m.get(KHOA_BAN_DOI)!) });
+  assert.deepEqual(docPhieu(g, 'a', 'b'), { uv: 'khac' });
+  assert.deepEqual(docPhieu(g, 'a', 'c'), { uv: 'giong' });
+  assert.deepEqual(docPhieu(g, 'b', 'c'), { 'kinh-lup': 'giong' });
+  const h = taoKho({ [KHOA_BAN_DOI]: hopNhatBanDoi('{hỏng', B.m.get(KHOA_BAN_DOI)!) });
+  assert.deepEqual(docPhieu(h, 'a', 'c'), { uv: 'khac' });
 });

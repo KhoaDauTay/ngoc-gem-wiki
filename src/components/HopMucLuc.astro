@@ -83,6 +83,22 @@ const { headings, them = [], mucCon = [], moc, anTu = 60, gem } = Astro.props;
     color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 8px; overscroll-behavior: contain;
   }
   .hop-ml::backdrop { background: rgb(19 33 42 / 0.45); }
+  /* Mở/đóng: hộp hoà mờ và nhích lên, nền mờ dần; thuần CSS (@starting-style + allow-discrete cho display, overlay). */
+  @media (prefers-reduced-motion: no-preference) {
+    .hop-ml, .hop-ml::backdrop {
+      opacity: 0;
+      transition: opacity 0.18s ease-out, translate 0.18s ease-out, display 0.18s allow-discrete, overlay 0.18s allow-discrete;
+    }
+    .hop-ml { translate: 0 0.5rem; }
+    .hop-ml[open] {
+      opacity: 1; translate: 0;
+      @starting-style { opacity: 0; translate: 0 0.5rem; }
+    }
+    .hop-ml[open]::backdrop {
+      opacity: 1;
+      @starting-style { opacity: 0; }
+    }
+  }
   .hop-ml-dau { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
   .hop-ml-dau h2 { margin: 0; font-size: 1.25rem; }
   .dong-ml {

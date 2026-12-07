@@ -123,7 +123,7 @@ const cheDo = [
 </style>
 
 <script>
-  import { demThamDinh, docCo, docTienDo, xoaTienDo, type CheDo } from '../../game/luu';
+  import { demThamDinh, docCo, docTienDo, napKho, xoaTienDo, type CheDo } from '../../game/luu';
   const ds: CheDo[] = ['kiemDinh', 'thatGia', 'thuatNgu', 'nguonGoc'];
   const nutXoa = document.querySelector<HTMLButtonElement>('[data-xoa]')!;
 
@@ -133,6 +133,8 @@ const cheDo = [
 
   // Tiến độ Sổ mẫu: chỉ đếm đá làm đáp án được (slug nhúng lúc build), không tính trả mẫu.
   const dong = document.querySelector<HTMLElement>('[data-choi-duoc]');
+  // Đếm đá đã thẩm định đọc sổ Lịch sử (IndexedDB): chờ nạp.
+  await napKho();
   const soEl = document.querySelector<HTMLElement>('[data-da-tham-dinh]');
   if (dong && soEl) {
     const { n, tong } = demThamDinh((dong.dataset.choiDuoc ?? '').split(' ').filter(Boolean));

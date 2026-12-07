@@ -21,7 +21,9 @@ const hien = t && !t.sapCo && (!da || d);
   </p>
 )}
 <script>
-  import { docDaThu } from '../game/luu';
+  import { docDaThu, napKho } from '../game/luu';
+  // Sổ Lịch sử nằm trong IndexedDB: chờ nạp (thẻ hiện như chưa thử tới lúc đó, không chớp sai).
+  await napKho();
   for (const p of document.querySelectorAll<HTMLElement>('.thu-dung-cu[data-ma]')) {
     const o = p.querySelector<HTMLElement>('[data-da-thu]');
     const t = o && docDaThu(p.dataset.ma!, p.dataset.da || undefined);
