@@ -52,7 +52,7 @@ export const TRUONG_TOI = 0.15;
 export const TRUONG_SANG = 0.9;
 /** Mã trường cho uniform: 0 không soi lúp, 1 trường tối, 2 trường sáng. */
 export const maTruong = (t: 'sang' | 'toi' | null | undefined) => (t === 'toi' ? 1 : t === 'sang' ? 2 : 0);
-/** Nhoè môi trường lớn nhất (roughness của textureCubeUV) khi lệch nét hẳn (uMoDa = 1). Quy ước trình bày. */
+/** Nhoè môi trường lớn nhất (roughness của môi trường PMREM) khi lệch nét hẳn (uMoDa = 1). Quy ước trình bày. */
 export const MO_MT_TOI_DA = 0.6;
 /**
  * Bậc Thấp chỉ nảy 2 lượt: phần năng lượng còn kẹt trong đá sau lượt 2 được bù bằng một lần đọc môi trường theo
@@ -422,9 +422,10 @@ vec3 kxgMT( vec3 dVat ) {
   float tren = smoothstep( -0.25, 0.75, d.y );
   vec3 leu = mix( vec3( 0.045, 0.042, 0.04 ), vec3( 0.92, 0.89, 0.85 ), tren );
   vec3 c;
-  #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
+  #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )
     float k = envMapIntensity;
-    vec3 mt = textureCubeUV( envMap, envMapRotation * d, clamp( uKxgMo, 0.0, 1.0 ) ).rgb;
+    float r = clamp( uKxgMo, 0.0, 1.0 );
+    vec3 mt = textureLod( envMap, envMapRotation * d, ENVMAP_MAX_LOD * r * ( 2.0 - r ) ).rgb;
     c = leu * ( k / ${MT_CHUAN.toFixed(2)} ) + kxgNen( mt * k * ${HE_SANG.toFixed(2)}, 2.5 );
   #else
     c = leu;
