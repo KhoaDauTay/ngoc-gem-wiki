@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {
   LECH_LOP, NET_DU_LOP, NET_MO_LOP, HUONG_DEN_BUT, NGUONG_NHOE_PX, banKinhNhoe, cachVeLop, dichBieuKien, doNetLop,
   doSauBieuKien, lechNhanDoi, lopNet, tamLop, LECH_BE_MAT, tamBeMat, lopCuaY, soTheoBac, SO_KIM, gocKim, heSoDayKim,
-  KIM_PX, MU_PHAN_XA_KIM, phanXaMat, loeKim, thiSaiLop, trucCMau, huongTachNhanDoi,
+  KIM_PX, MU_PHAN_XA_KIM, phanXaMat, loeKim, thiSaiLop, trucCMau, huongTachNhanDoi, bocCumKim, CUM_KIM, heSoHienKimRt,
+  NGUONG_LOP_Y, TI_LE_RT_NHOE,
 } from './lop-bao-the.ts';
 
 const moLop = (net: number, netDung: number) =>
@@ -178,4 +179,41 @@ test('hướng tách nhân đôi: vuông góc hướng nhìn; nhìn dọc trục
   assert.ok(Math.abs(g - Math.PI / 4) < 1e-9);
   assert.ok(Math.abs(out[0] - 1) < 1e-9 && Math.abs(out[1]) < 1e-9);
   assert.ok(Math.abs(huongTachNhanDoi([1, 0, 0], [0, 1, 0], out) - Math.PI / 2) < 1e-9);
+});
+
+const lcg = (hat: number) => { let s = hat >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32); };
+
+test('đám tơ: đám đầu ở lớp giữa (nét ở núm 50), đám sau ở lớp nông/sâu, mật độ không theo số đám', () => {
+  for (let hat = 1; hat <= 200; hat++) {
+    for (const n of [2, 3, 4]) {
+      const ds = bocCumKim(n, lcg(hat * 7 + n));
+      assert.equal(ds.length, n);
+      // Kim lệch y thêm ≤ 0,01 (vị trí) + ≤ 0,12 · 0,03 / 2 (nghiêng): đám đầu vẫn cả ở lớp giữa.
+      assert.ok(Math.abs(ds[0].y) + 0.012 < NGUONG_LOP_Y, `hạt ${hat}: y ${ds[0].y}`);
+      for (const c of ds.slice(1)) assert.notEqual(lopCuaY(c.y), 1, `hạt ${hat}: đám phụ rơi vào lớp giữa`);
+      if (n >= 3) assert.ok(ds.some((c) => c.y > 0) && ds.some((c) => c.y < 0), 'có cả nông lẫn sâu');
+      const dt = ds.reduce((a, c) => a + Math.PI * c.r * c.r, 0);
+      assert.ok(Math.abs(dt - CUM_KIM.dienTich) / CUM_KIM.dienTich < 0.3, `diện tích ${dt}`);
+      for (const c of ds) {
+        assert.ok(Math.hypot(c.x, c.z) + c.r < 0.75, 'đám nằm trong đá');
+        assert.ok([c.x, c.y, c.z, c.r].every(Number.isFinite));
+      }
+      // Khoảng cách trung bình giữa kim (diện tích / tổng chiều dài) ≥ 0,03 đơn vị: không chập thành đám sáng.
+      assert.ok(dt / (SO_KIM.cao * 0.08) >= 0.03);
+    }
+  }
+});
+
+test('kim trong RT ¼: độ hiện bù bề rộng phình (năng lượng như kim nét), trong (0, 1], chặn NaN', () => {
+  for (const bk of [0.1, 0.3, 0.5, 1, 2, 6]) {
+    const k = heSoHienKimRt(bk, TI_LE_RT_NHOE);
+    assert.ok(k > 0 && k <= 1, `bk ${bk}: ${k}`);
+    const rongNet = 2 * bk * heSoDayKim(bk); // px màn
+    const rongRt = (2 * bk * TI_LE_RT_NHOE * heSoDayKim(bk * TI_LE_RT_NHOE)) / TI_LE_RT_NHOE; // px màn
+    if (k > 0.05) assert.ok(Math.abs(rongRt * k - rongNet) < 1e-9, `bk ${bk}`);
+  }
+  assert.ok(heSoHienKimRt(0.3, TI_LE_RT_NHOE) <= 0.3, 'kim 1,5 px màn → RT 6 px: còn ≤ 30% độ hiện');
+  for (const x of [0, -1, Number.NaN, Infinity]) assert.equal(heSoHienKimRt(x, TI_LE_RT_NHOE), 1);
+  assert.equal(heSoHienKimRt(0.3, 1), 1);
+  assert.equal(heSoHienKimRt(0.3, Number.NaN), 1);
 });

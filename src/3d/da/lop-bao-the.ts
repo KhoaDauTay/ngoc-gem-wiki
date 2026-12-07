@@ -232,3 +232,50 @@ export function huongTachNhanDoi(c: V3, v: V3, out: number[] = []): number {
   out[0] = x / l; out[1] = y / l; out[2] = z / l;
   return Math.atan2(l, k);
 }
+
+/**
+ * Bố cục đám tơ (#15, sửa lỗi "đám bông" ở lớp giữa): đám đầu luôn nằm ở lớp giữa (lớp nét khi núm ở 50) và gần trục
+ * nhìn qua mặt bàn; các đám sau xen kẽ lớp nông / lớp sâu. Tổng diện tích các đám cố định (CUM_KIM.dienTich) để mật độ
+ * kim không phụ thuộc số đám: SO_KIM.cao kim dài trung bình ≈ 0,08 rải trên ≈ 0,9 đơn vị² → khoảng cách giữa hai kim
+ * ≈ 0,04 đơn vị (5–8 px ở kính lúp), không chập thành một đám sáng. Quy ước trình bày, không phải số đo.
+ */
+export const CUM_KIM = {
+  /** Tổng diện tích (đơn vị khối²) các đám, chia đều. */
+  dienTich: 0.9,
+  /** Đám ở lớp giữa: |y| ≤ chừng này (kim lệch thêm ≤ 0,01 + độ nghiêng), còn cách NGUONG_LOP_Y. */
+  yGiua: 0.025,
+  /** Đám lớp nông / sâu: |y| trong khoảng này. */
+  yLech: [0.13, 0.2] as const,
+  /** Tâm đám giữa cách trục chừng này; đám khác [tamMin, tamMax]. */
+  tamGiua: 0.1,
+  tamMin: 0.14,
+  tamMax: 0.26,
+} as const;
+export type CumKim = { x: number; y: number; z: number; r: number };
+export function bocCumKim(soCum: number, rand: () => number): CumKim[] {
+  const n = Math.max(1, Math.floor(soCum));
+  const rTb = Math.sqrt(CUM_KIM.dienTich / (Math.PI * n));
+  const a0 = rand() * Math.PI * 2;
+  const nongTruoc = rand() < 0.5;
+  const ds: CumKim[] = [];
+  for (let c = 0; c < n; c++) {
+    const a = a0 + (c * Math.PI * 2) / n + (rand() - 0.5) * 0.6;
+    const rc = c === 0 ? rand() * CUM_KIM.tamGiua : CUM_KIM.tamMin + rand() * (CUM_KIM.tamMax - CUM_KIM.tamMin);
+    const [l0, l1] = CUM_KIM.yLech;
+    const dau = (c % 2 === 1) === nongTruoc ? 1 : -1;
+    const y = c === 0 ? (rand() - 0.5) * 2 * CUM_KIM.yGiua : dau * (l0 + rand() * (l1 - l0));
+    ds.push({ x: Math.cos(a) * rc, y, z: Math.sin(a) * rc, r: rTb * (0.88 + rand() * 0.24) });
+  }
+  return ds;
+}
+
+/**
+ * Lớp kim vẽ vào RT ¼ (lớp lệch nét): kim phải rộng ≥ KIM_PX[0] texel RT (= 4× bề rộng trên màn), nên độ hiện nhân hệ
+ * số này để năng lượng (bề rộng × độ hiện) bằng kim nét, tránh kim to bè chập thành đám sáng khi nhoè. bkPx: bán kính
+ * gốc ra px màn; s: tỉ lệ điểm ảnh RT / màn (TI_LE_RT_NHOE). Kết quả trong (0, 1].
+ */
+export function heSoHienKimRt(bkPx: number, s: number): number {
+  if (!(bkPx > 0) || !(s > 0) || s >= 1) return 1;
+  const k = heSoDayKim(bkPx) / heSoDayKim(bkPx * s);
+  return Number.isFinite(k) ? Math.min(1, Math.max(0.05, k)) : 1;
+}

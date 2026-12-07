@@ -6,7 +6,7 @@
 // Theo docs/3d/hinh-trong-dung-cu/kinh-lup.md Đ3: không có cửa sổ góc bật/tắt cả bộ. Bao thể khối luôn hiện (chỉ nhoè
 // theo nét); phần loé theo góc là của mặt phản xạ (tơ, vết lành, nứt) trong da/bao-the.ts.
 import type { DaGame } from '../../game/kiem-dinh.ts';
-import { kieuBaoThe, type KieuBaoThe } from '../../game/ban.ts';
+import { kieuBaoThe, kim3Huong, type KieuBaoThe } from '../../game/ban.ts';
 import type { DungCuXuong, KhaiDo, PhienDungCu } from '../hop-dong.ts';
 import { THEO_MA } from '../hop-dong.ts';
 import { baoThay, datBaiGhi } from '../khung.ts';
@@ -99,7 +99,8 @@ const dungCu: DungCuXuong = {
 
     const daLup = (d: DaGame) => {
       const t = thongTin(d);
-      return { ...d, baoThe: t.kieu, catKhaiRo: t.catKhaiRo };
+      // kim3Huong: tơ rutil ba hướng 0/60/120° (sapphire, hồng ngọc) như bàn thẩm định (kim3HuongCa).
+      return { ...d, baoThe: t.kieu, catKhaiRo: t.catKhaiRo, kim3Huong: kim3Huong(d.kiemDinh?.baoThe ?? []) };
     };
     function dungO(d: DaGame): O {
       const o = h('div', { class: 'x1-lup' });

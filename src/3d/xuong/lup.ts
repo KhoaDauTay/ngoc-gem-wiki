@@ -7,7 +7,7 @@ import { taoSanKhau, type DaSanKhau, type DaTrenSan } from './san-khau';
 import { taoBaoThe, type BaoTheV14, type TruongSang } from '../da/bao-the';
 import { hatGiong, type KieuBaoThe } from '../hop-dong';
 
-export type DaLup = DaSanKhau & { baoThe: KieuBaoThe[]; catKhaiRo: boolean };
+export type DaLup = DaSanKhau & { baoThe: KieuBaoThe[]; catKhaiRo: boolean; kim3Huong?: boolean };
 
 export type Lup3D = {
   khung: HTMLElement;
@@ -77,7 +77,7 @@ export function dungLup3D(cha: HTMLElement, o: { khiXoay(gocDo: number): void; n
       goc.position.copy(moi.mesh.position); // toạ độ khối: bao thể theo mặt bàn (dinh) của khối
       moi.xoay.add(goc);
       bt = taoBaoThe(san.nguCanh, d.baoThe, d.catKhaiRo, moi.khoi, hatGiong(hatSlug(d.slug)), d.mau, {
-        ri: moi.ts.ior, luongChiet: moi.ts.luongChiet ?? null, nhanDoi: moi.ts.nhanDoi ?? false,
+        ri: moi.ts.ior, luongChiet: moi.ts.luongChiet ?? null, nhanDoi: moi.ts.nhanDoi ?? false, kim3Huong: !!d.kim3Huong,
       });
       bt.datTieuCu(tieuCu);
       bt.datTruong(truong);

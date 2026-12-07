@@ -24,7 +24,7 @@ import { donNhom } from '../nen/vat-lieu';
 import {
   CUONG_VET_SANG, DO_MO_BAN_SAO, HUONG_DEN_BUT, LECH_BE_MAT, LECH_LOP, MU_PHAN_XA, MU_PHAN_XA_KIM, MU_VET_SANG,
   NEN_PHAN_XA, NET_DU_LOP, NET_MO_LOP, SO_KIM, TI_LE_RT_NHOE, TOI_TRUONG_SANG, TRUONG_SANG_DAI, banKinhNhoe, cachVeLop,
-  dichBieuKien, gocKim, heSoDayKim, lechNhanDoi, lopCuaY, soTheoBac, tamLop, thiSaiLop, type TruongSang,
+  bocCumKim, dichBieuKien, gocKim, heSoDayKim, heSoHienKimRt, lechNhanDoi, lopCuaY, soTheoBac, tamLop, thiSaiLop, type TruongSang,
 } from './lop-bao-the';
 
 const LOE_A = new THREE.Color('#3fa0ff');
@@ -391,10 +391,10 @@ export function taoBaoThe(
         v.userData.day = true;
         return { vl: v, hinh: new THREE.CylinderGeometry(1, 1, 1, 5, 1, true), theoBac: true };
       };
+      // Đám đầu ở lớp giữa (nét khi núm ở 50), đám sau xen kẽ nông / sâu; mật độ cố định (bocCumKim, CUM_KIM).
+      const cum = bocCumKim(soCum, rand);
       for (let c = 0; c < soCum; c++) {
-        const a = rand() * Math.PI * 2, rc = Math.sqrt(rand()) * 0.4;
-        const cx = Math.cos(a) * rc, cz = Math.sin(a) * rc, cy = (rand() - 0.5) * 0.42;
-        const banKinh = 0.12 + rand() * 0.12;
+        const { x: cx, y: cy, z: cz, r: banKinh } = cum[c];
         const goc0 = k3 || quang.kimSongSong ? gocChung : rand() * Math.PI;
         for (let i = 0; i < moiCum; i++) {
           const g = gocKim(goc0, k3, rand()) + (rand() - 0.5) * 0.04;
@@ -915,12 +915,14 @@ export function taoBaoThe(
       const trongRt = L.kenh >= 0;
       const s = trongRt ? TI_LE_RT_NHOE : 1; // điểm ảnh RT so với điểm ảnh màn hình
       const heKim = heSoDayKim(banKinhPx * s);
+      // Kim trong RT ¼ rộng ≥ 1,5 texel (= 6 px màn): hạ độ hiện cho đủ năng lượng của kim nét, không chập thành đám sáng.
+      const hienKim = trongRt ? heSoHienKimRt(banKinhPx, s) : 1;
       // Lớp trong RT: nhoè lo phần "to ra"; chỉ nhạt nhẹ (ánh sáng toả ra vùng rộng hơn). Lớp vẽ thẳng: như V15.
       const nhat = trongRt ? 1 - 0.3 * L.mo : 1 - 0.8 * L.mo;
       const to = trongRt ? 1 : 1 + 0.6 * L.mo;
       for (const v of L.ds) {
         const tang = sang && v.userData.dai ? TRUONG_SANG_DAI : 1;
-        v.opacity = Math.min(1, hien * 0.95 * (v.userData.he ?? 1) * nhat * tang);
+        v.opacity = Math.min(1, hien * 0.95 * (v.userData.he ?? 1) * nhat * tang * (v.userData.day ? hienKim : 1));
         if (v.userData.co != null) (v as THREE.PointsMaterial).size = v.userData.co * s * (trongRt ? 1 : 1 + 1.5 * L.mo);
         const ur = urCua.get(v);
         if (ur) {
