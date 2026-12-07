@@ -265,9 +265,11 @@ const loaiTrang = (
       .tien-do-doc {
         display: block; position: fixed; inset: 0 0 auto; z-index: 30; height: 3px; pointer-events: none;
         background: var(--gem, var(--lien-ket)); transform-origin: 0 50%; transform: scaleX(0);
-        animation: tien-do-doc linear both; animation-timeline: scroll(root block);
+        animation: tien-do-doc linear both;
       }
       @keyframes tien-do-doc { to { transform: scaleX(1); } }
+      /* Luật riêng: bộ nén CSS gộp animation-timeline vào shorthand animation, Chrome bỏ cả dòng. */
+      html .tien-do-doc { animation-timeline: scroll(root block); }
     }
   }
   /* Chú giải thuật ngữ (popover của Tu.astro): hiện/ẩn hoà mờ, không cần JS. */
