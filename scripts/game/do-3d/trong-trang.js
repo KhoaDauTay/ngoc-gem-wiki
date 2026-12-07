@@ -10,13 +10,21 @@
 //   dungYen(ms = 5000)  Promise: không chạm gì trong ms; trả { khungVe, programMoi, heapDau, heapCuoi } (tiêu chí "Đứng yên").
 //   chup(o)             Promise: đọc điểm ảnh NGAY sau khung game vẽ kế tiếp. o = { vung: [{ ten, x, y, w, h }] (tỉ lệ 0–1
 //                       của canvas; mặc định 'tam' = hình tròn giữa r 0,06 và 'quanh' = vành 0,10–0,18), mauSac: '#hex' (so ΔE
-//                       màu tâm), anh: true (kèm dataURL 256 px) }. Trả { vung: { ten: { choi, mau, hex, deltaE? } }, w, h, anh? }.
+//                       màu tâm), anh: true (kèm dataURL 256 px), luoi: [{ ten, x, y, w, h, nx, ny }] (v7: lưới nx × ny ô
+//                       trên khung ôm viên đá, mỗi ô độ chói tuyến tính, sắc độ (độ, null khi gần xám), độ bão hoà) }.
+//                       Trả { vung: { ten: { choi, mau, hex, deltaE? } }, luoi?: { ten: { nx, ny, cw, ch, choi[], sac[], bao[] } },
+//                       w, h, anh? }. cw, ch: cỡ ô theo điểm ảnh canvas (để đo bề rộng theo cùng một thước).
 //   soSanh(a, b, ten)   tỉ số độ chói vùng `ten` của hai lần chụp (a/b) và ΔE2000 màu trung bình.
 //   deltaE(hexA, hexB)  ΔE2000 (cùng công thức scripts/game/do-3d/mau.mts).
 //   hieuNang()          bản chụp globalThis.__hieuNang3d (HUD của A5, cần ?debug=hieu-nang): gpuMs, rtKhung, programs…
 // Mỗi khung có vẽ, nếu có __hieuNang3d thì ghi thêm GPU ms và số RT của khung: ketQua() trả hn: { gpuTrungVi, gpuP95,
 // rtToiDa, programs } cho tiêu chí "Ngân sách" (Vừa ≤ 1 RT ngoài RT dụng cụ) và GPU ms từng dụng cụ (3.4–3.6).
 // Đếm draw call, tam giác: tự đếm bằng móc gl.draw*, không cần HUD; ?debug=hieu-nang vẫn nên bật để có log renderer.info.
+// v7 3D-6: programMoi chỉ đếm linkProgram NGOÀI lúc biên dịch trước (cờ chung globalThis.__chuanBi3d của
+// src/3d/hieu-nang.ts trongChuanBi), cùng mốc với "mới sau chuẩn bị" của HUD; linkProgram lúc chuẩn bị đếm riêng ở
+// programChuanBi (phần nền của chuanBiCanh chạy cả khi đang đo). LoAF: chỉ ghi khi trang đang hiện và blockingDuration
+// > 50 ms (longtask: duration), giá trị ghi là thời gian chặn. ketQua().hn là bản chụp HUD lúc gọi (chuẩn bị, tới khung
+// đầu, khung chặn > 100 ms lúc chuẩn bị); mỗi đoạn có hnMoi = số "mới sau chuẩn bị" của HUD tăng trong đoạn.
 (() => {
   if (window.__do3d?.daGan) return;
   const canvasGame = () => {
@@ -64,7 +72,12 @@
     canvas: null, gl: null,
   };
   const doanMoi = (ten) => {
-    const d = { ten, batDau: performance.now(), dt: [], ve: [], hn: [], loaf: [], programMoi: 0, heapDau: performance.memory?.usedJSHeapSize ?? null };
+    const h = window.__hieuNang3d ?? globalThis.__hieuNang3d;
+    const d = {
+      ten, batDau: performance.now(), dt: [], ve: [], hn: [], loaf: [], programMoi: 0, programChuanBi: 0,
+      hnMoiDau: h?.programsMoi ? h.programsMoi.length : null, hnMoc: h?.mocLuc ?? null,
+      heapDau: performance.memory?.usedJSHeapSize ?? null,
+    };
     S.doan.push(d);
     return d;
   };
@@ -89,7 +102,11 @@
       };
     }
     const link = gl.linkProgram;
-    gl.linkProgram = function (p) { S.programMoi++; hienTai().programMoi++; return link.call(this, p); };
+    gl.linkProgram = function (p) {
+      if ((globalThis.__chuanBi3d ?? 0) > 0) hienTai().programChuanBi++;
+      else { S.programMoi++; hienTai().programMoi++; }
+      return link.call(this, p);
+    };
     return true;
   }
 
@@ -119,7 +136,13 @@
   setInterval(() => { if (tTruoc && performance.now() - tTruoc > 200) tTruoc = 0; }, 100)?.unref?.(); // unref: chỉ cho test node
 
   try {
-    new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.duration > 50) hienTai().loaf.push(Math.round(e.duration)); })
+    new PerformanceObserver((l) => {
+      if (document.visibilityState && document.visibilityState !== 'visible') return;
+      for (const e of l.getEntries()) {
+        const chan = e.blockingDuration ?? e.duration;
+        if (chan > 50) hienTai().loaf.push(Math.round(chan));
+      }
+    })
       .observe({ type: 'long-animation-frame', buffered: false });
   } catch { /* trình duyệt không có LoAF */ }
 
@@ -154,6 +177,32 @@
       if (o.mauSac && n) kq[v.ten].deltaE = +deltaE(rgbHex(mau), o.mauSac).toFixed(2);
     }
     const ra = { w: W, h: H, vung: kq, luc: Math.round(performance.now()) };
+    if (o.luoi) {
+      ra.luoi = {};
+      for (const v of o.luoi) {
+        const nx = Math.max(1, Math.round(v.nx ?? 32)), ny = Math.max(1, Math.round(v.ny ?? 32));
+        const choi = [], sac = [], bao = [];
+        for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+          const x0 = Math.floor((v.x + (v.w * i) / nx) * w), x1 = Math.max(x0 + 1, Math.floor((v.x + (v.w * (i + 1)) / nx) * w));
+          const y0 = Math.floor((v.y + (v.h * j) / ny) * h), y1 = Math.max(y0 + 1, Math.floor((v.y + (v.h * (j + 1)) / ny) * h));
+          let n = 0, sr = 0, sg = 0, sb = 0, sl = 0;
+          for (let y = Math.max(0, y0); y < Math.min(h, y1); y++) for (let x = Math.max(0, x0); x < Math.min(w, x1); x++) {
+            const k = (y * w + x) * 4;
+            const r = px[k] / 255, g = px[k + 1] / 255, b = px[k + 2] / 255;
+            sr += r; sg += g; sb += b; sl += 0.2126 * tt(r) + 0.7152 * tt(g) + 0.0722 * tt(b); n++;
+          }
+          const [r, g, b] = n ? [sr / n, sg / n, sb / n] : [0, 0, 0];
+          const mx = Math.max(r, g, b), mn = Math.min(r, g, b), c = mx - mn;
+          let hue = null;
+          if (c > 0.04) {
+            hue = mx === r ? ((g - b) / c) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4;
+            hue = Math.round(((hue * 60) + 360) % 360);
+          }
+          choi.push(n ? +(sl / n).toFixed(4) : 0); sac.push(hue); bao.push(+(mx > 0 ? c / mx : 0).toFixed(3));
+        }
+        ra.luoi[v.ten] = { nx, ny, cw: +((v.w * W) / nx).toFixed(2), ch: +((v.h * H) / ny).toFixed(2), choi, sac, bao };
+      }
+    }
     if (o.anh) {
       const n = document.createElement('canvas');
       const kk = 256 / Math.max(w, h);
@@ -180,7 +229,13 @@
       rtToiDa: Math.max(...d.hn.map((x) => x[1] ?? 0)),
       programs: d.hn[d.hn.length - 1][2],
     } : null,
-    loaf: d.loaf, programMoi: d.programMoi,
+    loaf: d.loaf, programMoi: d.programMoi, programChuanBi: d.programChuanBi,
+    hnMoi: (() => {
+      const h = window.__hieuNang3d ?? globalThis.__hieuNang3d;
+      // HUD đếm lại từ mốc mới (mẫu mới): đoạn vắt qua hai mốc thì không so được.
+      if (!h?.programsMoi || d.hnMoiDau == null || (h.mocLuc ?? null) !== d.hnMoc) return null;
+      return h.programsMoi.length - d.hnMoiDau;
+    })(),
     heap: d.heapDau != null ? { dau: d.heapDau, cuoi: performance.memory?.usedJSHeapSize } : null,
     giay: +((performance.now() - d.batDau) / 1000).toFixed(1),
   });
@@ -189,7 +244,14 @@
     daGan: true,
     batDau() { const ok = ganGl(); if (!S.doan.length) doanMoi('dau'); return ok ? 'đã gắn' : 'chưa thấy canvas WebGL (bàn chưa mở?)'; },
     danhDau(ten) { ganGl(); doanMoi(ten); return ten; },
-    ketQua() { return { doan: S.doan.map(tomTat), canvas: S.canvas ? [S.canvas.width, S.canvas.height] : null, dpr: devicePixelRatio, url: location.search }; },
+    ketQua() {
+      const h = window.__hieuNang3d ?? globalThis.__hieuNang3d;
+      const hn = h ? {
+        msChuanBi: h.msChuanBi ?? null, msChuanBiNen: h.msChuanBiNen ?? null, msToiKhungDau: h.msToiKhungDau ?? null,
+        khungDaiChuanBi: h.khungDaiChuanBi ?? null, programsMoi: h.programsMoi ? h.programsMoi.length : null, bac: h.bac,
+      } : null;
+      return { doan: S.doan.map(tomTat), canvas: S.canvas ? [S.canvas.width, S.canvas.height] : null, dpr: devicePixelRatio, url: location.search, khung: [innerWidth, innerHeight], hn };
+    },
     dungYen(ms = 5000) {
       ganGl();
       const d = doanMoi('dung-yen');

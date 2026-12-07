@@ -6,7 +6,8 @@ import path from 'node:path';
 import {
   kieuBaoThe, kim3Huong, nBetaCa, cauSoNgan, LAI_LICH, CAC_HINH, chonLaiLich, lopHinhDang, nhomHinhDang, tenHinhThucCa,
   giaTriNgan, giaTriMau, PHAN_CUC_THAY, mauTap, prng, caTapDung, caThanhLuu, caTuLuu, chonCaTruc, taoCaBan, cotCua,
-  phepDoGhiDuoc, GIA_DUNG_CU, tuChoiCua, moChoiDuoc, locMo, timMo, laiLichMo, tenNoiMo, type CaBan,
+  phepDoGhiDuoc, GIA_DUNG_CU, tuChoiCua, moChoiDuoc, locMo, timMo, laiLichMo, tenNoiMo, soNghiVanMo, NGHI_VAN_MO_TOI_THIEU,
+  goiHatGiong, type CaBan,
 } from './ban.ts';
 import { docThongSo } from './doc-thong-so.ts';
 import { daDeNham, type DaGame, type DuLieuGame, type DungCu, type MaPhepDo } from './kiem-dinh.ts';
@@ -282,7 +283,7 @@ test('GD-10: mỏ chơi được ≥ 2 đá; 200 ca luyện Lục Yên: đáp á
     assert.equal(c.laiLich, laiLichMo(mo, c.hinhThuc));
     assert.equal(c.mo?.slug, 'luc-yen');
     assert.ok(!c.daMe);
-    // Nghi vấn sinh như ca thường: có đá ngoài mỏ (biết mỏ không đủ để đoán).
+    // Nghi vấn có đá ngoài mỏ và (v7 GD-1) ít nhất 2 đá thuộc mỏ: biết mỏ không đủ để đoán.
     if (i % 20 === 0) {
       const lai = caTuLuu(d, JSON.parse(JSON.stringify(caThanhLuu(c))));
       assert.ok(lai && lai.mo?.slug === 'luc-yen' && lai.laiLich === c.laiLich, 'bản lưu mất mỏ');
@@ -292,6 +293,62 @@ test('GD-10: mỏ chơi được ≥ 2 đá; 200 ca luyện Lục Yên: đáp á
   assert.equal(laiLichMo({ slug: 'luc-yen', ten: 'Lục Yên', tinh: 'Yên Bái' }, 'tho'), 'Lô đá thô từ bãi đãi ở Lục Yên (Yên Bái).');
   // Dữ liệu không có mỏ (bản cắt cũ): không có nhóm mỏ.
   assert.deepEqual(moChoiDuoc({ ...d, mo: undefined }), []);
+});
+
+test('v7 GD-1: luyện mỏ, mọi mỏ: ca có ≥ 2 nghi vấn thuộc mỏ; dựng lại đúng từ bản lưu và từ hạt giống + mỏ', canDl, () => {
+  const d = dl!;
+  const r = prng(71);
+  for (const m of moChoiDuoc(d)) {
+    const mo = timMo(d, m.slug)!;
+    const daCo = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const vt = 1 + (i % 5);
+      if (vt === 1) daCo.clear();
+      const c = chonCaTruc(d, r, { viTri: vt, loc: locMo(m.slug), mo, tranh: daCo });
+      assert.ok(c, `${m.slug} ca ${i}`);
+      daCo.add(c.dapAn.slug);
+      assert.ok(soNghiVanMo(c, m.slug) >= NGHI_VAN_MO_TOI_THIEU, `${m.slug}: ${c.nghiVan.map((x) => x.slug).join()}`);
+      if (vt === 5) assert.ok(c.kho, `${m.slug}: mẫu 5 không phải ca khó`);
+      const lai = caTuLuu(d, JSON.parse(JSON.stringify(caThanhLuu(c))));
+      assert.deepEqual(lai?.nghiVan.map((x) => x.slug), c.nghiVan.map((x) => x.slug), `${m.slug}: bản lưu dựng ra nghi vấn khác`);
+      assert.equal(lai?.laiLich, c.laiLich);
+      const hg = taoCaBan(d, undefined, { hatGiong: c.hatGiong, dapAn: c.dapAn.slug, mo });
+      assert.deepEqual(hg?.nghiVan.map((x) => x.slug), c.nghiVan.map((x) => x.slug), `${m.slug}: hạt giống + mỏ dựng ra ca khác`);
+      assert.deepEqual(hg?.quanSat, c.quanSat);
+    }
+  }
+});
+
+test('v7 GD-1: không truyền mỏ thì ca dựng từ hạt giống không đổi so với trước (ca thường, ca khó)', canDl, () => {
+  const d = dl!;
+  // Không có mỏ thì taoCaBan không gọi thêm taoCa nào: hai lần dựng cùng hạt giống ra cùng ca, không có trường mo.
+  for (let i = 0; i < 50; i++) {
+    const h = goiHatGiong(i * 2654435761, { hinhThuc: CAC_HINH[i % 4], kho: i % 2 === 0 });
+    const a = taoCaBan(d, undefined, { hatGiong: h, dapAn: 'spinel' });
+    const b = taoCaBan(d, undefined, { hatGiong: h, dapAn: 'spinel' });
+    assert.deepEqual(a?.nghiVan.map((x) => x.slug), b?.nghiVan.map((x) => x.slug));
+    assert.equal(a?.mo, undefined);
+  }
+  // Bản lưu ca luyện mỏ trước v7 (dựng không mỏ rồi gắn mỏ) vẫn mở lại được.
+  const mo = timMo(d, 'luc-yen')!;
+  const cu = taoCaBan(d, undefined, { hatGiong: 12345, dapAn: 'spinel' })!;
+  const lai = caTuLuu(d, { h: 12345, da: 'spinel', nv: cu.nghiVan.map((x) => x.slug), mo: 'luc-yen' });
+  assert.ok(lai, 'bản lưu cũ không mở lại được');
+  assert.equal(lai.mo?.slug, 'luc-yen');
+  assert.equal(lai.laiLich, laiLichMo(mo, lai.hinhThuc));
+});
+
+test('v7 GD-2: mẫu 5 (ca khó) doKho ≥ 3 từ 35% trở lên, vẫn là ca khó', canDl, () => {
+  const d = dl!;
+  const r = prng(72);
+  let ba = 0;
+  const N = 200;
+  for (let i = 0; i < N; i++) {
+    const c = chonCaTruc(d, r, { viTri: 5 });
+    assert.ok(c && c.kho, `mẫu 5 lần ${i} không phải ca khó`);
+    if (c.doKho >= 3) ba++;
+  }
+  assert.ok(ba / N >= 0.35, `mẫu 5 doKho ≥ 3: ${ba}/${N}`);
 });
 
 test('v5: ca tập ra spinel khi spinel dựng được', canDl, () => {

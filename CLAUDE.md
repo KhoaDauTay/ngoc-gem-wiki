@@ -28,7 +28,7 @@ Người đăng bài là **designer, không viết code** → mọi nội dung p
 | `src/content/trang-chu.yaml` | Singleton `trangChu` (Keystatic > Trang chủ): `noiBat`, `loiVao`, `moTieuBieu`, `goiYTim` |
 | `src/content/trang-chu-de.yaml` | Singleton `trangChuDe`: 7 khu của trang `/chu-de/`, mỗi khu một danh sách chủ đề |
 | `markdoc.config.mjs` | Thẻ `chuThich` (luu-y/meo/canh-bao), `theDa`, `soSanh`, inline `tu` (`{% tu muc="slug" %}từ{% /tu %}`); ảnh thân bài → `AnhBai.astro` + hộp xem ảnh `HopAnh.astro` |
-| `src/content/da/*.mdoc` | Mỗi loại đá một file: `nhom`, `mo`, `mauSac`, `deNham` (ten, da, `nhom` khi nhầm với cả nhóm, cachPhanBiet), `xuLy`, `anhBia`/`anhThe` (mã Thư viện), `heTinhTheGhiChu` |
+| `src/content/da/*.mdoc` | Mỗi loại đá một file: `nhom`, `mo`, `tenKhac` (tên ở chợ, có nguồn; vào chỉ mục tìm kiếm và dòng "Còn gọi"), `mauSac`, `deNham` (ten, da, `nhom` khi nhầm với cả nhóm, cachPhanBiet), `xuLy`, `anhBia`/`anhThe` (mã Thư viện), `heTinhTheGhiChu` |
 | `src/content/nhom/*.mdoc` | Nhóm khoáng vật; `nhomCha` = nhóm lớn hơn (vd. spodumene thuộc pyroxen) |
 | `src/content/mo/*.mdoc` | Mỏ Việt Nam: `viDo`/`kinhDo` (bản đồ `BanDoMo.astro`, có Hoàng Sa, Trường Sa), `tinh` theo nguồn, `tinhNay` (tỉnh sau sáp nhập 2025), `phatHien`, `kieuMo` |
 | `src/content/noi-xuat-hien/*.yaml` | Nơi xuất hiện trên thế giới (ten, quocGia gõ y hệt để gom nhóm, viDo/kinhDo ước lượng, `da`, nguon). Bản đồ `BanDoTheGioi.astro` ở `/mo/` và game; mỏ VN lấy tự động từ `mo` |

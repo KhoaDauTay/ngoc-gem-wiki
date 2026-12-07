@@ -16,11 +16,20 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LOP, type DungCu3D, type KhoiDa, type NguCanh, type QuangTinh, type VatLieuChung } from '../../hop-dong';
 import { doTachNhanDoi } from '../../hieu-ung/cong-thuc';
-import { dichBieuKien, huongTachNhanDoi, trucCMau } from '../../da/lop-bao-the';
+import { HUONG_DEN_BUT, dichBieuKien, huongTachNhanDoi, trucCMau, type TruongSang } from '../../da/lop-bao-the';
 import { bong, bongDuoi, dat, gop, goiDungCu, khongBong, luoi } from './chung';
 
 /** Tâm thân đèn bút trong hệ của kính lúp (nằm trên bàn, sát cạnh sau vỏ). */
 const DEN_BUT_TAM: [number, number, number] = [-0.04, 0.022, -0.2];
+
+const _qMay = new THREE.Quaternion();
+/**
+ * v7 3D-2: hướng thế giới tới đèn bút khi soi (HUONG_DEN_BUT ở hệ máy quay, quay theo máy quay), vector đơn vị ghi vào
+ * out. Lớp ghép đưa hướng này cho vật liệu đá (datHuongDen) để ô loé opal, dải mắt mèo đổi theo đèn bút.
+ */
+export function huongDenBut(t: TruongSang, may: THREE.Camera, out: THREE.Vector3): THREE.Vector3 {
+  return out.set(...HUONG_DEN_BUT[t]).applyQuaternion(may.getWorldQuaternion(_qMay));
+}
 
 /** Thông số mẫu cho đường cạnh đáy (MauVat của ban/index.ts có đủ các trường, trừ hat). */
 export type MauCanhDay = {

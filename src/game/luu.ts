@@ -208,8 +208,8 @@ export type MauDaQua = {
   /** Nguồn gốc thật của mẫu (chỉ đá có bước nguồn gốc). */
   nguonGoc?: KetLuanNguonGoc;
   /**
-   * Hạt giống sinh ca: mở lại bằng ?ca=<hatGiong>&da=<slug> (urlLamLai). Dựng lại đúng khi gọi lại
-   * taoCaBan(dl, rand(hatGiong), { dapAn: slug, kho }) với cùng tuỳ chọn như lần đầu.
+   * Hạt giống sinh ca: mở lại bằng ?ca=<hatGiong>&da=<slug> (urlLamLai; ca luyện mỏ thêm &mo=<slug>). Dựng lại đúng khi
+   * gọi lại taoCaBan(dl, _, { hatGiong, dapAn: slug, mo }) với cùng tuỳ chọn như lần đầu.
    */
   hatGiong: number;
   /** Ca khó (nghi vấn dễ nhầm): cần để dựng lại đúng ca. */
@@ -220,6 +220,11 @@ export type MauDaQua = {
   viTri?: number;
   /** Ca luyện một mỏ Việt Nam (v5 GD-10): slug mỏ. */
   mo?: string;
+  /**
+   * v7 GD-1: nghi vấn của ca luyện mỏ dựng theo mỏ (ghiMau tự đặt khi có `mo`). Chỉ khi có cờ này link mở lại mới mang
+   * &mo=: dòng ghi trước v7 dựng không mỏ.
+   */
+  moNghiVan?: boolean;
 };
 /** Khoá cũ (V15), chỉ đọc để chuyển sang sổ chung. Chưa xoá ở bản này (docs/lab/lich-su-chung.md mục 4). */
 const KHOA_LICH_SU_CU = 'ngoc-pkd-lich-su';
@@ -234,7 +239,7 @@ function hopLe(m: unknown): m is MauDaQua {
     && HINH_THUC.has(x.hinhThuc as string) && laSo(x.hatGiong)
     && (x.nguonGoc === undefined || typeof x.nguonGoc === 'string') && (x.kho === undefined || typeof x.kho === 'boolean') && (x.nguonEp === undefined || typeof x.nguonEp === 'string')
     && (x.viTri === undefined || (laSo(x.viTri) && Number.isInteger(x.viTri) && x.viTri >= 1 && x.viTri <= 5))
-    && (x.mo === undefined || typeof x.mo === 'string');
+    && (x.mo === undefined || typeof x.mo === 'string') && (x.moNghiVan === undefined || typeof x.moNghiVan === 'boolean');
 }
 
 // ---------- Lịch sử chung: một sổ cho mọi trò và mọi ca (docs/lab/lich-su-chung.md) ----------
@@ -303,7 +308,8 @@ function mauThanhBanGhi(m: MauDaQua): BanGhi {
     ket: m.ketQua,
     tom: `${TEN_KET_CA[m.ketQua]}, ${m.soDo} phép đo (tối thiểu ${m.toiThieu})`,
     diem: m.diem,
-    ...(m.ketQua === 'tra' ? {} : { moLai: urlLamLai(m.hatGiong, m.slug, m.nguonEp) }),
+    // v7 GD-1: ca luyện mỏ dựng nghi vấn theo mỏ, nên link mở lại mang thêm &mo=<slug>.
+    ...(m.ketQua === 'tra' ? {} : { moLai: urlLamLai(m.hatGiong, m.slug, m.nguonEp) + (m.mo && m.moNghiVan ? `&mo=${encodeURIComponent(m.mo)}` : '') }),
     rieng: { ...m },
   };
 }
@@ -408,7 +414,7 @@ export function docLichSu(): MauDaQua[] {
 }
 export function ghiMau(m: MauDaQua): void {
   if (!hopLe(m)) return;
-  const { luc: _l, cuoi, ...b } = mauThanhBanGhi({ ...m });
+  const { luc: _l, cuoi, ...b } = mauThanhBanGhi({ ...m, ...(m.mo ? { moNghiVan: true } : {}) });
   ghiBanGhiDayDu({ ...b, luc: m.ngay }, cuoi);
 }
 /** Xoá toàn bộ lịch sử (mọi trò) và Sổ mẫu; trang lịch sử hỏi lại trước khi gọi. Điểm từng chế độ giữ nguyên. */

@@ -51,7 +51,7 @@ import { dungPhanCuc } from './dung-cu/phan-cuc';
 import { dungLuongSac } from './dung-cu/luong-sac';
 import { dungDenUv } from './dung-cu/den-uv';
 import { dungChatLong } from './dung-cu/chat-long';
-import { dungKinhLup } from './dung-cu/kinh-lup';
+import { dungKinhLup, huongDenBut } from './dung-cu/kinh-lup';
 
 export type { HopBao } from '../hop-dong';
 export type { HaiNgon } from './tuong-tac';
@@ -225,6 +225,9 @@ type DungCuMo = DungCu3D & Partial<{ khoanhKhac(k: string): void }>;
 type CoQuang = Partial<{ capNhatDaSac(ds: DaSac3D | null): void; datGocTren(gocDo: number): void }>;
 
 const vTam = new THREE.Vector3();
+/** v7 3D-2: tâm viên đá và hướng tới đèn chủ đạo (thế giới), tính lại mỗi khung. */
+const vTamDa = new THREE.Vector3();
+const vHuongDen = new THREE.Vector3();
 
 /**
  * khiMatContext: mất context WebGL (cảnh thôi vẽ, cú thả đang chạy bị huỷ). khiPhucHoi (v3, 3D-Đ7): trình duyệt trả lại
@@ -811,6 +814,12 @@ export function taoCanhBan(khung: HTMLElement, tuyChon: TuyChonCanhBan = {}): Ca
       if (kxk.vlDenNatri) kxk.vlDenNatri.emissiveIntensity = S.cheDo === 'khuc-xa-ke' ? 3 : 0.6;
       // (Cửa sáng kính phân cực: phan-cuc.ts tự đặt cường độ trong onBeforeRender, trường tối đều theo góc tấm trên.)
       vlDa?.capNhatV14({ cheDo: S.cheDo, toi, uvCoMau: uv.coMau, mauUv: mauUvC, sangPC, k, l });
+      // v7 3D-2: hiện tượng quang học theo đèn chủ đạo: đèn bút khi soi kính lúp, còn lại đèn bàn. Chỉ đổi uniform.
+      if (vlDa && vat) {
+        if (S.cheDo === 'kinh-lup') huongDenBut(truongLup, nc.may, vHuongDen);
+        else den.huongChinh(vat.getWorldPosition(vTamDa), vHuongDen);
+        vlDa.datHuongDen(vHuongDen);
+      }
       if (loe?.capNhat?.(dt, t)) dong = true;
       for (const d of dungCu) if (d.capNhat?.(dt, t)) dong = true;
       if (canh.background instanceof THREE.Color) l.LC(canh.background, toi ? NEN_UV[uv.song] : MAU_NEN, k);

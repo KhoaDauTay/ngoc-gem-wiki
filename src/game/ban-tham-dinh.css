@@ -271,6 +271,8 @@
 .bt-dong-dau { margin-top: 0.75rem; }
 .bt-dong-dau[hidden] { display: none; }
 .bt-nut-dau { width: 100%; min-height: 48px; justify-content: center; }
+/* v7 GD-7: sổ trống thì một dòng trên nút, không chặn */
+.bt-dau-chua-do { margin: 0 0 0.35rem; font-size: 0.875rem; line-height: 1.6; color: var(--phu); }
 
 /* Dấu kết luận trên phiếu */
 .bt-dau {

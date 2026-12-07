@@ -52,7 +52,14 @@ export type DenBan = PhanCanh & {
    * còn động hay không. Tham số t không còn dùng (không đèn tự quay). Nếu đã gọi datCheDo thì dùng trạng thái đó.
    */
   capNhatV14(cheDo: MaDungCu | 'nghi', toi: boolean, sangPC: number, t: number, l: BoLerp, k: number): void;
+  /** v7 3D-2: hướng thế giới từ điểm `tu` (tâm viên đá) tới đèn bàn, ghi vào out (chưa chuẩn hoá). */
+  huongChinh(tu: THREE.Vector3, out: THREE.Vector3): THREE.Vector3;
 };
+
+/** Vị trí thế giới của đèn (đèn có thể là con của nhóm khác). */
+const _viTri = new THREE.Vector3();
+const huongToi = (den: THREE.Light, tu: THREE.Vector3, out: THREE.Vector3) =>
+  out.copy(den.getWorldPosition(_viTri)).sub(tu);
 
 type NguCanhCoBac = NguCanh & { khiDoiBac?(cb: (b: Bac) => void): void };
 
@@ -148,6 +155,7 @@ export function taoDenBan(nc: NguCanhCoBac): DenBan {
       denDuoi.intensity = pc ? 2 + sangPC * 10 : 0;
     },
     doiBac,
+    huongChinh: (tu, out) => huongToi(denBan, tu, out),
     huy() {
       canh.remove(denBan, denBan.target, fill, denUv, denUv.target, denDuoi);
       denBan.dispose();
@@ -202,6 +210,8 @@ export function taoDenKho(nc: NguCanh): PhanCanh & {
   /** v5 3D-Đ13: 0 = đèn ngày (6500 K), 1 = đèn vàng (2800 K); giữa thì trộn. Chỉ đổi màu đèn (không biên dịch lại). */
   datNguonSang(t: number): void;
   quang: THREE.Sprite;
+  /** v7 3D-2: hướng thế giới từ điểm `tu` (tâm viên đá) tới đèn rọi, ghi vào out (chưa chuẩn hoá). */
+  huongChinh(tu: THREE.Vector3, out: THREE.Vector3): THREE.Vector3;
 } {
   const { canh } = nc;
   const trang = new THREE.Color('#ffffff');
@@ -247,6 +257,7 @@ export function taoDenKho(nc: NguCanh): PhanCanh & {
 
   return {
     quang,
+    huongChinh: (tu, out) => huongToi(ro, tu, out),
     datMau(mau: string) {
       tmp.set(mau);
       apMau();

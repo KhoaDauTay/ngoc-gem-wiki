@@ -62,7 +62,12 @@ cmd /c rmdir "$wt\node_modules"; git worktree remove --force $wt; git push -q or
 
 **Đợt v6** (`docs/nang-cap/v6.md`): tìm không dấu (xếp lại kết quả), mục lục có "Đánh giá chất lượng" (37 bài có mục này), khúc xạ kế bớt lần vẽ (39 ở Vừa trên dev), cờ ánh labrador trên bàn, `?debug=mat-context`, vùng bấm Sổ mẫu, lưới `/chu-de/` 2 × 2, thư mục "Khác / thể tập hợp", 3 thuật ngữ mới, `du-lieu-bao-the-goc.json`. Đã qua kiểm ở worktree (test node, `npm run kiem`, build, `quet` 0 link hỏng). Còn: commit + tag v6, deploy, lượt xem deploy theo bảng tiêu chí của v6.
 
+**Đợt v7** (`docs/nang-cap/v7.md`): tên ở chợ (`tenKhac`, dòng "Còn gọi"), "Đọc tiếp" và neo đọc được ở trang đá, nút Mục lục nổi ở bài chủ đề, so sánh đưa bảng lên đầu, nút luyện ở trang mỏ, luyện mỏ ≥ 2 nghi vấn thuộc mỏ, mẫu 5 khó hơn, dòng nhầm ở tổng kết ca trực, nhãn đóng dấu khi sổ trống, dải mắt mèo theo pháp tuyến vòm, hiện tượng theo đèn thật, số đầu trang khớp bảng, quang phổ và UV. Đã qua kiểm ở worktree (test node, `npm run kiem`, build, `quet` 0 link hỏng, mô phỏng 0 lỗi). Còn: commit + tag v7, deploy, lượt xem deploy và chụp `scripts/game/do-3d/moc/v7-hien-tuong.json`.
+
 ### Chờ chủ dự án xem
+- **Tên loài của 3 ảnh Thư viện** `chua-ro-tinh-the-hong-tren-da-me`, `chua-ro-vien-giac-cat-oval-xanh-vang`, `chua-ro-cum-tinh-the-vang` (dùng ở `mau-sac-da-quy.mdoc`): có tên thì sửa `ten`/`nhom`, rồi bỏ "(chưa xác định loài)" khỏi chú thích.
+- **Nguồn quang phổ, UV còn thiếu** (v7 NC-3): quang phổ ở larimar, musgravite, obsidian, uvarovite; UV ở charoite, uvarovite, thạch anh khói. Cần sách in (Liddicoat *Handbook of Gem Identification*, Webster *Gems*, Henn & Milisenda *Gemmological Tables*) hoặc PDF G&G Summer 1997 Gem News, Spring 2001 Lab Notes cho musgravite. nβ của andalusite, iolite: số nguồn nằm ngoài dải chiết suất của bài.
+- **"Saphia"** trong tên khác của sapphire chỉ có nguồn là một bài báo (VnExpress); muốn bỏ thì xoá cả tên và dòng nguồn.
 - Hiệu ứng **bọt khí ở cân thuỷ tĩnh** (mẫu 0,03–0,06 ct).
 - **Chữ viết tắt O, Y, G, V** ở sổ màu (so màu): có đủ rõ cho người mới không.
 - **Dữ liệu mỏng** ở Xưởng: kính quang phổ chỉ 29/51 đá có số nm; Chelsea chỉ 7 đá; thử kim cương dùng khay 7 đá riêng.

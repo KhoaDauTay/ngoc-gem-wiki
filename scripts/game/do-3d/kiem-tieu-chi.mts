@@ -2,11 +2,13 @@
 // "Đo riêng" ở 3.4–3.8) trên hàm thuần của A1/A2. Khác test đơn vị của A2 (cong-thuc.test.ts): ở đây chỉ chép
 // tiêu chí của kế hoạch, không biết cách hàm làm.
 //
+// v7 3D-5: thêm nhóm "hiện tượng" (mắt mèo, sao, opal, alexandrite, đá thô) đo trên hàm thuần của src/3d.
+//
 // Dùng: node scripts/game/do-3d/kiem-tieu-chi.mts [--khong-chan] [--ghi moc/<ten>.json]
 // Mỗi tiêu chí: ĐẠT / TRƯỢT / CHƯA CÓ (hàm chưa viết hoặc đổi tên: không tính trượt, in để biết).
 // Thoát mã 1 khi có TRƯỢT (trừ --khong-chan).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { deltaE2000, rgbSangLab } from './mau.mts';
+import { deltaE2000, hexSangRgb, rgbSangLab } from './mau.mts';
 import { docTatCaBai, kyVong, layHang } from './doc-bai.mts';
 import { ganNapTs } from './nap-ts.mts';
 
@@ -401,6 +403,133 @@ tc('làm mượt', 'không phụ thuộc tốc độ khung: 2 bước 8 ms = 1 b
     const v = lbt.cachVeLop('vua', mo, 800) as number[], t = lbt.cachVeLop('thap', mo, 800) as number[];
     const rtV = new Set(v.filter((x) => x >= 0)).size, rtT = new Set(t.filter((x) => x >= 0)).size;
     return [rtV <= 1 && rtT === 0, `Vừa ${rtV} RT, Thấp ${rtT}`];
+  });
+}
+
+// ---------- v7 3D-5: hiện tượng quang học và đá thô (hàm thuần; ảnh mốc chấm ở anh-moc.mts) ----------
+// Chép tiêu chí của docs/nang-cap/v7.md (3D-1, 3D-5) và docs/nang-cap/3d.md (Đ3, Đ12, Đ13). Hằng trình bày (độ hẹp dải,
+// thông số opal) đọc từ chính file của G6 nên tiêu chí đo đúng thứ shader dùng.
+const hd = await nap('../../../src/3d/hop-dong.ts');
+const hue = await nap('../../../src/3d/da/hieu-ung.ts');
+const kxg = await nap('../../../src/3d/da/khuc-xa-gia.ts');
+const dtho = await nap('../../../src/3d/da/dang-tho.ts');
+const bkd = await nap('../../../src/game/bang-kiem-dinh.ts');
+{
+  type V = [number, number, number];
+  const quayZ = (deg: number, v: V): V => {
+    const a = rad(deg);
+    return [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a), v[2]];
+  };
+  /** Chiết suất thấp của chrysoberyl (bài chrysoberyl-mat-meo); tiêu chí phải đạt cả dải 1,45–2,0. */
+  const IOR_MAT_MEO = [1.746, 1.45, 1.54, 2.0];
+  const N = 'hiện tượng';
+
+  tc(N, 'mắt mèo: dải trên vòm rộng ≤ 15% bề ngang, nằm ở đỉnh khi đèn và mắt ở trên (n 1,45–2,0)', [hd.catDaiTrenVom, hd.manhDai, hd.THONG_SO_DAI], () => {
+    const ds = IOR_MAT_MEO.map((n) => ({ n, d: hd.catDaiTrenVom(hd.manhDai(hd.THONG_SO_DAI.matMeo.manh, n), n, [0, 1, 0], [0, 1, 0]) }));
+    const ok = ds.every(({ d }) => d.rong > 0 && d.rong <= 0.15 && Math.abs(d.tam) < 0.02);
+    return [ok, ds.map(({ n, d }) => `n ${n}: rộng ${so(d.rong * 100, 1)}%, tâm ${so(d.tam, 3)}`).join('; ')];
+  });
+  tc(N, 'mắt mèo: xoay đá 20° thì dải dời ≥ 10% bề ngang, vẫn ≤ 15%', [hd.catDaiTrenVom, hd.manhDai, hd.THONG_SO_DAI], () => {
+    // Mắt phía trước hơi cao, đèn trên-trái (như bàn); xoay đá = quay cả hai hướng ngược lại trong hệ của đá.
+    const e: V = [0, 0.28, 0.96], l: V = [-0.25, 0.93, 0.37];
+    const m = hd.manhDai(hd.THONG_SO_DAI.matMeo.manh, 1.746);
+    const a = hd.catDaiTrenVom(m, 1.746, e, l), b = hd.catDaiTrenVom(m, 1.746, quayZ(20, e), quayZ(20, l));
+    const doi = Math.abs(b.tam - a.tam);
+    return [doi >= 0.1 && a.rong <= 0.15 && b.rong <= 0.15, `dời ${so(doi * 100, 1)}%, rộng ${so(a.rong * 100, 1)}% → ${so(b.rong * 100, 1)}%`];
+  });
+  tc(N, 'dải không NaN khi Ei + Li = 0, khi T = 0; hướng đèn ra vector đơn vị (0, NaN giữ hướng cũ)', [hd.doSangDai, hd.chuanHuongDen], () => {
+    const a = hd.doSangDai([0, 1, 0], [0, -1, 0], [1, 0, 0], 300), b = hd.doSangDai([0, 1, 0], [0, 1, 0], [0, 0, 0], 300);
+    const h1 = hd.chuanHuongDen([3, 4, 0]), h2 = hd.chuanHuongDen([0, 0, 0]), h3 = hd.chuanHuongDen([Number.NaN, 1, 0]);
+    const don = (v: number[]) => Math.abs(Math.hypot(v[0]!, v[1]!, v[2]!) - 1) < 1e-9;
+    return [Number.isFinite(a) && Number.isFinite(b) && [h1, h2, h3].every(don), `Ei+Li=0: ${a}; T=0: ${b}; |h| = 1`];
+  });
+  tc(N, 'sao: vòng quanh đỉnh vòm có đúng 6 đỉnh sáng (ba dải lệch 60°)', [hd.doSangDai, hd.khucXaVao, hd.manhDai, hd.THONG_SO_DAI], () => {
+    const n = 1.762, eta = 1 / n, m = hd.manhDai(hd.THONG_SO_DAI.sao.manh, n);
+    const T: V[] = [0, 60, 120].map((d) => [Math.cos(rad(d)), 0, Math.sin(rad(d))]);
+    const len: V = [0, 1, 0];
+    // Vòm như hinh.ts CAB (cao 0,55, gờ 0,04): pháp tuyến ở bán kính ngang ρ = 0,5.
+    const h = 0.51, r = 0.5, cot = 360;
+    const v: number[] = [];
+    for (let i = 0; i < cot; i++) {
+      const g = rad(i), x = r * Math.cos(g), z = r * Math.sin(g);
+      const k = Math.sqrt(1 - r * r);
+      const nn = [h * x / k, 1, h * z / k];
+      const d = Math.hypot(nn[0]!, nn[1]!, nn[2]!);
+      const N3: V = [nn[0]! / d, nn[1]! / d, nn[2]! / d];
+      const ei = hd.khucXaVao(len, N3, eta), li = hd.khucXaVao(len, N3, eta);
+      v.push(T.reduce((s, t) => s + hd.doSangDai(ei, li, t, m), 0));
+    }
+    const hi = Math.max(...v), lo = Math.min(...v);
+    let dinh = 0;
+    for (let i = 0; i < cot; i++) if (v[i]! > lo + 0.5 * (hi - lo) && v[i]! > v[(i + cot - 1) % cot]! && v[i]! >= v[(i + 1) % cot]!) dinh++;
+    return [dinh === 6, `${dinh} đỉnh (cao ${so(hi, 3)}, đáy ${so(lo, 3)})`];
+  });
+  tc(N, 'opal: ≥ 30% ô (có lưới) đổi sắc độ ≥ 60° khi xoay 0→90° bước 10° (Đ12, theo THONG_SO_HT)', [hue.THONG_SO_HT, kxg.mauBuocSong, hd.HUONG_DEN_MAC_DINH], () => {
+    const o = hue.THONG_SO_HT.opal;
+    // Cùng công thức shader (GLSL_HT_MANH, opal): λ = λ_ô·|g·H|, loé khi |g·H| vượt ngưỡng riêng của ô.
+    let s = 12345;
+    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    const L = hd.HUONG_DEN_MAC_DINH as V, E: V = [0, 0.5, 0.866];
+    const sac = (c: number[]) => {
+      const mx = Math.max(...c), mn = Math.min(...c), d = mx - mn;
+      if (!(d > 0.04)) return null;
+      const x = mx === c[0] ? ((c[1]! - c[2]!) / d) % 6 : mx === c[1] ? (c[2]! - c[0]!) / d + 2 : (c[0]! - c[1]!) / d + 4;
+      return ((x * 60) + 360) % 360;
+    };
+    const khoang = (hs: number[]) => {
+      if (hs.length < 2) return 0;
+      const t = [...hs].sort((a, b) => a - b);
+      let ho = 360 - t[t.length - 1]! + t[0]!;
+      for (let i = 1; i < t.length; i++) ho = Math.max(ho, t[i]! - t[i - 1]!);
+      return 360 - ho;
+    };
+    let coLuoi = 0, doi = 0;
+    for (let k = 0; k < 4000; k++) {
+      const g0 = [rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1];
+      const gd = Math.hypot(g0[0]!, g0[1]!, g0[2]!) || 1;
+      const g = g0.map((x) => x / gd);
+      const lamO = o.lam[0] + (o.lam[1] - o.lam[0]) * rnd();
+      const coO = rnd() <= o.tyLe;
+      const nguong = o.nguong + (1 - o.nguong) * 0.35 * rnd();
+      if (!coO) continue;
+      coLuoi++;
+      const hs: number[] = [];
+      for (let d = 0; d <= 90; d += 10) {
+        // Xoay đá quanh trục đứng d độ: trong hệ của đá, đèn và mắt quay −d.
+        const q = (v: V): V => [v[0] * Math.cos(rad(-d)) + v[2] * Math.sin(rad(-d)), v[1], -v[0] * Math.sin(rad(-d)) + v[2] * Math.cos(rad(-d))];
+        const Lq = q(L), Eq = q(E);
+        const Hs = [Lq[0] + Eq[0], Lq[1] + Eq[1], Lq[2] + Eq[2]];
+        const hn = Math.hypot(Hs[0]!, Hs[1]!, Hs[2]!);
+        const x = Math.abs((g[0]! * Hs[0]! + g[1]! * Hs[1]! + g[2]! * Hs[2]!) / hn);
+        if (x < nguong + 0.03) continue; // smoothstep(nguong, nguong + 0,06): quá nửa mới tính là loé
+        const h = sac(kxg.mauBuocSong(lamO * x));
+        if (h != null) hs.push(h);
+      }
+      if (khoang(hs) >= 60) doi++;
+    }
+    const f = doi / Math.max(1, coLuoi);
+    return [f >= 0.3, `${so(f * 100, 1)}% ô có lưới đổi sắc độ ≥ 60° (${doi}/${coLuoi})`];
+  });
+  tc(N, 'alexandrite: hai màu bài (đèn ngày, đèn vàng) lệch sắc độ ≥ 60° và ΔE2000 ≥ 20', [bkd.doiMauTuBai], () => {
+    const goc = readFileSync(new URL('../../../src/content/da/alexandrite.mdoc', import.meta.url), 'utf8').split('\r\n').join('\n');
+    const m = goc.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+    const moTa = m?.[1]?.match(/^moTa:\s*(.+)$/m)?.[1]?.replace(/^['"]|['"]$/g, '') ?? null;
+    const dm = bkd.doiMauTuBai(m?.[2] ?? goc, moTa);
+    if (!dm) return [false, 'không đọc được câu đổi màu trong bài'];
+    const hx = (h: string) => { const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(1 + i, 3 + i), 16) / 255); const mx = Math.max(r!, g!, b!), d = mx - Math.min(r!, g!, b!); if (!(d > 0.04)) return null; const x = mx === r ? ((g! - b!) / d) % 6 : mx === g ? (b! - r!) / d + 2 : (r! - g!) / d + 4; return ((x * 60) + 360) % 360; };
+    const a = hx(dm.ngay), b = hx(dm.vang);
+    const lech = a == null || b == null ? 0 : Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+    const e = deltaE2000(rgbSangLab(hexSangRgb(dm.ngay)), rgbSangLab(hexSangRgb(dm.vang)));
+    return [lech >= 60 && e >= 20, `"${dm.chuNgay}" ${dm.ngay} / "${dm.chuVang}" ${dm.vang}: sắc độ lệch ${so(lech, 0)}°, ΔE ${so(e, 1)}`];
+  });
+  tc(N, 'đá thô: thạch anh tím sọc ngang, tourmaline sọc dọc, kim cương trigon; có trục c; bát diện không có đầu vỡ', [dtho.dangThoCua, dtho.vanMatCua, dtho.DANG_CO_DAU_VO], () => {
+    const ds = [
+      { slug: 'thach-anh-tim', nhom: 'thach-anh', van: 'soc-ngang' },
+      { slug: 'tourmaline', nhom: 'tourmaline', van: 'soc-doc' },
+      { slug: 'kim-cuong', nhom: null, van: 'tam-giac' },
+    ].map((x) => { const dang = dtho.dangThoCua({ slug: x.slug, nhom: x.nhom }); return { ...x, dang, co: dtho.vanMatCua(dang) }; });
+    const ok = ds.every((x) => x.co === x.van) && !dtho.DANG_CO_DAU_VO.includes(ds[2]!.dang);
+    return [ok, ds.map((x) => `${x.slug}: ${x.dang} → ${x.co}`).join('; ')];
   });
 }
 

@@ -138,3 +138,160 @@ test('quet-hang-so: cho-phep.json đọc được, mục nào cũng có lý do',
   const ds = JSON.parse(readFileSync(new URL('./cho-phep.json', import.meta.url), 'utf8'));
   for (const p of ds) assert.ok(p.file && p.doan && p.loai && p.lyDo && p.lyDo.length > 10, JSON.stringify(p));
 });
+
+// ---------- v7 3D-5, 3D-6: ma trận hiện tượng, số đo trên lưới điểm ảnh ----------
+/** Lưới n × n giả, f(x, y) với x, y ∈ [−0,5, 0,5] (tâm ô) trả độ chói; sac(x, y) trả sắc độ (null: xám). */
+function luoiGia(n: number, f: (x: number, y: number) => number, sac: (x: number, y: number) => number | null = () => null) {
+  const choi: number[] = [], s: (number | null)[] = [], bao: number[] = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) / n - 0.5, y = (j + 0.5) / n - 0.5;
+    choi.push(f(x, y));
+    const h = sac(x, y);
+    s.push(h);
+    bao.push(h == null ? 0 : 0.6);
+  }
+  return { nx: n, ny: n, cw: 10, ch: 10, choi, sac: s, bao };
+}
+/** Dải sáng thẳng qua điểm (x0, 0), nghiêng goc độ so với trục dọc, nửa bề dày w. */
+const daiGia = (x0: number, goc = 0, w = 0.03) => (x: number, y: number) => {
+  const a = (goc * Math.PI) / 180;
+  return Math.abs((x - x0) * Math.cos(a) - y * Math.sin(a)) <= w ? 0.6 : 0.1;
+};
+
+test('v7 maTran: ≥ 75 cảnh, mã không trùng, đủ 5 hiện tượng × Kho/bàn × Vừa/Thấp, 3 đá thô, 4 cảnh 375', async () => {
+  const { maTran, HIEN_TUONG, DA_THO } = await import('./anh-moc.mts');
+  const ds = maTran();
+  assert.ok(ds.length >= 75, `${ds.length} cảnh`);
+  assert.equal(new Set(ds.map((c) => c.id)).size, ds.length);
+  for (const h of HIEN_TUONG) for (const noi of ['kho', 'ban']) for (const bac of ['vua', 'thap']) {
+    assert.ok(ds.some((c) => c.id === `${h.da}/${bac}/ht-${noi}`), `${h.da} ${noi} ${bac}`);
+  }
+  for (const da of DA_THO) assert.ok(ds.some((c) => c.id === `${da}/vua/tho-lup` && c.url.includes('hinh=tho') && c.url.includes('dc=kinh-lup')));
+  assert.equal(ds.filter((c) => c.id.split('/')[2]!.startsWith('375-')).length, 4);
+  assert.ok(ds.some((c) => c.id === 'opal/cao/kinh-lup-den-but'), 'kính lúp bậc Cao');
+});
+
+test('v7 doDai, doiDai: dải hẹp đo đúng bề rộng, đỉnh / trung vị, độ dời theo phương vuông góc', async () => {
+  const { doDai, doiDai } = await import('./anh-moc.mts');
+  const a = luoiGia(32, daiGia(0)), b = luoiGia(32, daiGia(0.15));
+  const d = doDai(a)!;
+  assert.ok(d.rong > 0.04 && d.rong <= 0.15, `rộng ${d.rong}`);
+  assert.ok(d.tiSoDinh >= 1.6, `${d.tiSoDinh}`);
+  assert.ok(Math.abs(Math.abs(d.huong[1]) - 1) < 0.05, 'dải dọc');
+  assert.ok(Math.abs(doiDai(a, b) - 0.15) < 0.04, `dời ${doiDai(a, b)}`);
+  // Dải nghiêng 30°: vẫn đo bề dày theo phương vuông góc.
+  assert.ok(doDai(luoiGia(32, daiGia(0, 30)))!.rong <= 0.15);
+  // Vòm sáng đều (không có dải): đỉnh / trung vị ≈ 1.
+  assert.ok(doDai(luoiGia(32, () => 0.3))!.tiSoDinh < 1.01);
+  // Dải rộng (nửa bề dày 0,2): trượt bề rộng.
+  assert.ok(doDai(luoiGia(32, daiGia(0, 0, 0.2)))!.rong > 0.15);
+});
+
+test('v7 soDinhVong: một dải qua tâm 2 đỉnh, sao ba dải 6 đỉnh, vòm đều 0', async () => {
+  const { soDinhVong } = await import('./anh-moc.mts');
+  assert.equal(soDinhVong(luoiGia(48, daiGia(0, 10))), 2);
+  const sao = (x: number, y: number) => Math.max(daiGia(0, 5)(x, y), daiGia(0, 65)(x, y), daiGia(0, 125)(x, y));
+  assert.equal(soDinhVong(luoiGia(48, sao)), 6);
+  assert.equal(soDinhVong(luoiGia(48, () => 0.2)), 0);
+});
+
+test('v7 phanODoiSac, phanODoiLoe, lechChuanChoi, khoangSac', async () => {
+  const { phanODoiSac, phanODoiLoe, lechChuanChoi, khoangSac, sacHex } = await import('./anh-moc.mts');
+  assert.equal(khoangSac([350, 20]), 30, 'qua 0°');
+  assert.equal(khoangSac([0, 120, 240]), 240);
+  const doi = (x: number) => x < -0.1; // khoảng 40% bề ngang
+  const a = luoiGia(32, () => 0.2, () => 30), b = luoiGia(32, () => 0.2, (x) => (doi(x) ? 120 : 40));
+  const f = phanODoiSac([a, b]);
+  assert.ok(f > 0.3 && f < 0.5, `${f}`);
+  assert.equal(phanODoiSac([a, luoiGia(32, () => 0.2, () => 70)]), 0, 'đổi 40° chưa đủ 60°');
+  // Ô xám (bao thấp) không tính sắc độ.
+  assert.equal(phanODoiSac([a, { ...b, bao: b.bao.map(() => 0.05) }]), 0);
+  const loeA = luoiGia(32, (x) => (doi(x) ? 0.9 : 0.2)), loeB = luoiGia(32, (x) => (x > 0.2 ? 0.9 : 0.2));
+  const g = phanODoiLoe([loeA, loeB]);
+  assert.ok(g > 0.4, `${g}`);
+  assert.equal(phanODoiLoe([loeA, loeA]), 0);
+  assert.ok(Math.abs(lechChuanChoi({ nx: 1, ny: 4, choi: [0.1, 0.2, 0.1, 0.2], sac: [] }) - 0.05) < 1e-12);
+  assert.ok(Math.abs(sacHex('#00ff00')! - 120) < 1e-9);
+  assert.equal(sacHex('#808080'), null);
+});
+
+test('v7 chamKetQua: mắt mèo, đổi màu ở Kho, đá thô, 375, đèn bút, HUD khớp __do3d', async () => {
+  const { chamKetQua } = await import('./anh-moc.mts');
+  const doan = (ten: string, o: Record<string, unknown> = {}) => ({
+    ten, khung: { n: 0, trungVi: null, p95: null, max: null, tren50: 0 }, ve: { khung: 0, drawToiDa: 0, drawTb: 0, tamGiacToiDa: 0 },
+    loaf: [], programMoi: 0, heap: null, ...o,
+  });
+  const vung = (choi: number, hex = '#808080', deltaE?: number) => ({ choi, hex, ...(deltaE == null ? {} : { deltaE }) });
+  const kq = {
+    canh: {
+      'chrysoberyl-mat-meo/vua/ht-ban': {
+        ketQua: { doan: [doan('xoay', { hnMoi: 1, programMoi: 0 })] },
+        chup: {
+          'xoay-0': { vung: { tam: vung(0.3, '#c8a040', 30) }, luoi: { da: luoiGia(32, daiGia(0)) } },
+          'xoay-20': { vung: { tam: vung(0.3) }, luoi: { da: luoiGia(32, daiGia(0.15)) } },
+        },
+      },
+      'alexandrite/vua/ht-kho': {
+        chup: {
+          'den-ngay': { vung: { tam: vung(0.2, '#2e8b57', 6) } },
+          'den-vang': { vung: { tam: vung(0.2, '#8b2e5a', 9) } },
+        },
+      },
+      'thach-anh-tim/vua/tho-lup': {
+        chup: { lup: { vung: { 'dau-vo': vung(0.2), 'mat-tinh-the': vung(0.3) }, luoi: { mat: { nx: 1, ny: 4, choi: [0.1, 0.2, 0.1, 0.2], sac: [] } } } },
+      },
+      'hong-ngoc/vua/375-nghi': {
+        ketQua: { doan: [doan('qua-6-dung-cu', { hnMoi: 0 })], hn: { msChuanBi: 300, msChuanBiNen: 2000, msToiKhungDau: 640, khungDaiChuanBi: 0, programsMoi: 0 } },
+      },
+      'opal/vua/kinh-lup-den-but': {
+        chup: {
+          'den-but-toi': { vung: {}, luoi: { da: luoiGia(32, (x) => (x < -0.2 ? 0.9 : 0.2)) } },
+          'den-but-sang': { vung: {}, luoi: { da: luoiGia(32, (x) => (x > 0.2 ? 0.9 : 0.2)) } },
+        },
+      },
+    },
+  };
+  const ds = chamKetQua(kq as any);
+  const tim = (s: string) => ds.filter((d) => d.id.includes(s));
+  assert.equal(tim('[mắt mèo: bề rộng dải]')[0]?.ok, true);
+  assert.equal(tim('[mắt mèo: xoay 20°]')[0]?.ok, true);
+  assert.equal(tim('[mắt mèo: đỉnh / trung vị]')[0]?.ok, true);
+  assert.ok(!ds.some((d) => d.id.includes('ht-ban [xoay-0]') && d.chu.startsWith('ΔE2000 tâm')), 'cảnh hiện tượng không chấm ΔE ≤ 5 chung');
+  assert.equal(tim('ht-ban [xoay] [HUD khớp __do3d]')[0]?.ok, false, 'HUD +1, __do3d 0');
+  assert.equal(tim('[đổi màu: sắc độ]')[0]?.ok, true);
+  assert.equal(tim('[đổi màu: đèn vàng so màu bài]')[0]?.ok, false, 'ΔE 9 > 8');
+  assert.equal(tim('[đá thô: vân dọc trục c]')[0]?.ok, true);
+  assert.equal(tim('[đá thô: đầu vỡ]')[0]?.ok, true);
+  assert.equal(tim('[chuẩn bị tới khung đầu]')[0]?.ok, false, '640 > 600');
+  assert.equal(tim('[khung chặn > 100 ms lúc chuẩn bị]')[0]?.ok, true);
+  assert.equal(tim('375-nghi [qua-6-dung-cu] [HUD khớp __do3d]')[0]?.ok, true);
+  assert.equal(tim('[đèn bút đổi loé]')[0]?.ok, true);
+});
+
+test('v7 trong-trang.js: linkProgram lúc chuẩn bị (cờ __chuanBi3d) không tính là chương trình mới', async () => {
+  const { readFileSync } = await import('node:fs');
+  const g = globalThis as any;
+  let link = 0;
+  const gl: any = { TRIANGLES: 4, linkProgram: () => { link++; }, drawElements() {}, drawArrays() {} };
+  const canvas: any = { width: 10, height: 10, getContext: () => gl };
+  g.window = { requestAnimationFrame: () => 0 };
+  g.document = { querySelectorAll: () => [canvas], visibilityState: 'visible' };
+  const cu = { dpr: g.devicePixelRatio, loc: g.location, w: g.innerWidth, h: g.innerHeight };
+  Object.assign(g, { devicePixelRatio: 1, location: { search: '' }, innerWidth: 375, innerHeight: 812 });
+  try {
+    new Function(readFileSync(new URL('./trong-trang.js', import.meta.url), 'utf8'))();
+    assert.equal(g.window.__do3d.batDau(), 'đã gắn');
+    gl.linkProgram({});
+    g.__chuanBi3d = 1;
+    gl.linkProgram({});
+    gl.linkProgram({});
+    g.__chuanBi3d = 0;
+    const d = g.window.__do3d.ketQua().doan[0];
+    assert.equal(d.programMoi, 1);
+    assert.equal(d.programChuanBi, 2);
+    assert.equal(link, 3, 'vẫn gọi hàm gốc');
+  } finally {
+    delete g.window; delete g.document; delete g.__chuanBi3d;
+    Object.assign(g, { devicePixelRatio: cu.dpr, location: cu.loc, innerWidth: cu.w, innerHeight: cu.h });
+  }
+});

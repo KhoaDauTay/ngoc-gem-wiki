@@ -2,12 +2,13 @@
 // Lưới thẻ đá dùng ở /da/, /nhom/<slug>/ và /mo/<slug>/.
 // Thẻ có ảnh mở đầu của trang đá (chonAnhMoDau: designer đổi bằng trường "Ảnh mở đầu từ thư viện"),
 // đá chưa có ảnh giữ icon. boLoc = true (chỉ /da/) thì thêm thuộc tính data-* cho bộ lọc và ô sắp xếp.
+// gon = true (khối "Đọc tiếp" cuối trang đá, v7 PD-2): thẻ nhỏ chỉ có ảnh, tên, tên tiếng Anh; không mô tả, không Mohs.
 import { getEntry, type CollectionEntry } from 'astro:content';
 import GemSprite from './GemSprite.astro';
 import { chonAnhMoDau } from '../trang-da';
 import { anhThe } from '../anh';
-interface Props { ds: CollectionEntry<'da'>[]; boLoc?: boolean }
-const { ds, boLoc = false } = Astro.props;
+interface Props { ds: CollectionEntry<'da'>[]; boLoc?: boolean; gon?: boolean }
+const { ds, boLoc = false, gon = false } = Astro.props;
 
 // Thông số nhập dạng chữ ("6,5–7,5 (cả nhóm garnet)", "khoảng 4 (G&G 1982 ghi 6,5)").
 // Chỉ đọc phần trước dấu ngoặc đầu tiên, để số năm hay ghi chú trong ngoặc không lọt vào bộ lọc.
@@ -33,7 +34,7 @@ const anh = await Promise.all(ds.map(anhCua));
 // Ảnh lệch tỷ lệ (ngoài 0,7–1,5) mà cắt vuông dễ mất viên đá → hiện trọn ảnh (contain) trên nền pha màu đá.
 const lech = (a: (typeof anh)[number]) => !!a && (a.width / a.height < 0.7 || a.width / a.height > 1.5);
 ---
-<ul class="grid luoi-da">
+<ul class:list={['grid luoi-da', { gon }]}>
   {ds.map(({ id, data }, i) => {
     const ts = data.thongSo;
     const cung = cacSo(ts.doCung);
@@ -54,14 +55,14 @@ const lech = (a: (typeof anh)[number]) => !!a && (a.width / a.height < 0.7 || a.
       <li style={`--gem:${data.mau}`} {...loc}>
         <span class={lech(a) ? 'tam vua' : 'tam'}>
           {a
-            ? <img {...a} alt="" loading={i < 6 ? 'eager' : 'lazy'} decoding="async" />
-            : <GemSprite mau={data.mau} kieu={data.kieu} size={64} />}
+            ? <img {...a} alt="" loading={i < 6 && !gon ? 'eager' : 'lazy'} decoding="async" />
+            : <GemSprite mau={data.mau} kieu={data.kieu} size={gon ? 40 : 64} />}
         </span>
         <span class="chu">
           <a href={`/da/${id}/`}><strong>{data.ten}</strong></a>
           {data.tenEn && data.tenEn !== data.ten && <span class="en ten-kh" lang="en">{data.tenEn}</span>}
-          {data.moTa && <span class="mo-ta">{boLoc ? ngan(data.moTa) : data.moTa}</span>}
-          {(mohs || boLoc) && <span class="so" hidden={!mohs}>{mohs && `Mohs ${mohs}`}</span>}
+          {data.moTa && !gon && <span class="mo-ta">{boLoc ? ngan(data.moTa) : data.moTa}</span>}
+          {!gon && (mohs || boLoc) && <span class="so" hidden={!mohs}>{mohs && `Mohs ${mohs}`}</span>}
         </span>
       </li>
     );
@@ -101,4 +102,11 @@ const lech = (a: (typeof anh)[number]) => !!a && (a.width / a.height < 0.7 || a.
   .luoi-da .mo-ta { margin-top: 0.35rem; font-size: 0.92rem; color: var(--phu); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .luoi-da .so { margin-top: 0.35rem; font-size: 0.85rem; color: var(--muc); font-variant-numeric: tabular-nums; }
   .luoi-da .so[hidden] { display: none; }
+  /* Bản gọn: thẻ thấp, tấm ảnh 3.5rem, cột hẹp hơn để hàng 6 đá không chiếm cả màn hình điện thoại */
+  .luoi-da.gon { gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); }
+  .luoi-da.gon > li { grid-template-columns: 4.1rem 1fr; align-items: center; }
+  .luoi-da.gon .tam { width: 3.5rem; margin: 0.45rem 0 0.45rem 0.45rem; }
+  .luoi-da.gon .chu { padding: 0.5rem 0.75rem 0.5rem 0.6rem; }
+  .luoi-da.gon strong { font-size: 1.05rem; }
+  .luoi-da.gon .en { font-size: 0.85rem; }
 </style>

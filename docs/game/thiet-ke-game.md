@@ -64,14 +64,16 @@ Thay luật "nghi vấn không khớp tự bị gạch" của V12–V14 (chủ d
 
 | Lần hai | Sau 0 phép đo | Sau 1 | Sau 2 |
 |---|---|---|---|
-| 40 | 29,3 | 43,9 | 56,6 |
-| 30 | 27,2 | 41,3 | 54,0 |
-| 20 | 25,1 | 38,7 | 51,3 |
-| 0 | 20,9 | 33,6 | 46,1 |
+| 40 | 28,9 | 47,7 | 63,3 |
+| 30 | 26,8 | 45,0 | 60,7 |
+| 20 | 24,8 | 42,4 | 58,0 |
+| 0 | 20,6 | 37,0 | 52,6 |
 
-Số ứng viên còn lại trung bình: 4,9 / 3,8 / 3,0. Chọn 40 cho lần hai: đoán bừa sau một phép đo vẫn dưới 50, đo đủ rồi chốt luôn có lợi hơn. Số trên dao động ±1 giữa các lần chạy.
+Số ứng viên còn lại trung bình: 5,0 / 3,5 / 2,6. Chọn 40 cho lần hai: đoán bừa sau một phép đo vẫn dưới 50, đo đủ rồi chốt luôn có lợi hơn. Số trên dao động ±1 giữa các lần chạy (bảng chạy lại ở v7, 07/12/2026; mục 3 của script thoát 1 nếu cột "Sau 1" của hàng 40 từ 50 trở lên).
 
-**Chọn mẫu trong ca trực** (`chonCaTruc`): mẫu 1–2 đá rời, `doKho` ≤ 2; mẫu 3–4 mọi hình thức; mẫu 5 ca khó. Trọng số `luu.ts trongSoChon` ưu tiên đá chưa gặp hay đã sai; không lặp đá trong ca trực và trong 10 mẫu gần nhất (nếu còn đá khác); tuỳ chọn "Luyện" lọc theo nhóm hay một loại đá. Mỗi ca có mã ca (hạt giống 32 bit, gói cả hình thức và ca khó) để `?ca=<mã>&da=<slug>` dựng lại đúng ca.
+Theo vị trí trong ca trực (v7 GD-2, 1000 lượt, lần hai = 40), điểm kỳ vọng khi đoán bừa sau một phép đo: mẫu 1 48,4, mẫu 2 49,0, mẫu 3 43,6, mẫu 4 43,1, mẫu 5 37,8. Mẫu 1–2 phần lớn giải bằng một phép đo nên chỉ in; mẫu 3–5 script kiểm < 50. Mẫu 5 có `doKho` ≥ 3 ở 49,5% ca (v6: 10,8%).
+
+**Chọn mẫu trong ca trực** (`chonCaTruc`): mẫu 1–2 đá rời, `doKho` ≤ 2; mẫu 3–4 mọi hình thức, `doKho` ≥ 2; mẫu 5 ca khó, nhắm `doKho` ≥ 3 (v7 GD-2: thử tối đa 3 đá, mỗi đá 12 hạt giống; không đạt thì nhận ca khó `doKho` 2, nên lượt chọn nghiêng về đá làm được ca khó cần 3 phép đo). Luyện một mỏ (v7 GD-1): đá của mỏ được ưu tiên làm nghi vấn, mỗi ca có ít nhất 2 nghi vấn thuộc mỏ (kể cả đáp án), kể cả đá cùng mỏ có trong danh sách dễ nhầm (hồng ngọc / spinel, topaz / aquamarine); ca vẫn không phải ca khó. Luật cũ giữ: cặp chỉ khác màu không chung một ca, mọi nghi vấn tách được. Ca luyện mỏ dựng lại cần cả mỏ (`?ca=<mã>&da=<slug>&mo=<slug>`). Trọng số `luu.ts trongSoChon` ưu tiên đá chưa gặp hay đã sai; không lặp đá trong ca trực và trong 10 mẫu gần nhất (nếu còn đá khác); tuỳ chọn "Luyện" lọc theo nhóm hay một loại đá. Mỗi ca có mã ca (hạt giống 32 bit, gói cả hình thức và ca khó) để `?ca=<mã>&da=<slug>` dựng lại đúng ca.
 
 **Lịch sử và Sổ mẫu** (`luu.ts`): mỗi mẫu xong ghi một dòng vào localStorage `ngoc-pkd-lich-su` (tối đa 500): đá, kết quả, số phép đo, tối thiểu, điểm, khách khai, hình thức, nguồn gốc, mã ca. Kết quả: `dung` (gọi đúng tên, kể cả gửi lab đúng), `sai` (đúng loài, sai nguồn gốc), `tra` (sai hai lần, trả mẫu). Ca tập và đo thử không ghi lịch sử. Ca đang dở lưu ở sessionStorage `ngoc-pkd-ca` nên rời sang bài rồi quay lại không mất ca. Lần đầu vào là **ca tập** (spinel hay thạch anh, đá rời, 4 nghi vấn, giải được bằng khúc xạ kế + kính phân cực).
 

@@ -31,7 +31,7 @@ async function inThieu(chiDa) {
   const { join } = await import('node:path');
   const { fileURLToPath } = await import('node:url');
   const { parse } = await import('yaml');
-  const { docBangKiemDinh, docQuangTinh } = await import('../../src/game/bang-kiem-dinh.ts');
+  const { docBangKiemDinh, docQuangTinh, quangTinhKhongApDungTuBai } = await import('../../src/game/bang-kiem-dinh.ts');
   const { tachMauDaSac } = await import('../../src/game/mau-da-sac.ts');
   const { quangPhoTuBai, chelseaTuBai, goc2VTuBai, capDeNhamMotChieu } = await import('../../src/game/doc-xuong.ts');
   const ND = fileURLToPath(new URL('../../src/content/', import.meta.url));
@@ -65,13 +65,15 @@ async function inThieu(chiDa) {
     if (qp?.hang.some((h) => h.kieu === 'co-so')) coNm++;
     const thieu = [];
     const them = (m, chu = m) => { dem[m]++; thieu.push(chu); };
+    // Thể tập hợp ghi "Quang tính | Không áp dụng: …" (v7 NC-2): không có quang tính, nβ, 2V để thiếu.
+    const khongApDung = quangTinhKhongApDungTuBai(d.than) !== null;
     if (loai && loai !== 'dang-huong') {
-      if (!qtBai) them('quang tính');
-      else if (!qtBai.dau) them('dấu quang tính');
+      if (!khongApDung && !qtBai) them('quang tính');
+      else if (!khongApDung && !qtBai.dau) them('dấu quang tính');
       if (!bang.daSac) them('đa sắc', 'đa sắc (không có hàng)');
       else if (bang.daSac.lop?.includes('co') && !tachMauDaSac(bang.daSac.chu, { donTruc: loai === 'don-truc' }).tuBai) them('màu đa sắc');
     }
-    if (loai === 'luong-truc') {
+    if (loai === 'luong-truc' && !khongApDung) {
       if (!String(d.du.thongSo?.chietSuatBeta ?? '').trim()) them('nβ');
       if (!goc2VTuBai(d.than)) them('2V');
     }
@@ -82,7 +84,7 @@ async function inThieu(chiDa) {
     if (motChieu[d.slug]) them('deNham một chiều', `deNham chưa ghi lại: ${motChieu[d.slug].join(', ')}`);
     if (!chiDa || chiDa.includes(d.slug)) dong.push(`${d.slug.padEnd(24)} ${thieu.join('; ') || 'đủ'}`);
   }
-  console.log(`Dữ liệu còn thiếu, đọc từ src/content/da (${ds.length} đá). Mục quang học chỉ xét đá có hệ tinh thể; đa sắc, quang tính bỏ qua đá đẳng hướng; nβ, 2V chỉ đá lưỡng trục.`);
+  console.log(`Dữ liệu còn thiếu, đọc từ src/content/da (${ds.length} đá). Mục quang học chỉ xét đá có hệ tinh thể; đa sắc, quang tính bỏ qua đá đẳng hướng; nβ, 2V chỉ đá lưỡng trục; thể tập hợp "Không áp dụng" không tính thiếu quang tính, nβ, 2V.`);
   console.log(`Đếm: ${MUC.map((m) => `${m} ${dem[m]}`).join(', ')}.`);
   console.log(`Số đá có số nm quang phổ chắc chắn: ${coNm}.\n`);
   for (const x of dong) console.log(x);

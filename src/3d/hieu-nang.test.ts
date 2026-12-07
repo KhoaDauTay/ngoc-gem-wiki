@@ -56,7 +56,7 @@ test('biến thể đăng ký được biên dịch cho cả màn hình lẫn RT
   canh.add(da);
   dangKyBienThe(da, vlThuong);
   const r = rendererGia();
-  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may);
+  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may, { nen: false });
   const coVl = r.lan.filter((l) => l.vl.some((x) => x.vl === vlThuong));
   assert.deepEqual(coVl.map((l) => l.dich).sort(), ['man', 'rt']);
   for (const l of coVl) {
@@ -74,7 +74,7 @@ test('vật liệu transmission > 0 được biên dịch thêm bản transmissi
   const vl = new THREE.MeshPhysicalMaterial({ transmission: 1 });
   canh.add(new THREE.Mesh(new THREE.BoxGeometry(), vl));
   const r = rendererGia();
-  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may);
+  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may, { nen: false });
   const t0 = r.lan.filter((l) => l.vl.some((x) => x.vl === vl && x.t === 0));
   assert.deepEqual(t0.map((l) => l.dich).sort(), ['man', 'rt']);
   assert.ok(r.lan.some((l) => l.canh === canh && l.vl.some((x) => x.vl === vl && x.t === 1)), 'vẫn biên dịch bản đang dùng');
@@ -86,7 +86,7 @@ test('bản transmission 0 biên dịch TRƯỚC bản đang dùng (chương tr�
   const vl = new THREE.MeshPhysicalMaterial({ transmission: 0.5 });
   canh.add(new THREE.Mesh(new THREE.BoxGeometry(), vl));
   const r = rendererGia();
-  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may);
+  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may, { nen: false });
   const iCuoi0 = r.lan.map((l, i) => (l.vl.some((x) => x.vl === vl && x.t === 0) ? i : -1)).reduce((a, b) => Math.max(a, b));
   const iDau = r.lan.findIndex((l) => l.canh === canh);
   assert.ok(iCuoi0 < iDau);
@@ -103,11 +103,11 @@ test('việc chuẩn bị riêng của vật trong cảnh (kể cả vật ẩn)
   let xong = false;
   const huy = dangKyChuanBi(vat, async () => { goi++; await new Promise((r) => setTimeout(r, 20)); xong = true; });
   const r = rendererGia();
-  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may);
+  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may, { nen: false });
   assert.equal(goi, 1);
   assert.ok(xong, 'chuanBiCanh chờ việc riêng xong');
   huy();
-  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may);
+  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may, { nen: false });
   assert.equal(goi, 1);
 });
 
@@ -120,10 +120,10 @@ test('việc chuẩn bị ném lỗi không làm hỏng chuẩn bị; trạng th
   const r = rendererGia();
   const rtCu = new THREE.WebGLRenderTarget(1, 1);
   r.setRenderTarget(rtCu);
-  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may);
+  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may, { nen: false });
   assert.equal(an.visible, false);
   assert.equal(r.getRenderTarget(), rtCu);
-  assert.equal(r.soVe, 1, 'vẫn vẽ thử 1×1 để tải texture');
+  assert.ok(r.soVe >= 1, 'vẫn vẽ thử 1×1 để tải texture');
   assert.equal(r.info.autoReset, true);
   // Bước "mọi vật cùng bật": vật ẩn được biên dịch ở trạng thái hiện.
   assert.ok(r.lan.some((l) => l.canh === canh && l.vl.some((x) => x.hien)));
@@ -147,7 +147,7 @@ test('vật sinh ra trong lượt vẽ thử (onBeforeRender gắn lượt vẽ 
   const canhBao = console.warn;
   console.warn = () => {};
   try {
-    await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may);
+    await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may, { nen: false });
   } finally {
     console.warn = canhBao;
   }
@@ -215,7 +215,7 @@ test('chuanBiCanh không biên dịch trùng khi bọc hai đích đang bật: m
   const canh = new THREE.Scene();
   canh.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()));
   datBienDichHaiDich(R, true);
-  await chuanBiCanh(R, canh, may);
+  await chuanBiCanh(R, canh, may, { nen: false });
   const man = r.dich.filter((d) => d === 'man').length;
   const rt = r.dich.filter((d) => d === 'rt').length;
   assert.ok(man >= 1);
@@ -231,7 +231,7 @@ test('3D-Đ2: đăng ký biến thể muộn (cảnh đã chuẩn bị) thì bi�
   const vlGoc = da.material;
   const r = rendererGia();
   const R = r as unknown as THREE.WebGLRenderer;
-  await chuanBiCanh(R, canh, may);
+  await chuanBiCanh(R, canh, may, { nen: false });
   const truoc = r.lan.length;
   const vlMuon = new THREE.ShaderMaterial({ name: 'bvh-muon' });
   dangKyBienThe(da, vlMuon);
@@ -250,7 +250,7 @@ test('3D-Đ2: đăng ký biến thể muộn (cảnh đã chuẩn bị) thì bi�
 test('3D-Đ2: vật chưa nằm trong cảnh đã chuẩn bị thì đăng ký không biên dịch (chờ chuanBiCanh)', async () => {
   const canh = new THREE.Scene();
   const r = rendererGia();
-  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may);
+  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, may, { nen: false });
   const truoc = r.lan.length;
   const roi = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
   dangKyBienThe(roi, new THREE.ShaderMaterial());
@@ -408,6 +408,104 @@ test('3D-Đ9, Đ10: chuanBiCanh không ghi visible vào mesh đang gộp (anGop)
   canh.add(m, den);
   theoDoi(m, 'mesh');
   theoDoi(den, 'den');
-  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, cam);
+  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, canh, cam, { nen: false });
   assert.deepEqual(ghi, []);
+});
+
+// ---- v7 3D-6: khung dài theo blockingDuration, chuẩn bị hai phần, cờ chuẩn bị chung ----
+import { choChuanBiNen, dangBienDichTruoc, laKhungDai, nhomCua, trongChuanBi } from './hieu-nang.ts';
+
+test('laKhungDai: LoAF có blockingDuration 0 không tính; tab ẩn không tính; longtask dùng duration', () => {
+  assert.equal(laKhungDai({ duration: 240, blockingDuration: 0 }, true), false, 'khung dài mà không chặn (bị điều tiết)');
+  assert.equal(laKhungDai({ duration: 240, blockingDuration: 50 }, true), false, 'đúng 50 ms chưa tính');
+  assert.equal(laKhungDai({ duration: 120, blockingDuration: 61 }, true), true);
+  assert.equal(laKhungDai({ duration: 120, blockingDuration: 61 }, false), false, 'trang không hiện');
+  assert.equal(laKhungDai({ duration: 80 }, true), true, 'longtask: không có blockingDuration');
+  assert.equal(laKhungDai({ duration: 80, blockingDuration: null }, true), true);
+  assert.equal(laKhungDai({ duration: 30 }, true), false);
+  assert.equal(laKhungDai({ duration: 400, blockingDuration: 90 }, true, 100), false, 'ngưỡng 100 của lúc chuẩn bị');
+  assert.equal(laKhungDai({ duration: Number.NaN }, true), false);
+});
+
+/** Bàn giả: mẫu đang hiện, một dụng cụ trên giá (thân hiện, phần đang dùng ẩn), một dụng cụ khác. */
+function banGia() {
+  const canh = new THREE.Scene();
+  const mau = new THREE.Group();
+  mau.userData.ten = 'mau';
+  const vlDa = new THREE.MeshStandardMaterial({ name: 'da' });
+  mau.add(new THREE.Mesh(new THREE.BoxGeometry(), vlDa));
+  const lup = new THREE.Group();
+  lup.userData.ten = 'kinh-lup';
+  const vlThan = new THREE.MeshStandardMaterial({ name: 'than-lup' });
+  const vlTruong = new THREE.MeshBasicMaterial({ name: 'truong-lup' });
+  const truong = new THREE.Mesh(new THREE.BoxGeometry(), vlTruong);
+  truong.visible = false;
+  lup.add(new THREE.Mesh(new THREE.BoxGeometry(), vlThan), truong);
+  const uv = new THREE.Group();
+  uv.userData.ten = 'uv';
+  const vlDen = new THREE.MeshBasicMaterial({ name: 'den-uv' });
+  const bong = new THREE.Mesh(new THREE.BoxGeometry(), vlDen);
+  bong.visible = false;
+  uv.add(bong);
+  canh.add(mau, lup, uv);
+  return { canh, vlDa, vlThan, vlTruong, vlDen };
+}
+const coVl = (r: ReturnType<typeof rendererGia>, vl: THREE.Material) => r.lan.filter((l) => l.vl.some((x) => x.vl === vl));
+
+test('nhomCua: userData.ten gần nhất', () => {
+  const { canh } = banGia();
+  const ds: string[] = [];
+  canh.traverse((o) => { if ((o as THREE.Mesh).isMesh) ds.push(nhomCua(o)); });
+  assert.deepEqual(ds, ['mau', 'kinh-lup', 'kinh-lup', 'uv']);
+  assert.equal(nhomCua(canh), '');
+});
+
+test('3D-6: phần đầu chỉ biên dịch vật đang hiện (bản sao), dụng cụ ẩn chờ phần nền', async () => {
+  const b = banGia();
+  const r = rendererGia();
+  const R = r as unknown as THREE.WebGLRenderer;
+  await chuanBiCanh(R, b.canh, may, { uuTien: [] });
+  assert.ok(coVl(r, b.vlDa).length >= 2 && coVl(r, b.vlThan).length >= 2, 'mẫu và thân dụng cụ (đang hiện) có ở phần đầu');
+  assert.equal(coVl(r, b.vlTruong).length, 0, 'phần dụng cụ đang ẩn không biên dịch ở phần đầu');
+  assert.equal(coVl(r, b.vlDen).length, 0);
+  assert.ok(r.lan.every((l) => l.canh !== b.canh), 'phần đầu biên dịch trên bản sao, không compile cả cảnh');
+  assert.ok(r.lan.every((l) => l.dichCanh === b.canh), 'đèn và môi trường của cảnh thật');
+  await choChuanBiNen(b.canh);
+  assert.ok(coVl(r, b.vlTruong).some((l) => l.vl.some((x) => x.vl === b.vlTruong && x.hien)), 'phần nền: phần ẩn biên dịch ở trạng thái hiện');
+  assert.ok(coVl(r, b.vlDen).length >= 2);
+  assert.equal(b.canh.children[1].children[1].visible, false, 'trả trạng thái ẩn');
+});
+
+test('3D-6: nhóm ưu tiên (dụng cụ cầm sẵn) vào phần đầu, kể cả phần đang ẩn; dụng cụ khác thì không', async () => {
+  const b = banGia();
+  const r = rendererGia();
+  await chuanBiCanh(r as unknown as THREE.WebGLRenderer, b.canh, may, { uuTien: ['kinh-lup'] });
+  assert.ok(coVl(r, b.vlTruong).length >= 2, 'phần ẩn của kính lúp có ở phần đầu, hai đích');
+  assert.equal(coVl(r, b.vlDen).length, 0, 'đèn UV chờ phần nền');
+  await choChuanBiNen(b.canh);
+  assert.ok(coVl(r, b.vlDen).length >= 2);
+});
+
+test('3D-6: lần chuẩn bị mới của cùng cảnh huỷ phần nền của lần cũ', async () => {
+  const b = banGia();
+  const r = rendererGia();
+  const R = r as unknown as THREE.WebGLRenderer;
+  const a = chuanBiCanh(R, b.canh, may, { uuTien: [] });
+  const c = chuanBiCanh(R, b.canh, may, { uuTien: [] });
+  await a;
+  await c;
+  await choChuanBiNen(b.canh);
+  // "cả cảnh" (compile cảnh thật, không bật vật ẩn) chỉ của lần sau: một lần màn hình, một lần RT.
+  const caCanh = r.lan.filter((l) => l.canh === b.canh && !l.vl.some((x) => x.vl === b.vlTruong && x.hien));
+  assert.deepEqual(caCanh.map((l) => l.dich).sort(), ['man', 'rt']);
+});
+
+test('3D-6: trongChuanBi bật cờ chung trong lúc chạy, trả cờ cả khi ném lỗi', () => {
+  const R = rendererGia() as unknown as THREE.WebGLRenderer;
+  assert.equal(dangBienDichTruoc(), false);
+  assert.equal(trongChuanBi(R, () => dangBienDichTruoc()), true);
+  assert.equal(trongChuanBi(R, () => trongChuanBi(R, () => dangBienDichTruoc())), true, 'lồng nhau');
+  assert.throws(() => trongChuanBi(R, () => { throw new Error('thử'); }));
+  assert.equal(dangBienDichTruoc(), false);
+  assert.equal((globalThis as { __chuanBi3d?: number }).__chuanBi3d, 0, 'trong-trang.js đọc cùng biến');
 });

@@ -164,7 +164,7 @@ function ketQuaDeNham(
 }
 
 const RE_GHEP = /(?<!\p{L})(?:ghép|doublet|triplet)(?!\p{L})/iu;
-const NEO_TU: Record<BienThe['tu'], string> = { deNham: '#dn', xuLy: '#xl', nhanBiet: '#nhan-biet-kiem-dinh' };
+const NEO_TU: Record<BienThe['tu'], string> = { deNham: '#de-nham-voi', xuLy: '#xu-ly-hang-gia', nhanBiet: '#nhan-biet-kiem-dinh' };
 /** Tên mẫu gọn: bỏ phần sau dấu ":" hoặc ";" của đoạn xuLy dài, viết hoa chữ đầu. */
 function tenGon(s: string) {
   let t = s.split(/[;:]/)[0].trim();
@@ -201,7 +201,7 @@ export function dungBan(d: DaGame, theoSlug: ReadonlyMap<string, DaGame>, khongD
     const khac = dsKhac.find((s) => thuong.includes(theoSlug.get(s)!.ten.toLocaleLowerCase('vi'))) ?? dsKhac[0];
     mau.push({
       id: `dn:${i}`, ten: tenGon(m.ten), khay: ghep ? 'ghep' : 'mo-phong',
-      slugDa: khac ?? d.slug, href: khac ? `/da/${khac}/` : `/da/${d.slug}/#dn`, laDaKhac: !!khac,
+      slugDa: khac ?? d.slug, href: khac ? `/da/${khac}/` : `/da/${d.slug}/#de-nham-voi`, laDaKhac: !!khac,
       ketQua: theoHang((h) => ketQuaDeNham(m, h, theoSlug, khongDungPhanCuc)),
     });
   });

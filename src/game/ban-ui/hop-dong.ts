@@ -99,6 +99,8 @@ export interface DongCa {
   da: DaGame; khach: DaGame; dung: boolean; dungLoai: boolean; doanSai: number;
   soDo: number; toiThieu: number; diem: number;
   nguonGoc: KetLuanNguonGoc | null; chonNguonGoc: KetLuanNguonGoc | null;
+  /** v7 GD-4: kênh đầu tiên tách được nghi vấn chọn sai đầu tiên (kenhNham của man-ket.ts); không sai thì null. Bản lưu cũ không có. */
+  kenhTach?: MaPhepDo | null;
 }
 
 // P9 cung cấp

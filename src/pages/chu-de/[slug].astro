@@ -6,6 +6,7 @@ import NguonSach from '../../components/NguonSach.astro';
 import BoAnh from '../../components/BoAnh.astro';
 import HopAnh from '../../components/HopAnh.astro';
 import MucLuc from '../../components/MucLuc.astro';
+import HopMucLuc from '../../components/HopMucLuc.astro';
 import LoatBai from '../../components/LoatBai.astro';
 import ChiMucTen from '../../components/ChiMucTen.astro';
 import ThanhLoTrinh from '../../components/ThanhLoTrinh.astro';
@@ -158,10 +159,12 @@ const docTiep = await baiDocTiep(dsKhu, entry.id);
     </div>
   </article>
   <!-- Ngoài <article data-bo-anh>: BoAnh tự gắn data-bo-anh; HopAnh gom mọi vùng về một hộp cho cả trang -->
-  <div class="wrap"><div class="cuoi">
+  <div class="wrap"><div class:list={['cuoi', { 'chua-nut': coMucLuc }]}>
     <BoAnh anh={boAnh} />
     <NguonSach nguon={data.nguon} />
   </div></div>
+  <!-- v7 PD-5: bài dài trên điện thoại có nút Mục lục dính đáy khi mục lục gập đã cuộn khỏi màn hình -->
+  {coMucLuc && <HopMucLuc headings={headings} moc=".than > .ml-hep" anTu={66} />}
   <script>
     // Ảnh bìa nằm giữa bài: bản nhỏ ở đầu bài cuộn tới ảnh trong bài (không mở hộp ảnh: một ảnh chỉ một lối xem).
     // Không JS thì link mở thẳng file ảnh.
@@ -231,6 +234,8 @@ const docTiep = await baiDocTiep(dsKhu, entry.id);
   .ben { padding-top: 1.5rem; }
   .than > :global(.ml-hep) { margin-top: 1.5rem; padding: 0.5rem 0.9rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; max-width: 38rem; }
   @media (max-width: 65.99rem) { .ben { display: none; } }
+  /* Chừa chỗ cho nút Mục lục dính đáy (cao 2.75rem, cách đáy 1rem) để nút không đè dòng cuối */
+  @media (max-width: 65.99rem) { .cuoi.chua-nut { padding-bottom: 4.5rem; } }
   @media (min-width: 66rem) {
     .than > :global(.ml-hep) { display: none; }
     .than { grid-template-columns: minmax(0, 38rem) 15rem; column-gap: 4rem; justify-content: start; }

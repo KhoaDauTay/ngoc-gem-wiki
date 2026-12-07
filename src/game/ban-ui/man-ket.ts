@@ -2,17 +2,25 @@
 // Khuôn: một tiêu đề (kết quả + điểm), một bảng đối chiếu (kênh đã đo × nghi vấn, ✕ ở ô đã loại), tối đa hai dòng
 // chữ, một link, một nút. Không in nguồn (nguồn chỉ ở bài viết). Bảng chỉ dựng SAU khi người chơi đóng dấu: lúc này
 // mới được chỉ ra kênh nào loại nghi vấn nào (luật nghi vấn mới, mục 1.2 d).
-import { tao } from '../do-vui';
-import { CAC_BUOC, doanPhanBiet, type DaGame, type DungCu, type MaPhepDo } from '../kiem-dinh';
-import { soViet } from '../doc-thong-so';
+// Import nội bộ có đuôi .ts để man-ket.test.ts chạy bằng node (không import do-vui: file đó kéo luu.ts, cau-hoi.ts).
+import { CAC_BUOC, doanPhanBiet, type DaGame, type DungCu, type MaPhepDo } from '../kiem-dinh.ts';
+import { soViet } from '../doc-thong-so.ts';
 import {
   GIA_DUNG_CU, TEN_KET_LUAN_NG, TEN_NGAN_NG, TEN_NOI, giaTriNgan, khopQuanSat, lyDoNguonGoc, noiChim,
   phepDoDuocDung, tenKenh, type CaBan, type KetLuanNguonGoc, type MaDungCu, type QuanSat,
-} from '../ban';
-import type { DongCa, KetQuaMau, TaoManKet, TaoTongKet } from './hop-dong';
+} from '../ban.ts';
+import { URL_LICH_SU } from '../lien-ket-url.ts';
+import type { DongCa, KetQuaMau, TaoManKet, TaoTongKet } from './hop-dong.ts';
+
+/** Như tao của do-vui.ts. */
+function tao<K extends keyof HTMLElementTagNameMap>(the: K, thuocTinh: Record<string, string> = {}, ...con: (Node | string)[]) {
+  const el = document.createElement(the);
+  for (const [k, v] of Object.entries(thuocTinh)) el.setAttribute(k, v);
+  el.append(...con);
+  return el;
+}
 
 const BAI_NGUON_GOC = '/chu-de/kiem-dinh-7-tong-hop-va-xu-ly/';
-const SO_MAU = '/phong-kiem-dinh/so-mau/';
 const XUONG = '/phong-kiem-dinh/xuong/';
 /** Id thật của mục "Nhận biết & kiểm định" ở trang đá (markdoc.config.mjs đổi tiêu đề thành neo không dấu). */
 const NEO_NHAN_BIET = '#nhan-biet-kiem-dinh';
@@ -119,6 +127,25 @@ function bangDoiChieu(ca: CaBan, dc: DungCu, cot: Cot[]): HTMLElement {
 const kenhTach = (ca: CaBan, dc: DungCu, x: DaGame): MaPhepDo | undefined =>
   phepDoDuocDung(ca.hinhThuc, dc).find((m) => khopQuanSat(x, m, ca.quanSat, dc) === false);
 
+/**
+ * v7 GD-4: kênh đầu tiên tách được nghi vấn đã chọn sai đầu tiên (cùng kenhTach với cauPhanBiet, linkXuong). Ghi vào
+ * DongCa khi kết thúc mẫu; không chọn sai lần nào thì null.
+ */
+export function kenhNham(ca: CaBan, dc: DungCu, doanSai: string[]): MaPhepDo | null {
+  const x = doanSai.map((s) => ca.nghiVan.find((d) => d.slug === s)).find(Boolean);
+  return (x && kenhTach(ca, dc, x)) ?? null;
+}
+
+/**
+ * v7 GD-7: nhãn nút đóng dấu. Sổ chưa có phép đo thì nhãn nói rõ và thêm một dòng; không chặn, không gợi ý dụng cụ.
+ * Ca tập giữ nhãn cũ.
+ */
+export function nhanDongDau(ten: string | null, soDo: number, tap = false): { nut: string; dong: string | null } {
+  if (!ten) return { nut: 'Chọn một nghi vấn để đóng dấu', dong: null };
+  if (soDo > 0 || tap) return { nut: `Đóng dấu: ${ten}`, dong: null };
+  return { nut: `Đóng dấu khi chưa đo: ${ten}`, dong: 'Sổ chưa có phép đo nào.' };
+}
+
 /** Nghi vấn sai còn lại sau các kênh đã đo (không có ✕ nào). */
 const conLai = (ca: CaBan, dc: DungCu, cot: Cot[]): DaGame | undefined =>
   ca.nghiVan.find((d) => d.slug !== ca.dapAn.slug && !cot.some((c) => loaiO(c, d, ca.quanSat, dc)));
@@ -164,7 +191,7 @@ function trichBai(ca: CaBan): HTMLElement | null {
     ...cau.map((c) => tao('blockquote', {}, tao('p', {}, c), tao('footer', {}, `Bài ${ca.dapAn.ten}`))));
 }
 
-// ---------- Dụng cụ đã dùng trong ca (cho link đọc tiếp ở tổng kết) ----------
+// ---------- Dụng cụ của một kênh (link Xưởng, dòng nhầm ở tổng kết) ----------
 const DC_CUA = (ma: MaPhepDo): MaDungCu | null =>
   ma.startsWith('chatLong-') ? 'chat-long'
     : ma === 'chietSuat' || ma === 'luongChiet' ? 'khuc-xa-ke'
@@ -173,15 +200,12 @@ const DC_CUA = (ma: MaPhepDo): MaDungCu | null =>
     : ma.startsWith('phatQuang') ? 'uv'
     : ma === 'catKhai' || ma === 'baoThe' || ma === 'dauVet' ? 'kinh-lup'
     : null;
-/** Số lần dùng từng dụng cụ trong ca trực đang chạy (ghi ở taoManKet, xoá ở taoTongKet). Mất khi tải lại trang. */
-const daDung = new Map<MaDungCu, number>();
 
 // ---------- Màn kết một mẫu ----------
 export const taoManKet: TaoManKet = (k: KetQuaMau, hd) => {
   const { ca, dc } = k;
   const dapAn = ca.dapAn;
   const ten = dapAn.ten;
-  if (!k.thu) for (const ma of new Set(k.thuTu.map(DC_CUA))) if (ma) daDung.set(ma, (daDung.get(ma) ?? 0) + 1);
 
   const diem = k.thu ? '' : k.diem > 0 ? ` +${k.diem}` : ' 0 điểm';
   const ng = k.chonNguonGoc;
@@ -225,7 +249,7 @@ export const taoManKet: TaoManKet = (k: KetQuaMau, hd) => {
     ? tao('a', { href: BAI_NGUON_GOC, class: 'pkd-lien' }, 'Đọc Kiểm định 7')
     // v4 GD-4: ca thử mở từ mục "Nhận biết & kiểm định" của bài thì link về đúng mục đó.
     : tao('a', { href: `/da/${dapAn.slug}/${k.thu ? NEO_NHAN_BIET : ''}`, class: 'pkd-lien' }, `Đọc bài ${ten}`);
-  // Một link (Đọc bài) + nút Mẫu tiếp; Sổ mẫu nằm ở tổng kết ca trực. v5 GD-10: ca luyện mỏ đúng loài thêm link trang mỏ.
+  // Một link (Đọc bài) + nút Mẫu tiếp; link Lịch sử nằm ở tổng kết ca trực. v5 GD-10: ca luyện mỏ đúng loài thêm link trang mỏ.
   const mo = ca.mo && k.ket !== 'sai' && !k.thu
     ? tao('a', { href: `/mo/${ca.mo.slug}/`, class: 'mk-phu' }, `Mỏ ${ca.mo.ten}`) : '';
   khoi.append(tao('p', { class: 'pkd-hang mk-cuoi' }, doc, mo, tiep));
@@ -239,12 +263,35 @@ const chuNguonGoc = (d: DongCa) => {
 };
 const BUOC_CUA: Record<MaDungCu, number> = { 'kinh-lup': 1, 'khuc-xa-ke': 2, 'phan-cuc': 3, 'luong-sac': 3, 'chat-long': 4, uv: 5 };
 
-/** Bài Kiểm định của dụng cụ dùng ít nhất trong ca (không có số liệu thì bài tổng quan). */
-function docTiep(): HTMLElement {
-  if (!daDung.size) return tao('a', { href: '/chu-de/kiem-dinh-da-quy/', class: 'pkd-lien' }, 'Đọc bài Kiểm định đá quý');
-  const it = GIA_DUNG_CU.map((g) => g.ma).reduce((a, b) => ((daDung.get(b) ?? 0) < (daDung.get(a) ?? 0) ? b : a));
-  const b = CAC_BUOC.find((x) => x.so === BUOC_CUA[it])!;
-  return tao('a', { href: b.bai, class: 'pkd-lien' }, `Đọc Kiểm định ${b.so}: ${b.ten}`);
+const SO_CHU = ['', 'một', 'hai', 'ba', 'bốn', 'năm'];
+
+/**
+ * v7 GD-4: dòng nhầm của tổng kết (chỉ hiện sau khi ca trực xong). Mẫu nhầm = chọn sai ít nhất một lần (kể cả trả
+ * mẫu). Dụng cụ = dụng cụ của kenhTach gặp nhiều nhất trong các mẫu đó. Không có mẫu nhầm thì null.
+ */
+export function dongNham(caTruc: DongCa[]): { chu: string; dungCu: MaDungCu | null } | null {
+  const nham = caTruc.filter((d) => d.doanSai > 0 || !d.dungLoai);
+  if (!nham.length) return null;
+  const dem = new Map<MaDungCu, number>();
+  for (const d of nham) {
+    const ma = d.kenhTach ? DC_CUA(d.kenhTach) : null;
+    if (ma) dem.set(ma, (dem.get(ma) ?? 0) + 1);
+  }
+  // Hoà thì theo thứ tự GIA_DUNG_CU (thứ tự trên bàn).
+  const dc = GIA_DUNG_CU.map((g) => g.ma).filter((m) => dem.has(m))
+    .reduce<MaDungCu | null>((a, b) => (a === null || dem.get(b)! > dem.get(a)! ? b : a), null);
+  const dau = `Nhầm ở ${nham.length} mẫu`;
+  if (!dc) return { chu: `${dau}.`, dungCu: null };
+  const ten = thuong(GIA_DUNG_CU.find((g) => g.ma === dc)!.ten);
+  const n = dem.get(dc)!;
+  return { chu: `${dau}: ${ten} tách được${n < nham.length ? ` ${SO_CHU[n] ?? n} mẫu` : ''}.`, dungCu: dc };
+}
+
+/** Link đọc tiếp của tổng kết: bài Kiểm định của dụng cụ ở dòng nhầm, không có thì bài tổng quan. */
+function docTiep(dc: MaDungCu | null): HTMLElement {
+  const b = dc ? CAC_BUOC.find((x) => x.so === BUOC_CUA[dc]) : undefined;
+  return b ? tao('a', { href: b.bai, class: 'pkd-lien' }, `Đọc Kiểm định ${b.so}: ${b.ten}`)
+    : tao('a', { href: '/chu-de/kiem-dinh-da-quy/', class: 'pkd-lien' }, 'Đọc bài Kiểm định đá quý');
 }
 
 export const taoTongKet: TaoTongKet = (caTruc: DongCa[], hd) => {
@@ -268,11 +315,14 @@ export const taoTongKet: TaoTongKet = (caTruc: DongCa[], hd) => {
       tao('td', {}, chuNguonGoc(d)),
       tao('td', {}, `${d.soDo}/${d.toiThieu}`),
       tao('td', {}, String(d.diem))))));
-  const doc = docTiep();
-  daDung.clear();
+  const nham = dongNham(caTruc);
+  const doc = docTiep(nham?.dungCu ?? null);
   const tiep = tao('button', { type: 'button', class: 'pkd-nut pkd-chinh' }, 'Mở ca trực mới');
   tiep.addEventListener('click', () => hd.moi());
   return tao('div', { class: 'pkd-ket mk' }, h, so,
     tao('div', { class: 'mk-cuon', tabindex: '0', role: 'region', 'aria-label': 'Bảng tổng kết, cuộn ngang được' }, bang),
-    tao('p', { class: 'pkd-hang mk-cuoi' }, doc, tao('a', { href: SO_MAU, class: 'mk-phu' }, 'Sổ mẫu'), tiep));
+    // v7 GD-4: một dòng khi có mẫu nhầm, link Xưởng của dụng cụ tách được (lớp mk-xuong: vùng bấm 44px).
+    ...(nham ? [tao('p', { class: 'mk-nham mk-xuong' }, nham.chu,
+      ...(nham.dungCu ? [' ', tao('a', { href: `${XUONG}${nham.dungCu}/` }, 'Thử ở Xưởng')] : []))] : []),
+    tao('p', { class: 'pkd-hang mk-cuoi' }, doc, tao('a', { href: URL_LICH_SU, class: 'mk-phu' }, 'Lịch sử'), tiep));
 };

@@ -221,8 +221,14 @@ export function taoXemTruoc(khung: HTMLElement): XemTruoc {
     huy() { /* dọn ở huy() chung */ },
   };
   // Vật liệu đá có thể có phần động riêng (BVH, hiệu ứng): uỷ quyền cho vật liệu đang hiện.
+  // v7 3D-2: hiện tượng quang học (mắt mèo, sao, opal, ánh trăng) theo hướng đèn rọi thật, tính lại mỗi khung.
+  const tamDa = new THREE.Vector3();
+  const huongDen = new THREE.Vector3();
   const phanDa: PhanCanh = {
-    capNhat: (dt, t) => vl?.capNhat?.(dt, t) ?? false,
+    capNhat: (dt, t) => {
+      if (vl && vat) vl.datHuongDen(den.huongChinh(vat.getWorldPosition(tamDa), huongDen));
+      return vl?.capNhat?.(dt, t) ?? false;
+    },
     huy() { /* dọn ở huy() chung */ },
   };
 

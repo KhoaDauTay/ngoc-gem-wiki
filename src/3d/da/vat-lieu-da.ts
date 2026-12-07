@@ -101,6 +101,8 @@ export type VatLieuDaV14 = VatLieuDa & {
    * huongDen: hướng thế giới từ đá tới đèn UV (không cần chuẩn hoá). Chỉ đổi uniform, không biên dịch lại.
    */
   datPhatQuangSau(muc: number, huongDen?: THREE.Vector3): void;
+  /** v7 3D-2 (hop-dong.ts VatLieuDa.datHuongDen): hướng tới đèn chủ đạo cho mắt mèo, sao, opal, ánh trăng. */
+  datHuongDen(huong: THREE.Vector3): void;
   /**
    * Gọi sau khi biên dịch (chuanBiCanh): chương trình của đá không chạy được (GPU không nhận vá khúc xạ giả) thì bỏ
    * vá, về MeshPhysical không transmission như bậc Thấp cũ. Trả false khi đã phải hạ.
@@ -547,6 +549,7 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
     get khucXa() { return !!mesh && !!bvh && mesh.material === bvh.vl; },
     hieuUng: !!hu,
     ganMesh,
+    datHuongDen(h) { hu?.datHuongDen(h); },
     datPhatQuangSau(muc, huongDen) {
       uPQ.uPQHuong.value = Math.max(0, Math.min(1, muc));
       if (huongDen && huongDen.lengthSq() > 0) uPQ.uPQDen.value.copy(huongDen).normalize();

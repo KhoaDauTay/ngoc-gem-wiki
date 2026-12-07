@@ -17,7 +17,7 @@ const tenTheoId = new Map(ds.map((d) => [d.id, d.data.ten]));
 const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu === b.id && c.toi === a.id));
 ---
 <Base title="So sánh các loại đá — Ngọc" description="Đặt hai hoặc ba loại đá quý cạnh nhau: độ cứng, chiết suất, tỷ trọng, hệ tinh thể, màu, và cách phân biệt các cặp hay nhầm.">
-  <div class="wrap">
+  <div class="wrap" id="trang-so-sanh" data-ids={ds.map((d) => d.id).join(' ')}>
     <h1>So sánh các loại đá</h1>
     <p class="dan">Chọn hai hoặc ba loại đá để đặt thông số cạnh nhau. Dấu — là chưa có số liệu.</p>
     {chip.length > 0 && (
@@ -26,11 +26,14 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
         <ul class="chip">{chip.map((c) => <li><a href={`/so-sanh/?a=${c.a}&b=${c.b}`}>{c.tenA} và {c.tenB}</a></li>)}</ul>
       </section>
     )}
-    <form class="chon" id="chon" hidden>
-      <label>Đá thứ nhất <select name="a"></select></label>
-      <label>Đá thứ hai <select name="b"></select></label>
-      <label>Thêm đá thứ ba <select name="c"><option value="">Không chọn</option></select></label>
-    </form>
+    <details class="doi-da" id="doi-da" open hidden>
+      <summary>Đổi đá</summary>
+      <form class="chon" id="chon">
+        <label>Đá thứ nhất <select name="a"></select></label>
+        <label>Đá thứ hai <select name="b"></select></label>
+        <label>Thêm đá thứ ba <select name="c"><option value="">Không chọn</option></select></label>
+      </form>
+    </details>
     <p class="an-mat" role="status" id="bao-doi"></p>
     <div id="bang" data-mac-dinh={`${a.id},${b.id}`}>
       <BangSoSanh ds={[a, b]} chuThich={`Thông số ${a.data.ten} và ${b.data.ten}`} duHang />
@@ -46,6 +49,22 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
         ))}
       </div>
     </section>
+    <script is:inline>
+      // PD-3: mở từ một cặp (?a=&b= là hai đá có thật, khác nhau) thì bảng và "Cách phân biệt" lên đầu:
+      // ô chọn thu vào một hàng "Đổi đá", lời dẫn và "Cặp hay nhầm" xuống cuối. Đổi thứ tự DOM (không dùng order)
+      // để thứ tự Tab khớp thứ tự nhìn; chạy ngay khi dựng trang nên không nhảy bố cục.
+      (function () {
+        var w = document.getElementById('trang-so-sanh');
+        var q = new URLSearchParams(location.search), a = q.get('a'), b = q.get('b');
+        var ids = w.dataset.ids.split(' ');
+        if (!a || !b || a === b || ids.indexOf(a) < 0 || ids.indexOf(b) < 0) return;
+        w.classList.add('co-cap');
+        document.getElementById('doi-da').removeAttribute('open');
+        var hay = w.querySelector('.hay-nham');
+        w.append(w.querySelector('.dan'));
+        if (hay) w.append(hay);
+      })();
+    </script>
   </div>
 </Base>
 <script>
@@ -165,7 +184,7 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
       va = sa.value; vb = sb.value;
       ap(true);
     });
-    form.hidden = false;
+    document.querySelector<HTMLElement>('#doi-da')!.hidden = false;
     ap(false);
   };
   tai();
@@ -182,6 +201,14 @@ const phanBiet = cap.filter((c) => (c.tu === a.id && c.toi === b.id) || (c.tu ==
   .chon { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; margin: 1.5rem 0 0.5rem; }
   .chon label { display: grid; gap: 0.2rem; font-size: 0.9rem; color: var(--phu); min-width: 0; }
   .chon select { font: inherit; font-size: 1rem; color: var(--muc); padding: 0.4rem 0.6rem; min-height: 2.5rem; max-width: 100%; border: 1px solid #788883; border-radius: 4px; background: white; }
+  /* Mặc định ô chọn luôn mở, không có hàng "Đổi đá". Mở từ một cặp: thu vào hàng "Đổi đá", bấm thì mở. */
+  .wrap:not(.co-cap) .doi-da > summary { display: none; }
+  .doi-da > summary { display: inline-block; margin: 0.75rem 0 0.5rem; padding: 0.4rem 0.95rem; min-height: 2.5rem; box-sizing: border-box; border: 1px solid var(--ke); border-radius: 1.25rem; background: var(--nhan); color: var(--muc); font-weight: 500; cursor: pointer; }
+  .doi-da > summary:hover { border-color: var(--lien-ket); }
+  .doi-da > summary:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .co-cap .chon { margin-top: 0.25rem; }
+  .co-cap h1 { font-size: clamp(1.75rem, 5vw, 2.5rem); margin: 1rem 0 0.25rem; }
+  .co-cap .dan { font-size: 1rem; margin: 0 0 1.5rem; }
   #bang { max-width: 52rem; }
   #bang :global(.cuon) { margin-bottom: 1.25rem; }
   [hidden] { display: none !important; }

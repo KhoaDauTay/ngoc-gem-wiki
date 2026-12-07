@@ -16,11 +16,14 @@
 //      9. Số đá làm được đáp án ở mỗi vị trí ca trực (so với mốc v3 in kèm: không giảm quá 10%).
 //  v5: 5. (GD-9) 1000 lượt ca trực = 5000 mẫu: tỉ lệ doKho = 1 ở mẫu 3–5 ≤ 5%; bậc 2 (doKhoMin 2) mẫu 1–2 doKho = 2.
 //      10. (GD-10) Luyện mỏ: mỗi mỏ chơi được 100 lượt ca trực, đáp án thuộc mỏ, lai lịch có tên mỏ, 0 lỗi kiemCa.
+//  v7: 10. (GD-1) mỗi mỏ 60 lượt = 300 ca: số ca có ≥ 2 nghi vấn thuộc mỏ (kể cả đáp án), phải 300/300 (MOC_MO_V7 ghi
+//      ngưỡng thấp hơn của từng mỏ, có lý do trong decision.md); ca luyện mỏ dựng lại đúng từ bản lưu và từ hạt giống + mỏ.
+//      3, 5. (GD-2) đoán bừa sau 1 phép đo theo vị trí ca trực, kiểm < 50 ở mẫu 3–5; mẫu 5 doKho ≥ 3 từ 35%.
 import fs from 'node:fs';
 import {
   taoCaBan, chonCaTruc, mauTap, caThanhLuu, caTuLuu, khopQuanSat, cauSoNgan, phepDoGhiDuoc, GIA_DUNG_CU, tuChoiCua,
   CHI_DUNG_TAP, DIEM, SAI_TOI_DA, goiHatGiong, hatGiongMoi, caTapDung, nhomHinhDang, moChoiDuoc, locMo, timMo,
-  laiLichMo, type CaBan, type HinhThuc,
+  laiLichMo, soNghiVanMo, NGHI_VAN_MO_TOI_THIEU, type CaBan, type HinhThuc,
 } from '../../src/game/ban.ts';
 import { coTheLamDapAn, daDeNham, type DuLieuGame, type MaPhepDo } from '../../src/game/kiem-dinh.ts';
 
@@ -130,6 +133,12 @@ console.log('4. Mẫu tập:', tap, 'lỗi:', tapLoi, JSON.stringify(daTap));
 
 // ---------- 5. ca trực ----------
 const pbKho: Record<number, Record<number, number>> = {};
+// v7 GD-2: điểm kỳ vọng khi đoán bừa sau 1 phép đo ngẫu nhiên, theo vị trí mẫu.
+const ev1ViTri: Record<number, number[]> = {};
+const doanBua1 = (c: CaBan) => {
+  const ghi = ghiDuoc(c);
+  return evCua(conLai(c, ghi.length ? [ghi[Math.floor(Math.random() * ghi.length)]] : []), DIEM.LAN_2);
+};
 const pbHinh: Record<number, Record<string, number>> = {};
 let caTrucLap = 0, laiLichLap = 0;
 for (let n = 0; n < 1000; n++) {
@@ -146,6 +155,7 @@ for (let n = 0; n < 1000; n++) {
     (pbHinh[vt] ??= {})[c.hinhThuc] = (pbHinh[vt][c.hinhThuc] ?? 0) + 1;
     if (vt <= 2) bao(c.hinhThuc === 'roi', `ca trực mẫu ${vt} không phải đá rời`);
     if (vt === 5) bao(c.kho, 'ca trực mẫu 5 không phải ca khó');
+    (ev1ViTri[vt] ??= []).push(doanBua1(c));
     kiemCa(c, `ca-truc-${vt}`);
   }
 }
@@ -159,6 +169,19 @@ const mau35 = [3, 4, 5].reduce((s, vt) => s + Object.values(pbKho[vt] ?? {}).red
 const mot35 = [3, 4, 5].reduce((s, vt) => s + (pbKho[vt]?.[1] ?? 0), 0);
 bao(mot35 / mau35 <= 0.05, `mẫu 3–5 doKho = 1: ${mot35}/${mau35} > 5%`);
 console.log(`5. (GD-9) mẫu 3–5 doKho = 1: ${mot35}/${mau35} (${((100 * mot35) / mau35).toFixed(1)}%, mốc ≤ 5%)`);
+// v7 GD-2: mẫu 5 (ca khó) cần nhiều phép đo hơn mẫu 3–4.
+const tongMau5 = Object.values(pbKho[5] ?? {}).reduce((a, b) => a + b, 0);
+const kho3 = Object.entries(pbKho[5] ?? {}).reduce((s, [k, n]) => s + (Number(k) >= 3 ? n : 0), 0);
+bao(kho3 / tongMau5 >= 0.35, `mẫu 5 doKho ≥ 3: ${kho3}/${tongMau5} < 35%`);
+console.log(`5. (GD-2) mẫu 5 doKho ≥ 3: ${kho3}/${tongMau5} (${((100 * kho3) / tongMau5).toFixed(1)}%, mốc ≥ 35%)`);
+const ev1Dong = [1, 2, 3, 4, 5].map((vt) => {
+  const ds = ev1ViTri[vt] ?? [];
+  const ev = ds.reduce((s, x) => s + x, 0) / Math.max(1, ds.length);
+  // Mẫu 1–2 phần lớn giải bằng 1 phép đo (doKho 1) nên chỉ in; mẫu 3–5 cần ≥ 2 phép đo thì kiểm.
+  if (vt >= 3) bao(ev < 50, `mẫu ${vt}: đoán bừa sau 1 phép đo kỳ vọng ${ev.toFixed(1)} ≥ 50`);
+  return `mẫu ${vt} ${ev.toFixed(1)}`;
+});
+console.log(`3. (GD-2) đoán bừa sau 1 phép đo theo vị trí ca trực (mẫu 3–5 mốc < 50): ${ev1Dong.join(', ')}`);
 // Bậc 2: mẫu 1–2 cũng ≥ 2 phép đo, vẫn đá rời ≤ 2.
 const pbBac2: Record<number, number> = {};
 for (let i = 0; i < 1000; i++) {
@@ -217,9 +240,12 @@ const dsMo = moChoiDuoc(dl);
 bao(dsMo.length > 0, 'không có mỏ chơi được (du-lieu.json thiếu mo?)');
 const loiTruocMo = loi;
 const pbMo: Record<string, Record<string, number>> = {};
+// v7 GD-1: số ca có ≥ 2 nghi vấn thuộc mỏ, trên số ca. Mỏ nào không đạt 300/300 thì ghi ngưỡng ở đây kèm lý do.
+const MOC_MO_V7: Record<string, number> = {};
+const haiMo: Record<string, [number, number]> = {};
 for (const m of dsMo) {
   const mo = timMo(dl, m.slug)!;
-  for (let n = 0; n < 100; n++) {
+  for (let n = 0; n < 60; n++) {
     const daCo = new Set<string>();
     let truoc: string | undefined;
     for (let vt = 1; vt <= 5; vt++) {
@@ -230,12 +256,28 @@ for (const m of dsMo) {
       bao(c.dapAn.mo.includes(m.slug), `mỏ ${m.slug}: đáp án ${c.dapAn.slug} không thuộc mỏ`);
       bao(c.laiLich === laiLichMo(mo, c.hinhThuc) && c.laiLich.includes(mo.ten), `mỏ ${m.slug}: lai lịch "${c.laiLich}"`);
       (pbMo[m.slug] ??= {})[c.dapAn.slug] = (pbMo[m.slug][c.dapAn.slug] ?? 0) + 1;
+      const dem = (haiMo[m.slug] ??= [0, 0]);
+      dem[1]++;
+      if (soNghiVanMo(c, m.slug) >= NGHI_VAN_MO_TOI_THIEU) dem[0]++;
+      // Dựng lại: bản lưu (caTuLuu) và hạt giống + đáp án + mỏ cho đúng ca này.
+      const luu = caTuLuu(dl, JSON.parse(JSON.stringify(caThanhLuu(c))));
+      bao(van(luu) === van(c) && luu?.mo?.slug === m.slug, `mỏ ${m.slug}: bản lưu dựng ra ca khác`);
+      const lai = taoCaBan(dl, undefined, { hatGiong: c.hatGiong, dapAn: c.dapAn.slug, mo });
+      bao(van(lai) === van(c), `mỏ ${m.slug}: hạt giống + mỏ dựng ra ca khác`);
       kiemCa(c, `mo-${m.slug}-${vt}`);
     }
   }
 }
-console.log(`10. Luyện mỏ: ${dsMo.length} mỏ × 100 lượt, lỗi: ${loi - loiTruocMo}`);
-for (const m of dsMo) console.log(`   ${m.slug}: ${JSON.stringify(pbMo[m.slug])}`);
+for (const m of dsMo) {
+  const [co, tongMo] = haiMo[m.slug] ?? [0, 0];
+  const nguong = MOC_MO_V7[m.slug] ?? tongMo;
+  bao(co >= nguong, `mỏ ${m.slug}: ${co}/${tongMo} ca có ≥ 2 nghi vấn thuộc mỏ (ngưỡng ${nguong})`);
+}
+console.log(`10. Luyện mỏ: ${dsMo.length} mỏ × 60 lượt, lỗi: ${loi - loiTruocMo}`);
+for (const m of dsMo) {
+  const [co, tongMo] = haiMo[m.slug] ?? [0, 0];
+  console.log(`   ${m.slug}: ≥ 2 nghi vấn thuộc mỏ ${co}/${tongMo}; đáp án ${JSON.stringify(pbMo[m.slug])}`);
+}
 
 console.log(loi ? `\n${loi} LỖI` : '\n0 lỗi');
 process.exitCode = loi ? 1 : 0;

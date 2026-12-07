@@ -6,6 +6,8 @@ import NguonSach from '../../components/NguonSach.astro';
 import BoAnh from '../../components/BoAnh.astro';
 import HopAnh from '../../components/HopAnh.astro';
 import MucLuc from '../../components/MucLuc.astro';
+import HopMucLuc from '../../components/HopMucLuc.astro';
+import LuoiDa from '../../components/LuoiDa.astro';
 import LoatBai from '../../components/LoatBai.astro';
 import ChiMucTen from '../../components/ChiMucTen.astro';
 import { thongTinAnh } from '../../anh';
@@ -25,6 +27,10 @@ const { data } = entry;
 const { Content, headings } = await render(entry);
 // Tên tiếng Anh chỉ hiện khi khác tên chính (tránh "Opal (Opal)").
 const tenEn = data.tenEn && data.tenEn !== data.ten ? data.tenEn : undefined;
+// v7 PD-1: tên ở chợ, tên thương mại (Keystatic "Tên gọi khác / tên ở chợ"). Đọc qua kiểu nới lỏng để chạy được cả khi
+// schema chưa có trường. Vào chỉ mục tìm kiếm (kèm bản bỏ dấu) và một dòng "Còn gọi" dưới tên tiếng Anh.
+const tenKhac = ((data as { tenKhac?: (string | null)[] | null }).tenKhac ?? [])
+  .map((s) => s?.trim()).filter((s): s is string => !!s && s !== data.ten && s !== data.tenEn);
 // Ảnh mở đầu trên nhãn (anhBia > anh > ảnh inline trước ## đầu tiên). AnhBai đọc locals để bỏ figure trùng
 // trong thân bài; SoSanh đọc daHienTai để đặt tiêu đề "Đặt cạnh …".
 const anhMoDau = await chonAnhMoDau(entry);
@@ -49,6 +55,22 @@ const thuBan = (await slugChoiDuoc()).has(entry.id) ? urlThu(entry.id) : null;
 const thuXuong = await dungCuCuaDa(entry.id);
 const XUONG_TOI_DA = 6;
 
+// v7 PD-2: "Đọc tiếp" cuối bài: đá cùng nhóm, rồi đá chung một mỏ Việt Nam. Bỏ chính bài này và đá đã có trong
+// "Dễ nhầm với"; đá đã ở hàng nhóm không lặp ở hàng mỏ. Mỗi hàng tối đa 6, xếp theo tên (hàng mỏ: chung nhiều mỏ trước).
+const DOC_TIEP_TOI_DA = 6;
+const tatCaDa = await getCollection('da');
+const daBo = new Set([entry.id, ...deNham.map((d) => d.trang?.id).filter((x): x is string => !!x)]);
+const theoTen = (a: (typeof tatCaDa)[number], b: (typeof tatCaDa)[number]) => a.data.ten.localeCompare(b.data.ten, 'vi');
+const cungNhom = nhom
+  ? tatCaDa.filter((d) => d.data.nhom === nhom.id && !daBo.has(d.id)).sort(theoTen).slice(0, DOC_TIEP_TOI_DA)
+  : [];
+const daCoNhom = new Set(cungNhom.map((d) => d.id));
+const chung = (d: (typeof tatCaDa)[number]) => d.data.mo.filter((m) => data.mo.includes(m)).length;
+const cungMo = mo.length
+  ? tatCaDa.filter((d) => !daBo.has(d.id) && !daCoNhom.has(d.id) && chung(d) > 0)
+    .sort((a, b) => chung(b) - chung(a) || theoTen(a, b)).slice(0, DOC_TIEP_TOI_DA)
+  : [];
+
 const t = data.thongSo;
 const thongSo = [
   ['Công thức', t.congThuc], ['Độ cứng Mohs', t.doCung], ['Chiết suất', t.chietSuat],
@@ -61,9 +83,9 @@ const nhanMau = [
 ].filter(([, v]) => v) as [string, string][];
 // Mục khung trang tự thêm, nối vào mục lục theo đúng thứ tự hiện trên trang.
 const mucThem = [
-  deNham.length > 0 && { slug: 'dn', text: 'Dễ nhầm với' },
-  data.xuLy && { slug: 'xl', text: 'Xử lý & hàng giả' },
-  tinNguong.length > 0 && { slug: 'tn', text: 'Tín ngưỡng & phong thủy' },
+  deNham.length > 0 && { slug: 'de-nham-voi', text: 'Dễ nhầm với' },
+  data.xuLy && { slug: 'xu-ly-hang-gia', text: 'Xử lý & hàng giả' },
+  tinNguong.length > 0 && { slug: 'tin-nguong-phong-thuy', text: 'Tín ngưỡng & phong thủy' },
   boAnh.length > 0 && { slug: 'bo-anh', text: 'Bộ ảnh' },
 ].filter(Boolean) as { slug: string; text: string }[];
 // v6 PD-2: người mua tìm "Đánh giá chất lượng" (### trong "Màu sắc"), mục lục hiện nó thành mục con.
@@ -107,6 +129,7 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
       <div class="chu">
         <h1>{data.ten}</h1>
         {tenEn && <p class="en ten-kh" lang="en">{tenEn}</p>}
+        {tenKhac.length > 0 && <p class="con-goi">Còn gọi: {tenKhac.join(', ')}</p>}
         {nhanMau.length > 0 && (
           <dl class="du-kien">
             {nhanMau.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
@@ -180,7 +203,7 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
     </aside>
 
     <article class="noi-dung" data-pagefind-body>
-      <ChiMucTen ten={data.ten} tenEn={data.tenEn} />
+      <ChiMucTen ten={data.ten} tenEn={data.tenEn} them={tenKhac} />
       <div data-bo-anh><Content /><HopAnh mau={data.mau} /></div>
       {(thuXuong.length > 0 || thuBan) && (
         <div class="khoi-thu" data-pagefind-ignore>
@@ -209,13 +232,15 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
       )}
 
       {deNham.length > 0 && (
-        <section aria-labelledby="dn">
-          <h2 id="dn">Dễ nhầm với</h2>
+        <section aria-labelledby="de-nham-voi">
+          <span id="dn"></span>
+          <h2 id="de-nham-voi">Dễ nhầm với</h2>
           <dl class="de-nham">{deNham.map((d) => (
             <>
               <dt>
                 {d.trang ? <>{d.chuTruoc}<a href={`/da/${d.trang.id}/`}>{d.chuLink}</a>{d.chuSau}</>
                   : d.nhomLink ? <>{d.chuTruoc}<a href={`/nhom/${d.nhomLink.id}/`}>{d.chuLink}</a>{d.chuSau}</>
+                  : d.thuatNgu ? <>{d.chuTruoc}<a href={`/thuat-ngu/${d.thuatNgu.id}/`}>{d.chuLink}</a>{d.chuSau}</>
                   : d.ten}
                 {d.trang && <a class="nut-so-sanh" href={`/so-sanh/?a=${entry.id}&b=${d.trang.id}`} aria-label={`So sánh ${data.ten} với ${d.trang.ten}`}>So sánh</a>}
                 {d.nhomLink && <small class="xem-nhom">Xem nhóm {d.nhomLink.ten}</small>}
@@ -227,15 +252,17 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
       )}
 
       {data.xuLy && (
-        <section aria-labelledby="xl">
-          <h2 id="xl">Xử lý & hàng giả</h2>
+        <section aria-labelledby="xu-ly-hang-gia">
+          <span id="xl"></span>
+          <h2 id="xu-ly-hang-gia">Xử lý & hàng giả</h2>
           {data.xuLy.split(/\n+/).filter(Boolean).map((p) => <p>{p}</p>)}
         </section>
       )}
 
       {tinNguong.length > 0 && (
-        <section class="tin-nguong" aria-labelledby="tn">
-          <h2 id="tn">Tín ngưỡng & phong thủy</h2>
+        <section class="tin-nguong" aria-labelledby="tin-nguong-phong-thuy">
+          <span id="tn"></span>
+          <h2 id="tin-nguong-phong-thuy">Tín ngưỡng & phong thủy</h2>
           <p class="luu-y">Phần này ghi lại quan niệm dân gian, không phải kết luận khoa học.</p>
           {tinNguong.map((p) => <p>{p}</p>)}
         </section>
@@ -244,8 +271,9 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
       <div data-pagefind-ignore><BoAnh anh={boAnh} mau={data.mau} /></div>
 
       {chuDe.length > 0 && (
-        <section class="chu-de" aria-labelledby="cd" data-pagefind-ignore>
-          <h2 id="cd">{chuDeMacDinh ? 'Đọc thêm' : 'Chủ đề liên quan'}</h2>
+        <section class="chu-de" aria-labelledby="chu-de-lien-quan" data-pagefind-ignore>
+          <span id="cd"></span>
+          <h2 id="chu-de-lien-quan">{chuDeMacDinh ? 'Đọc thêm' : 'Chủ đề liên quan'}</h2>
           <ul class="chip">{chuDe.slice(0, CHIP_TOI_DA).map((c) => <li><a class="the-chip" href={`/chu-de/${c.id}/`}>{c.data.ten}</a></li>)}</ul>
           {chuDe.length > CHIP_TOI_DA && (
             <details class="them-chip">
@@ -258,20 +286,37 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
 
       <div data-pagefind-ignore><LoatBai loai="da" id={entry.id} /></div>
 
+      {(nhom || mo.length > 0) && (
+        <section class="doc-tiep" aria-labelledby="doc-tiep" data-pagefind-ignore>
+          <h2 id="doc-tiep">Đọc tiếp</h2>
+          {nhom && (
+            <div class="hang-doc-tiep">
+              <div class="dau-hang">
+                <h3>Cùng nhóm {nhom.data.ten}</h3>
+                <a href={`/nhom/${nhom.id}/`}>Xem nhóm</a>
+              </div>
+              {cungNhom.length > 0 && <LuoiDa ds={cungNhom} gon />}
+            </div>
+          )}
+          {mo.length > 0 && (
+            <div class="hang-doc-tiep">
+              <div class="dau-hang">
+                <h3>Cùng mỏ ở Việt Nam</h3>
+                {mo.map((m) => <a href={`/mo/${m.id}/`}>{m.data.ten}</a>)}
+              </div>
+              {cungMo.length > 0 && <LuoiDa ds={cungMo} gon />}
+            </div>
+          )}
+        </section>
+      )}
+
       <div data-pagefind-ignore><NguonSach nguon={data.nguon} /></div>
     </article>
   </div>
   {coMucLuc && (
     <>
       <!-- Điện thoại: đọc qua thanh thì nút Mục lục dính đáy; hai nút cùng mở một hộp thoại. Không hiệu ứng trượt. -->
-      <button type="button" class="nut-bai nut-ml-day" data-mo-ml aria-haspopup="dialog" hidden>Mục lục</button>
-      <dialog class="hop-ml" aria-labelledby="hop-ml-ten" style={`--gem:${data.mau}`}>
-        <div class="hop-ml-dau">
-          <h2 id="hop-ml-ten">Mục lục</h2>
-          <button type="button" class="dong-ml" data-dong-ml>Đóng</button>
-        </div>
-        <MucLuc headings={headings} them={mucThem} mucCon={MUC_CON} phang />
-      </dialog>
+      <HopMucLuc headings={headings} them={mucThem} mucCon={MUC_CON} moc=".bai.co-thanh > .thanh-bai" gem={data.mau} />
     </>
   )}
 </Base>
@@ -287,29 +332,7 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
     ts.addEventListener('toggle', dongBo);
     dongBo();
   }
-  const hop = document.querySelector<HTMLDialogElement>('dialog.hop-ml');
-  if (hop && thanh) {
-    for (const n of document.querySelectorAll<HTMLButtonElement>('[data-mo-ml]')) n.addEventListener('click', () => hop.showModal());
-    hop.querySelector('[data-dong-ml]')?.addEventListener('click', () => hop.close());
-    hop.addEventListener('click', (e) => {
-      // Bấm nền ngoài hộp thì đóng (Esc đã có sẵn ở <dialog>). Nền cũng trả target là dialog, nên so toạ độ.
-      if (e.target === hop) {
-        const r = hop.getBoundingClientRect();
-        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) hop.close();
-        return;
-      }
-      // Bấm một mục: đóng hộp trước rồi mới nhảy, để việc trả focus về nút không kéo trang về chỗ cũ.
-      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
-      if (!a) return;
-      e.preventDefault();
-      hop.close();
-      if (location.hash === a.hash) document.getElementById(decodeURIComponent(a.hash.slice(1)))?.scrollIntoView();
-      else location.hash = a.hash;
-    });
-    // Nút dính đáy chỉ hiện khi thanh đã cuộn lên khỏi màn hình.
-    const day = document.querySelector<HTMLButtonElement>('.nut-ml-day');
-    if (day) new IntersectionObserver(([e]) => { day.hidden = e.isIntersecting || e.boundingClientRect.top > 0; }).observe(thanh);
-  }
+  // Hộp Mục lục và nút dính đáy: HopMucLuc.astro.
 </script>
 
 <style>
@@ -370,6 +393,7 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
   /* Tên một từ dài (Rhodochrosite, Chrysoberyl) phải vừa khung nhãn ở 320px */
   h1 { font-size: clamp(2rem, 6vw, 4.25rem); margin: 0; line-height: 1.05; }
   .en { margin: 0.2rem 0 0; color: var(--phu); font-size: 1.35rem; }
+  .con-goi { margin: 0.35rem 0 0; color: var(--phu); font-size: 0.95rem; line-height: 1.45; }
   .du-kien { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem 1.5rem; margin: 1.25rem 0 0; padding-top: 1rem; border-top: 1px solid var(--ke); }
   .du-kien div { display: grid; gap: 0.1rem; }
   .du-kien dt { font-size: 0.85rem; line-height: 1.3; }
@@ -416,7 +440,7 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
     font: 500 1rem/1.2 var(--sans); color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px; cursor: pointer;
   }
   .nut-bai:hover { border-color: color-mix(in oklab, var(--gem, var(--lien-ket)) 60%, var(--muc)); }
-  .nut-bai:focus-visible, .dong-ml:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .nut-bai:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
   .nut-bai[aria-expanded='true'] { color: #fff; background: var(--muc); border-color: var(--muc); }
   .thanh-bai:not([hidden]) { display: flex; gap: 0.5rem; margin-bottom: -1rem; }
   .thanh-bai > .nut-bai { flex: 1; }
@@ -425,21 +449,9 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
     .co-thanh .ts-gon > summary { display: none; }
     .co-thanh .thong-so:has(.ts-gon:not([open])) { display: none; }
   }
-  .nut-ml-day { position: fixed; z-index: 20; right: 1rem; bottom: max(1rem, env(safe-area-inset-bottom)); box-shadow: 0 4px 14px rgb(19 33 42 / 0.22); }
-  .nut-ml-day[hidden] { display: none; }
-  @media (min-width: 60rem) { .thanh-bai:not([hidden]), .nut-ml-day:not([hidden]) { display: none; } }
-  .hop-ml {
-    width: min(26rem, calc(100vw - 2rem)); max-height: min(80dvh, 40rem); padding: 1rem 1.25rem 1.25rem;
-    color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 8px; overscroll-behavior: contain;
-  }
-  .hop-ml::backdrop { background: rgb(19 33 42 / 0.45); }
-  .hop-ml-dau { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
-  .hop-ml-dau h2 { margin: 0; font-size: 1.25rem; }
-  .dong-ml {
-    min-height: 2.75rem; padding: 0.3rem 0.9rem; font: 500 0.95rem/1 var(--sans); color: var(--lien-ket);
-    background: none; border: 1px solid var(--ke); border-radius: 999px; cursor: pointer;
-  }
-  .hop-ml :global(.muc-luc a) { padding-block: 0.6rem; }
+  @media (min-width: 60rem) { .thanh-bai:not([hidden]) { display: none; } }
+  /* v7 PD-5: chừa chỗ cho nút Mục lục dính đáy (cao 2.75rem, cách đáy 1rem) để nút không đè dòng cuối của bài */
+  @media (max-width: 59.99rem) { .bai.co-thanh { padding-bottom: 4.5rem; } }
   .thong-so h3 { font: 600 0.95rem/1.4 var(--sans); color: var(--phu); margin: 1.25rem 0 0.4rem; }
   .mo a { font-weight: 500; }
   .noi-gon summary { cursor: pointer; width: fit-content; margin: 0 0 0.4rem; font-size: 0.95rem; color: var(--phu); border-radius: 2px; }
@@ -481,6 +493,12 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
   .tin-nguong h2 { margin-top: 0; }
   .luu-y { color: var(--phu); font-style: italic; }
   .chu-de { margin-top: 2.5rem; }
+  /* v7 PD-2: Đọc tiếp, hai hàng thẻ đá gọn; tiêu đề hàng và link "Xem nhóm" hay tên mỏ cùng một dòng */
+  .doc-tiep { margin-top: 2.5rem; }
+  .hang-doc-tiep + .hang-doc-tiep { margin-top: 1.5rem; }
+  .dau-hang { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; margin-bottom: 0.6rem; }
+  .dau-hang h3 { margin: 0; font-size: 1.15rem; }
+  .dau-hang a { font-size: 0.95rem; }
   .chip { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .chip a { box-shadow: none; display: inline-block; padding: 0.4rem 0.95rem; color: var(--muc); font-weight: 500; font-size: 0.95rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 1.25rem; }
   .them-chip { margin-top: 0.6rem; }

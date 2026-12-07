@@ -206,6 +206,11 @@ export default config({
       schema: {
         ten: ten('Tên tiếng Việt', 'thach-anh-tim'),
         tenEn: fields.text({ label: 'Tên tiếng Anh' }),
+        tenKhac: fields.array(fields.text({ label: 'Tên' }), {
+          label: 'Tên gọi khác / tên ở chợ',
+          description: 'Tên người mua hay gõ khi tìm, ví dụ "saphia". Chỉ ghi tên có trong bài fanpage hoặc nguồn của bài. Hiện thành dòng "Còn gọi" dưới tên tiếng Anh',
+          itemLabel: (p) => p.value || 'Tên mới',
+        }),
         nhom: fields.relationship({ label: 'Nhóm khoáng vật', collection: 'nhom', description: 'Để trống nếu đá là một loài riêng (ví dụ topaz)' }),
         moTa,
         mau: fields.text({

@@ -39,7 +39,7 @@ import {
   type TrangThaiThiKinh,
 } from './ban-ui/hop-dong';
 import { taoCanh2D } from './ban-ui/canh-2d';
-import { oNghiVan, taoManKet, taoTongKet } from './ban-ui/man-ket';
+import { kenhNham, nhanDongDau, oNghiVan, taoManKet, taoTongKet } from './ban-ui/man-ket';
 import { taoHuongDan } from './ban-ui/huong-dan';
 import { taoThiKinh } from './ban-ui/thi-kinh';
 import { ganThuatNgu } from './ban-ui/thuat-ngu-so';
@@ -850,7 +850,9 @@ export async function khoiDongBan(goc: HTMLElement) {
     // Làm lại một ca đã chơi: ?ca=<hatGiong>&da=<slug>.
     const hg = Number(q.get('ca'));
     if (dau && q.get('ca') && Number.isFinite(hg) && q.get('da')) {
-      const ca = taoCaBan(dl, undefined, { hatGiong: hg >>> 0, dapAn: q.get('da')!, ...(nguonGoc ? { nguonGoc } : {}) });
+      const moQ = q.get('mo');
+      const moLai = moQ ? timMo(dl, moQ) : null;
+      const ca = taoCaBan(dl, undefined, { hatGiong: hg >>> 0, dapAn: q.get('da')!, ...(nguonGoc ? { nguonGoc } : {}), ...(moLai ? { mo: moLai } : {}) });
       if (ca) return { ca, cheDo: 'lam-lai' };
     }
     const lichSu = docLichSu();
@@ -1365,6 +1367,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     phatAm('ghiSo', 150);
     veSo();
     veBangSo();
+    veDongDau(); // v7 GD-7: phép đo đầu tiên bỏ nhãn khi chưa đo
     capNhatGia();
     capNhatBuocHai();
     soGhi.firstElementChild?.animate?.(giam() ? [] : [{ background: 'color-mix(in oklab, var(--vang) 45%, transparent)' }, { background: 'transparent' }], 1200);
@@ -2489,13 +2492,14 @@ export async function khoiDongBan(goc: HTMLElement) {
     veNghiVan();
     buoc('chon-nghi-van', slug);
   }
-  /** Nút dính đáy "Đóng dấu: X" chốt kết luận (review B-6). */
+  /** Nút dính đáy "Đóng dấu: X" chốt kết luận (review B-6). v7 GD-7: sổ trống thì "Đóng dấu khi chưa đo: X" + một dòng. */
   function veDongDau() {
     const st = tt();
     const d = st.chon ? st.ca.nghiVan.find((x) => x.slug === st.chon) : null;
     dongDauEl.hidden = st.xong || st.buocNguonGoc;
-    const nut = tao('button', { type: 'button', class: 'pkd-nut pkd-chinh bt-nut-dau', ...(d ? {} : { 'aria-disabled': 'true' }) },
-      d ? `Đóng dấu: ${d.ten}` : 'Chọn một nghi vấn để đóng dấu');
+    const nhan = nhanDongDau(d?.ten ?? null, st.thuTu.length, st.cheDo === 'tap');
+    const nut = tao('button', { type: 'button', class: 'pkd-nut pkd-chinh bt-nut-dau', ...(d ? {} : { 'aria-disabled': 'true' }),
+      ...(nhan.dong ? { 'aria-describedby': 'bt-dau-chua-do' } : {}) }, nhan.nut);
     nut.addEventListener('click', () => {
       const x = s?.chon ? s.ca.nghiVan.find((y) => y.slug === s!.chon) : null;
       if (x && nut.getAttribute('aria-disabled') !== 'true') {
@@ -2504,7 +2508,7 @@ export async function khoiDongBan(goc: HTMLElement) {
       }
     });
     const focus = dongDauEl.contains(document.activeElement);
-    dongDauEl.replaceChildren(nut);
+    dongDauEl.replaceChildren(...(nhan.dong ? [tao('p', { class: 'bt-dau-chua-do', id: 'bt-dau-chua-do' }, nhan.dong)] : []), nut);
     if (focus) nut.focus();
   }
 
@@ -2676,6 +2680,7 @@ export async function khoiDongBan(goc: HTMLElement) {
       caTruc.push({
         da: dapAn, khach: ca.khachNoi, dung: ket === 'dung' || ket === 'lab', dungLoai, doanSai: st.doanSai.length,
         soDo: st.thuTu.length, toiThieu: ca.doKho, diem, nguonGoc: ca.dapAnNguonGoc, chonNguonGoc: st.chonNguonGoc,
+        kenhTach: kenhNham(ca, dc, st.doanSai),
       });
     }
     // Lịch sử kiểm định (Sổ mẫu): mọi ca trừ ca tập và đo thử từ trang đá.

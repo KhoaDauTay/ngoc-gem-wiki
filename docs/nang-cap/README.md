@@ -10,6 +10,7 @@ Mỗi `vN.md` là kế hoạch duy nhất của đợt đó: mục tiêu, việc
 | v4 | Quét nội dung (quang tính, nβ, 2V, quang phổ ≥ 50 đá), bài mỏng, trang thuật ngữ, ca tập và nghi vấn đúng cách, cabochon, draw call | 10 | Chưa làm |
 | v5 | Đầu trang, bàn phím, in, ca trực tăng dần, luyện theo mỏ, Sổ mẫu theo mỏ, opal và đổi màu alexandrite, thuật ngữ và link chéo | 10 | Chưa làm |
 | v6 | Dọn việc treo v2–v5 (draw call, cờ ánh labrador trên bàn, cảnh báo WebGL, tương phản màu đá, quy ước `trang`, NC-15, đa sắc 6 đá, thuật ngữ), tìm không dấu, "Đánh giá chất lượng" cho người mua, vùng bấm Sổ mẫu, lưới `/chu-de/` 768 | 10 | Chưa làm |
+| v7 | Tên ở chợ tìm ra bài (`tenKhac`), "Đọc tiếp" và neo đọc được ở trang đá, mục lục nổi bài chủ đề, luyện mỏ không đoán được, ca khó cần nhiều phép đo hơn, mắt mèo và hiện tượng theo đèn thật, ảnh mốc hiện tượng, số đầu trang khớp bảng, quang phổ và UV | 10 | Đã qua kiểm ở worktree (07/12/2026); chưa commit, chưa xem deploy |
 
 ## Cách chạy một đợt
 

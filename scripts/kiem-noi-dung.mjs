@@ -296,6 +296,7 @@ const bk = await import('../src/game/bang-kiem-dinh.ts').catch((e) => {
 // khoảng chiết suất của bài nhưng giữa khoảng vẫn nằm trong, nên nBetaCa vẫn hợp lý. Không sửa số cho hết
 // cảnh báo. Quyết định: decision.md, mục "2026-12-07 — v4: nội dung có nguồn (N1–N5) và kiểm (N6)", ý nβ.
 const MIEN_NBETA_LECH_MEP = {
+  amazonite: 'HoM microcline nβ 1,518–1,533; chiết suất bài 1,522–1,530',
   hiddenite: 'HoM spodumene nβ 1,655–1,669; chiết suất bài 1,66–1,68',
   kunzite: 'HoM spodumene nβ 1,655–1,669; chiết suất bài 1,660–1,676',
   labradorite: 'HoM labradorite nβ 1,558–1,569; chiết suất bài 1,559–1,568',
@@ -343,6 +344,60 @@ function kiemGame3D(f, du, than, lechDong, chuFm = '') {
   }
 }
 
+// ---------- thongSo đầu trang khớp bảng "Nhận biết & kiểm định" (v7 NC-1, chỉ cảnh báo) ----------
+// xuat-du-lieu.ts lấy số đầu trang cho game và Xưởng, nên số đầu trang phải nằm trong dải của hàng cùng tên trong bảng
+// (từ số nhỏ nhất tới số lớn nhất của hàng, mọi cột). Số đầu trang làm tròn thì được nới nửa đơn vị chữ số cuối
+// (kim cương 2,42 so với 2,417). Hàng không có số (pyrite "Không đo được") hay bài không có hàng thì bỏ qua.
+const HANG_THONG_SO = [
+  ['chietSuat', /^chiết suất/iu, 1.3, 3.3],
+  ['tyTrong', /^tỷ trọng/iu, 1, 8],
+  ['doCung', /^độ cứng/iu, 1, 10],
+];
+// Miễn: khoá "slug.truong", giá trị là lý do. Không sửa số cho hết cảnh báo; quyết định ghi ở decision.md (v7 NC-1).
+const MIEN_THONG_SO_LECH_BANG = {
+  'da-mat-troi.doCung': 'bảng ghi 6–6,5 cho từng feldspar; đầu trang lấy 6–7,2 của sunstone nói chung, ghi ở đoạn ngay dưới bảng',
+};
+const daMienThongSo = new Set();
+// Số trong chữ (dấu phẩy thập phân, "6½"), bỏ số đi kèm ct, °, nm, % và năm; chỉ giữ số trong khoảng hợp lý của trường.
+const soTrongChu = (s, thap, cao) =>
+  [...String(s).replace(/½/gu, ',5').matchAll(/(?<![\d,])(\d+(?:,\d+)?)(?!\s*(?:ct|°|nm|%|\d))/gu)]
+    .map((m) => ({ x: Number(m[1].replace(',', '.')), le: m[1].split(',')[1]?.length ?? 0 }))
+    .filter(({ x }) => x >= thap && x <= cao);
+function kiemThongSoBang(f, du, than, chuFm = '') {
+  if (!bk || !du.thongSo || typeof du.thongSo !== 'object') return;
+  const slugDa = tenSlug(f);
+  if (typeof du.thongSo.anh === 'string' && /^ánh(?!\p{L})/u.test(du.thongSo.anh.trim())) {
+    baoCanhBao(f, timDong(chuFm, 'anh:'), `thongSo.anh "${du.thongSo.anh}": viết hoa chữ đầu, bỏ chữ "ánh" (vd. "Thuỷ tinh").`, 'thongSo.anh');
+  }
+  const hang = bk.docHang(bk.mucNhanBiet(than));
+  for (const [truong, re, thap, cao] of HANG_THONG_SO) {
+    const giaTri = du.thongSo[truong];
+    const h = hang.find((x) => re.test(x.nhan) && x.o.length);
+    if (giaTri === undefined || giaTri === null || !h) continue;
+    const dau = soTrongChu(giaTri, thap, cao);
+    const bang = soTrongChu(h.o.map((x) => x.chu).join('; '), thap, cao).map(({ x }) => x);
+    if (!dau.length || !bang.length) continue;
+    const min = Math.min(...bang);
+    const max = Math.max(...bang);
+    const lech = dau.filter(({ x, le }) => {
+      const noi = le ? 0.5 * 10 ** -le : 0;
+      return x < min - noi - 1e-9 || x > max + noi + 1e-9;
+    });
+    if (!lech.length) continue;
+    if (MIEN_THONG_SO_LECH_BANG[`${slugDa}.${truong}`]) {
+      daMienThongSo.add(slugDa);
+      continue;
+    }
+    const goc = h.o.map((x) => x.chu).join('; ');
+    baoCanhBao(
+      f,
+      timDong(chuFm, `${truong}:`),
+      `thongSo.${truong} "${giaTri}" có số ngoài dải hàng "${h.nhan}" của bảng (${String(min).replace('.', ',')}–${String(max).replace('.', ',')}: "${goc.length > 80 ? goc.slice(0, 80) + '…' : goc}").`,
+      'thongSo lệch bảng',
+    );
+  }
+}
+
 // ---------- Collection Markdoc ----------
 const DS_DE_NHAM = [];
 const NHOM_CHA = {};
@@ -364,6 +419,7 @@ for (const [thuMuc, ten] of [['da', 'da'], ['chu-de', 'chuDe'], ['nhom', 'nhom']
         });
         kiemThuVien(f, chuFm, du.anhThe, 'anhThe');
         kiemGame3D(f, du, than, lechDong, chuFm);
+        kiemThongSoBang(f, du, than, chuFm);
         DS_DE_NHAM.push({ slug: tenSlug(f), nhom: du.nhom, deNham: mang(du.deNham), f, chuFm });
 
       }
@@ -470,6 +526,7 @@ for (const f of dsFile('thu-vien', '.yaml')) {
 }
 
 // ---------- In kết quả ----------
+console.log(`${daMienThongSo.size} đá được miễn cảnh báo thongSo lệch bảng${daMienThongSo.size ? ` (${[...daMienThongSo].sort().join(', ')})` : ''}.`);
 if (daMienNBeta.size) console.log(`${daMienNBeta.size} đá được miễn cảnh báo nβ lệch mép khoảng chiết suất (${[...daMienNBeta].sort().join(', ')}).`);
 const inDong = (x) => `  ${x.file}${x.dong ? `:${x.dong}` : ''}  ${x.thongDiep}`;
 const sapXep = (a, b) => a.file.localeCompare(b.file) || (a.dong ?? 0) - (b.dong ?? 0);

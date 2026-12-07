@@ -426,7 +426,18 @@ export function daDeNham(dl: DuLieuGame, da: DaGame): string[] {
 
 /** cho: danh sách phép đo được dùng, thay cho "mọi phép đo tới bước buoc" (bàn thẩm định: theo hình thức mẫu). */
 /** mauToiThieu: số nghi vấn sai tối thiểu phải cùng nhóm màu với đáp án (bàn thẩm định vẽ đá đúng màu). */
-export type TuyChonCa = { buoc?: number; kho?: boolean; cho?: MaPhepDo[]; mauToiThieu?: number };
+/**
+ * uuTien, uuTienToiThieu (v7 GD-1): slug đá ưu tiên làm nghi vấn (đá cùng mỏ khi luyện mỏ) và số nghi vấn sai tối thiểu
+ * lấy từ tập đó. Chỉ đổi thứ tự xếp, không gọi thêm rand: không truyền thì ca sinh y như trước.
+ */
+export type TuyChonCa = {
+  buoc?: number; kho?: boolean; cho?: MaPhepDo[]; mauToiThieu?: number; uuTien?: ReadonlySet<string>; uuTienToiThieu?: number;
+};
+/** Đưa đá ưu tiên lên trước, giữ thứ tự còn lại; `giu` phần tử đầu (chỗ của nghi vấn dễ nhầm ở ca khó) đứng yên. */
+const xepUuTien = (ds: DaGame[], uu: ReadonlySet<string>, giu = 0) => {
+  const dau = ds.slice(0, giu), sau = ds.slice(giu);
+  return [...dau, ...sau.filter((d) => uu.has(d.slug)), ...sau.filter((d) => !uu.has(d.slug))];
+};
 
 /**
  * Chọn đáp án + 3–5 nghi vấn sai, chỉ dùng dụng cụ của các bước đã mở. Quy tắc:
@@ -452,7 +463,14 @@ export function taoCa(dl: DuLieuGame, rand: () => number = Math.random, dapAnCho
     for (let lan = 0; lan < 8; lan++) {
       const soSai = 3 + Math.floor(rand() * 3);
       const xepThuong = [...tron(khac.filter(cungMau), rand), ...tron(khac.filter((d) => !cungMau(d)), rand)];
-      const xep = kho ? [...tron(pool.filter((d) => nham.has(d.slug)), rand), ...xepThuong] : xepThuong;
+      const uu = tuyChon.uuTien;
+      // Ca thường có tập ưu tiên (luyện mỏ): đá dễ nhầm cùng mỏ (hồng ngọc / spinel, topaz / aquamarine) vẫn được làm
+      // nghi vấn, vì đá cùng mỏ hay dễ nhầm với nhau; ca vẫn không phải ca khó (không +50).
+      const xepNham = kho ? tron(pool.filter((d) => nham.has(d.slug)), rand)
+        : uu ? tron(pool.filter((d) => nham.has(d.slug) && uu.has(d.slug)), rand) : [];
+      // Ca khó: hai chỗ đầu vẫn của nghi vấn dễ nhầm (ưu tiên đá dễ nhầm cùng mỏ), rồi mới tới đá ưu tiên khác.
+      const xep = uu ? xepUuTien([...xepUuTien(xepNham, uu), ...xepThuong], uu, kho ? Math.min(2, xepNham.length) : 0)
+        : [...xepNham, ...xepThuong];
       const chon: DaGame[] = [dapAn];
       for (const d of xep) {
         if (chon.length > soSai) break;
@@ -460,6 +478,7 @@ export function taoCa(dl: DuLieuGame, rand: () => number = Math.random, dapAnCho
       }
       if (chon.length < 4) break;
       if (kho && chon.filter((d) => nham.has(d.slug)).length < 2) break;
+      if (uu && tuyChon.uuTienToiThieu && chon.filter((d) => d !== dapAn && uu.has(d.slug)).length < tuyChon.uuTienToiThieu) continue;
       if (tuyChon.mauToiThieu && chon.filter((d) => d !== dapAn && cungMau(d)).length < tuyChon.mauToiThieu) continue;
       const doKho = soPhepDoToiThieu(dapAn, chon, dc, cho);
       if (doKho <= NGAN_SACH) return { dapAn, nghiVan: tron(chon, rand), doKho, kho, buoc };

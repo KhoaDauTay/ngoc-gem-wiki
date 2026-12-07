@@ -5,9 +5,10 @@
 // Dữ liệu người chơi ở localStorage (src/game/luu.ts), chỉ đọc phía trình duyệt; trang dựng sẵn danh sách đá.
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import { slugChoiDuoc, URL_CA } from '../game/lien-ket-game';
+import { slugChoiDuoc } from '../game/lien-ket-game';
 import { TEN_TRO, type LoaiTro } from '../game/luu';
 import { DANH_MUC } from '../xuong/hop-dong';
+import { daChoiDuocCuaMo, luyenDuocMo, urlLuyenMo } from '../game/luyen-mo';
 import '../game/phong-kiem-dinh.css';
 
 const choi = await slugChoiDuoc();
@@ -31,12 +32,10 @@ const ngoaiNhom = daChoi.filter((d) => !d.data.nhom || !maNhom.has(d.data.nhom))
 // Chỉ mỏ có đá chơi được (mỏ không có đá nào chơi được thì khối luôn 0/0); nhiều đá trước.
 const moAll = await getCollection('mo');
 const khoiMo: Khoi[] = moAll
-  .map((m) => ({ slug: m.id, ten: m.data.ten, phu: m.data.tinh !== m.data.ten ? m.data.tinh : undefined, da: daChoi.filter((d) => d.data.mo.includes(m.id)) }))
+  .map((m) => ({ slug: m.id, ten: m.data.ten, phu: m.data.tinh !== m.data.ten ? m.data.tinh : undefined, da: daChoiDuocCuaMo(m.id, daChoi, choi) }))
   .filter((k) => k.da.length)
   .sort((a, b) => b.da.length - a.da.length || soSanhTen(a, b));
 const soMoKhac = moAll.length - khoiMo.length;
-// Luyện theo mỏ cần ít nhất 2 đá chơi được, như ô Luyện ở ca kiểm định.
-const LUYEN_MO_TOI_THIEU = 2;
 ---
 <Base title="Lịch sử — Ngọc" description="Mọi ca kiểm định, lượt chơi và lần đo ở Xưởng bạn đã làm: kết quả, mở lại đúng ca, Sổ mẫu các loại đá đã thẩm định.">
   <div class="wrap pkd ls">
@@ -139,8 +138,8 @@ const LUYEN_MO_TOI_THIEU = 2;
                 {k.phu && <span class="sm-khoi-phu">{k.phu}</span>}
                 <span class="sm-dem" data-dem-khoi>0/{k.da.length}</span>
               </h3>
-              {k.da.length >= LUYEN_MO_TOI_THIEU && (
-                <a class="pkd-nut sm-luyen" href={`${URL_CA}?luyen=mo:${k.slug}`}>Luyện mỏ này<span class="visually-hidden">: {k.ten}</span></a>
+              {luyenDuocMo(k.da.length) && (
+                <a class="pkd-nut sm-luyen" href={urlLuyenMo(k.slug)}>Luyện mỏ này<span class="visually-hidden">: {k.ten}</span></a>
               )}
             </div>
             <ul class="sm-luoi">

@@ -1,0 +1,82 @@
+---
+// Nút Mục lục dính đáy + hộp thoại Mục lục trên điện thoại (trang đá, v7 PD-5 thêm trang chủ đề).
+// Nút hiện khi phần tử mốc (moc: thanh nút của trang đá, mục lục gập của trang chủ đề) đã cuộn lên khỏi màn hình.
+// Mọi nút [data-mo-ml] trên trang cùng mở một hộp. Chọn mục: đóng hộp, nhảy tới tiêu đề, đưa focus về tiêu đề.
+// anTu: bề rộng màn hình từ đó trang có mục lục ở cột bên, nút dính đáy ẩn. Không JS thì nút giữ `hidden`.
+import MucLuc from './MucLuc.astro';
+interface Muc { slug: string; text: string }
+interface Props {
+  headings: { depth: number; slug: string; text: string }[];
+  them?: Muc[];
+  mucCon?: string[];
+  moc: string;
+  anTu?: 60 | 66;
+  gem?: string;
+}
+const { headings, them = [], mucCon = [], moc, anTu = 60, gem } = Astro.props;
+---
+<button type="button" class:list={['nut-ml-day', `an-tu-${anTu}`]} data-mo-ml data-moc-ml={moc} aria-haspopup="dialog" hidden>Mục lục</button>
+<dialog class="hop-ml" aria-labelledby="hop-ml-ten" style={gem ? `--gem:${gem}` : undefined}>
+  <div class="hop-ml-dau">
+    <h2 id="hop-ml-ten">Mục lục</h2>
+    <button type="button" class="dong-ml" data-dong-ml>Đóng</button>
+  </div>
+  <MucLuc headings={headings} them={them} mucCon={mucCon} phang />
+</dialog>
+
+<script>
+  const hop = document.querySelector<HTMLDialogElement>('dialog.hop-ml');
+  const day = document.querySelector<HTMLButtonElement>('.nut-ml-day');
+  const moc = day?.dataset.mocMl ? document.querySelector<HTMLElement>(day.dataset.mocMl) : null;
+  if (hop && day && moc) {
+    for (const n of document.querySelectorAll<HTMLButtonElement>('[data-mo-ml]')) n.addEventListener('click', () => hop.showModal());
+    hop.querySelector('[data-dong-ml]')?.addEventListener('click', () => hop.close());
+    hop.addEventListener('click', (e) => {
+      // Bấm nền ngoài hộp thì đóng (Esc đã có sẵn ở <dialog>). Nền cũng trả target là dialog, nên so toạ độ.
+      if (e.target === hop) {
+        const r = hop.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) hop.close();
+        return;
+      }
+      // Bấm một mục: đóng hộp trước (hộp trả focus về nút), rồi nhảy và đưa focus về tiêu đề vừa tới.
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+      if (!a) return;
+      e.preventDefault();
+      hop.close();
+      const dich = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+      if (location.hash === a.hash) dich?.scrollIntoView();
+      else location.hash = a.hash;
+      if (dich) {
+        if (!dich.hasAttribute('tabindex')) dich.setAttribute('tabindex', '-1');
+        dich.focus({ preventScroll: true });
+      }
+    });
+    new IntersectionObserver(([e]) => { day.hidden = e.isIntersecting || e.boundingClientRect.top > 0; }).observe(moc);
+  }
+</script>
+
+<style>
+  .nut-ml-day {
+    position: fixed; z-index: 20; right: 1rem; bottom: max(1rem, env(safe-area-inset-bottom));
+    display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.3rem 1.1rem;
+    font: 500 1rem/1.2 var(--sans); color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px;
+    cursor: pointer; box-shadow: 0 4px 14px rgb(19 33 42 / 0.22);
+  }
+  .nut-ml-day:hover { border-color: color-mix(in oklab, var(--gem, var(--lien-ket)) 60%, var(--muc)); }
+  .nut-ml-day:focus-visible, .dong-ml:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .nut-ml-day[hidden] { display: none; }
+  @media (min-width: 60rem) { .nut-ml-day.an-tu-60 { display: none; } }
+  @media (min-width: 66rem) { .nut-ml-day.an-tu-66 { display: none; } }
+  .hop-ml {
+    width: min(26rem, calc(100vw - 2rem)); max-height: min(80dvh, 40rem); padding: 1rem 1.25rem 1.25rem;
+    color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 8px; overscroll-behavior: contain;
+  }
+  .hop-ml::backdrop { background: rgb(19 33 42 / 0.45); }
+  .hop-ml-dau { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
+  .hop-ml-dau h2 { margin: 0; font-size: 1.25rem; }
+  .dong-ml {
+    min-height: 2.75rem; padding: 0.3rem 0.9rem; font: 500 0.95rem/1 var(--sans); color: var(--lien-ket);
+    background: none; border: 1px solid var(--ke); border-radius: 999px; cursor: pointer;
+  }
+  .hop-ml :global(.muc-luc a) { padding-block: 0.6rem; }
+</style>

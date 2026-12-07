@@ -12,7 +12,11 @@ interface Props {
 const { ten, tenEn, them = [] } = Astro.props;
 // Bản bỏ dấu ("Ngoc luc bao") cho người gõ không dấu trên điện thoại; tim-kiem/index.astro so khớp nguyên cụm với các tên này.
 const boDau = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').normalize('NFC');
-const goc = [ten, tenEn, ...them].map((s) => s?.trim()).filter((s): s is string => !!s);
+// Tên phiên âm có gạch nối ("Xa-phia") thêm bản cách ("Xa phia") cho người gõ tách chữ.
+const goc = [ten, tenEn, ...them]
+  .map((s) => s?.trim())
+  .filter((s): s is string => !!s)
+  .flatMap((s) => (/\p{L}-\p{L}/u.test(s) ? [s, s.replace(/(\p{L})-(?=\p{L})/gu, '$1 ')] : [s]));
 const ds = [...goc, ...goc.map(boDau)]
   .filter((s, i, a) => a.findIndex((x) => x.toLocaleLowerCase('vi') === s.toLocaleLowerCase('vi')) === i);
 ---

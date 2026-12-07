@@ -1,8 +1,13 @@
 // Hiệu ứng quang học của cabochon: mắt mèo (một dải sáng) và sao (ba dải lệch 0°/60°/120°, thành sao 6 cánh).
-// Dải sáng kiểu Kajiya–Kay: exp(−k·(H·T)²), T là hướng sợi bao thể (cố định theo viên đá), H nửa đường giữa
-// hướng đèn và hướng nhìn. Vì T gắn với đá, dải chạy theo góc người chơi xoay; không có gì tự trôi theo thời gian,
-// nên giảm chuyển động thì đứng yên. Không thêm draw call: chỉ vá shader của chính vật liệu đá (onBeforeCompile).
+// v7 3D-1: dải tính theo pháp tuyến vòm. Tia mắt và tia đèn khúc xạ vào đá (Ei, Li, như ánh trăng); sợi bao thể song
+// song hướng T (gắn với đá) phản xạ mạnh nhất khi chuẩn(Ei + Li)·T = 0, độ sáng exp(−k·c²). Vì N đổi dọc vòm, điều
+// kiện đó chỉ đúng trên một đường: dải hẹp nằm trên đỉnh vòm khi đèn, mắt đối xứng, trượt sang bên khi nghiêng hay
+// xoay. Công thức, độ hẹp: hop-dong.ts (doSangDai, manhDai, THONG_SO_DAI, catDaiTrenVom; test ở hieu-ung.test.ts).
+// Mắt mèo có thêm "sữa và mật": nửa vòm phía đèn nhạt như sữa, nửa kia giữ màu thân.
+// Không có gì tự trôi theo thời gian, nên giảm chuyển động thì đứng yên. Không thêm draw call: chỉ vá shader của chính
+// vật liệu đá (onBeforeCompile).
 // Sao 6 cánh: Yokoi et al. 1986 (ba hệ kim rutile lệch 60°); bài đá chưa ghi số cánh nên dùng 6 cho kiểu 'sao'.
+// v7 3D-2: hướng đèn (uHuDen, uDaDen) là uniform lớp ghép đặt mỗi khung từ đèn chủ đạo (datHuongDen), không còn hằng.
 //
 // v5 3D-Đ12, hiện tượng bề mặt (thay iridescence/sheen đều của MeshPhysical; mọi hằng số là quy ước trình bày):
 //   - opal: Voronoi 3D trong hệ của đá, mỗi ô một hướng lưới cầu silica g và một khoảng cách lưới (bước sóng gốc).
@@ -16,11 +21,11 @@
 // chuyển động), không có gì tự trôi theo thời gian.
 // Bậc Thấp (uHuBac 0): một lần băm theo ô thay cho Voronoi 2×2×2, không viền ô. Chỉ đổi uniform, không biên dịch lại.
 import * as THREE from 'three';
-import type { NguCanh, PhanCanh } from '../hop-dong';
+import { HUONG_DEN_MAC_DINH, THONG_SO_DAI, DAI_S_TOI_THIEU, chuanHuongDen, manhDai, type NguCanh, type PhanCanh } from '../hop-dong';
 import { GLSL_PHO } from './khuc-xa-gia';
 
-/** Hướng softbox chính của môi trường studio (nen/moi-truong.ts: trên-trái, hơi phía trước). */
-const HUONG_DEN = new THREE.Vector3(-0.5, 0.79, 0.35).normalize();
+/** Hướng đèn lúc dựng (softbox chính của môi trường studio), tới khi lớp ghép gọi datHuongDen. */
+const HUONG_DEN = new THREE.Vector3(...HUONG_DEN_MAC_DINH);
 
 export interface HieuUngVatLieu {
   /** Khoá bộ nhớ đệm chương trình shader. */
@@ -31,11 +36,13 @@ export interface HieuUngVatLieu {
   datCuongDo(k: number): void;
   /** Bậc Thấp: hiện tượng bề mặt rút về một lần băm (chỉ đổi uniform). Kiểu dải sáng bỏ qua. */
   datBac?(thap: boolean): void;
+  /** v7 3D-2: hướng thế giới tới đèn chủ đạo (không cần chuẩn hoá; 0/NaN giữ hướng cũ). Chỉ đổi uniform. */
+  datHuongDen(huong: THREE.Vector3): void;
   huy(): void;
 }
 
 export type TuyChonHieuUng = {
-  /** Chiết suất để khúc xạ tia đèn, tia mắt vào đá (ánh trăng); thiếu = 1,53. */
+  /** Chiết suất để khúc xạ tia đèn, tia mắt vào đá (ánh trăng, mắt mèo, sao); thiếu = 1,53. */
   ior?: number | null;
   /** Bài ghi ánh labrador (bang-kiem-dinh.ts anhLabradorTuBai): kiểu 'anh-trang' vẽ mảng loé thay ánh trăng. */
   anhLabrador?: boolean;
@@ -122,7 +129,7 @@ const GLSL_HT_MANH = /* glsl */ `{
     vec3 Ev = huChuan( vViewPosition );
     vec3 Ei = - refract( - Ev, normal, uHuEta );
     vec3 Li = - refract( - Ld, normal, uHuEta );
-    float dH = dot( huChuan( Ei + Li ), huChuan( vHuT ) );
+    float dH = dot( huChuan( Ei + Li ), huChuan( vHuT ) ) * smoothstep( 0.0, ${DAI_S_TOI_THIEU.toFixed(2)}, length( Ei + Li ) );
     float thuy = exp( - uHuManh * ( 1.0 - dH * dH ) );
     // Thị sai: độ lốm đốm đọc ở điểm lùi vào trong đá theo hướng nhìn.
     huVoronoi( ( vHuP - huChuan( vHuE ) * uHuSau ) * uHuTan, huId, huD1, huD2 );
@@ -130,7 +137,9 @@ const GLSL_HT_MANH = /* glsl */ `{
     huC = uHuMau * ( uHuSang * thuy * may * saturate( dot( normal, Ev ) + 0.25 ) );
     #else
     // Opal, labradorite: ô có hướng lưới g; bước sóng Bragg λ = λ_ô·|g·H| (hệ đá).
-    vec3 Ho = huChuan( huChuan( vHuL ) + huChuan( vHuE ) );
+    // Đèn gần như sau đá, thẳng về mắt (trường sáng của kính lúp): L + E → 0, không có phản xạ Bragg về mắt; tắt dần.
+    vec3 huS = huChuan( vHuL ) + huChuan( vHuE );
+    vec3 Ho = huChuan( huS );
     huVoronoi( vHuP * uHuTan, huId, huD1, huD2 );
     vec3 h1 = huBam( huId + vec3( 71.0, 3.0, 19.0 ) );
     vec3 h2 = huBam( huId + vec3( 13.0, 101.0, 7.0 ) );
@@ -145,7 +154,7 @@ const GLSL_HT_MANH = /* glsl */ `{
     float nguong = uHuNguong + ( 1.0 - uHuNguong ) * 0.35 * h2.z;
     float bat = step( h2.y, uHuTyLe ) * smoothstep( nguong, nguong + 0.06, x );
     float bien = uHuBac < 0.5 ? 1.0 : smoothstep( 0.02, 0.12, huD2 - huD1 );
-    huC = phoMau( lamO * x ) * ( uHuSang * exp( - uHuManh * ( 1.0 - x ) ) * bat * bien );
+    huC = phoMau( lamO * x ) * ( uHuSang * exp( - uHuManh * ( 1.0 - x ) ) * bat * bien * smoothstep( 0.1, 0.4, length( huS ) ) );
     #endif
     // Chặn NaN/Inf (so bit mũ như khúc xạ giả; isnan có thể bị ANGLE bỏ).
     if ( any( equal( floatBitsToUint( huC ) & uvec3( 0x7f800000u ), uvec3( 0x7f800000u ) ) ) ) huC = vec3( 0.0 );
@@ -186,6 +195,7 @@ function ganHienTuong(kieu: string, o: TuyChonHieuUng): HieuUngVatLieu | null {
     },
     datCuongDo(k) { u.uHuSang.value = sangGoc * (Number.isFinite(k) ? Math.max(0, Math.min(1, k)) : 0); },
     datBac(thap) { u.uHuBac.value = thap ? 0 : 1; },
+    datHuongDen(h) { u.uHuDen.value.set(...chuanHuongDen([h.x, h.y, h.z], [u.uHuDen.value.x, u.uHuDen.value.y, u.uHuDen.value.z])); },
     huy() { /* uniform thuần */ },
   };
 }
@@ -199,52 +209,103 @@ export function ganHieuUng(kieu: string, o: TuyChonHieuUng = {}): HieuUngVatLieu
   if (ht) return ht;
   const soDai = kieu === 'mat-meo' ? 1 : kieu === 'sao' ? 3 : 0;
   if (!soDai) return null;
-  const sangGoc = soDai === 1 ? 0.6 : 0.42;
+  const td = soDai === 1 ? THONG_SO_DAI.matMeo : THONG_SO_DAI.sao;
+  const sangGoc = td.sang;
+  const suaGoc = td.sua;
+  const ior = o.ior != null && Number.isFinite(o.ior) && o.ior > 1 ? o.ior : 1.53;
+  // Hướng sợi bao thể trong hệ của đá (mặt phẳng ngang, vòm hướng +y): 0°, 60°, 120°.
   const T = [0, 60, 120].slice(0, soDai).map((d) => {
     const g = (d * Math.PI) / 180;
     return new THREE.Vector3(Math.cos(g), 0, Math.sin(g));
   });
   const u = {
     uDaDen: { value: HUONG_DEN.clone() },
-    uDaManh: { value: soDai === 1 ? 70 : 110 },
+    uDaManh: { value: manhDai(td.manh, ior) },
+    uDaEta: { value: 1 / ior },
     uDaSang: { value: sangGoc },
+    uDaSua: { value: suaGoc },
     uDaMau: { value: new THREE.Color('#fff4e0') },
     uDaT0: { value: T[0] },
     uDaT1: { value: T[1] ?? T[0] },
     uDaT2: { value: T[2] ?? T[0] },
   };
+  const kep = (k: number) => (Number.isFinite(k) ? Math.max(0, Math.min(1, k)) : 0);
   return {
     khoa: `dai${soDai}`,
     va(s) {
       Object.assign(s.uniforms, u);
       s.vertexShader =
-        'uniform vec3 uDaT0;\nuniform vec3 uDaT1;\nuniform vec3 uDaT2;\nvarying vec3 vDaT0;\nvarying vec3 vDaT1;\nvarying vec3 vDaT2;\n' +
+        `uniform vec3 uDaT0;
+uniform vec3 uDaT1;
+uniform vec3 uDaT2;
+varying vec3 vDaT0;
+varying vec3 vDaT1;
+varying vec3 vDaT2;
+varying vec3 vDaLen;
+` +
         s.vertexShader.replace(
           '#include <project_vertex>',
           `#include <project_vertex>
-  vDaT0 = normalize( mat3( modelViewMatrix ) * uDaT0 );
-  vDaT1 = normalize( mat3( modelViewMatrix ) * uDaT1 );
-  vDaT2 = normalize( mat3( modelViewMatrix ) * uDaT2 );`,
+  vDaT0 = mat3( modelViewMatrix ) * uDaT0;
+  vDaT1 = mat3( modelViewMatrix ) * uDaT1;
+  vDaT2 = mat3( modelViewMatrix ) * uDaT2;
+  vDaLen = mat3( modelViewMatrix ) * vec3( 0.0, 1.0, 0.0 );`,
         );
       s.fragmentShader =
-        `#define DA_DAI ${soDai}\nuniform vec3 uDaDen;\nuniform float uDaManh;\nuniform float uDaSang;\nuniform vec3 uDaMau;\nvarying vec3 vDaT0;\nvarying vec3 vDaT1;\nvarying vec3 vDaT2;\n` +
+        `#define DA_DAI ${soDai}
+uniform vec3 uDaDen;
+uniform float uDaManh;
+uniform float uDaEta;
+uniform float uDaSang;
+uniform float uDaSua;
+uniform vec3 uDaMau;
+varying vec3 vDaT0;
+varying vec3 vDaT1;
+varying vec3 vDaT2;
+varying vec3 vDaLen;
+vec3 daChuan( vec3 v ) { return v * inversesqrt( max( dot( v, v ), 1e-12 ) ); }
+` +
         s.fragmentShader.replace(
           '#include <opaque_fragment>',
           `{
-    vec3 Ld = normalize( ( viewMatrix * vec4( uDaDen, 0.0 ) ).xyz );
-    vec3 Hd = normalize( Ld + normalize( vViewPosition ) );
-    float tHd = dot( Hd, normalize( vDaT0 ) );
-    float bd = exp( - uDaManh * tHd * tHd );
+    // Tia mắt, tia đèn khúc xạ vào đá (hệ nhìn); dải ở chỗ chuẩn(Ei + Li)·T ≈ 0 (hop-dong.ts doSangDai).
+    vec3 Ld = daChuan( ( viewMatrix * vec4( uDaDen, 0.0 ) ).xyz );
+    vec3 Ev = daChuan( vViewPosition );
+    vec3 Ei = - refract( - Ev, normal, uDaEta );
+    vec3 Li = - refract( - Ld, normal, uDaEta );
+    vec3 Sd = Ei + Li;
+    float dS = length( Sd );
+    vec3 Sn = Sd / max( dS, 1e-4 );
+    float cd = dot( Sn, daChuan( vDaT0 ) );
+    float bd = exp( - uDaManh * cd * cd );
     #if DA_DAI > 1
-    tHd = dot( Hd, normalize( vDaT1 ) ); bd += exp( - uDaManh * tHd * tHd );
-    tHd = dot( Hd, normalize( vDaT2 ) ); bd += exp( - uDaManh * tHd * tHd );
+    cd = dot( Sn, daChuan( vDaT1 ) ); bd += exp( - uDaManh * cd * cd );
+    cd = dot( Sn, daChuan( vDaT2 ) ); bd += exp( - uDaManh * cd * cd );
     #endif
-    outgoingLight += uDaMau * ( uDaSang * bd * saturate( dot( normal, Ld ) * 0.5 + 0.5 ) );
+    bd *= smoothstep( 0.0, ${DAI_S_TOI_THIEU.toFixed(2)}, dS );
+    vec3 daC = uDaMau * ( uDaSang * bd * saturate( dot( normal, Ld ) * 0.5 + 0.5 ) );
+    vec3 daO = outgoingLight;
+    #if DA_DAI == 1
+    // Sữa và mật: nửa vòm nghiêng về phía đèn (thành phần ngang của N cùng phía thành phần ngang của L) nhạt như sữa.
+    vec3 daLen = daChuan( vDaLen );
+    vec3 nNgang = normal - dot( normal, daLen ) * daLen;
+    vec3 lNgang = Ld - dot( Ld, daLen ) * daLen;
+    float sua = uDaSua * smoothstep( 0.02, 0.3, dot( nNgang, daChuan( lNgang ) ) ) * smoothstep( 0.05, 0.3, length( lNgang ) );
+    float daY = dot( daO, vec3( 0.2126, 0.7152, 0.0722 ) );
+    daO = mix( daO, vec3( daY * 1.25 ) + uDaMau * 0.04, sua );
+    #endif
+    daO += daC;
+    // Chặn NaN/Inf (so bit mũ như khúc xạ giả; isnan có thể bị ANGLE bỏ).
+    if ( ! any( equal( floatBitsToUint( daO ) & uvec3( 0x7f800000u ), uvec3( 0x7f800000u ) ) ) ) outgoingLight = daO;
   }
   #include <opaque_fragment>`,
         );
     },
-    datCuongDo(k) { u.uDaSang.value = sangGoc * k; },
+    datCuongDo(k) {
+      u.uDaSang.value = sangGoc * kep(k);
+      u.uDaSua.value = suaGoc * kep(k);
+    },
+    datHuongDen(h) { u.uDaDen.value.set(...chuanHuongDen([h.x, h.y, h.z], [u.uDaDen.value.x, u.uDaDen.value.y, u.uDaDen.value.z])); },
     huy() { /* uniform thuần, không có tài nguyên GPU riêng */ },
   };
 }

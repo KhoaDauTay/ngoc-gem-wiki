@@ -37,6 +37,64 @@ const TU_MAU = new Set(
 const KHONG_NOI_NHOM = ['tổng hợp', 'nhuộm', 'chiếu xạ', 'phủ', 'giả', 'nhân tạo'];
 const chuan = (s: string) => s.normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g, ' ').trim();
 
+type ThuatNguVao = { id: string; data: { ten: string; tenEn?: string | null } };
+export type KhopThuatNgu = { id: string; ten: string; truoc: string; link: string; sau: string };
+
+/**
+ * Tra một mục "Dễ nhầm với" sang trang thuật ngữ. Khoá của thuật ngữ: phần trước "(" và phần trong ngoặc của `ten`,
+ * từng phần (tách dấu phẩy) của `tenEn`; bỏ chữ "phương pháp", "synthetic" ở đầu ("Verneuil", "moissanite").
+ * Mục được thử theo thứ tự: phần trước "(" hoặc ",", từng đoạn tách dấu phẩy ngoài ngoặc, từng đoạn trong ngoặc
+ * (khớp trọn), rồi khoá ≥ 3 chữ nằm trọn từ trong mục ("Hồng ngọc lấp thuỷ tinh chì"). Chỉ đoạn khớp thành link.
+ */
+export function taoTimThuatNgu(ds: ThuatNguVao[]) {
+  const theoKhoa = new Map<string, ThuatNguVao>();
+  const them = (s: string | undefined, t: ThuatNguVao) => {
+    if (!s) return;
+    const k = chuan(s).replace(/^(phương pháp|synthetic) /, '');
+    if (k.length >= 2 && !theoKhoa.has(k)) theoKhoa.set(k, t);
+  };
+  for (const t of [...ds].sort((x, y) => x.id.localeCompare(y.id))) {
+    const [dau, ...trong] = t.data.ten.split('(');
+    them(dau, t);
+    for (const p of trong) them(p.split(')')[0], t);
+    for (const p of (t.data.tenEn ?? '').split(',')) them(p, t);
+  }
+  const dai = [...theoKhoa.keys()]
+    .filter((k) => k.split(' ').length >= 3)
+    .sort((x, y) => y.length - x.length)
+    .map((k) => ({ k, re: new RegExp(`(?<![\\p{L}\\p{N}])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')}(?![\\p{L}\\p{N}])`, 'u') }));
+  return (tenMuc: string): KhopThuatNgu | undefined => {
+    const goc = tenMuc.normalize('NFC');
+    const doan: [number, number][] = [];
+    const dauMuc = goc.search(/[(,]/);
+    doan.push([0, dauMuc < 0 ? goc.length : dauMuc]);
+    let sau = 0, mo = 0, moTai = -1;
+    for (let k = 0; k <= goc.length; k++) {
+      const c = goc[k];
+      if (c === '(') { if (mo === 0) moTai = k + 1; mo++; }
+      else if (c === ')') { mo = Math.max(0, mo - 1); if (mo === 0 && moTai >= 0) { let a = moTai; for (const p of goc.slice(moTai, k).split(',')) { doan.push([a, a + p.length]); a += p.length + 1; } moTai = -1; } }
+      else if (k === goc.length || (c === ',' && mo === 0)) { doan.push([sau, k]); sau = k + 1; }
+    }
+    const ra = (t: ThuatNguVao, a: number, b: number): KhopThuatNgu => {
+      while (a < b && /[\s"“”'«»]/.test(goc[a])) a++;
+      while (b > a && /[\s"“”'«»]/.test(goc[b - 1])) b--;
+      return { id: t.id, ten: t.data.ten, truoc: goc.slice(0, a), link: goc.slice(a, b), sau: goc.slice(b) };
+    };
+    for (const [a, b] of doan) {
+      const t = theoKhoa.get(chuan(goc.slice(a, b).replace(/["“”«»]/g, '')));
+      if (t) return ra(t, a, b);
+    }
+    const thap = goc.toLocaleLowerCase('vi');
+    if (thap.length === goc.length) {
+      for (const { k, re } of dai) {
+        const m = re.exec(thap);
+        if (m) return ra(theoKhoa.get(k)!, m.index, m.index + m[0].length);
+      }
+    }
+    return undefined;
+  };
+}
+
 /**
  * Mỗi mục deNham → trang đá nếu có: trường `da` designer chọn, không thì khớp đúng tên
  * (phần trước "(" hoặc ",") với tên tiếng Việt / tiếng Anh của một trang đá. Không khớp lỏng theo tiền tố
@@ -80,6 +138,7 @@ export async function khopDeNham(entry: CollectionEntry<'da'>) {
     if (!goc) return undefined;
     return dau.slice(goc.length).trim().split(' ').every((w) => TU_MAU.has(w)) ? nhomTheoTen.get(goc) : undefined;
   };
+  const timThuatNgu = taoTimThuatNgu(await getCollection('thuatNgu'));
   return entry.data.deNham.map((muc) => {
     let da = muc.da ? theoId.get(muc.da) : undefined;
     if (!da) da = theoTen.get(chuan(muc.ten.split(/[(,]/)[0])) ?? theoMau(chuan(muc.ten.split(/[(,]/)[0]));
@@ -99,12 +158,15 @@ export async function khopDeNham(entry: CollectionEntry<'da'>) {
       const hit = doan.length > 1 ? doan.find(([a, b]) => tenTrang.some((t) => chuan(muc.ten.slice(a, b)).includes(t))) : undefined;
       if (hit) {
         const a = hit[0] + (muc.ten.slice(hit[0], hit[1]).length - muc.ten.slice(hit[0], hit[1]).trimStart().length);
-        return { ...muc, trang: { id: da.id, ten: da.data.ten }, nhomLink: undefined, chuTruoc: muc.ten.slice(0, a), chuLink: muc.ten.slice(a, hit[1]), chuSau: muc.ten.slice(hit[1]) };
+        return { ...muc, trang: { id: da.id, ten: da.data.ten }, nhomLink: undefined, thuatNgu: undefined, chuTruoc: muc.ten.slice(0, a), chuLink: muc.ten.slice(a, hit[1]), chuSau: muc.ten.slice(hit[1]) };
       }
-      return { ...muc, trang: { id: da.id, ten: da.data.ten }, nhomLink: undefined, chuTruoc: '', chuLink: muc.ten, chuSau: '' };
+      return { ...muc, trang: { id: da.id, ten: da.data.ten }, nhomLink: undefined, thuatNgu: undefined, chuTruoc: '', chuLink: muc.ten, chuSau: '' };
     }
     // Không nối được trang đá: thử trang nhóm (nhomLink, tách khỏi `trang` để game và so-sanh.ts không đổi).
     const nhom = da ? undefined : timNhom(muc);
+    // Không trang đá, không trang nhóm: thử trang thuật ngữ ("Cubic zirconia (CZ)", "Copal", "(Verneuil)").
+    const tn = da || nhom ? undefined : timThuatNgu(muc.ten);
+    if (tn) return { ...muc, trang: undefined, nhomLink: undefined, thuatNgu: { id: tn.id, ten: tn.ten }, chuTruoc: tn.truoc, chuLink: tn.link, chuSau: tn.sau };
     // Mục liệt kê nhiều đá ("Hồng ngọc, sapphire"): chỉ tên đầu thành link, phần sau để chữ thường.
     const phay = muc.ten.indexOf(','), ngoac = muc.ten.indexOf('(');
     const tach = (da || (nhom && !muc.nhom)) && phay > 0 && (ngoac < 0 || phay < ngoac);
@@ -112,6 +174,7 @@ export async function khopDeNham(entry: CollectionEntry<'da'>) {
       ...muc,
       trang: da ? { id: da.id, ten: da.data.ten } : undefined,
       nhomLink: nhom ? { id: nhom.id, ten: nhom.data.ten } : undefined,
+      thuatNgu: undefined,
       chuTruoc: '',
       chuLink: tach ? muc.ten.slice(0, phay) : muc.ten,
       chuSau: tach ? muc.ten.slice(phay) : '',

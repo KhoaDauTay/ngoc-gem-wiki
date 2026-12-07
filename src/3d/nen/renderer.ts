@@ -17,10 +17,12 @@
 // khung dựng lại) là sinh cảnh báo "object does not belong to this context". Tài nguyên dùng chung mức module
 // (bong-nuong.ts textureCache, vat-lieu.ts) là đối tượng three, mỗi renderer tự tải lên lại, không giữ handle GL.
 // ?debug=mat-context: sau khung đầu, mất context một lần rồi trả (WEBGL_lose_context), mỗi lần nạp trang một lần.
+// v7 3D-6: trước khung đầu chỉ biên dịch vật đang hiện (bienDichPhanHien), không compileAsync cả cảnh (biên dịch đồng
+// bộ mọi dụng cụ ẩn, phần lớn thời gian chuẩn bị ở 375); đổi bậc chờ phần đầu của chuanBiCanh, phần nền chạy sau.
 import * as THREE from 'three';
 import type { Bac, NguCanh, PhanCanh } from '../hop-dong';
 import { bacDuoi, duocTuHa, ghiBac, giamChuyenDong } from './kha-nang';
-import { chuanBiCanh, taoHud, type Hud } from '../hieu-nang';
+import { bienDichPhanHien, chuanBiCanh, taoHud, type Hud } from '../hieu-nang';
 
 export type TuyChonNguCanh = {
   bac: Bac;
@@ -369,6 +371,7 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
       document.addEventListener('visibilitychange', khiDoiTab);
       chay = !document.hidden;
       // Biên dịch shader trước khung đầu (không chặn quá 1,5 s: máy không có KHR_parallel_shader_compile vẫn chạy).
+      // v7 3D-6: chỉ vật đang hiện (bienDichPhanHien, dưới cờ chuẩn bị); dụng cụ ẩn để chuanBiCanh lo ở phần nền.
       let xong = false;
       const moi = () => {
         if (xong) return;
@@ -377,7 +380,7 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
         batDau();
       };
       window.setTimeout(moi, 1500);
-      renderer.compileAsync(canh, may).then(moi, moi);
+      bienDichPhanHien(renderer, canh, may).then(moi, moi);
     },
     doiCo: coKhung,
     khiDoiCo(cb) { doiCoCb.push(cb); },

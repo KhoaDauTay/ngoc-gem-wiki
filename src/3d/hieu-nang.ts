@@ -13,6 +13,13 @@
 // Và một luật tự động: MeshPhysicalMaterial đang có transmission > 0 được biên dịch thêm bản transmission = 0 (đá, kính
 // tắt khúc xạ khi phân cực, UV: USE_TRANSMISSION là một define, đổi là ra chương trình mới).
 // Mỗi lần xong ghi mốc programs; HUD đếm chương trình mới sinh ra SAU mốc (tiêu chí "không giật" mục 1) và ghi tên.
+// v7 3D-6: chuanBiCanh chia hai phần. Phần đầu (chờ xong mới trả): vật đang hiện (cảnh nghỉ) và nhóm ưu tiên (dụng cụ
+// đang cầm, mặc định ?dc= của URL, kèm biến thể của mẫu), biên dịch trên bản sao trong cảnh tạm, rồi vẽ thử phần đó.
+// Phần nền: từng nhóm còn lại, từng đèn tắt, mọi đèn cùng bật, vẽ thử toàn cảnh; mỗi lượt một việc, nhường luồng giữa
+// hai lượt (requestIdleCallback, không có thì scheduler.yield, setTimeout). Lần chuẩn bị mới của cùng cảnh huỷ phần nền
+// cũ. Mọi lời biên dịch trước (chuanBiCanh, bienDichTruoc, renderer.ts) chạy trong trongChuanBi: cờ chung
+// globalThis.__chuanBi3d > 0 và khoá chương trình gộp ngay vào mốc, nên HUD và __do3d (trong-trang.js) cùng không tính
+// chương trình sinh ra lúc chuẩn bị là "mới sau chuẩn bị".
 //
 // taoBoDieuTiet: hạ pixelRatio từng bậc 0,25 khi khung dài hơn 20 ms liên tục, nâng lại khi ổn lâu; bỏ qua
 // khung khi tab ẩn hay canvas ra khỏi màn hình. Dưới ?debug=1 (hoặc ?debug=hieu-nang) in khung dài
@@ -114,13 +121,15 @@ async function bienDichCanhTam(renderer: THREE.WebGLRenderer, canh: THREE.Scene,
   try {
     if (renderer.getContext().isContextLost()) return;
     const rtCu = renderer.getRenderTarget();
-    let hua: Promise<unknown>;
-    try {
-      renderer.setRenderTarget(null);
-      hua = renderer.compileAsync(tam, camera, canh);
-    } finally {
-      renderer.setRenderTarget(rtCu);
-    }
+    let hua: Promise<unknown> = Promise.resolve();
+    trongChuanBi(renderer, () => {
+      try {
+        renderer.setRenderTarget(null);
+        hua = renderer.compileAsync(tam, camera, canh);
+      } finally {
+        renderer.setRenderTarget(rtCu);
+      }
+    });
     await Promise.race([hua, new Promise<void>((r) => { hetGio = setTimeout(r, CHO_TOI_DA); })]);
     ghiLog(`biên dịch trước ${tam.children.length} vật liệu`);
   } catch (e) {
@@ -187,11 +196,54 @@ export function datBienDichHaiDich(renderer: THREE.WebGLRenderer, bat: boolean):
 }
 
 /** Mốc sau lần chuẩn bị gần nhất của mỗi renderer (HUD so với chương trình hiện có). */
-type MocChuanBi = { programs: number; ms: number; khoa: Map<string, string> };
+type MocChuanBi = {
+  programs: number;
+  /** Phần đầu (tới khi chuanBiCanh trả). */
+  ms: number;
+  khoa: Map<string, string>;
+  /** performance.now() lúc bắt đầu chuẩn bị (HUD đo tới khung đầu). */
+  batDau: number;
+  /** Tới khi phần nền xong (null: đang chạy hay bị lần chuẩn bị sau huỷ). */
+  msNen: number | null;
+};
 const MOC = new WeakMap<THREE.WebGLRenderer, MocChuanBi>();
 
 type ChuongTrinh = { name?: string; cacheKey?: string };
-const dsChuongTrinh = (r: THREE.WebGLRenderer): ChuongTrinh[] => (r.info.programs as ChuongTrinh[] | null | undefined) ?? [];
+const dsChuongTrinh = (r: THREE.WebGLRenderer): ChuongTrinh[] => (r.info?.programs as ChuongTrinh[] | null | undefined) ?? [];
+
+type BienChuanBi = { __chuanBi3d?: number };
+/** true khi đang trong một lời biên dịch trước (cờ chung với scripts/game/do-3d/trong-trang.js). */
+export const dangBienDichTruoc = () => ((globalThis as BienChuanBi).__chuanBi3d ?? 0) > 0;
+
+/**
+ * Chạy fn (phần đồng bộ của compile, compileAsync, lượt vẽ thử) dưới cờ chuẩn bị: chương trình sinh ra trong đó là
+ * chương trình chuẩn bị, khoá được gộp ngay vào mốc của renderer (nếu đã có mốc). HUD đọc mốc bằng setInterval nên
+ * không thể đọc giữa lúc biên dịch và lúc gộp. Lỗi của fn ném tiếp sau khi trả cờ.
+ */
+export function trongChuanBi<T>(renderer: THREE.WebGLRenderer, fn: () => T): T {
+  const g = globalThis as BienChuanBi;
+  g.__chuanBi3d = (g.__chuanBi3d ?? 0) + 1;
+  try {
+    return fn();
+  } finally {
+    g.__chuanBi3d = Math.max(0, (g.__chuanBi3d ?? 1) - 1);
+    gopVaoMoc(renderer);
+  }
+}
+
+/** Gộp khoá mọi chương trình hiện có vào mốc đang có của renderer (không tạo mốc mới). */
+function gopVaoMoc(renderer: THREE.WebGLRenderer) {
+  const moc = MOC.get(renderer);
+  if (!moc) return;
+  let ds: ChuongTrinh[];
+  try { ds = dsChuongTrinh(renderer); } catch { return; }
+  for (const p of ds) if (p.cacheKey && !moc.khoa.has(p.cacheKey)) moc.khoa.set(p.cacheKey, p.name ?? '');
+  moc.programs = Math.max(moc.programs, ds.length);
+}
+
+/** Số lần chuẩn bị (phần đầu hoặc phần nền) đang chạy trên mỗi renderer (HUD đếm khung dài trong lúc chuẩn bị). */
+const DANG_CHUAN_BI = new WeakMap<THREE.WebGLRenderer, number>();
+const doiDangChuanBi = (r: THREE.WebGLRenderer, d: number) => DANG_CHUAN_BI.set(r, Math.max(0, (DANG_CHUAN_BI.get(r) ?? 0) + d));
 /** Tên và khoá đầy đủ của một chương trình (__hieuNang3d.programsMoi; script so khoá). */
 const tenChuongTrinh = (p: ChuongTrinh) => `${p.name || '?'} [${p.cacheKey ?? ''}]`;
 
@@ -228,7 +280,12 @@ const laVatLieuTruyenQua = (m: THREE.Material): m is THREE.MeshPhysicalMaterial 
 function banSao(o: THREE.Object3D, vl: THREE.Material): THREE.Object3D | null {
   const x = o as unknown as Record<string, unknown> & { geometry?: THREE.BufferGeometry };
   let s: THREE.Object3D;
-  if (x.isInstancedMesh) s = new THREE.InstancedMesh(x.geometry, vl, 1);
+  if (x.isInstancedMesh) {
+    const im = new THREE.InstancedMesh(x.geometry, vl, 1);
+    // Màu theo bản (USE_INSTANCING_COLOR) là một phần khoá chương trình: dùng chung bộ đệm của vật thật.
+    im.instanceColor = (o as THREE.InstancedMesh).instanceColor;
+    s = im;
+  }
   else if (x.isMesh) s = new THREE.Mesh(x.geometry, vl);
   else if (x.isPoints) s = new THREE.Points(x.geometry, vl);
   else if (x.isLineSegments) s = new THREE.LineSegments(x.geometry, vl);
@@ -261,9 +318,12 @@ function vatLieuCua(o: THREE.Object3D): THREE.Material[] {
  * Bước 4: vẽ mọi vật (kể cả ẩn, không cắt khung) vào RT 1×1. Lỗi của một lượt vẽ (onBeforeRender của vật nào đó ném)
  * được ghi log và nuốt ở đây: trạng thái hiện/ẩn, cắt khung, đích vẽ, autoReset, bóng luôn được trả.
  */
-function veThu(renderer: THREE.WebGLRenderer, canh: THREE.Scene, camera: THREE.Camera, rt: THREE.WebGLRenderTarget, rtCu: THREE.WebGLRenderTarget | null) {
+function veThu(
+  renderer: THREE.WebGLRenderer, canh: THREE.Scene, camera: THREE.Camera, rt: THREE.WebGLRenderTarget, rtCu: THREE.WebGLRenderTarget | null,
+  chon: (o: THREE.Object3D) => boolean = () => true,
+) {
   const an: THREE.Object3D[] = [];
-  canh.traverse((o) => { if (!o.visible && !giuAn(o)) an.push(o); });
+  canh.traverse((o) => { if (!o.visible && !giuAn(o) && chon(o)) an.push(o); });
   const catKhung: THREE.Object3D[] = [];
   for (const o of an) o.visible = true;
   canh.traverse((o) => {
@@ -300,133 +360,340 @@ function traLai(ds: THREE.Object3D[]) {
   ds.length = 0;
 }
 
-/**
- * Biên dịch trước mọi shader của cảnh (bản vẽ ra màn hình và bản vẽ vào render target của hậu kỳ), ở trạng
- * thái đèn hiện tại, khi mọi đèn đều bật, và khi từng đèn đang tắt bật riêng; rồi vẽ thử một lần vào render
- * target 1×1 với mọi vật hiện, không cắt theo khung nhìn, để tải texture, bộ đệm hình, vật liệu bóng và
- * render target khúc xạ. Trạng thái hiện/ẩn, frustumCulled, render target đang đặt được trả nguyên. Không
- * ném lỗi (mất context, trình duyệt cũ): khi lỗi thì bỏ qua, bàn vẫn mở được.
- */
-export async function chuanBiCanh(renderer: THREE.WebGLRenderer, canh: THREE.Scene, camera: THREE.Camera): Promise<void> {
-  const bd = performance.now();
-  try {
-    if (renderer.getContext().isContextLost()) return;
-  } catch {
-    return;
+/** Mã nhóm của mẫu đá trên bàn (ban/index.ts nhomDa.userData.ten): biến thể của mẫu đi cùng dụng cụ đang cầm. */
+const NHOM_MAU = 'mau';
+
+/** Nhóm của vật: userData.ten gần nhất (mã dụng cụ, 'mau', 'ban'…); không có thì ''. */
+export function nhomCua(o: THREE.Object3D): string {
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) {
+    const t = p.userData?.ten;
+    if (typeof t === 'string' && t) return t;
   }
+  return '';
+}
 
-  const an: THREE.Object3D[] = [];
-  const denTat: THREE.Object3D[] = [];
+export type TuyChonChuanBi = {
+  /** Nhóm (userData.ten) biên dịch cùng cảnh nghỉ trong phần đầu. Mặc định: ?dc= của URL (dụng cụ cầm sẵn). */
+  uuTien?: readonly string[] | null;
+  /** false: chờ cả phần nền rồi mới trả (thử nghiệm). Mặc định true. */
+  nen?: boolean;
+};
+
+function dcTuUrl(): string[] {
+  try {
+    const d = new URLSearchParams(location.search).get('dc');
+    return d ? [d] : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Nhường luồng giữa hai lượt của phần nền. */
+function nhuong(): Promise<void> {
+  const g = globalThis as {
+    requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number;
+    scheduler?: { yield?: () => Promise<void> };
+  };
+  if (typeof g.requestIdleCallback === 'function') return new Promise((r) => { g.requestIdleCallback!(() => r(), { timeout: 400 }); });
+  if (typeof g.scheduler?.yield === 'function') return g.scheduler.yield();
+  return new Promise((r) => setTimeout(r, 0));
+}
+
+/** Chờ mọi promise trong `cho`, tối đa `ms`; không ném lỗi. */
+async function choHan(cho: Promise<unknown>[], ms: number): Promise<void> {
+  if (!cho.length) return;
+  let hen: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    Promise.all(cho).catch(() => undefined),
+    new Promise<void>((r) => { hen = setTimeout(() => { ghiLog('quá giờ chờ biên dịch'); r(); }, Math.max(0, ms)); }),
+  ]);
+  clearTimeout(hen);
+}
+
+/** Lần chuẩn bị gần nhất của mỗi cảnh: lần mới huỷ phần nền của lần cũ. */
+const LUOT_CANH = new WeakMap<THREE.Scene, number>();
+/** Phần nền đang chạy của mỗi cảnh (choChuanBiNen). */
+const NEN_CANH = new WeakMap<THREE.Scene, Promise<void>>();
+
+/** Chờ phần nền của lần chuẩn bị gần nhất (không có thì trả ngay). */
+export function choChuanBiNen(canh: THREE.Scene): Promise<void> {
+  return NEN_CANH.get(canh) ?? Promise.resolve();
+}
+
+/**
+ * Cảnh tạm chứa bản sao của các vật vẽ được thoả `chon` (hien: vật và mọi tổ tiên đang hiện). Vật không sao được (kiểu
+ * lạ) trả trong `le` để biên dịch thẳng.
+ */
+function canhBanSao(canh: THREE.Scene, chon: (o: THREE.Object3D, hien: boolean) => boolean): { tam: THREE.Scene; le: THREE.Object3D[] } {
+  const hien = new Set<THREE.Object3D>();
+  canh.traverseVisible((o) => { hien.add(o); });
+  const tam = new THREE.Scene();
+  const le: THREE.Object3D[] = [];
   canh.traverse((o) => {
-    if (!o.visible && !giuAn(o)) an.push(o);
+    if (!laVatVe(o) || !o.material || !chon(o, hien.has(o))) return;
+    for (const vl of vatLieuCua(o)) {
+      const s = banSao(o, vl);
+      if (s) tam.add(s);
+      else le.push(o);
+    }
   });
-  // Đèn không tới được bằng traverseVisible (tự ẩn hoặc nằm trong nhóm ẩn).
-  const denHien = new Set<THREE.Object3D>();
-  canh.traverseVisible((o) => { if ((o as THREE.Light).isLight) denHien.add(o); });
-  canh.traverse((o) => { if ((o as THREE.Light).isLight && !denHien.has(o) && !giuAn(o)) denTat.push(o); });
+  return { tam, le };
+}
 
-  const rt = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: true });
-  const rtCu = renderer.getRenderTarget();
-  const cho: Promise<unknown>[] = [];
-  const daDoi: THREE.Object3D[] = [];
-
-  // compile() phần đồng bộ tạo program ngay; chỉ phần chờ là bất đồng bộ, nên trả trạng thái hiện/ẩn liền sau.
-  const bienDich = () => {
+/**
+ * Biên dịch `s` (cảnh thật, hay cảnh tạm / một vật với đèn, môi trường của `canh`) cho cả đích màn hình và đích render
+ * target, dưới cờ chuẩn bị. Promise đẩy vào `cho`.
+ */
+function haiDich(
+  renderer: THREE.WebGLRenderer, s: THREE.Object3D, camera: THREE.Camera, canh: THREE.Scene,
+  rt: THREE.WebGLRenderTarget, rtCu: THREE.WebGLRenderTarget | null, cho: Promise<unknown>[],
+) {
+  trongChuanBi(renderer, () => {
     boQuaHaiDich++;
     try {
+      const dich = s === canh ? null : canh;
       renderer.setRenderTarget(null);
-      cho.push(renderer.compileAsync(canh, camera));
+      cho.push(renderer.compileAsync(s, camera, dich));
       renderer.setRenderTarget(rt); // biến thể không tone mapping, không sRGB: đường vẽ qua composer
-      cho.push(renderer.compileAsync(canh, camera));
+      cho.push(renderer.compileAsync(s, camera, dich));
     } catch (e) {
       ghiLog('compileAsync lỗi', e);
     } finally {
       renderer.setRenderTarget(rtCu);
       boQuaHaiDich--;
     }
-  };
+  });
+}
 
-  const vlTruoc = new Set<THREE.Material>();
-  canh.traverse((o) => { for (const m of vatLieuCua(o)) vlTruoc.add(m); });
+/** Biên dịch bản sao các vật thoả `chon` (cộng vật lẻ biên dịch thẳng), hai đích. */
+function haiDichBanSao(
+  renderer: THREE.WebGLRenderer, canh: THREE.Scene, camera: THREE.Camera, rt: THREE.WebGLRenderTarget,
+  rtCu: THREE.WebGLRenderTarget | null, cho: Promise<unknown>[], chon: (o: THREE.Object3D, hien: boolean) => boolean,
+) {
+  const { tam, le } = canhBanSao(canh, chon);
+  if (tam.children.length) haiDich(renderer, tam, camera, canh, rt, rtCu, cho);
+  for (const o of new Set(le)) haiDich(renderer, o, camera, canh, rt, rtCu, cho);
+}
 
+/**
+ * Biên dịch các vật đang hiện (cảnh nghỉ) trên bản sao, với đèn và môi trường của cảnh thật; không đụng vật ẩn.
+ * renderer.ts gọi trước khung đầu (thay cho compileAsync cả cảnh, vốn biên dịch luôn mọi dụng cụ ẩn).
+ */
+export async function bienDichPhanHien(renderer: THREE.WebGLRenderer, canh: THREE.Scene, camera: THREE.Camera): Promise<void> {
   try {
-    // 0. Biến thể chưa gắn (dangKyBienThe), bản transmission = 0, và việc chuẩn bị riêng (dangKyChuanBi). Làm trước
-    //    bước 1 để currentProgram của vật liệu đang gắn là chương trình đang dùng (A3 kiemBienDich đọc nó).
-    bienDichBienThe(renderer, canh, camera, rt, rtCu, cho);
-    // 1. Trạng thái hiện tại (compile duyệt mọi vật kể cả vật ẩn; đèn theo trạng thái hiện).
-    bienDich();
-    // 2. Từng đèn đang tắt bật riêng (ví dụ đèn UV, đèn natri).
-    for (const d of denTat.slice(0, DEN_THU_TOI_DA)) {
-      hienCaNhanh(d, daDoi);
-      bienDich();
-      traLai(daDoi);
-    }
-    // 3. Mọi đèn và vật cùng bật.
-    if (an.length) {
-      for (const o of an) o.visible = true;
-      try { bienDich(); } finally { for (const o of an) o.visible = false; }
-    }
-
-    let hetGio: ReturnType<typeof setTimeout> | undefined;
-    await Promise.race([
-      Promise.all(cho),
-      new Promise<void>((r) => { hetGio = setTimeout(() => { ghiLog('quá giờ chờ biên dịch'); r(); }, CHO_TOI_DA); }),
-    ]);
-    clearTimeout(hetGio);
-
     if (renderer.getContext().isContextLost()) return;
+    const cho: Promise<unknown>[] = [];
+    const { tam, le } = canhBanSao(canh, (_o, hien) => hien);
+    trongChuanBi(renderer, () => {
+      if (tam.children.length) cho.push(renderer.compileAsync(tam, camera, canh));
+      for (const o of new Set(le)) cho.push(renderer.compileAsync(o, camera, canh));
+    });
+    await choHan(cho, CHO_TOI_DA);
+  } catch (e) {
+    ghiLog('biên dịch phần hiện lỗi', e);
+  }
+}
 
-    // 4. Vẽ thử vào render target 1×1: tải texture, VBO, vật liệu bóng, render target khúc xạ.
-    // Chụp lại danh sách ẩn SAU khi chờ: trong lúc chờ người chơi có thể đã cầm dụng cụ (vật vừa được hiện
-    // không được tắt lại), nên chỉ bật rồi trả đúng những vật đang ẩn lúc này.
-    veThu(renderer, canh, camera, rt, rtCu);
+/**
+ * Biên dịch trước mọi shader của cảnh (bản vẽ ra màn hình và bản vẽ vào render target của hậu kỳ), ở trạng
+ * thái đèn hiện tại, khi mọi đèn đều bật, và khi từng đèn đang tắt bật riêng; rồi vẽ thử vào render target 1×1 với
+ * mọi vật hiện, không cắt theo khung nhìn, để tải texture, bộ đệm hình, vật liệu bóng và render target khúc xạ.
+ * v7 3D-6: trả sau phần đầu (cảnh nghỉ và nhóm ưu tiên); phần còn lại chạy nền (xem đầu file). Trạng thái hiện/ẩn,
+ * frustumCulled, render target đang đặt được trả nguyên sau mỗi lượt. Không ném lỗi (mất context, trình duyệt cũ).
+ */
+export async function chuanBiCanh(
+  renderer: THREE.WebGLRenderer, canh: THREE.Scene, camera: THREE.Camera, tc: TuyChonChuanBi = {},
+): Promise<void> {
+  const bd = performance.now();
+  const matCtx = () => {
+    try { return renderer.getContext().isContextLost(); } catch { return true; }
+  };
+  if (matCtx()) return;
+  const luot = (LUOT_CANH.get(canh) ?? 0) + 1;
+  LUOT_CANH.set(canh, luot);
+  const conHieuLuc = () => LUOT_CANH.get(canh) === luot && !matCtx();
 
-    // 5. Vật sinh ra sau bước 1–3 (trong lúc chờ, hay trong lượt vẽ thử: onBeforeRender tự gắn lượt vẽ phụ, ví dụ lượt
-    //    phân cực của đá): biên dịch thêm một lượt mọi vật hiện, cả hai đích, rồi chờ (phần hạn còn lại).
-    let moi = 0;
-    canh.traverse((o) => { for (const m of vatLieuCua(o)) if (!vlTruoc.has(m)) moi++; });
-    if (moi && !renderer.getContext().isContextLost()) {
+  const uu = new Set(tc.uuTien ?? dcTuUrl());
+  if (uu.size) uu.add(NHOM_MAU);
+  const trongUu = (o: THREE.Object3D) => uu.size > 0 && uu.has(nhomCua(o));
+
+  doiDangChuanBi(renderer, 1);
+  let daTraDem = false;
+  const traDem = () => { if (!daTraDem) { daTraDem = true; doiDangChuanBi(renderer, -1); } };
+
+  const rt = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: true });
+  const rtCu = renderer.getRenderTarget();
+  const daDoi: THREE.Object3D[] = [];
+  try {
+    const cho: Promise<unknown>[] = [];
+    // A0. Biến thể, bản transmission 0, việc riêng của nhóm ưu tiên (trước A1: chương trình hiện hành của vật liệu
+    //     đang gắn phải là bản đang dùng, A3 kiemBienDich đọc nó).
+    if (uu.size) bienDichBienThe(renderer, canh, camera, rt, rtCu, cho, trongUu);
+    // A1. Vật đang hiện và mọi vật của nhóm ưu tiên, trên bản sao, đèn đang bật.
+    haiDichBanSao(renderer, canh, camera, rt, rtCu, cho, (o, hien) => hien || trongUu(o));
+    // A2. Từng đèn đang tắt của nhóm ưu tiên bật riêng.
+    for (const d of denTat(canh, trongUu).slice(0, DEN_THU_TOI_DA)) {
+      hienCaNhanh(d, daDoi);
+      try { haiDichBanSao(renderer, canh, camera, rt, rtCu, cho, (o, hien) => hien || trongUu(o)); } finally { traLai(daDoi); }
+    }
+    await choHan(cho, CHO_TOI_DA);
+    if (matCtx()) return;
+    // A3. Vẽ thử phần đó (texture, bộ đệm hình, vật liệu bóng, RT khúc xạ): vật ẩn của nhóm ưu tiên hiện tạm.
+    const vlTruoc = tapVatLieu(canh);
+    trongChuanBi(renderer, () => veThu(renderer, canh, camera, rt, rtCu, trongUu));
+    // A4. Vật sinh ra trong lượt vẽ thử (onBeforeRender gắn lượt vẽ phụ): bản sao của chúng.
+    const moi = new Set<THREE.Material>();
+    canh.traverse((o) => { for (const m of vatLieuCua(o)) if (!vlTruoc.has(m)) moi.add(m); });
+    if (moi.size && !matCtx()) {
       cho.length = 0;
-      an.length = 0;
-      canh.traverse((o) => { if (!o.visible && !giuAn(o)) an.push(o); });
-      for (const o of an) o.visible = true;
-      try { bienDich(); } finally { for (const o of an) o.visible = false; }
-      const conLai = Math.max(0, CHO_TOI_DA - (performance.now() - bd));
-      let hen5: ReturnType<typeof setTimeout> | undefined;
-      await Promise.race([Promise.all(cho), new Promise<void>((r) => { hen5 = setTimeout(r, conLai); })]);
-      clearTimeout(hen5);
-      ghiLog(`bước 5: ${moi} vật liệu sinh ra khi vẽ thử`);
+      haiDichBanSao(renderer, canh, camera, rt, rtCu, cho, (o) => vatLieuCua(o).some((m) => moi.has(m)));
+      await choHan(cho, Math.max(0, CHO_TOI_DA - (performance.now() - bd)));
+      ghiLog(`phần đầu: ${moi.size} vật liệu sinh ra khi vẽ thử`);
     }
   } catch (e) {
     ghiLog('chuanBiCanh lỗi, bỏ qua', e);
     traLai(daDoi);
   } finally {
     rt.dispose();
-    const ds = dsChuongTrinh(renderer);
-    const moc: MocChuanBi = { programs: ds.length, ms: Math.round(performance.now() - bd), khoa: new Map() };
-    for (const p of ds) if (p.cacheKey) moc.khoa.set(p.cacheKey, p.name ?? '');
-    MOC.set(renderer, moc);
-    DA_CHUAN_BI.set(canh, { renderer, camera });
-    ghiLog(`chuẩn bị cảnh ${moc.ms} ms, ${ds.length} program`);
+    datMoc(renderer, canh, camera, bd);
   }
+
+  if (!conHieuLuc()) { traDem(); return; }
+  const nen = chayNen(renderer, canh, camera, uu, conHieuLuc, bd).catch((e) => ghiLog('phần nền lỗi', e)).finally(traDem);
+  NEN_CANH.set(canh, nen);
+  if (tc.nen === false) await nen;
+}
+
+function tapVatLieu(canh: THREE.Scene): Set<THREE.Material> {
+  const s = new Set<THREE.Material>();
+  canh.traverse((o) => { for (const m of vatLieuCua(o)) s.add(m); });
+  return s;
+}
+
+/** Đèn đang tắt (không tới được bằng traverseVisible) thoả `chon`, trừ đèn ẩn theo bậc. */
+function denTat(canh: THREE.Scene, chon: (o: THREE.Object3D) => boolean): THREE.Object3D[] {
+  const denHien = new Set<THREE.Object3D>();
+  canh.traverseVisible((o) => { if ((o as THREE.Light).isLight) denHien.add(o); });
+  const ds: THREE.Object3D[] = [];
+  canh.traverse((o) => { if ((o as THREE.Light).isLight && !denHien.has(o) && !giuAn(o) && chon(o)) ds.push(o); });
+  return ds;
+}
+
+/** Mốc mới sau phần đầu (HUD đếm lại từ đây). */
+function datMoc(renderer: THREE.WebGLRenderer, canh: THREE.Scene, camera: THREE.Camera, bd: number) {
+  let ds: ChuongTrinh[] = [];
+  try { ds = dsChuongTrinh(renderer); } catch { /* mất context */ }
+  const moc: MocChuanBi = { programs: ds.length, ms: Math.round(performance.now() - bd), khoa: new Map(), batDau: bd, msNen: null };
+  for (const p of ds) if (p.cacheKey) moc.khoa.set(p.cacheKey, p.name ?? '');
+  MOC.set(renderer, moc);
+  DA_CHUAN_BI.set(canh, { renderer, camera });
+  ghiLog(`chuẩn bị (phần đầu) ${moc.ms} ms, ${ds.length} program`);
+}
+
+type ViecNen = (rt: THREE.WebGLRenderTarget, rtCu: THREE.WebGLRenderTarget | null, cho: Promise<unknown>[]) => void;
+
+/** Một lượt của phần nền: chạy fn, chờ promise biên dịch (trong hạn); dưới ?debug báo lượt đồng bộ dài hơn 50 ms. */
+async function luotNen(renderer: THREE.WebGLRenderer, ten: string, fn: ViecNen) {
+  const t0 = performance.now();
+  const rt = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: true });
+  const rtCu = renderer.getRenderTarget();
+  const cho: Promise<unknown>[] = [];
+  try {
+    fn(rt, rtCu, cho);
+  } catch (e) {
+    ghiLog(`phần nền "${ten}" lỗi`, e);
+  }
+  const dongBo = performance.now() - t0;
+  if (dongBo > 50) ghiLog(`phần nền "${ten}": ${Math.round(dongBo)} ms đồng bộ`);
+  await choHan(cho, CHO_TOI_DA);
+  rt.dispose();
+}
+
+/** Bật tạm mọi vật đang ẩn (trừ giuAn) trong lúc chạy fn. */
+function voiMoiVatHien(canh: THREE.Scene, fn: () => void) {
+  const an: THREE.Object3D[] = [];
+  canh.traverse((o) => { if (!o.visible && !giuAn(o)) an.push(o); });
+  for (const o of an) o.visible = true;
+  try { fn(); } finally { for (const o of an) o.visible = false; }
+  return an.length;
 }
 
 /**
- * Bước 0 của chuanBiCanh. Phần đồng bộ của compileAsync tạo chương trình ngay, nên vật liệu tạm đổi (transmission = 0)
- * được trả lại liền sau lời gọi. Việc chuẩn bị riêng: promise đẩy vào `cho`.
+ * Phần nền của chuanBiCanh: mỗi việc một lượt, nhường luồng trước mỗi lượt, dừng khi có lần chuẩn bị mới hay mất
+ * context. Thứ tự: từng nhóm ngoài ưu tiên (biến thể, bản transmission 0, việc riêng, rồi bản sao mọi vật của nhóm);
+ * cả cảnh ở trạng thái hiện tại (chương trình hiện hành của mọi vật liệu về bản đang dùng); từng đèn tắt; mọi đèn và
+ * vật cùng bật; vẽ thử toàn cảnh; vật sinh ra khi vẽ thử.
+ */
+async function chayNen(
+  renderer: THREE.WebGLRenderer, canh: THREE.Scene, camera: THREE.Camera, uu: Set<string>, conHieuLuc: () => boolean, bd: number,
+): Promise<void> {
+  const viec: [string, ViecNen][] = [];
+  const nhom = new Set<string>();
+  canh.traverse((o) => { const g = nhomCua(o); if (!uu.has(g)) nhom.add(g); });
+  for (const g of nhom) {
+    const laNhom = (o: THREE.Object3D) => nhomCua(o) === g;
+    viec.push([`nhóm ${g || '(không tên)'}`, (rt, rtCu, cho) => {
+      bienDichBienThe(renderer, canh, camera, rt, rtCu, cho, laNhom);
+      haiDichBanSao(renderer, canh, camera, rt, rtCu, cho, laNhom);
+    }]);
+  }
+  viec.push(['cả cảnh', (rt, rtCu, cho) => haiDich(renderer, canh, camera, canh, rt, rtCu, cho)]);
+  for (const d of denTat(canh, () => true).slice(0, DEN_THU_TOI_DA)) {
+    viec.push(['một đèn tắt', (rt, rtCu, cho) => {
+      const daDoi: THREE.Object3D[] = [];
+      hienCaNhanh(d, daDoi);
+      try { haiDich(renderer, canh, camera, canh, rt, rtCu, cho); } finally { traLai(daDoi); }
+    }]);
+  }
+  viec.push(['mọi vật cùng bật', (rt, rtCu, cho) => {
+    const an: THREE.Object3D[] = [];
+    canh.traverse((o) => { if (!o.visible && !giuAn(o)) an.push(o); });
+    if (an.length) voiMoiVatHien(canh, () => haiDich(renderer, canh, camera, canh, rt, rtCu, cho));
+  }]);
+  let vlTruoc = new Set<THREE.Material>();
+  viec.push(['vẽ thử', (rt, rtCu) => {
+    vlTruoc = tapVatLieu(canh);
+    trongChuanBi(renderer, () => veThu(renderer, canh, camera, rt, rtCu));
+  }]);
+  viec.push(['vật sinh khi vẽ thử', (rt, rtCu, cho) => {
+    let moi = 0;
+    canh.traverse((o) => { for (const m of vatLieuCua(o)) if (!vlTruoc.has(m)) moi++; });
+    if (!moi) return;
+    voiMoiVatHien(canh, () => haiDich(renderer, canh, camera, canh, rt, rtCu, cho));
+    ghiLog(`phần nền: ${moi} vật liệu sinh ra khi vẽ thử`);
+  }]);
+
+  for (const [ten, fn] of viec) {
+    await nhuong();
+    if (!conHieuLuc()) return;
+    await luotNen(renderer, ten, fn);
+  }
+  if (!conHieuLuc()) return;
+  gopVaoMoc(renderer);
+  const moc = MOC.get(renderer);
+  if (moc && moc.batDau === bd) moc.msNen = Math.round(performance.now() - bd);
+  ghiLog(`chuẩn bị (phần nền) xong sau ${Math.round(performance.now() - bd)} ms, ${viec.length} lượt`);
+}
+
+/**
+ * Biến thể đăng ký, bản transmission = 0 và việc chuẩn bị riêng của các vật thoả `chon` (mặc định mọi vật). Phần đồng
+ * bộ của compileAsync tạo chương trình ngay, nên vật liệu tạm đổi (transmission = 0) được trả lại liền sau lời gọi.
+ * Việc chuẩn bị riêng: promise đẩy vào `cho`.
  */
 function bienDichBienThe(
   renderer: THREE.WebGLRenderer, canh: THREE.Scene, camera: THREE.Camera,
   rt: THREE.WebGLRenderTarget, rtCu: THREE.WebGLRenderTarget | null, cho: Promise<unknown>[],
+  chon: (o: THREE.Object3D) => boolean = () => true,
 ) {
   const tam = new THREE.Scene();
   const truyenQua = new Map<THREE.MeshPhysicalMaterial, THREE.Object3D>();
   canh.traverse((o) => {
+    if (!chon(o)) return;
     const viec = VIEC.get(o);
     if (viec) {
       for (const fn of viec) {
         try {
-          cho.push(Promise.resolve(fn()).catch((e) => ghiLog('việc chuẩn bị lỗi', e)));
+          cho.push(Promise.resolve(trongChuanBi(renderer, fn)).catch((e) => ghiLog('việc chuẩn bị lỗi', e)));
         } catch (e) {
           ghiLog('việc chuẩn bị lỗi', e);
         }
@@ -446,21 +713,7 @@ function bienDichBienThe(
       }
     }
   });
-  const hai = (s: THREE.Scene) => {
-    boQuaHaiDich++;
-    try {
-      renderer.setRenderTarget(null);
-      cho.push(renderer.compileAsync(s, camera, canh));
-      renderer.setRenderTarget(rt);
-      cho.push(renderer.compileAsync(s, camera, canh));
-    } catch (e) {
-      ghiLog('compileAsync biến thể lỗi', e);
-    } finally {
-      renderer.setRenderTarget(rtCu);
-      boQuaHaiDich--;
-    }
-  };
-  if (tam.children.length) hai(tam);
+  if (tam.children.length) haiDich(renderer, tam, camera, canh, rt, rtCu, cho);
   if (truyenQua.size) {
     const tam0 = new THREE.Scene();
     const cu: [THREE.MeshPhysicalMaterial, number][] = [];
@@ -472,12 +725,12 @@ function bienDichBienThe(
     }
     try {
       for (const [vl] of cu) vl.transmission = 0;
-      hai(tam0);
+      haiDich(renderer, tam0, camera, canh, rt, rtCu, cho);
     } finally {
       for (const [vl, t] of cu) vl.transmission = t;
     }
   }
-  ghiLog(`biến thể: ${tam.children.length} vật liệu chưa gắn, ${truyenQua.size} bản transmission 0`);
+  if (tam.children.length || truyenQua.size) ghiLog(`biến thể: ${tam.children.length} vật liệu chưa gắn, ${truyenQua.size} bản transmission 0`);
 }
 
 export type TuyChonDieuTiet = {
@@ -632,7 +885,30 @@ export function taoBoDieuTiet(renderer: THREE.WebGLRenderer, tc: TuyChonDieuTiet
 // - calls, tam giác của khung vừa vẽ (renderer.info.autoReset = false, đặt lại đầu mỗi khung ở renderer.ts).
 // - RT/khung: số render target khác nhau được đặt trong khung (kể cả bóng, transmission, composer).
 // - programs: renderer.info.programs.length (bật/tắt UV, đổi góc phân cực không được làm số này tăng).
-// - khung dài: số mục long-animation-frame (hoặc longtask) > 50 ms từ lúc mở.
+// - khung dài: số mục long-animation-frame có blockingDuration > 50 ms (longtask: duration) từ lúc mở, chỉ khi trang
+//   đang hiện (v7 3D-6, laKhungDai). Dòng "chuẩn bị": phần đầu, phần nền, tới khung đầu, khung chặn > 100 ms lúc chuẩn bị.
+
+// ---- Khung dài (v7 3D-6) ----
+/** Mục PerformanceObserver ('long-animation-frame' có blockingDuration; 'longtask' thì không). */
+export type MucKhungDai = { duration: number; blockingDuration?: number | null };
+
+/**
+ * Khung dài tính vào HUD: trang đang hiện (khung của tab ẩn bị trình duyệt điều tiết, không phải giật) và thời gian
+ * chặn > nguong ms. LoAF dùng blockingDuration (khung dài mà không chặn nhập liệu, blockingDuration 0, không tính);
+ * longtask không có trường này thì dùng duration.
+ */
+export function laKhungDai(e: MucKhungDai, hien: boolean, nguong = 50): boolean {
+  if (!hien) return false;
+  const chan = e.blockingDuration ?? e.duration;
+  return Number.isFinite(chan) && chan > nguong;
+}
+
+/** Thời gian chặn của mục (ms): blockingDuration nếu có, không thì duration. */
+export const msChan = (e: MucKhungDai) => e.blockingDuration ?? e.duration;
+
+const trangDangHien = () => {
+  try { return typeof document === 'undefined' || document.visibilityState === 'visible'; } catch { return true; }
+};
 
 // ---- GPU theo lượt (3D-Đ6) ----
 // HUD đo GPU bằng một chuỗi truy vấn TIME_ELAPSED nối nhau (truy vấn không lồng được): đầu khung mở lượt 'cảnh'; mỗi lần
@@ -739,9 +1015,17 @@ export type SoLieuHieuNang = {
   geometries: number;
   khungDai: number;
   khungDaiMaxMs: number;
-  /** Số chương trình lúc chuanBiCanh xong gần nhất (null: chưa chuẩn bị) và thời gian chuẩn bị (ms). */
+  /** Số chương trình lúc chuanBiCanh xong gần nhất (null: chưa chuẩn bị) và thời gian chuẩn bị phần đầu (ms). */
   programsMoc: number | null;
   msChuanBi: number | null;
+  /** v7 3D-6: performance.now() lúc bắt đầu lần chuẩn bị của mốc hiện tại (định danh mốc; null: chưa chuẩn bị). */
+  mocLuc: number | null;
+  /** v7 3D-6: từ lúc bắt đầu chuẩn bị tới khi phần nền xong (null: đang chạy). */
+  msChuanBiNen: number | null;
+  /** v7 3D-6: từ lúc bắt đầu chuẩn bị gần nhất tới khung 3D đầu tiên vẽ sau đó (null: chưa vẽ). */
+  msToiKhungDau: number | null;
+  /** v7 3D-6: khung dài (blockingDuration > 100 ms, trang hiện) trong lúc đang chuẩn bị (phần đầu hay phần nền). */
+  khungDaiChuanBi: number;
   /** Chương trình sinh ra SAU mốc (tên vật liệu và khoá đầy đủ): tiêu chí mục 1 muốn rỗng khi bật/tắt UV, đổi góc phân cực. */
   programsMoi: string[];
   /** Cùng thứ tự với programsMoi: phần khoá khác với khoá đã chuẩn bị gần nhất cùng tên (rỗng: không có khoá cùng tên). */
@@ -826,17 +1110,30 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
   };
   renderer.renderBufferDirect = bocRbd as unknown as typeof renderer.renderBufferDirect;
 
-  let khungDai = 0, khungDaiMax = 0;
+  // v7 3D-6: mọi lời biên dịch trước của các file (compile, compileAsync gọi compile) là chuẩn bị: chạy dưới cờ chung và
+  // gộp khoá vào mốc, để HUD và __do3d (trong-trang.js) cùng một mốc "mới sau chuẩn bị".
+  const gocCompile = renderer.compile;
+  const bocCompile = function (this: unknown, ...a: Parameters<THREE.WebGLRenderer['compile']>) {
+    return trongChuanBi(renderer, () => gocCompile.apply(renderer, a));
+  };
+  renderer.compile = bocCompile as typeof renderer.compile;
+
+  let khungDai = 0, khungDaiMax = 0, khungDaiChuanBi = 0;
+  /** Mốc đã ghi khung đầu (msToiKhungDau). */
+  let mocKhungDau: MocChuanBi | null = null;
   let po: PerformanceObserver | null = null;
   if (typeof PerformanceObserver !== 'undefined') {
     const loai = PerformanceObserver.supportedEntryTypes ?? [];
     const kieu = loai.includes('long-animation-frame') ? 'long-animation-frame' : loai.includes('longtask') ? 'longtask' : null;
     if (kieu) {
       po = new PerformanceObserver((ds) => {
+        const hien = trangDangHien();
         for (const e of ds.getEntries()) {
-          if (e.duration <= 50) continue;
+          const m = e as PerformanceEntry & MucKhungDai;
+          if (laKhungDai(m, hien, 100) && (DANG_CHUAN_BI.get(renderer) ?? 0) > 0) khungDaiChuanBi++;
+          if (!laKhungDai(m, hien)) continue;
           khungDai++;
-          khungDaiMax = Math.max(khungDaiMax, e.duration);
+          khungDaiMax = Math.max(khungDaiMax, msChan(m));
         }
       });
       try { po.observe({ type: kieu, buffered: false }); } catch { po = null; }
@@ -865,7 +1162,8 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
   const so: SoLieuHieuNang = {
     bac: layBac(), dpr: renderer.getPixelRatio(), frame: 0, soKhungVe: 0, trungVi: 0, p95: 0, gpuMs: null, gpuLuot: {},
     calls: 0, tamGiac: 0, rtKhung: 0, programs: 0, textures: 0, geometries: 0, khungDai: 0, khungDaiMaxMs: 0,
-    programsMoc: null, msChuanBi: null, programsMoi: [], programsMoiLech: [], callsTheoVat: [],
+    programsMoc: null, mocLuc: null, msChuanBi: null, msChuanBiNen: null, msToiKhungDau: null, khungDaiChuanBi: 0,
+    programsMoi: [], programsMoiLech: [], callsTheoVat: [],
   };
   let mocDaDoc: MocChuanBi | null = null;
   const daBao = new Set<string>();
@@ -905,7 +1203,10 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
       daBao.clear();
     }
     so.programsMoc = moc?.programs ?? null;
+    so.mocLuc = moc?.batDau ?? null;
     so.msChuanBi = moc?.ms ?? null;
+    so.msChuanBiNen = moc?.msNen ?? null;
+    so.khungDaiChuanBi = khungDaiChuanBi;
     if (moc && so.programs > 0) {
       for (const p of dsChuongTrinh(renderer)) {
         const k = p.cacheKey ?? '';
@@ -935,12 +1236,15 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
       // Calls theo vật (3D-Đ9): 8 vật nhiều nhất của khung vừa vẽ; "+n bóng" là lần vẽ trong lượt bóng.
       ...so.callsTheoVat.slice(0, 8).map((d) => `  ${d.ten} ${d.ve}${d.bong ? ` +${d.bong} bóng` : ''}`),
       `RT/khung ${so.rtKhung}  programs ${so.programs}${so.programsMoc === null ? '' : `  mới sau chuẩn bị ${so.programsMoi.length}`}`,
-      ...(so.msChuanBi === null ? [] : [`chuẩn bị ${so.msChuanBi} ms`]),
+      ...(so.msChuanBi === null ? [] : [
+        `chuẩn bị ${so.msChuanBi} ms, nền ${so.msChuanBiNen === null ? 'đang chạy' : `${so.msChuanBiNen} ms`}`
+        + `${so.msToiKhungDau === null ? '' : `, tới khung đầu ${so.msToiKhungDau} ms`}${khungDaiChuanBi ? `, chặn > 100 ms: ${khungDaiChuanBi}` : ''}`,
+      ]),
       // Chương trình mới gần nhất (tiêu chí "không giật": lẽ ra rỗng). Đủ danh sách ở console và __hieuNang3d.
       ...(so.programsMoi.length ? [`  mới: ${so.programsMoi[so.programsMoi.length - 1].slice(0, 40)}`] : []),
       `texture ${so.textures}  hình ${so.geometries}`,
       `số lần vẽ ${so.frame}  khung vẽ ${soKhungVe}`,
-      `khung dài > 50 ms: ${khungDai}${khungDai ? ` (lâu nhất ${so.khungDaiMaxMs})` : ''}`,
+      `khung chặn > 50 ms: ${khungDai}${khungDai ? ` (lâu nhất ${so.khungDaiMaxMs})` : ''}`,
     ].join('\n');
   };
   const hen = window.setInterval(capNhat, 500);
@@ -964,6 +1268,11 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
         khungDo = null;
       }
       soKhungVe++;
+      const moc = MOC.get(renderer);
+      if (moc && moc !== mocKhungDau && performance.now() >= moc.batDau) {
+        mocKhungDau = moc;
+        so.msToiKhungDau = Math.round(performance.now() - moc.batDau);
+      }
       so.rtKhung = rtKhung.size;
       so.calls = renderer.info.render.calls;
       callsKhung = demCalls.chot();
@@ -980,6 +1289,7 @@ export function taoHud(khung: HTMLElement, renderer: THREE.WebGLRenderer, layBac
       po?.disconnect();
       if ((renderer.setRenderTarget as unknown) === boc) renderer.setRenderTarget = goc;
       if ((renderer.renderBufferDirect as unknown) === bocRbd) renderer.renderBufferDirect = gocRbd;
+      if ((renderer.compile as unknown) === bocCompile) renderer.compile = gocCompile;
       DANH_DAU.delete(renderer);
       if (khungDo?.length) { try { gl.endQuery(ext!.TIME_ELAPSED_EXT); } catch { /* mất context */ } }
       try {

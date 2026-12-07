@@ -899,7 +899,16 @@ export type TuyChonCaBan = {
   laiLichTruoc?: string;
   /** Ca tập (v4 GD-2): nghi vấn dựng theo boTap. Bản lưu ca tập truyền lại cờ này để dựng lại đúng ca. */
   tap?: boolean;
+  /**
+   * v7 GD-1: ca luyện mỏ. Đá của mỏ được ưu tiên làm nghi vấn (ít nhất một nghi vấn sai thuộc mỏ khi dựng được) và lai
+   * lịch là câu bãi đãi (ganMo). Đổi nghi vấn, nên dựng lại ca luyện mỏ từ hạt giống phải truyền lại mỏ.
+   */
+  mo?: MoGame;
 };
+/** v7 GD-1: số đá thuộc mỏ trong nghi vấn (kể cả đáp án). */
+export const soNghiVanMo = (ca: Pick<CaBan, 'nghiVan'>, slugMo: string) => ca.nghiVan.filter(locMo(slugMo)).length;
+/** v7 GD-1: ca luyện mỏ cần ít nhất bấy nhiêu nghi vấn thuộc mỏ (kể cả đáp án), để biết mỏ không đủ để đoán. */
+export const NGHI_VAN_MO_TOI_THIEU = 2;
 
 /**
  * Dữ liệu chỉ giữ đá được làm nghi vấn cho đáp án (v4 GD-3): cùng nhóm hình dáng, hoặc có quan hệ dễ nhầm với đáp án
@@ -964,6 +973,7 @@ export function taoCaBan(dl: DuLieuGame, rand: () => number = Math.random, tuyCh
   const dlHinh = tuyChon.tap ? boTap(dl, duLieuCungHinh(dl, daChon), daChon, rand) : duLieuCungHinh(dl, daChon);
   if (!dlHinh) return null;
   const chi = tuyChon.chiDung;
+  const uuTienMo = tuyChon.mo && !tuyChon.tap ? new Set(dl.da.filter(locMo(tuyChon.mo.slug)).map((d) => d.slug)) : null;
   const thu: HinhThuc[] = [tuyChon.hinhThuc ?? chonHinhThuc(rand), 'roi'];
   for (const h of thu) {
     const cho = phepDoDuocDung(h, dl.dungCu).filter((m) => !chi || chi.includes(m));
@@ -971,7 +981,11 @@ export function taoCaBan(dl: DuLieuGame, rand: () => number = Math.random, tuyCh
     const tc = { kho: tuyChon.kho, cho, mauToiThieu: 2 };
     // L-7a: có đáp án chọn sẵn thì vẫn thử giữ ca khó (bỏ điều kiện màu) trước khi bỏ luôn ca khó.
     // V15: có đáp án chọn sẵn thì không rơi về đáp án khác (hạt giống + đáp án phải dựng lại đúng ca); bên gọi tự chọn lại.
-    const ca = taoCa(dlHinh, rand, tuyChon.dapAn, tc) || taoCa(dlHinh, rand, tuyChon.dapAn, { kho: tuyChon.kho, cho })
+    // v7 GD-1: luyện mỏ thì thử trước với đá của mỏ làm nghi vấn; không dựng được mới rơi về cách cũ (chonCaTruc thử hạt
+    // giống khác). Không có mỏ thì không gọi thêm taoCa nào: ca cũ dựng lại y như trước.
+    const mo = uuTienMo ? { uuTien: uuTienMo, uuTienToiThieu: NGHI_VAN_MO_TOI_THIEU - (uuTienMo.has(daChon.slug) ? 1 : 0) } : null;
+    const ca = (mo && (taoCa(dlHinh, rand, tuyChon.dapAn, { ...tc, ...mo }) || taoCa(dlHinh, rand, tuyChon.dapAn, { kho: tuyChon.kho, cho, ...mo })))
+      || taoCa(dlHinh, rand, tuyChon.dapAn, tc) || taoCa(dlHinh, rand, tuyChon.dapAn, { kho: tuyChon.kho, cho })
       || taoCa(dlHinh, rand, tuyChon.dapAn, { cho });
     if (!ca) continue;
     // taoCa bảo đảm tách được theo KHOẢNG số; giá trị lấy mẫu có thể rơi vào chỗ hai đá cùng cho một kết quả
@@ -1014,7 +1028,7 @@ export function taoCaBan(dl: DuLieuGame, rand: () => number = Math.random, tuyCh
         loai: bienThe?.loai ?? 'tu-nhien', dauVet: moTaDauVet(thay.map((d) => d.chuGoc)), cau: thay.map((d) => d.chu), biChe,
       };
     }
-    return {
+    const ket: CaBan = {
       ...ca, hinhThuc: h, quanSat, khachNoi, gocCuaSo: 30 + Math.floor(rand() * 120),
       // Độ khó thật: số phép đo ít nhất trong các phép GHI ĐƯỢC trên mẫu này, theo giá trị đã lấy mẫu (không theo khoảng).
       doKho: soDoToiThieu(ca.dapAn, ca.nghiVan, ghiDuoc(quanSat), quanSat, dl.dungCu),
@@ -1028,6 +1042,7 @@ export function taoCaBan(dl: DuLieuGame, rand: () => number = Math.random, tuyCh
       nguonGoc: bienThe?.loai ?? 'tu-nhien',
       dapAnNguonGoc: ketLuanNguonGocDung(ca.dapAn, h, bienThe),
     };
+    return tuyChon.mo ? ganMo(ket, tuyChon.mo) : ket;
   }
   return null;
 }
@@ -1093,16 +1108,22 @@ export function caTuLuu(dl: DuLieuGame, x: unknown): CaBan | null {
   if (!x || typeof x !== 'object') return null;
   const v = x as Partial<CaLuu>;
   if (typeof v.h !== 'number' || typeof v.da !== 'string' || !Array.isArray(v.nv)) return null;
-  const ca = taoCaBan(dl, undefined, {
+  const mo = typeof v.mo === 'string' ? timMo(dl, v.mo) : null;
+  const tc: TuyChonCaBan = {
     hatGiong: v.h, dapAn: v.da, ...(v.tap ? { chiDung: CHI_DUNG_TAP, tap: true } : {}), ...(typeof v.n === 'string' ? { nguonGoc: v.n } : {}),
-  });
-  if (!ca || ca.dapAn.slug !== v.da || ca.nghiVan.map((d) => d.slug).join() !== v.nv.join()) return null;
+  };
+  const dung = (c: CaBan | null) => !!c && c.dapAn.slug === v.da && c.nghiVan.map((d) => d.slug).join() === v.nv.join();
+  // v7 GD-1: ca luyện mỏ dựng với mỏ (nghi vấn ưu tiên đá của mỏ); bản lưu trước v7 dựng không mỏ rồi gắn mỏ.
+  let ca = mo ? taoCaBan(dl, undefined, { ...tc, mo }) : null;
+  if (!dung(ca)) {
+    const cu = taoCaBan(dl, undefined, tc);
+    ca = cu && mo ? ganMo(cu, mo) : cu;
+  }
+  if (!ca || !dung(ca)) return null;
   const laiLich = typeof v.l === 'number' ? LAI_LICH[ca.hinhThuc][v.l] : undefined;
   const { daMe: _bo, ...goc } = ca;
-  const ll = laiLich === undefined ? ca : { ...goc, laiLich, ...(LAI_LICH_DA_ME.has(laiLich) ? { daMe: true } : {}) };
-  const mo = typeof v.mo === 'string' ? timMo(dl, v.mo) : null;
-  const coMo = mo ? ganMo(ll, mo) : ll;
-  return v.tap ? { ...coMo, tap: true } : coMo;
+  const ll = laiLich === undefined || mo ? ca : { ...goc, laiLich, ...(LAI_LICH_DA_ME.has(laiLich) ? { daMe: true } : {}) };
+  return v.tap ? { ...ll, tap: true } : ll;
 }
 
 // ---------- Chọn mẫu cho ca trực (V15, review B-3, B-5) ----------
@@ -1130,11 +1151,20 @@ export type TuyChonChon = {
    * truyền 2 cho mọi mẫu. Mẫu 1–2 đá rời vẫn giữ trần doKho <= 2. Không đạt sau mọi lần thử thì lấy ca gần nhất.
    */
   doKhoMin?: number;
-  /** v5 GD-10: ca luyện mỏ. Lai lịch thành câu bãi đãi của mỏ (ganMo); bộ lọc đá truyền ở `loc` (locMo). */
+  /**
+   * v5 GD-10: ca luyện mỏ. Lai lịch thành câu bãi đãi của mỏ (ganMo); bộ lọc đá truyền ở `loc` (locMo). v7 GD-1: mỏ
+   * truyền vào taoCaBan, ca cần >= NGHI_VAN_MO_TOI_THIEU nghi vấn thuộc mỏ (kể cả đáp án), không đạt thì thử hạt giống khác.
+   */
   mo?: MoGame;
 };
 /** v5 GD-9: doKho tối thiểu mặc định theo vị trí mẫu trong ca trực. */
 export const doKhoMinMacDinh = (viTri: number) => (viTri >= 3 ? 2 : 1);
+/**
+ * v7 GD-2: mẫu 5 (ca khó, +50) nhắm doKho >= 3 để khác mẫu 3–4. Thử tối đa DA_THU_MAU_5 đá (mỗi đá 12 hạt giống); đá
+ * không đạt bị bỏ qua, nên lượt chọn tự nghiêng về đá làm được ca khó cần 3 phép đo. Hết lượt thì nhận ca khó doKho 2.
+ */
+export const MAU_5_NHAM = 3;
+export const DA_THU_MAU_5 = 3;
 const chonTrongSo = (ds: DaGame[], w: ((s: string) => number) | undefined, rand: () => number): DaGame => {
   const tw = ds.map((d) => Math.max(0, w ? w(d.slug) : 1) || 0);
   const tong = tw.reduce((x, y) => x + y, 0);
@@ -1146,7 +1176,7 @@ const chonTrongSo = (ds: DaGame[], w: ((s: string) => number) | undefined, rand:
 /**
  * Chọn đáp án (ngẫu nhiên có trọng số) rồi sinh ca bằng hạt giống mới. Theo vị trí trong ca trực: mẫu 1–2 đá rời và giải
  * được với ≤ 2 phép đo; mẫu 3–4 hình thức ngẫu nhiên (thô, gắn nhẫn được) và cần ≥ 2 phép đo; mẫu 5 ca khó (nghi vấn từ
- * deNham), cần ≥ 2 phép đo (v5 GD-9).
+ * deNham), cần ≥ 2 phép đo (v5 GD-9), nhắm ≥ 3 (v7 GD-2).
  */
 export function chonCaTruc(dl: DuLieuGame, rand: () => number = Math.random, o: TuyChonChon): CaBan | null {
   let pool = o.dapAn ? dl.da.filter((d) => d.slug === o.dapAn) : dl.da.filter(coTheLamDapAn).filter(o.loc ?? (() => true));
@@ -1160,14 +1190,20 @@ export function chonCaTruc(dl: DuLieuGame, rand: () => number = Math.random, o: 
   const roi = o.viTri <= 2 && !o.hinhThuc;
   const min = Math.max(o.doKhoMin ?? 0, doKhoMinMacDinh(o.viTri));
   const max = roi ? 2 : Infinity;
-  // Độ lệch khỏi điều kiện (nhỏ hơn là gần hơn): thiếu ca khó trước, rồi khoảng cách tới [min, max], rồi doKho thấp.
-  const lech = (ca: CaBan): [number, number, number] =>
-    [kho && !ca.kho ? 1 : 0, Math.max(0, min - ca.doKho) + Math.max(0, ca.doKho - max), ca.doKho];
+  // v7 GD-2: mẫu 5 (ca khó) nhắm doKho >= MAU_5_NHAM cho DA_THU_MAU_5 đá đầu; không đá nào đạt thì nhận ca khó doKho 2.
+  const nham = o.viTri >= 5 ? MAU_5_NHAM : 0;
+  // Độ lệch khỏi điều kiện (nhỏ hơn là gần hơn): thiếu ca khó hay thiếu nghi vấn thuộc mỏ (v7 GD-1) trước, rồi khoảng
+  // cách tới [min, max], rồi thiếu mức nhắm của mẫu 5, rồi doKho thấp (mẫu 5: doKho cao).
+  const lech = (ca: CaBan): [number, number, number, number] => [
+    (kho && !ca.kho ? 1 : 0) + (o.mo && soNghiVanMo(ca, o.mo.slug) < NGHI_VAN_MO_TOI_THIEU ? 1 : 0),
+    Math.max(0, min - ca.doKho) + Math.max(0, ca.doKho - max),
+    Math.max(0, nham - ca.doKho),
+    nham ? -ca.doKho : ca.doKho,
+  ];
   const hon = (a: CaBan, b: CaBan) => {
     const x = lech(a), y = lech(b);
-    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || x[3] - y[3];
   };
-  const xong = (ca: CaBan) => (o.mo ? ganMo(ca, o.mo) : ca);
   let du: CaBan | null = null;
   for (let lanDa = 0; lanDa < 8 && pool.length; lanDa++) {
     const da = chonTrongSo(pool, o.trongSo, rand);
@@ -1175,17 +1211,22 @@ export function chonCaTruc(dl: DuLieuGame, rand: () => number = Math.random, o: 
       const hinh = o.hinhThuc ?? (roi ? 'roi' : chonHinhThuc(rand));
       const ca = taoCaBan(dl, undefined, {
         hatGiong: goiHatGiong(hatGiongMoi(rand), { hinhThuc: hinh, kho }), dapAn: da.slug, nguonGoc: o.nguonGoc,
-        laiLichTruoc: o.laiLichTruoc,
+        laiLichTruoc: o.laiLichTruoc, ...(o.mo ? { mo: o.mo } : {}),
       });
       if (!ca) continue;
       const l = lech(ca);
-      if (l[0] === 0 && l[1] === 0) return xong(ca);
+      if (l[0] === 0 && l[1] === 0 && (l[2] === 0 || lanDa >= DA_THU_MAU_5)) return ca;
       if (!du || hon(ca, du) < 0) du = ca;
+    }
+    // Mẫu 5 đã thử đủ DA_THU_MAU_5 đá mà chưa đạt mức nhắm: nhận ca tốt nhất đã có nếu nó đạt điều kiện cũ.
+    if (nham && lanDa + 1 >= DA_THU_MAU_5 && du) {
+      const l = lech(du);
+      if (l[0] === 0 && l[1] === 0) return du;
     }
     // Đá này không cho ca đạt điều kiện sau 12 hạt giống: thử đá khác (v5 GD-9; trước đây nhận ca gần nhất của đá đầu).
     pool = pool.filter((d) => d !== da);
   }
-  return du && xong(du);
+  return du;
 }
 
 // ---------- Điểm (V15, chốt bằng scripts/game/mo-phong-ban.mts) ----------

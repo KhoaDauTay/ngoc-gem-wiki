@@ -18,6 +18,8 @@ const da = defineCollection({
   schema: z.object({
     ten: z.string(),
     tenEn: z.string().optional(),
+    // Tên ở chợ, tên thương mại (vd. "saphia"): vào chỉ mục tìm kiếm và dòng "Còn gọi" trên nhãn mẫu vật.
+    tenKhac: z.array(z.string()).default([]),
     nhom: z.string().nullish(),
     moTa: z.string().optional(),
     mau: z.string().default('#7B8C8A'),
