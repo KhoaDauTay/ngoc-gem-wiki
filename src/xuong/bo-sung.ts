@@ -1,5 +1,6 @@
 // Bản bổ sung cho Xưởng (v5 PD-2): kính lúp, kính hiển vi và bàn phân loại nạp bản gọn du-lieu-ban.json
-// rồi thêm phần bản gọn bỏ, thay cho du-lieu.json đầy đủ. Điểm cuối /phong-kiem-dinh/du-lieu-bao-the.json.
+// rồi thêm phần bản gọn bỏ, thay cho du-lieu.json đầy đủ. Điểm cuối /phong-kiem-dinh/du-lieu-bao-the.json (bàn
+// phân loại) và /phong-kiem-dinh/du-lieu-bao-the-goc.json (v6 #16: chỉ baoTheGoc, cho kính lúp, kính hiển vi).
 // Hàm thuần, không import three hay astro:content (test node chạy trên du-lieu.json của bản build).
 import type { DaGame, DuLieuGame } from '../game/kiem-dinh.ts';
 
@@ -14,6 +15,14 @@ export type BoSungXuong = {
    */
   deNham: Record<string, { i: number; ten: string; cachPhanBiet?: string }[]>;
 };
+
+/** Phần bao thể của bản bổ sung (~3 KB): kính lúp, kính hiển vi chỉ cần chữ chưa che tên. */
+export type BaoTheGocXuong = Pick<BoSungXuong, 'baoTheGoc'>;
+
+/** Dựng bản chỉ có baoTheGoc (lúc build), cùng nội dung với taoBoSung(dl).baoTheGoc. */
+export function taoBaoTheGoc(dl: Pick<DuLieuGame, 'da'>): BaoTheGocXuong {
+  return { baoTheGoc: taoBoSung(dl).baoTheGoc };
+}
 
 /** Dựng bản bổ sung từ dữ liệu game đầy đủ (lúc build). */
 export function taoBoSung(dl: Pick<DuLieuGame, 'da'>): BoSungXuong {

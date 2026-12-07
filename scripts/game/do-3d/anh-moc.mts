@@ -21,6 +21,8 @@ const GOC = lay('--goc') ?? 'http://localhost:4321';
 export const DA_MOC = ['hong-ngoc', 'ngoc-luc-bao', 'tanzanite', 'kim-cuong', 'zircon'] as const;
 export const BAC = ['cao', 'vua', 'thap'] as const;
 const HAT = 4096; // chia hết cho 8 → đá rời
+/** v6 (việc 17): đá chụp lại ở kính lúp Xưởng sau commit babe529 (tơ rutil ba hướng). */
+export const DA_LUP_XUONG = ['sapphire', 'hong-ngoc'] as const;
 
 type Canh = { id: string; url: string; thaoTac: string[]; do: string[] };
 const url = (da: string, bac: string, dc?: string, them = '') =>
@@ -38,7 +40,7 @@ export function maTran(): Canh[] {
   // Trạng thái riêng từng dụng cụ (mục 3): ở bậc Cao và Vừa, đá tiêu biểu của dụng cụ đó.
   // Tên lần chụp / đoạn đo theo quy ước dưới đây thì --cham tự so cặp.
   const DC: [string, string[], string[]][] = [
-    ['kinh-lup', ['hong-ngoc', 'zircon', 'ngoc-luc-bao'], ['danhDau("bay-lup") rồi bấm kính lúp (đo khung lúc kính bay)', 'núm lấy nét nông / giữa / sâu: chup "net-nong" / "net-giua" / "net-sau"', 'trường sáng / tối: chup "truong-sang" / "truong-toi"', 'bậc Cao: danhDau("truoc-bvh-lup") trước khi soi, danhDau("bvh-lup") khi đang soi (BVH 6 tia thêm ≤ 2,5 ms GPU)']],
+    ['kinh-lup', ['hong-ngoc', 'sapphire', 'zircon', 'ngoc-luc-bao'], ['danhDau("bay-lup") rồi bấm kính lúp (đo khung lúc kính bay)', 'núm lấy nét nông / giữa / sâu: chup "net-nong" / "net-giua" / "net-sau"', 'trường sáng / tối: chup "truong-sang" / "truong-toi"', 'bậc Cao: danhDau("truoc-bvh-lup") trước khi soi, danhDau("bvh-lup") khi đang soi (BVH 6 tia thêm ≤ 2,5 ms GPU)']],
     ['khuc-xa-ke', ['zircon', 'tanzanite', 'ngoc-luc-bao'], ['danhDau("truoc-thi-kinh") trước khi ghé mắt, danhDau("thi-kinh") sau khi thị kính GL hiện (GPU thêm ≤ 0,5 ms)', 'kính phân cực 0° / 90°', 'xoay đá 0 / 45 / 90°']],
     ['phan-cuc', ['hong-ngoc', 'kim-cuong', 'tanzanite', 'spinel'], ['chup vùng "da" (đá) và "truong" (nền trong đĩa, ngoài đá) ở: "goc-tat", "goc-45" (bắt chéo), "song-song-45" (tấm trên 0°)', 'danhDau("truoc-phan-cuc") ở bàn, danhDau("phan-cuc") khi đang dùng (Vừa: thêm ≤ 1,5 ms GPU)', 'phải thấy viên đá, không phải mảng phẳng: vùng "da" khác vùng "truong"']],
     ['luong-sac', ['tanzanite', 'hong-ngoc', 'kim-cuong'], ['xoay ống 0 / 45 / 90°', 'đổi hướng đá (tanzanite ba màu)', 'danhDau("truoc-luong-sac-rt") trước, danhDau("luong-sac-rt") khi mở thị kính (GPU ms RT lưỡng sắc, chỉ in)']],
@@ -49,6 +51,15 @@ export function maTran(): Canh[] {
     ds.push({
       id: `${da}/${bac}/${dc}`, url: url(da, bac, dc), thaoTac: [...CHUNG, `danhDau('mo-${dc}') TRƯỚC khi trang cầm dụng cụ: mở bằng URL thì gọi ngay sau batDau`, ...thao],
       do: ['chup({ anh: true, vung: [{ ten: "dung-cu", … }, { ten: "ban", … }] }) mỗi trạng thái (đèn nhấn: dụng cụ/bàn ≥ 1,5)', 'ketQua() sau mỗi thao tác (LoAF lần đầu mở, programMoi khi bật/tắt, hn.rtToiDa)'],
+    });
+  }
+  // v6 (việc 17): kính lúp trong Xưởng, sapphire (tơ rutil ba hướng ở lớp giữa, commit babe529) và hồng ngọc.
+  // id <đá>/<bậc>/xuong-kinh-lup: dc không có trong RT_DUNG_CU nên RT Vừa chấm theo mức 1 của bàn nghỉ; cộng 1 RT kính lúp.
+  for (const da of DA_LUP_XUONG) for (const bac of ['cao', 'vua'] as const) {
+    ds.push({
+      id: `${da}/${bac}/xuong-kinh-lup`, url: `${GOC}/phong-kiem-dinh/xuong/kinh-lup/?da=${da}&bac=${bac}&debug=hieu-nang`,
+      thaoTac: ['__do3d.batDau() sau khi sân khấu hiện đá', 'núm lấy nét nông / giữa / sâu: chup "net-nong" / "net-giua" / "net-sau"'],
+      do: ['sapphire: kim rutil rõ ở "net-giua", nhạt dần ở nông/sâu (nhìn ảnh, không đo)', 'ketQua() sau khi quay núm'],
     });
   }
   // Giảm chuyển động: ảnh cuối phải trùng bản có hoạt cảnh (mục 1).
@@ -75,7 +86,7 @@ export type KetQuaCanh = { ketQua?: { doan: TomTat[]; dpr?: number }; dungYen?: 
 export type Dong = { id: string; ok: boolean | null; chu: string };
 
 /** Dụng cụ có RT riêng khi đang dùng (mục 1 "Ngân sách": Vừa ≤ 1 RT ngoài RT của dụng cụ đang dùng). */
-const RT_DUNG_CU: Record<string, number> = { 'kinh-lup': 1, 'luong-sac': 1, 'chat-long': 1 };
+const RT_DUNG_CU: Record<string, number> = { 'kinh-lup': 1, 'xuong-kinh-lup': 1, 'luong-sac': 1, 'chat-long': 1 };
 /** GPU ms thêm tối đa khi bật (đoạn "truoc-<k>" so với "<k>"), theo 3.4, 3.5 và yêu cầu A3. ms null = chỉ in. */
 const GPU_THEM: Record<string, { bac: string | null; ms: number | null }> = {
   'thi-kinh': { bac: null, ms: 0.5 }, 'phan-cuc': { bac: 'vua', ms: 1.5 }, 'bvh-lup': { bac: 'cao', ms: 2.5 }, 'luong-sac-rt': { bac: null, ms: null },

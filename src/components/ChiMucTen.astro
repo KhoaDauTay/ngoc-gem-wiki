@@ -10,9 +10,10 @@ interface Props {
   them?: (string | null | undefined)[];
 }
 const { ten, tenEn, them = [] } = Astro.props;
-const ds = [ten, tenEn, ...them]
-  .map((s) => s?.trim())
-  .filter((s): s is string => !!s)
+// Bản bỏ dấu ("Ngoc luc bao") cho người gõ không dấu trên điện thoại; tim-kiem/index.astro so khớp nguyên cụm với các tên này.
+const boDau = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').normalize('NFC');
+const goc = [ten, tenEn, ...them].map((s) => s?.trim()).filter((s): s is string => !!s);
+const ds = [...goc, ...goc.map(boDau)]
   .filter((s, i, a) => a.findIndex((x) => x.toLocaleLowerCase('vi') === s.toLocaleLowerCase('vi')) === i);
 ---
 <p hidden data-pagefind-weight="10" data-pagefind-meta="ten">{ds.join(', ')}</p>

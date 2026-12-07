@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { catBan } from '../game/cat-du-lieu.ts';
 import type { DaGame, DuLieuGame } from '../game/kiem-dinh.ts';
-import { ghepBoSung, taoBoSung } from './bo-sung.ts';
+import { ghepBoSung, taoBaoTheGoc, taoBoSung } from './bo-sung.ts';
 
 const TEP = new URL('../../.vercel/output/static/phong-kiem-dinh/du-lieu.json', import.meta.url);
 
@@ -38,12 +38,26 @@ test('dữ liệu giả: chèn lại deNham đúng vị trí, chỉ giữ baoThe
   assert.deepEqual(Object.keys(bs.baoTheGoc), ['a']);
   assert.deepEqual(bs.deNham.a.map((m) => m.i), [0, 2]);
   assert.equal(bs.deNham.b, undefined);
+  // v6 #16: bản gốc chỉ có baoTheGoc, trùng phần baoTheGoc của bản bổ sung.
+  const goc = taoBaoTheGoc(dl);
+  assert.deepEqual(Object.keys(goc), ['baoTheGoc']);
+  assert.deepEqual(goc.baoTheGoc, bs.baoTheGoc);
 });
 
 test('du-lieu.json bản build: bản gọn + bổ sung khớp bản đầy đủ', { skip: !existsSync(TEP) && 'chưa build' }, () => {
   const dl = JSON.parse(readFileSync(TEP, 'utf8')) as DuLieuGame;
   const bs = kiem(dl);
   assert.ok(Object.keys(bs.baoTheGoc).length > 0);
+  // v6 #16: kính lúp, kính hiển vi ghép bản gốc vào bản gọn đọc đúng baoTheGoc như bản đầy đủ.
+  const goc = taoBaoTheGoc(dl);
+  assert.deepEqual(goc.baoTheGoc, bs.baoTheGoc);
+  const theoSlug = new Map(catBan(dl).da.map((d) => [d.slug, d]));
+  for (const day of dl.da) {
+    const kd = theoSlug.get(day.slug)!.kiemDinh;
+    const doc = goc.baoTheGoc[day.slug] ?? kd?.baoThe ?? [];
+    assert.deepEqual(doc, day.kiemDinh?.baoTheGoc ?? day.kiemDinh?.baoThe ?? [], `bản gốc ${day.slug}`);
+  }
+  assert.ok(JSON.stringify(goc).length < 10_000, 'bản gốc phải nhỏ (khoảng 3 KB)');
 });
 
 test('bàn phân loại: khay dựng từ bản ghép trùng khay dựng từ bản đầy đủ', { skip: !existsSync(TEP) && 'chưa build' }, async () => {

@@ -2,7 +2,7 @@
 // Không import three.js; dụng cụ nào cần 3D thì tự import() lười bên trong gan().
 import type { DaGame, DuLieuGame } from '../game/kiem-dinh.ts';
 import type { DungCuXuong, DuLieuXuong, MaXuong } from './hop-dong.ts';
-import { ghepBoSung, type BoSungXuong } from './bo-sung.ts';
+import { ghepBoSung, type BaoTheGocXuong, type BoSungXuong } from './bo-sung.ts';
 
 /**
  * 'gon' (mặc định) = du-lieu-ban.json, bản bàn thẩm định dùng (~280 KB): đủ thongSo, kiemDinh, quangTinh, nguonGoc,
@@ -44,21 +44,40 @@ export function napDuLieu(kieu: KieuDuLieu = 'gon'): Promise<DuLieuXuong> {
 }
 
 let boSung: Promise<BoSungXuong> | null = null;
+let baoTheGoc: Promise<BaoTheGocXuong> | null = null;
+
+function taiJson<T>(url: string): Promise<T> {
+  return fetch(url).then((r) => {
+    if (!r.ok) throw new Error(`Không tải được dữ liệu Xưởng (${r.status})`);
+    return r.json() as Promise<T>;
+  });
+}
 
 /**
- * Bản bổ sung (v5 PD-2, ~14 KB gzip): bao thể nguyên văn và mục deNham bản gọn bỏ (bo-sung.ts).
- * Kính lúp, kính hiển vi đọc baoTheGoc; thay cho tải du-lieu.json (~120 KB gzip) chỉ để lấy chữ chưa che tên.
+ * Bản bổ sung (v5 PD-2, ~14 KB gzip): bao thể nguyên văn và mục deNham bản gọn bỏ (bo-sung.ts). Bàn phân loại dùng
+ * qua napDuLieuBoSung(). Chỉ cần bao thể thì dùng napBaoTheGoc().
  */
 export function napBoSung(): Promise<BoSungXuong> {
   if (!boSung) {
-    const p = fetch('/phong-kiem-dinh/du-lieu-bao-the.json').then((r) => {
-      if (!r.ok) throw new Error(`Không tải được dữ liệu Xưởng (${r.status})`);
-      return r.json() as Promise<BoSungXuong>;
-    });
+    const p = taiJson<BoSungXuong>('/phong-kiem-dinh/du-lieu-bao-the.json');
     p.catch(() => { boSung = null; });
     boSung = p;
   }
   return boSung;
+}
+
+/**
+ * Chỉ bao thể nguyên văn (v6 #16, ~3 KB): kính lúp, kính hiển vi đọc baoTheGoc mà không tải phần deNham.
+ * Bản bổ sung đã tải (hoặc đang tải) thì dùng lại, khỏi gọi mạng lần nữa.
+ */
+export function napBaoTheGoc(): Promise<BaoTheGocXuong> {
+  if (boSung) return boSung;
+  if (!baoTheGoc) {
+    const p = taiJson<BaoTheGocXuong>('/phong-kiem-dinh/du-lieu-bao-the-goc.json');
+    p.catch(() => { baoTheGoc = null; });
+    baoTheGoc = p;
+  }
+  return baoTheGoc;
 }
 
 /** Bản gọn ghép bản bổ sung: có baoTheGoc và đủ mục deNham như bản đầy đủ (bàn phân loại). */

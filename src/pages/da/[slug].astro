@@ -66,6 +66,8 @@ const mucThem = [
   tinNguong.length > 0 && { slug: 'tn', text: 'Tín ngưỡng & phong thủy' },
   boAnh.length > 0 && { slug: 'bo-anh', text: 'Bộ ảnh' },
 ].filter(Boolean) as { slug: string; text: string }[];
+// v6 PD-2: người mua tìm "Đánh giá chất lượng" (### trong "Màu sắc"), mục lục hiện nó thành mục con.
+const MUC_CON = ['Đánh giá chất lượng'];
 // Cùng ngưỡng với MucLuc (≥ 3 mục): ít hơn thì thanh điện thoại chỉ còn nút Thông số, không có hộp Mục lục.
 const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >= 3;
 ---
@@ -133,7 +135,7 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
       <button type="button" class="nut-bai" data-mo-ts aria-controls="ts-gon" aria-expanded="false">Thông số</button>
     </div>
     <script is:inline>(() => { const b = document.currentScript.previousElementSibling; b.hidden = false; b.parentElement.classList.add('co-thanh'); })();</script>
-    <MucLuc headings={headings} them={mucThem} mo={false} demSo class="ml-hep" />
+    <MucLuc headings={headings} them={mucThem} mucCon={MUC_CON} mo={false} demSo class="ml-hep" />
     <aside class="thong-so" aria-labelledby="ts">
       <!-- Điện thoại: cả khối gập lại (nhãn đã có Nhóm, Độ cứng, Mỏ) để đoạn mở bài nằm trong hai màn hình đầu.
            Màn rộng: luôn mở, dòng tóm tắt bị ẩn. Không có JS thì mở sẵn ở mọi cỡ. -->
@@ -174,7 +176,7 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
       )}
       </details>
       <script is:inline>(() => { const d = document.currentScript.previousElementSibling; const m = matchMedia('(min-width: 60rem)'); const f = () => { d.open = m.matches; }; f(); m.addEventListener('change', f); })();</script>
-      <MucLuc headings={headings} them={mucThem} class="ml-rong" />
+      <MucLuc headings={headings} them={mucThem} mucCon={MUC_CON} class="ml-rong" />
     </aside>
 
     <article class="noi-dung" data-pagefind-body>
@@ -268,7 +270,7 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
           <h2 id="hop-ml-ten">Mục lục</h2>
           <button type="button" class="dong-ml" data-dong-ml>Đóng</button>
         </div>
-        <MucLuc headings={headings} them={mucThem} phang />
+        <MucLuc headings={headings} them={mucThem} mucCon={MUC_CON} phang />
       </dialog>
     </>
   )}

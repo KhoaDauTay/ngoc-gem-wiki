@@ -11,6 +11,12 @@
 // ảnh đứng yên một lúc thay cho một khung dài biên dịch đồng bộ.
 // v3 (3D-Đ7): nghe cả webglcontextrestored, báo khiPhucHoi; bên dùng dựng lại cảnh trên renderer mới. huy() bỏ hẳn
 // context (forceContextLoss) để dựng lại nhiều lần không giữ context cũ chờ thu gom.
+// v6 (v3 3D-Đ7): tắt lệnh xoá ngay lúc context được trả, không đợi huy(). Khi trả, three dựng lại bộ quản lý GPU của
+// renderer cũ (initGLContext), nhưng geometry, texture, render target của cảnh cũ vẫn giữ hàm nghe 'dispose' của bộ cũ,
+// trỏ tới buffer, texture của thế hệ context đã mất. Bên dùng dọn chúng trước nc.huy() (ban/index.ts huyTha, Xưởng chờ
+// khung dựng lại) là sinh cảnh báo "object does not belong to this context". Tài nguyên dùng chung mức module
+// (bong-nuong.ts textureCache, vat-lieu.ts) là đối tượng three, mỗi renderer tự tải lên lại, không giữ handle GL.
+// ?debug=mat-context: sau khung đầu, mất context một lần rồi trả (WEBGL_lose_context), mỗi lần nạp trang một lần.
 import * as THREE from 'three';
 import type { Bac, NguCanh, PhanCanh } from '../hop-dong';
 import { bacDuoi, duocTuHa, ghiBac, giamChuyenDong } from './kha-nang';
@@ -90,6 +96,30 @@ const LENH_XOA = [
 function tatLenhXoa(gl: WebGLRenderingContext | WebGL2RenderingContext) {
   const g = gl as unknown as Record<string, unknown>;
   for (const k of LENH_XOA) if (typeof g[k] === 'function') g[k] = () => {};
+}
+
+const debugMatContext = () => {
+  try {
+    return new URLSearchParams(location.search).get('debug') === 'mat-context';
+  } catch {
+    return false;
+  }
+};
+/** ?debug=mat-context đã chạy trong lần nạp trang này: cảnh dựng lại sau khi trả không mất thêm lần nữa. */
+let daThuMatContext = false;
+function thuMatContext(gl: WebGLRenderingContext | WebGL2RenderingContext) {
+  if (daThuMatContext || !debugMatContext()) return;
+  daThuMatContext = true;
+  window.setTimeout(() => {
+    const ext = gl.getExtension('WEBGL_lose_context');
+    if (!ext) { console.info('[mat-context] không có WEBGL_lose_context'); return; }
+    console.info('[mat-context] loseContext');
+    ext.loseContext();
+    window.setTimeout(() => {
+      console.info('[mat-context] restoreContext');
+      ext.restoreContext();
+    }, 1000);
+  }, 1500);
 }
 
 export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu {
@@ -278,6 +308,7 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
     khungTruocVe = false;
     canVe = true;
     idVe = requestAnimationFrame(vongVe);
+    thuMatContext(gl);
   };
   const datChay = (bat: boolean) => {
     if (daHuy || matCtx) bat = false;
@@ -302,6 +333,8 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
   canvas.addEventListener('webglcontextlost', khiMatContext);
   const khiPhucHoi = () => {
     if (daHuy || !matCtx) return;
+    // Ngữ cảnh này không vẽ lại (batDau chặn khi matCtx): mọi lệnh xoá từ đây là trên đối tượng của thế hệ cũ.
+    tatLenhXoa(gl);
     o.khiPhucHoi?.();
   };
   canvas.addEventListener('webglcontextrestored', khiPhucHoi);
@@ -366,7 +399,8 @@ export function taoNguCanh(khung: HTMLElement, o: TuyChonNguCanh): NguCanhDayDu 
       canvas.removeEventListener('webglcontextlost', khiMatContext);
       canvas.removeEventListener('webglcontextrestored', khiPhucHoi);
       // v4: context đã mất (dù đã trả lại) thì buffer, texture, program cũ thuộc thế hệ context trước; gl.delete* trên
-      // chúng chỉ sinh cảnh báo "object does not belong to this context". Context này sắp bỏ hẳn nên tắt lệnh xoá.
+      // chúng chỉ sinh cảnh báo "object does not belong to this context". Context này sắp bỏ hẳn nên tắt lệnh xoá
+      // (đã trả thì khiPhucHoi đã tắt; mất mà chưa trả thì tắt ở đây).
       if (matCtx) tatLenhXoa(gl);
       for (const p of phan) p.huy();
       doiCoCb.length = 0;

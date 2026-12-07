@@ -3,20 +3,31 @@
 // Bài ít hơn 3 mục thì không hiện. mo = mở sẵn (cột bên trên màn rộng), mo = false là bản gập.
 // phang: chỉ danh sách, không hộp gập (dùng trong hộp thoại Mục lục trên điện thoại ở trang đá).
 // theoDoi (mặc định = mo hoặc phang): đánh dấu mục đang đọc. Đổi tức thì, không hiệu ứng; không JS thì như cũ.
-interface Muc { slug: string; text: string }
-interface Props { headings: { depth: number; slug: string; text: string }[]; them?: Muc[]; mo?: boolean; phang?: boolean; demSo?: boolean; theoDoi?: boolean; class?: string }
-const { them = [], mo = true, phang = false, demSo = false, class: lop } = Astro.props;
+// mucCon: tiêu đề ### đúng chữ này thành mục con thụt dưới tiêu đề ## đứng trước (v6 PD-2: trang đá dùng
+// "Đánh giá chất lượng" trong "Màu sắc"). Không đổi số mục khi đếm ngưỡng 3 và "N phần".
+interface Muc { slug: string; text: string; con?: Muc[] }
+interface Props { headings: { depth: number; slug: string; text: string }[]; them?: Muc[]; mucCon?: string[]; mo?: boolean; phang?: boolean; demSo?: boolean; theoDoi?: boolean; class?: string }
+const { them = [], mucCon = [], mo = true, phang = false, demSo = false, class: lop } = Astro.props;
 const theoDoi = Astro.props.theoDoi ?? (mo || phang);
-const muc: Muc[] = [...Astro.props.headings.filter((h) => h.depth === 2), ...them];
+const conCanTim = new Set(mucCon.map((t) => t.normalize('NFC')));
+const muc: Muc[] = [];
+for (const h of Astro.props.headings) {
+  if (h.depth === 2) muc.push({ slug: h.slug, text: h.text });
+  else if (h.depth === 3 && muc.length && conCanTim.has(h.text.trim().normalize('NFC'))) {
+    const cha = muc[muc.length - 1];
+    (cha.con ??= []).push({ slug: h.slug, text: h.text });
+  }
+}
+muc.push(...them);
 ---
 {muc.length >= 3 && (
   <nav class:list={['muc-luc', lop]} aria-label="Mục lục" data-theo-doi={theoDoi ? '' : undefined}>
     {phang ? (
-      <ol>{muc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+      <ol>{muc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a>{h.con && <ol class="con">{h.con.map((c) => <li><a href={`#${c.slug}`}>{c.text}</a></li>)}</ol>}</li>)}</ol>
     ) : (
       <details open={mo}>
         <summary>Mục lục{demSo && <>{' '}<span class="so">{muc.length} phần</span></>}</summary>
-        <ol>{muc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+        <ol>{muc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a>{h.con && <ol class="con">{h.con.map((c) => <li><a href={`#${c.slug}`}>{c.text}</a></li>)}</ol>}</li>)}</ol>
       </details>
     )}
   </nav>
@@ -57,4 +68,7 @@ const muc: Muc[] = [...Astro.props.headings.filter((h) => h.depth === 2), ...the
   a { display: block; padding: 0.3rem 0 0.3rem 0.9rem; margin-left: -2px; color: var(--phu); line-height: 1.4; border-left: 2px solid transparent; border-radius: 0; }
   a:hover, a:focus-visible { color: var(--muc); border-left-color: var(--gem, var(--lien-ket)); }
   a[aria-current] { color: var(--muc); font-weight: 500; border-left-color: var(--gem, var(--lien-ket)); }
+  /* Mục con: cùng đường ray (link lùi -2px đè lên ray của danh sách ngoài), chỉ thụt chữ vào */
+  ol.con { margin: 0; border-left: 0; }
+  ol.con a { padding-left: 1.8rem; font-size: 0.92em; }
 </style>

@@ -22,7 +22,7 @@ Cập nhật: 2026-12-06, nhánh `main`. Đọc theo thứ tự: file này (mụ
 - Không commit `.env`, không in secret. Chủ dự án tự đăng nhập Keystatic/GitHub; không bấm Lưu trong Keystatic thay họ.
 - Nạp axe-core từ CDN vào trang đã bị bộ phân loại chặn: đừng tìm cách vòng.
 - Ảnh ngoài chỉ từ Wikimedia Commons (CC0/PD/CC BY/CC BY-SA) có ghi công; ảnh tham khảo chủ dự án gửi (vd. ảnh stock có watermark) chỉ học ý, không dùng.
-- Mọi số liệu ngọc học có nguồn; `trang` theo quy ước Q1 (chuỗi, en dash, vd. `'233–245 (tr. 237)'`). Số trang G&G: tra PDF gia.edu, **không tin CrossRef** (đã thấy sai).
+- Mọi số liệu ngọc học có nguồn; `trang` theo quy ước Q1 (chuỗi, en dash; chỉ ghi trang được dẫn, vd. `'237'`, bài tạp chí dẫn cả bài thì khoảng trang `'233–245'`, không ghép hai dạng). Số trang G&G: tra PDF gia.edu, **không tin CrossRef** (đã thấy sai).
 - Giao diện: không gạch chân link, không chữ đậm 700, không nhãn IN HOA, không "A · B · C", không "→" sau link, không hiệu ứng trượt vào khi cuộn. Chuyển động chỉ khi người đọc bấm (chủ dự án: "hiệu ứng làm hơi mệt").
 - Phần tử do JS tạo trong trang `.astro` không nhận style scoped: dùng `:global(...)`.
 
@@ -59,6 +59,8 @@ cmd /c rmdir "$wt\node_modules"; git worktree remove --force $wt; git push -q or
 
 ### Đang làm (chưa commit)
 **Đợt v5** (`docs/nang-cap/v5.md`): đầu trang một hàng, bản in, Kho đi bằng bàn phím, Xưởng bỏ tải `du-lieu.json`, ca trực khó dần + luyện theo mỏ, Sổ mẫu theo nhóm/mỏ, opal và đá mặt trăng có hiện tượng bề mặt, alexandrite đổi màu ở Kho, nhãn mẫu vật trên bàn, 12 thuật ngữ mới và link chéo. Đã qua kiểm: test node xanh, `npm run kiem` 0 lỗi, build + `quet` 0 link hỏng ở worktree. Còn: commit + tag v5, deploy, một lượt xem deploy (mục "Nhận xét sau khi lên" của v5 ghi việc cần đo). Các đợt v1–v4 đã commit (`928fb5e`…`a4450d3`).
+
+**Đợt v6** (`docs/nang-cap/v6.md`): tìm không dấu (xếp lại kết quả), mục lục có "Đánh giá chất lượng" (37 bài có mục này), khúc xạ kế bớt lần vẽ (39 ở Vừa trên dev), cờ ánh labrador trên bàn, `?debug=mat-context`, vùng bấm Sổ mẫu, lưới `/chu-de/` 2 × 2, thư mục "Khác / thể tập hợp", 3 thuật ngữ mới, `du-lieu-bao-the-goc.json`. Đã qua kiểm ở worktree (test node, `npm run kiem`, build, `quet` 0 link hỏng). Còn: commit + tag v6, deploy, lượt xem deploy theo bảng tiêu chí của v6.
 
 ### Chờ chủ dự án xem
 - Hiệu ứng **bọt khí ở cân thuỷ tĩnh** (mẫu 0,03–0,06 ct).

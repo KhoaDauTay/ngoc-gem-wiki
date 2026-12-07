@@ -282,6 +282,15 @@ const LUYEN_MO_TOI_THIEU = 2;
      nên chừa 4px cho viền focus (outline-offset 2px) của ô ở mép. Không đổi DOM. */
   .sm-luoi { content-visibility: auto; contain-intrinsic-size: auto 18rem; padding: 4px; margin-inline: -4px; }
   [data-xem=''] .sm-luoi { contain-intrinsic-size: auto 120rem; }
+
+  /* PD-4 (v6): tên đá trong ô là vùng bấm đo được, cao tối thiểu 24px với chuột, 32px với cảm ứng
+     (WCAG 2.5.8). ::after vẫn phủ cả ô. Ô cảm ứng cao thêm khoảng 8px nên ước lượng lưới tăng theo. */
+  .sm-o button, .sm-o a { display: flex; align-items: center; min-height: 1.5rem; }
+  @media (pointer: coarse) {
+    .sm-o button, .sm-o a { min-height: 2rem; }
+    .sm-luoi { contain-intrinsic-size: auto 21rem; }
+    [data-xem=''] .sm-luoi { contain-intrinsic-size: auto 140rem; }
+  }
 </style>
 
 <script>

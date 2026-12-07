@@ -4,8 +4,9 @@
 // được, núm thang ở mặt trước quay theo sợi chỉ, đèn rời bên trái chiếu một chùm sáng nón vào cửa sau.
 // Bậc Cao: lăng kính dùng transmission khi đang dùng (RT transmission chỉ chạy ở chế độ này). Bậc Thấp: không chùm sáng.
 // Chuyển động (nắp, giọt loang) chỉ khi người chơi thao tác; giảm chuyển động: tới trạng thái cuối ngay.
-// Draw call: thân 1, nắp 1, thép 1, núm 1, vòng phân cực 1 (ẩn khi tháo), lăng kính + lọ 1, giọt 1, kính đèn 1,
-// cao su 1, chùm sáng 1 (ẩn ở Thấp), bóng 1 = 11.
+// Draw call khi dùng: thân (gồm cao su) 1, nắp 1, thép 1, núm 1, vòng phân cực 1 (ẩn khi tháo), lăng kính + lọ 1,
+// giọt 1, kính đèn 1, chùm sáng 1 (một lượt, ẩn ở Thấp), bóng 1 = 10. Khi nghỉ (v6, 3D-Đ9): giọt dầu và chùm sáng ẩn
+// (chỉ nhỏ dầu, bật đèn lúc đo), thân + nắp và thép + núm gộp (chung.ts) → 5.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -104,14 +105,17 @@ export function dungKhucXaKe(nc: NguCanh, vl: VatLieuChung): KhucXaKe3D {
   const r = taoVatLieuRieng(vl);
   const nhua = r.nhuaDen;
   const thepSang = r.thepSang;
-  const caoSu = r.caoSu;
   const g = new THREE.Group();
 
-  // Thân, hộp đèn rời, ống thị kính: cùng nhựa đen.
+  // Thân, hộp đèn rời, ống thị kính, và phần cao su (chân đế, chén mắt, nắp lọ): cùng nhựa đen, một mesh (v6, 3D-Đ9:
+  // cao su đổi sang nhựa đen, khác nhẹ về độ bóng, bớt một lần vẽ).
   const than = luoi(gop([
     dat(new RoundedBoxGeometry(2.0, 0.5, 1.2, 3, 0.08), [0, 0.28, 0]),
     dat(new RoundedBoxGeometry(0.3, 0.36, 0.3, 2, 0.05), [-1.4, 0.18, 0]), // đèn LED rời
     dat(new THREE.CylinderGeometry(0.12, 0.14, 0.62, 24), [1.18, 0.66, 0.16], [0, 0, GOC_ONG]), // ống thị kính
+    ...[[-0.85, -0.5], [0.85, -0.5], [-0.85, 0.5], [0.85, 0.5]].map(([x, z]) => dat(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 16), [x, 0.015, z])),
+    dat(new THREE.CylinderGeometry(0.16, 0.13, 0.12, 24), [CHEN_MAT.x, CHEN_MAT.y, CHEN_MAT.z], [0, 0, GOC_ONG]), // chén mắt
+    dat(new THREE.CylinderGeometry(0.045, 0.05, 0.08, 16), [-0.68, 0.84, 0.36]), // nắp lọ
   ]), nhua, 'than');
 
   // Nắp: mesh riêng, gốc ở bản lề (mép sau), nắp chìa về phía trước (+z) khi đậy. Cùng vật liệu nhựa của thân.
@@ -185,6 +189,7 @@ export function dungKhucXaKe(nc: NguCanh, vl: VatLieuChung): KhucXaKe3D {
   });
   const giot = luoi(chomCau(0.075, 0.028), vlGiot, 'giot');
   giot.position.y = MAT_LANG_KINH + 0.001;
+  giot.visible = false; // chỉ có dầu khi đang dùng (khiDoi); Xưởng tự đặt qua boPhan.giot
 
   // Kính đèn LED, hướng vào cửa sau của thân.
   const denNatri = new THREE.MeshStandardMaterial({ color: '#2b2010', emissive: MAU_DEN.natri, emissiveIntensity: 2.2 });
@@ -197,6 +202,8 @@ export function dungKhucXaKe(nc: NguCanh, vl: VatLieuChung): KhucXaKe3D {
   const vlChum = new THREE.MeshBasicMaterial({
     color: MAU_DEN.natri.clone().multiplyScalar(0.55), map: veChum(), transparent: true, blending: THREE.AdditiveBlending,
     depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    // Cộng sáng không phụ thuộc thứ tự: vẽ hai mặt một lượt (trong suốt DoubleSide mặc định vẽ hai lượt).
+    forceSinglePass: true,
   });
   const chumHinh = new THREE.CylinderGeometry(0.15, 0.095, 0.25, 24, 1, true);
   chumHinh.rotateZ(-Math.PI / 2); // trục theo +x: đáy hẹp (miệng đèn, v = 0) ở x âm, miệng rộng ở cửa thân
@@ -206,16 +213,7 @@ export function dungKhucXaKe(nc: NguCanh, vl: VatLieuChung): KhucXaKe3D {
   chum.userData.boQuaHop = true;
   chum.userData.texRieng = true;
 
-  // Cao su: chân đế, chén mắt thị kính, nắp lọ.
-  const chan: THREE.BufferGeometry[] = [];
-  for (const [x, z] of [[-0.85, -0.5], [0.85, -0.5], [-0.85, 0.5], [0.85, 0.5]]) chan.push(dat(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 16), [x, 0.015, z]));
-  const caoSuM = luoi(gop([
-    ...chan,
-    dat(new THREE.CylinderGeometry(0.16, 0.13, 0.12, 24), [CHEN_MAT.x, CHEN_MAT.y, CHEN_MAT.z], [0, 0, GOC_ONG]),
-    dat(new THREE.CylinderGeometry(0.045, 0.05, 0.08, 16), [-0.68, 0.84, 0.36]),
-  ]), caoSu, 'caoSu');
-
-  g.add(than, nap, thep, num, vongNhom, langKinh, giot, kinhDen, chum, caoSuM, bongDuoi(nc, 3.0, 1.5, 'chu-nhat', 0.55));
+  g.add(than, nap, thep, num, vongNhom, langKinh, giot, kinhDen, chum, bongDuoi(nc, 3.0, 1.5, 'chu-nhat', 0.55));
   bong(g);
   khongBong(giot, langKinh, kinhDen, chum);
 
@@ -237,14 +235,14 @@ export function dungKhucXaKe(nc: NguCanh, vl: VatLieuChung): KhucXaKe3D {
     nc.yeuCauVe();
     nc.yeuCauBong();
   };
-  /** Ánh đèn đi qua lăng kính khi đang dùng; chùm nón ẩn ở Thấp; transmission chỉ ở Cao khi đang dùng. */
+  /** Ánh đèn đi qua lăng kính khi đang dùng; chùm nón chỉ khi đang dùng, ẩn ở Thấp; transmission chỉ ở Cao khi đang dùng. */
   const apBac = () => {
     const dung = trangThai === 'dang-dung';
     const tx = bac === 'cao' && dung;
     const m = tx ? vlKinhTx : vlKinhThuong;
     if (langKinh.material !== m) langKinh.material = m;
     vlKinhThuong.emissiveIntensity = vlKinhTx.emissiveIntensity = dung ? 0.18 : 0;
-    chum.visible = bac !== 'thap' && trangThai !== 'cat';
+    chum.visible = bac !== 'thap' && dung;
     nc.yeuCauVe();
   };
 
@@ -261,9 +259,10 @@ export function dungKhucXaKe(nc: NguCanh, vl: VatLieuChung): KhucXaKe3D {
   bienDichTx();
 
   const dc = goiDungCu(nc, 'khuc-xa-ke', g, {
-    boPhan: { langKinh, giot, nap, thiKinh: caoSuM, denNatri: kinhDen, num, vongPC, chum },
+    boPhan: { langKinh, giot, nap, thiKinh: than, denNatri: kinhDen, num, vongPC, chum },
     khiDoi(t) {
       trangThai = t;
+      giot.visible = t === 'dang-dung';
       if (t !== 'dang-dung') {
         loang?.huy(); loang = null; datGiot(1);
         latNap?.huy(); latNap = null; apNap(NAP_MO);

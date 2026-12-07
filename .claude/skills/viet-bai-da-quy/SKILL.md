@@ -49,9 +49,8 @@ nguon:
 (Số trên chỉ minh hoạ định dạng — luôn thay bằng số trong sách.)
 
 **Quy ước trường `trang`:**
-- Luôn là chuỗi. Giá trị chỉ gồm chữ số **bắt buộc** có nháy (`trang: '142'`), vì không nháy thì YAML đọc thành số và build hỏng. Khoảng trang dùng gạch "–" (en dash), không dùng "-", không viết "tr." hay "pp." ở đầu: `'233–245'`.
-- Bài tạp chí: biết trang chứa ý được dẫn thì ghi trang đó; dẫn cả bài thì ghi khoảng trang của bài; ghi cả hai thì `'233–245 (tr. 237)'`.
-- Sách: ghi trang được dẫn.
+- Luôn là chuỗi. Giá trị chỉ gồm chữ số **bắt buộc** có nháy (`trang: '142'`), vì không nháy thì YAML đọc thành số và build hỏng. Khoảng trang dùng gạch "–" (en dash), không dùng "-", không viết "tr." hay "pp.": `'233–245'`.
+- Chỉ ghi trang được dẫn: sách và bài tạp chí đều ghi trang chứa ý được dẫn (`'237'`). Bài tạp chí dẫn cả bài thì ghi khoảng trang của bài (`'233–245'`). Không ghép hai dạng trong một giá trị; `npm run kiem` cảnh báo khi có "tr."/"pp." hay gạch "-".
 - Nguồn không có số trang (trang web GIA, LMHC Information Sheet, văn bản pháp luật) thì bỏ trường `trang`.
 - Chỉ ghi số trang đã thấy tận mắt trong bản gốc; không thấy thì để trống.
 

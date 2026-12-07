@@ -63,12 +63,38 @@ const goiY = (await getCollection('trangChu'))[0]?.data.goiYTim ?? [];
     r.sub_results = [...con.slice(0, dau), ...muc.filter((m) => giu.has(m.url))];
     return r;
   };
+  // Xếp lại: Pagefind có khi đưa bài chủ đề lên trên bài đá cùng tên ("hong ngoc" ra "Địa chất hồng ngọc Lục Yên"
+  // trước "Hồng ngọc", cách nhau 0,01 điểm). Trong SO_XEP kết quả đầu, bài có tên (meta "ten" của ChiMucTen) trùng
+  // nguyên cụm đã gõ lên trước, rồi tới bài có tên bắt đầu bằng cụm đó; còn lại giữ thứ tự Pagefind. So không dấu.
+  const SO_XEP = 10;
+  const gon = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
+  const hangTen = (ten, cum) => {
+    const ds = String(ten ?? '').split(', ').map(gon);
+    return ds.includes(cum) ? 2 : ds.some((t) => t.startsWith(cum + ' ')) ? 1 : 0;
+  };
+  const sapLai = async (q, kq) => {
+    const cum = gon(q ?? '');
+    if (!cum || !Array.isArray(kq?.results) || kq.results.length < 2) return kq;
+    const dau = kq.results.slice(0, SO_XEP);
+    const hang = await Promise.all(dau.map((r) => r.data().then((d) => hangTen(d.meta?.ten, cum), () => 0)));
+    const xep = dau.map((r, i) => ({ r, h: hang[i], i })).sort((a, b) => b.h - a.h || a.i - b.i).map((x) => x.r);
+    return { ...kq, results: [...xep, ...kq.results.slice(SO_XEP)] };
+  };
+  // PagefindUI không có chỗ móc vào thứ tự kết quả, nên đưa nó một module bọc pagefind.js: mọi hàm giữ nguyên,
+  // riêng search() xếp lại. Module là blob (cùng gốc với trang, nên import /pagefind/pagefind.js không vướng CORS);
+  // PagefindUI nối "pagefind.js" vào bundlePath, phần đó rơi vào sau dấu # nên bị bỏ qua.
+  const PF = new URL('/pagefind/pagefind.js', location.href).href;
+  window.__sapLaiTim = sapLai;
+  const boc = URL.createObjectURL(new Blob([
+    `import * as g from ${JSON.stringify(PF)};\nexport * from ${JSON.stringify(PF)};\n` +
+    `export const search = async (q, o) => window.__sapLaiTim(q, await g.search(q, o));\n`,
+  ], { type: 'text/javascript' }));
   const s = document.createElement('script');
   s.src = '/pagefind/pagefind-ui.js';
   s.onload = () => {
     const q = new URLSearchParams(location.search).get('q');
     const ui = new PagefindUI({
-      element: '#tim', showSubResults: true, showImages: false, resetStyles: false, autofocus: !q,
+      element: '#tim', bundlePath: `${boc}#`, showSubResults: true, showImages: false, resetStyles: false, autofocus: !q,
       openFilters: ['Loại trang'],
       translations: CHU,
       processResult: gonKetQua,

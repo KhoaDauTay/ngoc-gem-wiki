@@ -73,7 +73,7 @@ const dungCu: DungCuXuong = {
     let truong: Truong = 'toi';
     let goc = 0;
     let daThaoTac = false;
-    let baoTheGoc: Record<string, string[]> | null = null; // chữ bao thể chưa che tên (bản bổ sung)
+    let baoTheGoc: Record<string, string[]> | null = null; // chữ bao thể chưa che tên (du-lieu-bao-the-goc.json)
     const tt = THEO_MA.get('kinh-lup')!;
 
     // ---------- A ----------
@@ -264,7 +264,7 @@ const dungCu: DungCuXuong = {
       capNhat();
     }
 
-    // 3D trước (nạp lười), chữ bài nguyên văn từ bản bổ sung khi có.
+    // 3D trước (nạp lười), chữ bài nguyên văn từ du-lieu-bao-the-goc.json khi có.
     if (co3D) {
       try {
         mod3D = await import('../../3d/xuong/lup.ts');
@@ -276,7 +276,7 @@ const dungCu: DungCuXuong = {
     if (!co3D) { bc.khong3D(); bc.san.hidden = true; }
     if (!daHuy) dungLai();
     // nap.ts dùng import.meta.glob (Vite): nạp động để file này import được trong test node (khaiDo).
-    void import('../nap.ts').then((m) => m.napBoSung()).then((bs) => {
+    void import('../nap.ts').then((m) => m.napBaoTheGoc()).then((bs) => {
       if (daHuy) return;
       baoTheGoc = bs.baoTheGoc;
       veBai();

@@ -173,10 +173,10 @@ function kiemDuLieuChung(file, chu, du) {
       baoLoi(file, dongKhoa(chu, k, v ?? undefined), `${duong}: phải là chuỗi, đang là ${v === null ? 'rỗng' : typeof v} (${JSON.stringify(v)}).${goiY}`);
     }
     if (k === 'trang' && typeof v === 'string' && /\d-\d/.test(v)) {
-      baoCanhBao(file, dongKhoa(chu, k, v), `${duong}: "${v}" dùng gạch nối "-"; khoảng trang dùng gạch "–".`);
+      baoCanhBao(file, dongKhoa(chu, k, v), `${duong}: "${v}" dùng gạch nối "-"; khoảng trang dùng gạch "–" (vd. '233–245').`);
     }
     if (k === 'trang' && typeof v === 'string' && /(^|[^\p{L}])(tr|pp)\./iu.test(v)) {
-      baoCanhBao(file, dongKhoa(chu, k, v), `${duong}: "${v}" có "tr."/"pp."; chỉ ghi số trang.`, 'trang có tr./pp.');
+      baoCanhBao(file, dongKhoa(chu, k, v), `${duong}: "${v}" có "tr."/"pp."; chỉ ghi trang được dẫn (vd. '237'), bài tạp chí dẫn cả bài thì ghi khoảng trang (vd. '233–245').`, 'trang có tr./pp.');
     }
     if (TRUONG_CHU_THUAN.has(k) && typeof v === 'string' && (v.includes('](') || v.includes('**'))) {
       const dau = v.includes('](') ? '](' : '**';
@@ -292,6 +292,15 @@ const bk = await import('../src/game/bang-kiem-dinh.ts').catch((e) => {
   console.warn(`Bỏ qua kiểm dữ liệu game 3D: ${e?.message ?? e}`);
   return null;
 });
+// Miễn cảnh báo nβ lệch mép: nβ lấy khoảng của cả loài theo Handbook of Mineralogy, lệch nhẹ mép
+// khoảng chiết suất của bài nhưng giữa khoảng vẫn nằm trong, nên nBetaCa vẫn hợp lý. Không sửa số cho hết
+// cảnh báo. Quyết định: decision.md, mục "2026-12-07 — v4: nội dung có nguồn (N1–N5) và kiểm (N6)", ý nβ.
+const MIEN_NBETA_LECH_MEP = {
+  hiddenite: 'HoM spodumene nβ 1,655–1,669; chiết suất bài 1,66–1,68',
+  kunzite: 'HoM spodumene nβ 1,655–1,669; chiết suất bài 1,660–1,676',
+  labradorite: 'HoM labradorite nβ 1,558–1,569; chiết suất bài 1,559–1,568',
+};
+const daMienNBeta = new Set();
 const HE_TRUC = {
   'Lập phương': 'dang-huong', 'Vô định hình': 'dang-huong', 'Bốn phương': 'don-truc', 'Sáu phương': 'don-truc',
   'Ba phương': 'don-truc', 'Trực thoi': 'luong-truc', 'Một nghiêng': 'luong-truc', 'Ba nghiêng': 'luong-truc',
@@ -314,6 +323,7 @@ function kiemGame3D(f, du, than, lechDong, chuFm = '') {
   }
   // chietSuatBeta (nβ, D2): chỉ đá lưỡng trục; số phải đọc được và nằm trong khoảng chiết suất.
   const nb = du.thongSo?.chietSuatBeta;
+  const slugDa = tenSlug(f);
   if (typeof nb === 'string' && nb.trim()) {
     const he = du.thongSo?.heTinhThe;
     const qt = bk.docQuangTinh(than);
@@ -324,7 +334,8 @@ function kiemGame3D(f, du, than, lechDong, chuFm = '') {
     const cs = [...String(du.thongSo?.chietSuat ?? '').matchAll(/\d+,\d+/gu)].map((m) => Number(m[0].replace(',', '.')));
     if (!so.length) baoLoi(f, viTri, `thongSo.chietSuatBeta "${nb}" không có số (viết như ô Chiết suất, dấu phẩy thập phân).`);
     else if (cs.length && so.some((x) => x < Math.min(...cs) || x > Math.max(...cs))) {
-      baoCanhBao(f, viTri, `thongSo.chietSuatBeta "${nb}" nằm ngoài khoảng chiết suất "${du.thongSo.chietSuat}".`, 'game 3D');
+      if (MIEN_NBETA_LECH_MEP[slugDa]) daMienNBeta.add(slugDa);
+      else baoCanhBao(f, viTri, `thongSo.chietSuatBeta "${nb}" nằm ngoài khoảng chiết suất "${du.thongSo.chietSuat}".`, 'game 3D');
     }
   }
   if (bk.nhanDoiTuBai(than, du.moTa) && !((bk.docBangKiemDinh(than).luongChiet?.max ?? 0) > 0)) {
@@ -459,6 +470,7 @@ for (const f of dsFile('thu-vien', '.yaml')) {
 }
 
 // ---------- In kết quả ----------
+if (daMienNBeta.size) console.log(`${daMienNBeta.size} đá được miễn cảnh báo nβ lệch mép khoảng chiết suất (${[...daMienNBeta].sort().join(', ')}).`);
 const inDong = (x) => `  ${x.file}${x.dong ? `:${x.dong}` : ''}  ${x.thongDiep}`;
 const sapXep = (a, b) => a.file.localeCompare(b.file) || (a.dong ?? 0) - (b.dong ?? 0);
 const dsLoi = CHAT ? [...loi, ...canhBao] : loi;

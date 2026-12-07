@@ -103,6 +103,8 @@ export type DaGame = {
   tanSac?: number | null;
   /** v4 3D-Đ8: bài ghi "bán trong … đục" (banTrongTuBai): cabochon mép sáng, tâm đậm. Thiếu = không. */
   banTrong?: boolean;
+  /** v6 (v5 3D-Đ12): bài ghi ánh labrador (anhLabradorTuBai, xuat-du-lieu.ts điền): kiểu 'anh-trang' vẽ mảng loé. */
+  anhLabrador?: boolean;
 };
 export type ChatLong = {
   ten: string;

@@ -116,7 +116,7 @@ const dungCu: DungCuXuong = {
     let daChinhTay = false;
     let daHuy = false;
     let cauThay = '';
-    let goc: Record<string, string[]> | null = null; // bao thể chưa che tên (bản bổ sung), tải khi cần
+    let goc: Record<string, string[]> | null = null; // bao thể chưa che tên (du-lieu-bao-the-goc.json), tải khi cần
 
     // ---------- A ----------
     const khungA = h('div', { class: 'xh-goc', 'data-den': den });
@@ -311,11 +311,11 @@ const dungCu: DungCuXuong = {
       veVungMau();
       veChu();
       capNhat();
-      // Chữ bản gọn đã che tên đá: tải bản bổ sung một lần để hiện nguyên văn.
+      // Chữ bản gọn đã che tên đá: tải du-lieu-bao-the-goc.json một lần để hiện nguyên văn.
       const canGoc = !goc && mau.some((m) => m.chu.some((s) => AN_TEN.test(s)));
       if (canGoc) {
         // nap.ts dùng import.meta.glob (Vite): nạp động để file này import được trong test node (khaiDo).
-        import('../nap.ts').then((m) => m.napBoSung()).then((bs) => {
+        import('../nap.ts').then((m) => m.napBaoTheGoc()).then((bs) => {
           if (daHuy) return;
           goc = bs.baoTheGoc;
           const dd = daHien();

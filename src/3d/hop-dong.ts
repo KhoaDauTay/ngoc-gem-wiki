@@ -58,6 +58,8 @@ export interface ThongSoDa extends ThongSoQuang {
   catKhaiRo?: boolean;
   /** v4 3D-Đ8: bài ghi khoảng "bán trong … đục" (DaGame.banTrong): cabochon mép sáng, tâm đậm. Thiếu = như cũ. */
   banTrong?: boolean;
+  /** v6 (v5 3D-Đ12): bài ghi ánh labrador (DaGame.anhLabrador): kiểu 'anh-trang' vẽ mảng loé thay ánh trăng. */
+  anhLabrador?: boolean;
 }
 
 // ---------- Đợt hiệu ứng 3D (docs/phien-ban/hieu-ung-3d-ke-hoach.md), Đợt 0, A2 ----------

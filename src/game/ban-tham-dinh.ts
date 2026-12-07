@@ -554,6 +554,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     tapHop: !!ca.dapAn.tapHop,
     // v4 3D-Đ8, Đ11: cabochon bán trong; ca đá thô bám đá mẹ (cờ của ca, không dò chữ lời khách).
     banTrong: !!ca.dapAn.banTrong,
+    anhLabrador: !!ca.dapAn.anhLabrador,
     daMe: !!ca.daMe,
     // v5 3D-Đ14: nhãn mẫu vật ghi "Mã ca <số>"; ca tập, đo thử không có hạt giống thì nhãn chỉ ghi hình thức.
     maCa: ca.hatGiong ?? null,

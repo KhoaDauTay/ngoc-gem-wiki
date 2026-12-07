@@ -98,6 +98,8 @@ const tep = da.map((d) => {
     ttSo: soDau(t.tyTrong),
     he: t.heTinhThe ?? '',
     heId: t.heTinhThe || 'khac',
+    // NC-21 (v6): đá không thuộc một hệ (thể tập hợp, hữu cơ, chưa thống nhất) hiện lời ghi thay cho tên hệ.
+    heGhi: t.heTinhThe ? '' : (t.heTinhTheGhiChu ?? ''),
     mucCung: mucCung(soDau(t.doCung)),
     mo: d.data.mo,
     tenMo: d.data.mo.map((m) => mo.get(m)).filter(Boolean) as string[],
@@ -128,7 +130,7 @@ const demMo = [...mo]
   .filter((m) => m.so)
   .sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
 const demCung = MUC_CUNG.map((m) => ({ ...m, so: tep.filter((t) => t.mucCung === m.id).length })).filter((m) => m.so);
-const demHe = [...new Map(tep.map((t) => [t.heId, t.he || 'Chưa ghi hệ']))]
+const demHe = [...new Map(tep.map((t) => [t.heId, t.he || 'Khác / thể tập hợp']))]
   .map(([id, ten]) => ({ id, ten, so: tep.filter((t) => t.heId === id).length }))
   .sort((a, b) => (a.id === 'khac' ? 1 : b.id === 'khac' ? -1 : a.ten.localeCompare(b.ten, 'vi')));
 // Link của thư mục: trang chủ "Tất cả đá" trỏ sang /da/ để tắt JS vẫn xem đủ; thư mục mặc định là chính trang.
@@ -235,7 +237,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
                     <span class="cot c-cung">{t.cung}</span>
                     <span class="cot c-cs">{t.cs}</span>
                     <span class="cot c-tt">{t.tt}</span>
-                    <span class="cot c-he">{t.he}</span>
+                    <span class="cot c-he">{t.he || t.heGhi}</span>
                     <span class="cot c-mo">{t.tenMo.join(', ')}</span>
                     <span class="mo-ta">{t.moTa}</span>
                   </span>
@@ -385,6 +387,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   function veDanhSach() {
     const xem = selXem.value;
     ul.dataset.xem = xem;
+    ul.dataset.thuMuc = st.tm;
     kho.dataset.xem = xem;
     const huong = st.giam ? -1 : 1;
     const sx = (a: Tep, b: Tep) => {
@@ -499,7 +502,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   function veSan() {
     const t = theoId.get(st.chon);
     if (!t || !san) return;
-    const dangTho = dangThoCua({ slug: t.id, nhom: t.nhom, heTinhThe: chuO(t.li, 'c-he') });
+    const dangTho = dangThoCua({ slug: t.id, nhom: t.nhom, heTinhThe: t.heId === 'khac' ? '' : t.heId });
     const datDen = (san as typeof san & SanDen).datNguonSang?.bind(san);
     const coDen = !!t.doiMau && !!datDen;
     const nguon = coDen ? nguonSang : 'ngay';
@@ -920,6 +923,10 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   .tep[data-xem='danh-sach'] .ten { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
   .tep[data-xem='danh-sach'] { columns: 13rem; column-gap: 1rem; }
   .tep[data-xem='danh-sach'] li { break-inside: avoid; }
+  /* Thư mục "Khác / thể tập hợp": dưới tên là lời ghi vì sao đá không có một hệ tinh thể. */
+  .tep[data-xem='danh-sach'][data-thu-muc='he:khac'] .o { align-items: start; }
+  .tep[data-xem='danh-sach'][data-thu-muc='he:khac'] .icon-nho { margin-top: 0.15rem; }
+  .tep[data-xem='danh-sach'][data-thu-muc='he:khac'] .c-he { display: block; margin-top: 0.1rem; color: var(--phu-toi); font-size: 0.8rem; line-height: 1.4; }
 
   /* Bảng: có cột, bấm tiêu đề cột để sắp xếp */
   [data-xem='bang'] .dau-cot {
