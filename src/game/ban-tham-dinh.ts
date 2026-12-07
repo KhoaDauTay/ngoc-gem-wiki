@@ -45,9 +45,10 @@ import { taoHuongDan } from './ban-ui/huong-dan';
 import { taoThiKinh } from './ban-ui/thi-kinh';
 import { taoTuPhu } from './ban-ui/tu-phu';
 import { laMaTuPhu, sapSo, type DongPhu, type MaTuPhu } from './ban-ui/tu-phu-thuan.ts';
+import { dongSoTuBan } from '../xuong/ho-so-ca.ts';
 import { ganThuatNgu } from './ban-ui/thuat-ngu-so';
 import { ganKeo, type DieuKhienKeo } from './ban-ui/thao-tac';
-import { URL_SO_MAU } from './lien-ket-url';
+import { URL_SO_MAU, urlHoSoCa } from './lien-ket-url';
 import { tenDayDu, tenHaiDong } from '../ten-da.ts';
 import {
   CAP_BA_MAU, doSangPhanCucDu, doSangRad, heSoHuong, hexSangTuyenTinh, khoaGocTren, mauDaSacTheoMuc, nacGocTren, oLuongSac,
@@ -2841,6 +2842,7 @@ export async function khoiDongBan(goc: HTMLElement) {
       });
     }
     // Lịch sử kiểm định (Sổ mẫu): mọi ca trừ ca tập, đo thử từ trang đá và ca luyện biết trước đáp án (v8 GD-1).
+    let hoSo: string | null = null;
     if ((thuong_ || st.cheDo === 'lam-lai') && ca.hatGiong !== undefined) {
       const m: MauDaQua = {
         slug: dapAn.slug, ngay: Date.now(), ketQua: ket === 'sai' ? 'tra' : ket === 'sai-ng' ? 'sai' : 'dung', // tra = sai hai lần (như con dấu)
@@ -2855,6 +2857,9 @@ export async function khoiDongBan(goc: HTMLElement) {
       // v8 GD-1: ca luyện một đá (phaiCo) có điểm nhưng không vào chuỗi Bậc 2 (ghiMau bỏ viTri), link mở lại có &pc=.
       if (ca.phaiCo) m.phaiCo = ca.phaiCo;
       if (ca.nhomLuyen) m.nhom = ca.nhomLuyen; // GD-2: link mở lại có &nhom=
+      // Hồ sơ mẫu vật: dòng sổ của mẫu, chỉ ghi ở đây (đã đóng dấu, đáp án đã lộ trên phiếu). Trước đó không ghi gì theo slug thật.
+      const dongSo = dongSoTuBan(st.thuTu, st.ghi, st.phu);
+      if (dongSo.length) { m.dongSo = dongSo; hoSo = urlHoSoCa(dapAn.slug); }
       ghiMau(m);
     }
     if (st.cheDo === 'tap') ghiCo('pkd-da-tap', 'xong');
@@ -2878,6 +2883,7 @@ export async function khoiDongBan(goc: HTMLElement) {
     const khoi = taoManKet({
       ca, dc, thuTu: [...st.thuTu], doanSai: [...st.doanSai], loaiTay: [...st.loaiTay], ket, diem,
       thu: !thuong_, chonNguonGoc: st.chonNguonGoc,
+      ...(hoSo ? { hoSo } : {}),
     }, {
       hetCa,
       tiep: () => {

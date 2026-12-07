@@ -278,12 +278,15 @@ export const taoManKet: TaoManKet = (k: KetQuaMau, hd) => {
     // v4 GD-4: ca thử mở từ mục "Nhận biết & kiểm định" của bài thì link về đúng mục đó.
     : tao('a', { href: `/da/${dapAn.slug}/${k.thu ? NEO_NHAN_BIET : ''}`, class: 'pkd-lien' }, `Đọc bài ${ten}`);
   // Một link (Đọc bài) + nút Mẫu tiếp; link Lịch sử nằm ở tổng kết ca trực. v5 GD-10: ca luyện mỏ đúng loài thêm link trang mỏ.
+  // 2026-12-07: ca vừa ghi dòng sổ vào Lịch sử (k.hoSo) thêm link phụ "Hồ sơ mẫu vật".
   const mo = ca.mo && k.ket !== 'sai' && !k.thu
     ? tao('a', { href: `/mo/${ca.mo.slug}/`, class: 'mk-phu' }, `Mỏ ${ca.mo.ten}`) : '';
   // Đã chọn sai: link so sánh cặp vừa nhầm (kiểu link phụ như link mỏ).
   const ss = linkSoSanh(ca, k.doanSai);
   const soSanh = ss ? tao('a', { href: ss.href, class: 'mk-phu' }, ss.chu) : '';
-  hangCuoi.append(doc, mo, soSanh, tiep);
+  // Hồ sơ mẫu vật: dòng sổ của mẫu này đã ghi kèm ca (chỉ ca vào Lịch sử), xem cạnh chữ bài.
+  const hoSo = k.hoSo ? tao('a', { href: k.hoSo, class: 'mk-phu' }, 'Hồ sơ mẫu vật') : '';
+  hangCuoi.append(doc, mo, soSanh, hoSo, tiep);
   return khoi;
 };
 

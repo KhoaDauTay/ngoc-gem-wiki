@@ -255,7 +255,32 @@ export type MauDaQua = {
   phaiCo?: string;
   /** v8 GD-2: ca luyện một nhóm khoáng vật (slug nhóm, CaBan.nhomLuyen); link mở lại thêm &nhom=<slug>. */
   nhom?: string;
+  /**
+   * Hồ sơ mẫu vật cho mẫu của ca (2026-12-07): các dòng sổ của mẫu theo thứ tự đo, mỗi dòng kèm mã dụng cụ Xưởng (`dc`).
+   * Chỉ ghi lúc ketThuc (sau khi đóng dấu). Dòng ghi trước đó không có; đọc qua dongSoCuaMau (làm sạch, không loại cả dòng).
+   */
+  dongSo?: DongSoCa[];
 };
+/** Một dòng sổ của mẫu trong ca: mã dụng cụ Xưởng và câu sổ đã ghi trên bàn. */
+export type DongSoCa = { dc: string; chu: string };
+const TOI_DA_DONG_SO = 40;
+const TOI_DA_CHU_DONG_SO = 200;
+const MA_DC_SO = /^[a-z0-9][a-z0-9-]{0,40}$/;
+/** Làm sạch danh sách dòng sổ (từ bàn hay từ sổ đã lưu): bỏ dòng sai dạng, cắt độ dài và số dòng. */
+export function lamSachDongSo(v: unknown): DongSoCa[] {
+  if (!Array.isArray(v)) return [];
+  const ra: DongSoCa[] = [];
+  for (const x of v) {
+    if (!x || typeof x !== 'object') continue;
+    const { dc, chu } = x as Record<string, unknown>;
+    if (typeof dc !== 'string' || !MA_DC_SO.test(dc) || typeof chu !== 'string' || !chu.trim()) continue;
+    ra.push({ dc, chu: chu.trim().slice(0, TOI_DA_CHU_DONG_SO) });
+    if (ra.length >= TOI_DA_DONG_SO) break;
+  }
+  return ra;
+}
+/** Dòng sổ của một mẫu đã kiểm (rỗng với dòng ghi trước khi có trường này, hay trường hỏng). */
+export const dongSoCuaMau = (m: Pick<MauDaQua, 'dongSo'>): DongSoCa[] => lamSachDongSo(m.dongSo);
 /** Khoá cũ (V15), chỉ đọc để chuyển sang sổ chung. Chưa xoá ở bản này (docs/lab/lich-su-chung.md mục 4). */
 const KHOA_LICH_SU_CU = 'ngoc-pkd-lich-su';
 const KET_QUA = new Set(['dung', 'sai', 'tra']);
@@ -508,7 +533,9 @@ export function ghiMau(m: MauDaQua): void {
   if (!hopLe(m)) return;
   // v8 GD-1: ca luyện một đá biết trước một nghi vấn, không vào ca trực.
   const { viTri: _v, ...khongViTri } = m;
-  const vao: MauDaQua = m.phaiCo ? khongViTri : m;
+  const { dongSo: _d, ...goc } = m.phaiCo ? khongViTri : m;
+  const so = lamSachDongSo(m.dongSo);
+  const vao: MauDaQua = so.length ? { ...goc, dongSo: so } : goc;
   const { luc: _l, cuoi, ...b } = mauThanhBanGhi({ ...vao, ...(m.mo ? { moNghiVan: true } : {}) });
   ghiBanGhiDayDu({ ...b, luc: m.ngay }, cuoi);
 }

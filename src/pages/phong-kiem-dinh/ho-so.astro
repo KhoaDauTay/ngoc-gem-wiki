@@ -1,12 +1,14 @@
 ---
 // Hồ sơ mẫu vật (docs/nang-cap/review-san-pham.md 3.1): một đá, các phép đo người dùng tự đọc ở Xưởng, một phiếu.
 // Mỗi dụng cụ một hàng, cột "Bạn đọc" cạnh cột "Bài ghi" để tự so: không chấm, không tô khớp hay lệch, không kết luận.
+// Phần "mẫu đã kiểm trong ca": dòng sổ bàn thẩm định ghi kèm bản ghi ca trong Lịch sử (chỉ sau khi đóng dấu,
+// src/xuong/ho-so-ca.ts), theo đá ở ?da= hoặc đá của hồ sơ Xưởng. Link chia sẻ #h= chỉ mang phiếu Xưởng.
 // Dữ liệu ở localStorage (src/game/luu.ts) hoặc trong # của link chia sẻ (#h=…, chỉ xem). Trang dựng phía trình duyệt;
 // chữ "Bài ghi" lấy từ dữ liệu Xưởng (du-lieu-ban.json + bổ sung), không in nguồn, chỉ link bài.
 import Base from '../../layouts/Base.astro';
 import '../../xuong/xuong.css';
 ---
-<Base title="Hồ sơ mẫu vật — Ngọc" description="Phiếu các phép đo bạn tự đọc ở Xưởng dụng cụ cho một viên đá, đặt cạnh điều bài viết ghi để tự so." khongChiMuc>
+<Base title="Hồ sơ mẫu vật — Ngọc" description="Phiếu các phép đo bạn tự đọc ở Xưởng dụng cụ và ở ca kiểm định cho một viên đá, đặt cạnh điều bài viết ghi để tự so." khongChiMuc>
   <div class="wrap xg hs">
     <header class="xg-dau">
       <p class="xg-ve"><a href="/phong-kiem-dinh/xuong/">Xưởng dụng cụ</a></p>
@@ -16,7 +18,9 @@ import '../../xuong/xuong.css';
     <p class="hs-cho" data-cho>Đang mở hồ sơ…</p>
     <p class="hs-trong" data-trong hidden>
       Chưa có hồ sơ. Ở trang một dụng cụ trong <a href="/phong-kiem-dinh/xuong/">Xưởng</a>, chọn đá rồi bấm “Mở hồ sơ”.
+      Mẫu bạn kiểm ở <a href="/phong-kiem-dinh/ca-kiem-dinh/">ca kiểm định</a> cũng hiện ở đây sau khi đóng dấu.
     </p>
+    <p class="hs-trong" data-khac-phieu hidden></p>
 
     <article class="hs-phieu" data-phieu hidden aria-labelledby="hs-ten">
       <header class="hs-dau">
@@ -44,6 +48,17 @@ import '../../xuong/xuong.css';
       <button type="button" class="xg-nut" data-chep>Chép link chia sẻ</button>
       <span class="hs-da-chep" data-da-chep role="status"></span>
     </p>
+
+    <section class="hs-ca" data-ca hidden aria-labelledby="mau-ca">
+      <h2 id="mau-ca"><a data-ca-ten href="/da/"></a>: mẫu đã kiểm trong ca</h2>
+      <p class="hs-ca-ghi">Dòng sổ ghi trên bàn thẩm định, lưu khi ca đóng dấu. Mẫu trong ca có thể là đá tổng hợp hay đã xử lý.</p>
+      <div data-ca-ds></div>
+    </section>
+
+    <nav class="hs-khac" data-da-khac hidden aria-labelledby="hs-khac-t">
+      <h2 id="hs-khac-t" data-da-khac-t>Đá khác đã kiểm trong ca</h2>
+      <ul data-da-khac-ds></ul>
+    </nav>
     <p class="xg-cuoi"><a href="/lich-su/">Lịch sử</a></p>
   </div>
 </Base>
@@ -88,6 +103,20 @@ import '../../xuong/xuong.css';
   .hs-ghi a { font-weight: 500; }
   .hs-nut { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0; }
   .hs-da-chep { font-size: 0.9rem; color: var(--phu); }
+  .hs-ca[hidden], .hs-khac[hidden] { display: none; }
+  .hs-ca, .hs-khac { max-width: 56rem; margin: 2rem 0 0; }
+  .hs-ca h2, .hs-khac h2 { margin: 0 0 0.35rem; font: 500 1.3rem/1.3 var(--serif); }
+  .hs-ca h2 a { color: inherit; }
+  .hs-ca-ghi { margin: 0 0 0.75rem; color: var(--phu); font-size: 0.92rem; line-height: 1.6; max-width: 60ch; }
+  .hs-mau { margin: 0 0 1rem; padding: 0.75rem 1rem 0.85rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
+  .hs-mau h3 { margin: 0; font: 500 1.05rem/1.4 var(--serif); }
+  .hs-mau .hs-phu { margin: 0 0 0.4rem; font-size: 0.92rem; }
+  .hs-khac ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+  .hs-khac a {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.9rem; box-sizing: border-box;
+    background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px; color: var(--muc);
+  }
+  .hs-khac a:hover { border-color: var(--muc); }
   /* Di động: mỗi dụng cụ một khối, nhãn cột đứng trước ô. */
   @media (max-width: 40rem) {
     .hs-bang thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -100,7 +129,9 @@ import '../../xuong/xuong.css';
   }
   /* Toàn cục: hàng bảng do script dựng, không mang thuộc tính phạm vi của Astro. In: chỉ phiếu (đầu trang, chân trang đã bỏ ở Base.astro). Bảng giữ ba cột cả khi giấy hẹp. */
   @media print {
-    .hs > :not(.hs-phieu) { display: none !important; }
+    .hs > :not(.hs-phieu, .hs-ca) { display: none !important; }
+    .hs-ca-ghi { display: none; }
+    .hs-mau { break-inside: avoid; border-color: #000; }
     .hs-phieu { max-width: none; border-color: #000; outline-color: #000; }
     .hs-bang tr { break-inside: avoid; }
     .hs-bang .hs-do { border: 0; padding: 0; min-height: 0; color: #444; }
@@ -109,9 +140,13 @@ import '../../xuong/xuong.css';
 </style>
 
 <script>
-  import { docHoSo, giaiMaHoSo, maHoaHoSo, napKho, type HoSoMau } from '../../game/luu';
+  import { docHoSo, docLichSu, dongSoCuaMau, giaiMaHoSo, maHoaHoSo, napKho, type HoSoMau, type MauDaQua } from '../../game/luu';
   import { SU_KIEN_DOI } from '../../game/kho-lon';
-  import { baiGhiCho, chuSoDoc, dungCuCuaDaHoSo, tienDoHoSo } from '../../xuong/ho-so';
+  import { baiGhiCho, chuSoDoc, dungCuCuaDaHoSo, tienDoHoSo, URL_HO_SO } from '../../xuong/ho-so';
+  import { daCoMauCa, hangMauCa, mauCaCuaDa } from '../../xuong/ho-so-ca';
+  import { THEO_MA } from '../../xuong/hop-dong';
+  import { TEN_NGAN_NG, tenHinhThucCa } from '../../game/ban';
+  import type { DaGame } from '../../game/kiem-dinh';
   import { napDuLieuBoSung } from '../../xuong/nap';
   import { urlXuong } from '../../xuong/khung';
   import { tenHaiDong } from '../../ten-da';
@@ -130,18 +165,25 @@ import '../../xuong/xuong.css';
   }
 
   const ngay = new Intl.DateTimeFormat('vi', { dateStyle: 'medium', timeStyle: 'short' });
+  const ngayCa = new Intl.DateTimeFormat('vi', { dateStyle: 'medium' });
+  const gioCa = new Intl.DateTimeFormat('vi', { timeStyle: 'short' });
 
-  async function ve() {
-    const { h, tuLink } = docNguon();
-    if (!h) { cho.hidden = true; trong.hidden = false; phieu.hidden = true; nut.hidden = true; return; }
-    let dl;
-    try { dl = await napDuLieuBoSung(); } catch {
-      cho.textContent = 'Không tải được dữ liệu. Kiểm tra mạng rồi tải lại trang.';
-      return;
-    }
-    const d = dl.theoSlug.get(h.da);
-    if (!d) { cho.hidden = true; trong.hidden = false; return; }
-    cho.hidden = true;
+  const caEl = $('[data-ca]');
+  const khacEl = $('[data-da-khac]');
+  const khacPhieu = $('[data-khac-phieu]');
+  const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
+
+  /** Ô "Bài ghi" của một dụng cụ: chữ bài, hoặc "Bài chưa ghi". */
+  function oBaiGhi(ma: Parameters<typeof baiGhiCho>[0], d: DaGame): HTMLTableCellElement {
+    const td = document.createElement('td');
+    td.dataset.nhan = 'Bài ghi';
+    const bai = baiGhiCho(ma, d);
+    if (bai.length) for (const dong of bai) td.append(Object.assign(document.createElement('p'), { textContent: dong }));
+    else td.append(Object.assign(document.createElement('p'), { className: 'hs-chua', textContent: 'Bài chưa ghi' }));
+    return td;
+  }
+
+  function vePhieu(h: HoSoMau, d: DaGame, tuLink: boolean) {
     const ten = tenHaiDong(d);
     const link = $<HTMLAnchorElement>('[data-ten]');
     link.href = `/da/${d.slug}/`;
@@ -158,7 +200,6 @@ import '../../xuong/xuong.css';
     const t = tienDoHoSo(h.phepDo, d);
     $('[data-tien]').textContent = `${t.n}/${t.tong}`;
     $('[data-tu-link-dong]').hidden = !tuLink;
-    document.title = `Hồ sơ ${ten.chinh} — Ngọc`;
 
     const hang = dungCuCuaDaHoSo(d).map((tt) => {
       const tr = document.createElement('tr');
@@ -187,22 +228,17 @@ import '../../xuong/xuong.css';
         do_.setAttribute('aria-label', `Đo bằng ${tt.ten.toLocaleLowerCase('vi')}`);
         tdDoc.append(do_);
       }
-      const tdBai = document.createElement('td');
-      tdBai.dataset.nhan = 'Bài ghi';
-      const bai = baiGhiCho(tt.ma, d);
-      if (bai.length) for (const dong of bai) tdBai.append(Object.assign(document.createElement('p'), { textContent: dong }));
-      else tdBai.append(Object.assign(document.createElement('p'), { className: 'hs-chua', textContent: 'Bài chưa ghi' }));
-      tr.append(th, tdDoc, tdBai);
+      tr.append(th, tdDoc, oBaiGhi(tt.ma, d));
       return tr;
     });
     $('[data-hang]').replaceChildren(...hang);
     phieu.hidden = false;
-    nut.hidden = false;
 
     const chep = $<HTMLButtonElement>('[data-chep]');
     const baoChep = $('[data-da-chep]');
     chep.onclick = async () => {
       const u = new URL(location.href);
+      u.search = ''; // ?da= là của trình duyệt này; link chia sẻ chỉ mang phiếu Xưởng
       u.hash = `h=${maHoaHoSo(h)}`;
       try {
         await navigator.clipboard.writeText(u.href);
@@ -215,11 +251,121 @@ import '../../xuong/xuong.css';
     };
   }
 
+  /** Mẫu đã kiểm trong ca của một đá: mỗi mẫu một khối, bảng dụng cụ × dòng sổ cạnh chữ bài. Không điểm, không đúng sai. */
+  function veMauCa(d: DaGame | null, ds: MauDaQua[]) {
+    caEl.hidden = !d || !ds.length;
+    if (!d || !ds.length) return;
+    caEl.style.setProperty('--gem', d.mau);
+    const a = $<HTMLAnchorElement>('[data-ca-ten]');
+    a.href = `/da/${d.slug}/`;
+    a.textContent = tenHaiDong(d).chinh;
+    const khoi = ds.map((m) => {
+      const art = document.createElement('article');
+      art.className = 'hs-mau';
+      const h3 = document.createElement('h3');
+      const tg = document.createElement('time');
+      tg.dateTime = new Date(m.ngay).toISOString();
+      tg.textContent = `Ca ngày ${ngayCa.format(m.ngay)}, ${gioCa.format(m.ngay)}`;
+      h3.append(tg);
+      const ng = m.nguonGoc === 'tong-hop' || m.nguonGoc === 'xu-ly' ? `, mẫu ${TEN_NGAN_NG[m.nguonGoc]}` : '';
+      const phu = Object.assign(document.createElement('p'), {
+        className: 'hs-phu', textContent: `${tenHinhThucCa({ hinhThuc: m.hinhThuc, dapAn: d })}${ng}`,
+      });
+      const bang = document.createElement('table');
+      bang.className = 'hs-bang';
+      bang.append(Object.assign(document.createElement('caption'), { className: 'xg-an', textContent: 'Dòng sổ của mẫu, mỗi dụng cụ một hàng' }));
+      const dau = document.createElement('thead');
+      const trDau = document.createElement('tr');
+      for (const t of ['Dụng cụ', 'Sổ ghi', 'Bài ghi']) trDau.append(Object.assign(document.createElement('th'), { scope: 'col', textContent: t }));
+      dau.append(trDau);
+      const than = document.createElement('tbody');
+      for (const hg of hangMauCa(dongSoCuaMau(m))) {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.scope = 'row';
+        const lk = document.createElement('a');
+        lk.href = urlXuong(hg.ma, d.slug);
+        lk.textContent = THEO_MA.get(hg.ma)?.ten ?? hg.ma;
+        th.append(lk);
+        const td = document.createElement('td');
+        td.dataset.nhan = 'Sổ ghi';
+        for (const c of hg.dong) td.append(Object.assign(document.createElement('p'), { textContent: c }));
+        tr.append(th, td, oBaiGhi(hg.ma, d));
+        than.append(tr);
+      }
+      bang.append(dau, than);
+      art.append(h3, phu, bang);
+      return art;
+    });
+    $('[data-ca-ds]').replaceChildren(...khoi);
+  }
+
+  function veKhac(ds: DaGame[], coDaDangXem: boolean) {
+    khacEl.hidden = !ds.length;
+    $('[data-da-khac-t]').textContent = coDaDangXem ? 'Đá khác đã kiểm trong ca' : 'Đá đã kiểm trong ca';
+    $('[data-da-khac-ds]').replaceChildren(...ds.map((d) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = `${URL_HO_SO}?da=${encodeURIComponent(d.slug)}#mau-ca`;
+      a.textContent = tenHaiDong(d).chinh;
+      li.append(a);
+      return li;
+    }));
+  }
+
+  let daCuon = false;
+  async function ve() {
+    const { h, tuLink } = docNguon();
+    // Link chia sẻ chỉ mang phiếu Xưởng: không đọc ?da=, không đọc Lịch sử của trình duyệt này.
+    const q = tuLink ? null : new URLSearchParams(location.search).get('da');
+    const daXem = q && SLUG.test(q) ? q : null;
+    const ls = tuLink ? [] : docLichSu();
+    const slugCa = daXem ?? h?.da ?? null;
+    const mau = slugCa ? mauCaCuaDa(ls, slugCa) : [];
+    const khac = daCoMauCa(ls).filter((x) => x !== slugCa);
+    const coPhieu = !!h && (!daXem || daXem === h.da);
+    if (!h && !mau.length && !khac.length) {
+      cho.hidden = true; trong.hidden = false; phieu.hidden = true; nut.hidden = true; caEl.hidden = true; khacEl.hidden = true;
+      khacPhieu.hidden = true;
+      return;
+    }
+    let dl;
+    try { dl = await napDuLieuBoSung(); } catch {
+      cho.textContent = 'Không tải được dữ liệu. Kiểm tra mạng rồi tải lại trang.';
+      return;
+    }
+    cho.hidden = true;
+    const dPhieu = coPhieu ? dl.theoSlug.get(h!.da) ?? null : null;
+    const dCa = slugCa ? dl.theoSlug.get(slugCa) ?? null : null;
+    const mauHien = dCa ? mau : [];
+    if (dPhieu) vePhieu(h!, dPhieu, tuLink); else phieu.hidden = true;
+    veMauCa(dCa, mauHien);
+    veKhac(khac.map((x) => dl.theoSlug.get(x)).filter((x): x is DaGame => !!x), !!dPhieu || mauHien.length > 0);
+    trong.hidden = !!dPhieu || mauHien.length > 0 || (!!h && !coPhieu && !!dl.theoSlug.get(h.da));
+    // Đang xem đá khác (?da=) trong khi phiếu Xưởng là của đá khác: một dòng dẫn về phiếu.
+    const dHoSo = h && !coPhieu ? dl.theoSlug.get(h.da) ?? null : null;
+    khacPhieu.hidden = !dHoSo;
+    if (dHoSo) {
+      const a = Object.assign(document.createElement('a'), { href: URL_HO_SO, textContent: tenHaiDong(dHoSo).chinh });
+      khacPhieu.replaceChildren('Phiếu Xưởng gần nhất: ', a, '.');
+    }
+    nut.hidden = !dPhieu && !mauHien.length;
+    $('[data-chep]').hidden = !dPhieu;
+    const tenTrang = dPhieu ?? (mauHien.length ? dCa : null);
+    document.title = tenTrang ? `Hồ sơ ${tenHaiDong(tenTrang).chinh} — Ngọc` : 'Hồ sơ mẫu vật — Ngọc';
+    // #mau-ca: cuộn tới phần mẫu ca một lần lúc mở trang; vẽ lại (tab khác ghi) không kéo trang đi.
+    if (!daCuon && location.hash === '#mau-ca' && mauHien.length) caEl.scrollIntoView();
+    daCuon = true;
+  }
+
   $('[data-in]').addEventListener('click', () => print());
   addEventListener('hashchange', () => void ve());
   addEventListener('pageshow', (e) => { if ((e as PageTransitionEvent).persisted) void ve(); });
-  // Hồ sơ nằm trong IndexedDB: chờ nạp rồi mới vẽ; tab Xưởng khác ghi phép đo thì vẽ lại.
-  addEventListener(SU_KIEN_DOI, (e) => { if ((e as CustomEvent<{ khoa: string }>).detail?.khoa === 'ngoc-ho-so') void ve(); });
+  // Hồ sơ và Lịch sử nằm trong IndexedDB: chờ nạp rồi mới vẽ; tab Xưởng hay bàn thẩm định khác ghi thì vẽ lại.
+  addEventListener(SU_KIEN_DOI, (e) => {
+    const k = (e as CustomEvent<{ khoa: string }>).detail?.khoa;
+    if (k === 'ngoc-ho-so' || k === 'ngoc-lich-su') void ve();
+  });
   await napKho();
   void ve();
 </script>

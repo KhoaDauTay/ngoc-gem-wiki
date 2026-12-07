@@ -183,3 +183,14 @@ test('linkSoSanh: X là nghi vấn chọn sai đầu tiên; slug lạ hay trùng
   assert.equal(linkSoSanh(ca, ['hong-ngoc']), null);
   assert.equal(linkSoSanh(ca, ['khong-co']), null);
 });
+
+test('Hồ sơ mẫu vật: link chỉ khi ca vừa ghi dòng sổ (k.hoSo), nằm ở hàng cuối', canDl, () => {
+  const d = dl!;
+  const ca = taoCaBan(d, prng(5), { dapAn: 'hong-ngoc' })!;
+  const k = { ca, dc: d.dungCu, thuTu: [], doanSai: [], loaiTay: [], ket: 'dung' as const, diem: 0, thu: false, chonNguonGoc: null };
+  const co = taoManKet({ ...k, hoSo: '/phong-kiem-dinh/ho-so/?da=hong-ngoc#mau-ca' }, { tiep() {}, hetCa: false }) as unknown as Nut;
+  const khong = taoManKet(k, { tiep() {}, hetCa: false }) as unknown as Nut;
+  assert.ok(link(co).includes('/phong-kiem-dinh/ho-so/?da=hong-ngoc#mau-ca'));
+  assert.ok(!link(khong).some((h) => h.startsWith('/phong-kiem-dinh/ho-so/')));
+  assert.deepEqual(dongChu(co).length, dongChu(khong).length, 'không thêm dòng chữ');
+});

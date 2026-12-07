@@ -24,3 +24,5 @@ export const urlXuong = (ma: MaXuong, slug?: string, mau?: number) => {
   const s = q.toString();
   return `/phong-kiem-dinh/xuong/${ma}/${s ? `?${s}` : ''}`;
 };
+/** Hồ sơ mẫu vật của một đá, cuộn tới phần mẫu đã kiểm trong ca (chỉ dùng sau khi ca đóng dấu). */
+export const urlHoSoCa = (slug: string) => `/phong-kiem-dinh/ho-so/?da=${encodeURIComponent(slug)}#mau-ca`;

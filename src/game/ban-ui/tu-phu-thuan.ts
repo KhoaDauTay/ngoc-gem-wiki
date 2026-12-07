@@ -84,18 +84,18 @@ export type DongPhu = { chu: string; sau: number };
 
 /**
  * Thứ tự sổ theo thời gian (cũ trước): dòng giá chính theo `thuTu`, dòng tủ phụ chen vào sau đúng số dòng chính đã có
- * lúc ghi. Bên vẽ đảo ngược để dòng mới nhất lên đầu.
+ * lúc ghi. Bên vẽ đảo ngược để dòng mới nhất lên đầu. `ma` = mã phép đo (giá chính) hoặc mã dụng cụ tủ phụ.
  */
 export function sapSo<M extends string>(
   thuTu: readonly M[], ghi: ReadonlyMap<M, string>, phu: ReadonlyMap<string, DongPhu>,
-): { chu: string; phu: boolean }[] {
-  const ra: { chu: string; phu: boolean }[] = [];
-  const dsPhu = [...phu.values()];
-  const chen = (i: number) => { for (const p of dsPhu) if (Math.min(p.sau, thuTu.length) === i) ra.push({ chu: p.chu, phu: true }); };
+): { chu: string; phu: boolean; ma: string }[] {
+  const ra: { chu: string; phu: boolean; ma: string }[] = [];
+  const dsPhu = [...phu.entries()];
+  const chen = (i: number) => { for (const [ma, p] of dsPhu) if (Math.min(p.sau, thuTu.length) === i) ra.push({ chu: p.chu, phu: true, ma }); };
   thuTu.forEach((m, i) => {
     chen(i);
     const c = ghi.get(m);
-    if (c) ra.push({ chu: c, phu: false });
+    if (c) ra.push({ chu: c, phu: false, ma: m });
   });
   chen(thuTu.length);
   return ra;

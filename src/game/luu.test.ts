@@ -347,3 +347,52 @@ test('không có IndexedDB (node): sổ và hồ sơ ghi thẳng localStorage nh
   L.moHoSo('hong-ngoc', GOC);
   assert.equal(JSON.parse(kho.getItem('ngoc-ho-so') ?? 'null')?.da, 'hong-ngoc');
 });
+
+// --- Hồ sơ mẫu vật cho mẫu của ca (2026-12-07): dòng sổ đi kèm bản ghi ca trong Lịch sử, không đụng ngoc-ho-so ---
+test('dongSo: ghi kèm ca, đọc lại qua docLichSu; dòng hỏng bị bỏ, không mất cả ca', () => {
+  const dongSo = [
+    { dc: 'khuc-xa-ke', chu: 'Khúc xạ kế: 1,762 – 1,770' },
+    { dc: 'chat-long', chu: 'Chất lỏng 3,32: chìm' },
+    { dc: 'KHONG HOP LE', chu: 'x' }, { dc: 'uv', chu: '   ' }, 'rac',
+  ] as never;
+  L.ghiMau({ ...mau(1), dongSo });
+  const [m] = L.docLichSu();
+  assert.deepEqual(L.dongSoCuaMau(m!), [
+    { dc: 'khuc-xa-ke', chu: 'Khúc xạ kế: 1,762 – 1,770' }, { dc: 'chat-long', chu: 'Chất lỏng 3,32: chìm' },
+  ]);
+  assert.equal(m!.dongSo?.length, 2, 'ghi bản đã làm sạch');
+  // Quá 40 dòng, chữ quá dài: cắt.
+  L.ghiMau({ ...mau(2), dongSo: Array.from({ length: 60 }, (_, i) => ({ dc: 'uv', chu: `${i}`.padEnd(300, 'ữ') })) });
+  const m2 = L.docLichSu().find((x) => x.ngay === mau(2).ngay)!;
+  assert.equal(L.dongSoCuaMau(m2).length, 40);
+  assert.equal(L.dongSoCuaMau(m2)[0]!.chu.length, 200);
+  // Không có dòng nào hợp lệ: không ghi trường.
+  L.ghiMau({ ...mau(3), dongSo: [] });
+  assert.equal('dongSo' in L.docLichSu().find((x) => x.ngay === mau(3).ngay)!, false);
+});
+
+test('dongSo: dòng ghi cũ (không có trường) và trường hỏng trong sổ vẫn đọc được cả ca', () => {
+  L.ghiMau(mau(1));
+  assert.deepEqual(L.dongSoCuaMau(L.docLichSu()[0]!), []);
+  const so = docSoTho();
+  so.ds[0].rieng.dongSo = 'hong';
+  kho.setItem('ngoc-lich-su', JSON.stringify(so));
+  L.xoaLichSu(); // xoá bản trong phiên
+  kho.setItem('ngoc-lich-su', JSON.stringify(so));
+  const ls = L.docLichSu();
+  assert.equal(ls.length, 1, 'trường hỏng không loại ca khỏi Lịch sử');
+  assert.deepEqual(L.dongSoCuaMau(ls[0]!), []);
+  assert.equal(L.bacCaTruc(ls), 1);
+});
+
+test('dongSo: hopNhatSo giữ trường; ghi ca không đụng hồ sơ Xưởng', () => {
+  const h = L.moHoSo('spinel', GOC)!;
+  L.ghiPhepDoHoSo('spinel', 'khuc-xa-ke', { doc: 'Sợi chỉ ở ranh giới: 1,718', cs: 1.718 }, GOC + 1);
+  const truoc = kho.getItem('ngoc-ho-so');
+  L.ghiMau({ ...mau(1), slug: 'spinel', dongSo: [{ dc: 'phan-cuc', chu: 'Phân cực: tối suốt vòng' }] });
+  assert.equal(kho.getItem('ngoc-ho-so'), truoc, 'ngoc-ho-so giữ nguyên từng byte');
+  assert.equal(L.docHoSo()?.da, h.da);
+  const nen = kho.getItem('ngoc-lich-su')!;
+  const gop = JSON.parse(L.hopNhatSo(nen, nen));
+  assert.deepEqual(gop.ds[0].rieng.dongSo, [{ dc: 'phan-cuc', chu: 'Phân cực: tối suốt vòng' }]);
+});

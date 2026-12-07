@@ -94,6 +94,8 @@ export interface KetQuaMau {
   doanSai: string[]; loaiTay: string[];      // slug
   ket: KetMau; diem: number; thu: boolean;   // thu = đo thử từ trang đá, không tính điểm
   chonNguonGoc: KetLuanNguonGoc | null;
+  /** Link hồ sơ mẫu vật của đá (phần mẫu đã kiểm), chỉ khi ca vừa ghi dòng sổ của mẫu vào Lịch sử. */
+  hoSo?: string;
 }
 export interface DongCa {
   da: DaGame; khach: DaGame; dung: boolean; dungLoai: boolean; doanSai: number;
