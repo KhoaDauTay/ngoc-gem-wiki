@@ -1,8 +1,10 @@
 ---
 import { Font } from 'astro:assets';
 import { getEntry } from 'astro:content';
-interface Props { title: string; description?: string; khongChiMuc?: boolean }
-const { title, description = 'Kiến thức đá quý từ sách, kể bằng tiếng Việt.', khongChiMuc = false } = Astro.props;
+// toanMan: trang kiểu ứng dụng (kho /da/): trang ngoài khoá cuộn, nội dung lấp phần dưới đầu trang, không có chân trang,
+// ô tìm ở đầu trang ẩn (trang có ô lọc riêng nhận phím "/").
+interface Props { title: string; description?: string; khongChiMuc?: boolean; toanMan?: boolean }
+const { title, description = 'Kiến thức đá quý từ sách, kể bằng tiếng Việt.', khongChiMuc = false, toanMan = false } = Astro.props;
 const duong = Astro.url.pathname;
 // Địa chỉ chuẩn: luôn có dấu / cuối (/da/x và /da/x/ cùng trả 200). Trang 404 và trang noindex không ghi.
 const site = Astro.site ?? new URL('https://ngoc-gem-wiki.vercel.app');
@@ -99,7 +101,7 @@ const loaiTrang = (
     </script>
     <slot name="head" />
   </head>
-  <body>
+  <body class:list={[{ 'toan-man': toanMan }]}>
     <a class="bo-qua" href="#noi-dung">Bỏ qua, đến nội dung</a>
     <header class="site-header">
       <a class="logo" href="/"><img src="/logo.svg" alt="" width="49" height="40" /><span class="ten-logo">Ngọc</span></a>
@@ -132,11 +134,13 @@ const loaiTrang = (
         addEventListener('DOMContentLoaded', () => { giua(); mep(); }, { once: true });
         if (document.fonts) document.fonts.ready.then(() => { giua(); mep(); });
       })();</script>
-      <a class="nut-tim" href="/tim-kiem/" aria-current={oTrangTim ? 'page' : undefined}>
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
-        <span class="an-chu">Tìm kiếm</span>
-      </a>
-      {!oTrangTim && (
+      {!toanMan && (
+        <a class="nut-tim" href="/tim-kiem/" aria-current={oTrangTim ? 'page' : undefined}>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
+          <span class="an-chu">Tìm kiếm</span>
+        </a>
+      )}
+      {!oTrangTim && !toanMan && (
         <search class="tim-dau">
           <form action="/tim-kiem/">
             <label for="tim-dau" class="an-chu">Tìm trong sổ tay</label>
@@ -146,7 +150,7 @@ const loaiTrang = (
       )}
     </header>
     <main id="noi-dung" tabindex="-1"><slot /></main>
-    <footer class="site-footer">
+    {!toanMan && <footer class="site-footer">
       <div class="chan-trai">
         <a class="logo logo-nho" href="/"><img src="/logo.svg" alt="" width="40" height="33" />Ngọc</a>
         <p>Sổ tay đá quý tiếng Việt. Phần tín ngưỡng ghi lại quan niệm dân gian, không phải kết luận khoa học.</p>
@@ -159,7 +163,7 @@ const loaiTrang = (
           </nav>
         ))}
       </div>
-    </footer>
+    </footer>}
     <div class="ban-moi" role="status" hidden>
       <p>Có bản mới</p>
       <button type="button" class="tai-lai">Tải lại</button>
@@ -357,6 +361,12 @@ const loaiTrang = (
   }
   strong, b { font-weight: 600; }
   main { min-height: 70vh; }
+  /* Trang kiểu ứng dụng (Base toanMan, kho /da/): cả trang đúng một màn hình, trang ngoài không cuộn; phần nội dung
+     lấp chỗ dưới đầu trang, chỉ các vùng bên trong tự cuộn. */
+  html:has(body.toan-man) { height: 100%; overflow: hidden; }
+  body.toan-man { height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+  body.toan-man > .site-header { flex: none; margin-bottom: 0.75rem; }
+  body.toan-man > main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .wrap { width: min(72rem, 100% - 2rem); margin-inline: auto; }
   /* Đầu trang một hàng ở mọi bề rộng: logo, menu một dòng (cuộn ngang khi chật), nút tìm; từ 64rem ô tìm thay nút. */
   .site-header {

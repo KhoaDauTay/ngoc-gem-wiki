@@ -1,13 +1,20 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import Kho from '../components/Kho.astro';
 import { layDiem } from '../noi-xuat-hien';
 import { layKhu } from '../trang-chu-de';
+import { tenHaiDong } from '../ten-da';
 
-// Nội dung soạn trong Keystatic > Sắp xếp > Trang chủ (src/content/trang-chu.yaml).
-// V11: khay đá và danh sách nhóm nhường chỗ cho cửa sổ kho (Kho.astro); "Đá nổi bật" thành thư mục Nổi bật trong kho.
+// Trang chủ kiểu landing (2026-12-07): chỉ dẫn đường. Kho đá nằm riêng ở /da/ (toàn màn hình).
+// Nội dung soạn trong Keystatic > Sắp xếp > Trang chủ (src/content/trang-chu.yaml): đá nổi bật bày ở khay mẫu vật,
+// gợi ý tìm, lối vào theo nhu cầu, mỏ tiêu biểu.
 const cauHinh = (await getCollection('trangChu'))[0]?.data;
+const tatCaDa = await getCollection('da');
+const soDa = tatCaDa.length;
+const noiBat = (cauHinh?.noiBat ?? []).flatMap((id) => tatCaDa.find((d) => d.id === id) ?? []).map((d) => ({
+  id: d.id, mau: d.data.mau, ...tenHaiDong(d.data),
+}));
+const goiYTim = cauHinh?.goiYTim ?? [];
 const loiVao = cauHinh?.loiVao ?? [];
 const diem = await layDiem();
 const tatCaMo = await getCollection('mo');
@@ -16,19 +23,52 @@ const loat = await getCollection('loatBai');
 const khuChuDe = (await layKhu()).filter((k) => !k.tuDong);
 const soChuDe = (await getCollection('chuDe')).length;
 ---
-<Base title="Ngọc — Sổ tay đá quý tiếng Việt" description="Sổ tay đá quý tiếng Việt: hơn 100 loại đá với thông số, cách nhận biết, đá dễ nhầm, mỏ ở Việt Nam và bản đồ nơi có đá quý.">
-  <section class="hero wrap">
-    <h1>Sổ tay đá quý</h1>
-    <p class="dan">Viên đá là khoáng vật gì, nhận biết ra sao, dễ nhầm với gì, khai thác ở đâu.</p>
-    {loiVao.length > 0 && (
-      <nav class="nhay" aria-label="Bắt đầu theo nhu cầu">
-        <ul>{loiVao.map((t, i) => <li><a href={`#nc-${i}`}>{t.ten}</a></li>)}</ul>
-      </nav>
+<Base title="Ngọc — Sổ tay đá quý tiếng Việt" description={`Sổ tay đá quý tiếng Việt: ${soDa} loại đá với thông số, cách nhận biết, đá dễ nhầm, mỏ ở Việt Nam và bản đồ nơi có đá quý.`}>
+  <section class="mo-dau wrap" aria-labelledby="tieu-de">
+    <div class="loi">
+      <h1 id="tieu-de">Sổ tay đá quý</h1>
+      <p class="dan">Viên đá là khoáng vật gì, nhận biết ra sao, dễ nhầm với gì, khai thác ở đâu. Kiến thức ngọc học quốc tế, viết bằng tiếng Việt, gắn với các mỏ ở Việt Nam.</p>
+      <p class="hanh-dong">
+        <a class="nut-chinh" href="/da/">Mở kho {soDa} loại đá</a>
+        <a class="nut-phu" href="/chu-de/">Đọc theo chủ đề</a>
+      </p>
+      <search class="tim-lon">
+        <form action="/tim-kiem/">
+          <label for="tim-lon">Hoặc tìm thẳng</label>
+          <div class="o-tim">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
+            <input id="tim-lon" name="q" type="search" placeholder="Tên đá, thuật ngữ, tên mỏ" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+            <button type="submit">Tìm</button>
+          </div>
+        </form>
+        {goiYTim.length > 0 && (
+          <ul class="goi-y" aria-label="Gợi ý tìm">
+            {goiYTim.map((q) => <li><a href={`/tim-kiem/?q=${encodeURIComponent(q)}`}>{q}</a></li>)}
+          </ul>
+        )}
+      </search>
+    </div>
+
+    {noiBat.length > 0 && (
+      <figure class="khay" aria-labelledby="khay-t">
+        <figcaption class="khay-dau">
+          <span id="khay-t">Khay đá nổi bật</span>
+          <a href="/da/?thu-muc=noi-bat">Xem trong kho</a>
+        </figcaption>
+        <ul class="o-khay">
+          {noiBat.map((d) => (
+            <li style={`--g:${d.mau}`}>
+              <a href={`/da/${d.id}/`}>
+                <img src={`/icon-da/${d.id}.svg`} alt="" width="56" height="56" loading="eager" decoding="async" />
+                <span class="ten">{d.chinh}</span>
+                {d.phu && <span class="ten-vi">{d.phu}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </figure>
     )}
   </section>
-
-  <h2 class="an-chu">Kho đá quý</h2>
-  <Kho />
 
   {loiVao.length > 0 && (
     <section class="wrap nhu-cau" aria-labelledby="nhu-cau-t">
@@ -52,9 +92,19 @@ const soChuDe = (await getCollection('chuDe')).length;
     </section>
   )}
 
+  <section class="wrap phong" aria-labelledby="phong-t">
+    <div>
+      <h2 id="phong-t">Tự tay kiểm định</h2>
+      <p>Cầm kính lúp, khúc xạ kế, kính phân cực trên bàn 3D. Đo một viên đá khách đưa, gạch dần nghi vấn, rồi kết luận.</p>
+    </div>
+    <p class="phong-lk">
+      <a class="nut-vang" href="/phong-kiem-dinh/">Vào Phòng kiểm định</a>
+      <a class="nut-vien" href="/phong-kiem-dinh/xuong/">Xưởng dụng cụ</a>
+    </p>
+  </section>
+
   <section aria-labelledby="mo-t" class="wrap mo">
-    <h2 id="mo-t"><a href="/mo/">Mỏ đá quý</a></h2>
-    {moTieuBieu.length > 0 && <p class="dan-nho">Vùng mỏ có tiếng ở Việt Nam:</p>}
+    <h2 id="mo-t">Mỏ đá quý ở Việt Nam</h2>
     {moTieuBieu.length > 0 && (
       <ul class="ds">
         {moTieuBieu.map((m) => (
@@ -67,27 +117,72 @@ const soChuDe = (await getCollection('chuDe')).length;
 </Base>
 
 <style>
-  /* Đầu trang gọn: tiêu đề + câu dẫn, để cửa sổ kho lọt vào màn hình đầu. Ô tìm nằm ở đầu trang (Base.astro), không lặp ở đây */
-  .hero { padding: 1.5rem 0 1rem; }
-  .hero h1 { font-size: clamp(2.25rem, 5vw, 3.25rem); margin: 0 0 0.4rem; letter-spacing: -0.02em; }
-  .dan { max-width: 40rem; font-size: 1.05rem; color: var(--phu); margin: 0; }
-  @media (max-width: 48rem) { .hero { padding: 1rem 0 0.75rem; } .dan { font-size: 0.95rem; } }
-  /* Điện thoại: kho đá dài, ba thẻ "Bắt đầu theo nhu cầu" nằm rất sâu, nên có ba nút nhảy thẳng tới thẻ */
-  .nhay { display: none; }
-  @media (max-width: 48rem) {
-    .nhay { display: block; margin-top: 0.75rem; }
-    .nhay ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .nhay a {
-      display: inline-flex; align-items: center; min-height: 44px; padding: 0.3rem 1rem;
-      color: var(--muc); background: var(--nhan); border: 1px solid var(--ke); border-radius: 999px; font-size: 0.95rem;
-    }
-    .nhay a:hover { border-color: var(--lien-ket); color: var(--muc); }
-    .nhay a:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  /* Mở đầu: lời dẫn + hai nút + ô tìm ở trái, khay mẫu vật tối ở phải (điểm nhấn duy nhất của trang).
+     Màn hẹp: khay xuống dưới lời dẫn. */
+  .mo-dau { display: grid; gap: 2rem; align-items: center; padding: 2rem 0 3rem; }
+  @media (min-width: 60rem) { .mo-dau { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 3.5rem; padding: 3rem 0 4.5rem; } }
+  h1 { font-size: clamp(2.6rem, 6.5vw, 4.25rem); line-height: 1.02; margin: 0 0 1rem; letter-spacing: -0.025em; }
+  .dan { max-width: 34rem; font-size: 1.1rem; line-height: 1.65; color: var(--phu); margin: 0; }
+  .hanh-dong { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.75rem 0 0; }
+  .nut-chinh, .nut-phu, .nut-vang, .nut-vien {
+    display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.35rem; border-radius: 999px; font-weight: 500;
   }
+  .nut-chinh { background: var(--muc); color: #fff; }
+  .nut-chinh:hover { background: var(--lien-ket); color: #fff; }
+  .nut-phu { border: 1px solid #788883; color: var(--muc); background: var(--nhan); }
+  .nut-phu:hover { border-color: var(--lien-ket); color: var(--lien-ket); }
+  :is(.nut-chinh, .nut-phu):focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 3px; }
+
+  .tim-lon { display: block; margin-top: 2rem; max-width: 30rem; }
+  .tim-lon label { display: block; margin-bottom: 0.4rem; color: var(--phu); font-size: 0.95rem; }
+  .o-tim { position: relative; display: flex; align-items: center; }
+  .o-tim svg { position: absolute; left: 0.9rem; width: 1.2rem; height: 1.2rem; fill: none; stroke: var(--phu); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+  .o-tim input {
+    flex: 1; min-width: 0; height: 3rem; padding: 0 5rem 0 2.6rem; border: 1px solid #788883; border-radius: 999px;
+    background: var(--nhan); color: var(--muc); font: 400 16px/1.4 var(--sans);
+  }
+  .o-tim input:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .o-tim button {
+    position: absolute; right: 0.3rem; height: 2.4rem; padding: 0 1.1rem; border: 0; border-radius: 999px;
+    background: var(--lien-ket); color: #fff; font: 500 0.95rem/1 var(--sans); cursor: pointer;
+  }
+  .o-tim button:hover { background: var(--muc); }
+  .o-tim button:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  .goi-y { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.75rem 0 0; padding: 0; }
+  .goi-y a {
+    display: inline-flex; align-items: center; min-height: 36px; padding: 0 0.85rem; border-radius: 999px; font-size: 0.9rem;
+    color: var(--muc); background: color-mix(in oklab, var(--ke) 40%, transparent);
+  }
+  .goi-y a:hover { background: color-mix(in oklab, var(--lien-ket) 14%, transparent); color: var(--muc); }
+
+  /* Khay mẫu vật: nền tối như lưới tệp của kho, mỗi viên nằm trong một ô lõm; rê chuột thì ô sáng màu đá */
+  .khay { margin: 0; padding: 1rem; background: #2b3a46; border-radius: 12px; color: #e8eeec; }
+  .khay-dau { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.1rem 0.35rem 0.85rem; }
+  .khay-dau span { font: 500 1.05rem/1.3 var(--serif); }
+  .khay-dau a { color: #e8eeec; font-size: 0.9rem; box-shadow: inset 0 -0.3em 0 rgb(246 240 25 / 0.35); }
+  .khay-dau a:hover { color: #fff; box-shadow: inset 0 -1.1em 0 rgb(246 240 25 / 0.25); }
+  .khay-dau a:focus-visible { outline: 2px solid var(--vang); outline-offset: 3px; }
+  .o-khay { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  @media (min-width: 36rem) { .o-khay { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .o-khay a {
+    display: flex; flex-direction: column; align-items: center; gap: 0.1rem; height: 100%; padding: 0.85rem 0.35rem 0.7rem;
+    border-radius: 8px; text-align: center; color: #e8eeec; background: #22303a;
+    box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.35), inset 0 -1px 0 rgb(255 255 255 / 0.04);
+    transition: background-color 0.2s;
+  }
+  .o-khay a:hover, .o-khay a:focus-visible {
+    color: #fff;
+    background: radial-gradient(70% 60% at 50% 32%, color-mix(in oklab, var(--g) 45%, #22303a), #22303a 80%);
+  }
+  .o-khay a:focus-visible { outline: 2px solid var(--vang); outline-offset: 1px; }
+  .o-khay img { width: 3.5rem; height: 3.5rem; margin-bottom: 0.4rem; filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.35)); }
+  .o-khay .ten { font-weight: 500; font-size: 0.95rem; line-height: 1.3; }
+  .o-khay .ten-vi { font-size: 0.78rem; line-height: 1.3; color: #b5c3c6; }
+  @media (max-width: 36rem) { .o-khay img { width: 2.75rem; height: 2.75rem; } .o-khay .ten-vi { display: none; } }
 
   /* Bắt đầu theo nhu cầu: ba thẻ nhãn trắng (như thẻ danh sách), mỗi link là một hàng bấm được */
-  .nhu-cau { margin: 1rem auto 3.5rem; }
-  .nhu-cau > h2 { font-size: 1.6rem; margin: 0 0 1rem; }
+  .nhu-cau { margin: 0 auto 4rem; }
+  h2 { font-size: 1.6rem; margin: 0 0 1rem; }
   .the-nhu-cau { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
   @media (min-width: 52rem) { .the-nhu-cau { grid-template-columns: repeat(3, 1fr); gap: 1rem; } }
   .the-nhu-cau > li { display: flex; flex-direction: column; padding: 1.1rem 1.25rem 0.6rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 4px; }
@@ -101,17 +196,29 @@ const soChuDe = (await getCollection('chuDe')).length;
   .xem-ca a, .ban-do a { font-weight: 500; box-shadow: inset 0 -0.32em 0 color-mix(in oklab, var(--lien-ket) 18%, transparent); }
   .ban-do { margin: 0.9rem 0 0; }
 
+  /* Dải Phòng kiểm định: nền đá phiến, nút vàng logo (vàng chỉ dùng trên nền tối) */
+  .phong {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem 2.5rem;
+    margin-bottom: 4rem; padding: 1.75rem 2rem; background: var(--muc); color: #e8eeec; border-radius: 12px;
+  }
+  .phong h2 { color: #fff; margin-bottom: 0.4rem; }
+  .phong p { margin: 0; max-width: 36rem; color: #b5c3c6; }
+  .phong-lk { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .nut-vang { background: var(--vang); color: var(--muc); }
+  .nut-vang:hover { background: color-mix(in oklab, var(--vang) 85%, #fff); color: var(--muc); }
+  .nut-vien { border: 1px solid rgb(255 255 255 / 0.45); color: #fff; }
+  .nut-vien:hover { border-color: #fff; color: #fff; background: rgb(255 255 255 / 0.08); }
+  :is(.nut-vang, .nut-vien):focus-visible { outline: 2px solid var(--vang); outline-offset: 3px; }
+  @media (max-width: 40rem) { .phong { padding: 1.5rem 1.25rem; } }
+
   .mo > :is(p, ul) { max-width: 40rem; }
-  .mo h2 { font-size: 1.6rem; margin: 0 0 0.5rem; }
-  .mo h2 a { color: inherit; }
-  .mo h2 a:hover { color: var(--lien-ket); }
-  .dan-nho { color: var(--phu); margin: 0 0 0.75rem; }
   /* Danh sách dạng hàng: cả hàng bấm được, rê chuột thì hàng sáng lên */
   .ds { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--ke); }
   .ds li { border-bottom: 1px solid var(--ke); }
   .ds a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 0.6rem; margin-inline: -0.6rem; color: var(--muc); border-radius: 6px; }
   .ds a:hover { background: var(--nhan); color: var(--muc); }
   .ds a:hover .ten { color: var(--lien-ket); }
-  .ten { display: grid; font-weight: 500; }
+  .ds .ten { display: grid; font-weight: 500; }
   .dem { flex-shrink: 0; padding: 0.1rem 0.6rem; font-size: 0.85rem; color: var(--phu); background: color-mix(in oklab, var(--ke) 45%, transparent); border-radius: 999px; }
+  @media (prefers-reduced-motion: reduce) { .o-khay a { transition: none; } }
 </style>

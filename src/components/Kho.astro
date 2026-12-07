@@ -180,24 +180,33 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
         <div class="thanh">
           <button type="button" class="nut nut-thu-muc" id="nut-thu-muc" aria-expanded="false" aria-controls="cay">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
-            Thư mục
+            <span class="an">Thư mục: </span><span class="nut-tm-chu" id="nut-tm-chu">{macDinh ? 'Nổi bật' : 'Tất cả đá'}</span>
+            <svg class="mui-xuong" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
           </button>
           <nav class="duong" id="duong" aria-label="Đường dẫn thư mục"><span aria-current="location">{macDinh ? 'Nổi bật' : 'Tất cả đá'}</span></nav>
           <label class="tim">
             <span class="an">Lọc đá trong kho</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="m20 20-4.5-4.5" /></svg>
-            <input type="search" id="tim" placeholder="Lọc theo tên, màu, mỏ" autocomplete="off" />
+            <input type="search" id="tim" placeholder="Tên, màu, mỏ…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-keyshortcuts="/" />
+            <kbd class="phim-tat" aria-hidden="true">/</kbd>
           </label>
-        </div>
-        <div class="thanh thanh-xem">
-          <label>Xem
-            <select id="xem">
-              <option value="luoi" selected>Lưới</option>
-              <option value="danh-sach">Danh sách</option>
-              <option value="bang">Bảng</option>
-            </select>
-          </label>
-          <label>Sắp theo
+          <div class="kieu-xem" id="kieu-xem" role="group" aria-label="Kiểu xem">
+            <button type="button" class="nut" data-xem="luoi" aria-pressed="true" title="Lưới">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1" /></svg>
+              <span class="an">Lưới</span>
+            </button>
+            <button type="button" class="nut" data-xem="danh-sach" aria-pressed="false" title="Danh sách">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="7" r="1.3" /><circle cx="5.5" cy="12" r="1.3" /><circle cx="5.5" cy="17" r="1.3" /><path d="M10 7h10M10 12h10M10 17h10" /></svg>
+              <span class="an">Danh sách</span>
+            </button>
+            <button type="button" class="nut" data-xem="bang" aria-pressed="false" title="Bảng">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5" /><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10" /></svg>
+              <span class="an">Bảng</span>
+            </button>
+          </div>
+          <label class="sap">
+            <span class="an">Sắp theo</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M14 6h7M14 11h5M14 16h3" /></svg>
             <select id="xep">
               <option value="ten">Tên</option>
               <option value="tenViet">Tên Việt</option>
@@ -207,7 +216,10 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
               <option value="ttSo">Tỷ trọng</option>
             </select>
           </label>
-          <button type="button" class="nut nut-chu" id="nut-xem-truoc" aria-pressed="true">Khung xem trước</button>
+          <button type="button" class="nut nut-xt" id="nut-xem-truoc" aria-pressed="true" title="Khung xem trước">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5" /><path d="M14 4.5v15" /><path class="xt-to" d="M14 4.5h5a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-5z" /></svg>
+            <span class="an">Khung xem trước</span>
+          </button>
         </div>
       </div>
 
@@ -303,7 +315,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
           <p class="an" id="xt-bao" aria-live="polite"></p>
         </aside>
       </div>
-      <div class="trang-thai"><span id="trang-thai" role="status">{soHien} đá{macDinh ? ' trong Nổi bật' : ''}</span><span>Kho Ngọc</span></div>
+      <div class="trang-thai"><span id="trang-thai" role="status">{soHien} đá{macDinh ? ' trong Nổi bật' : ''}</span><span class="goi-y-phim">Bấm một lần để xem nhanh, bấm đúp hoặc Enter để mở trang đá</span></div>
     </section>
   </div>
 <script type="application/json" id="du-lieu" set:html={JSON.stringify(duLieu)} />
@@ -321,7 +333,16 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const duLieu = JSON.parse($('du-lieu').textContent!) as { ds: Du[]; noiBat: string[]; mau: Record<string, string> };
   const kho = $('kho'), ul = $<HTMLUListElement>('tep'), cay = $('cay');
-  const selXem = $<HTMLSelectElement>('xem'), selXep = $<HTMLSelectElement>('xep');
+  const selXep = $<HTMLSelectElement>('xep');
+  // Kiểu xem: ba nút bật (aria-pressed), một nút bật một lúc.
+  const nhomXem = $('kieu-xem');
+  const selXem = {
+    value: 'luoi',
+    dat(v: string) {
+      this.value = v;
+      nhomXem.querySelectorAll<HTMLButtonElement>('button[data-xem]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.xem === v)));
+    },
+  };
   const tim = $<HTMLInputElement>('tim');
   const MAC_DINH = kho.dataset.macDinh ?? '';
   const hep = matchMedia('(max-width: 48rem)');
@@ -438,7 +459,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   if (!cay.querySelector(`[data-tm="${CSS.escape(st.tm)}"]`)) st.tm = '';
   st.q = (p.get('q') ?? p.get('ten') ?? '').trim();
   tim.value = st.q;
-  selXem.value = kieuXem(p.get('xem')) || kieuXem(doc('xem')) || 'luoi';
+  selXem.dat(kieuXem(p.get('xem')) || kieuXem(doc('xem')) || 'luoi');
   {
     const x = doc('xep') ?? 'ten';
     const k = x.replace(/^-/, '');
@@ -546,6 +567,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
       ngan();
       if (loai) { them(Object.assign(document.createElement('span'), { className: 'loai', textContent: loai }), true); ngan(true); }
     }
+    $('nut-tm-chu').textContent = ten; // nút Thư mục (màn hẹp) mang tên thư mục đang xem thay cho đường dẫn
     const cuoi = Object.assign(document.createElement('span'), { textContent: ten });
     cuoi.setAttribute('aria-current', 'location');
     them(cuoi);
@@ -842,7 +864,23 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   addEventListener('pageshow', () => document.querySelectorAll<HTMLElement>('[style*="view-transition-name"]').forEach((el) => (el.style.viewTransitionName = '')));
 
   tim.addEventListener('input', () => { st.q = tim.value.trim(); veDanhSach(); });
-  selXem.addEventListener('change', () => { ghi('xem', selXem.value); chuyenCanh(veDanhSach); });
+  nhomXem.addEventListener('click', (e) => {
+    const v = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-xem]')?.dataset.xem;
+    if (!v || v === selXem.value) return;
+    selXem.dat(v);
+    ghi('xem', v);
+    chuyenCanh(veDanhSach);
+  });
+  // Phím "/" (ngoài ô nhập) đưa con trỏ vào ô lọc của kho; trang kho không có ô tìm ở đầu trang.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    const t = e.target as HTMLElement;
+    if (t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]') || !tim.offsetParent) return;
+    if (document.getElementById('tim-dau')?.offsetParent) return; // trang có ô tìm đầu trang: phím thuộc ô đó
+    e.preventDefault();
+    tim.focus();
+    tim.select();
+  });
   function datXep(k: string, giam: boolean) {
     st.xep = k;
     st.giam = giam;
@@ -949,21 +987,20 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
 </script>
 
 <style>
-  /* Kho trải theo bề rộng màn hình, chỉ chừa lề 1rem mỗi bên (không bó theo .wrap 72rem như phần chữ) */
-  .trang { width: calc(100% - 2rem); margin: 0 auto 2.5rem; }
+  /* Kho lấp phần dưới đầu trang (trang /da/ toàn màn hình, Base toanMan): trang ngoài không cuộn, chỉ cây thư mục,
+     danh sách đá và khung xem trước tự cuộn. Chừa lề 1rem mỗi bên (không bó theo .wrap 72rem như phần chữ). */
+  .trang { flex: 1; min-height: 0; display: flex; width: calc(100% - 2rem); margin: 0 auto 1rem; }
   .an { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   .cua-so {
     --toi: #2b3a46; --chu-toi: #e8eeec; --phu-toi: #b5c3c6; --ke-toi: #3d4f5c; --vien-o: #788883;
-    position: relative; display: flex; flex-direction: column;
-    height: clamp(32rem, calc(100dvh - 9rem), 52rem);
+    position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column;
     background: var(--nhan); border: 1px solid var(--ke); border-radius: 12px; overflow: hidden;
     font-size: 0.9rem; line-height: 1.45;
   }
-  .dau { background: var(--nen); }
-  .thanh { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: var(--nen); border-bottom: 1px solid var(--ke); }
-  .thanh-xem { flex-wrap: wrap; gap: 0.5rem 1rem; padding-block: 0.4rem; }
-  .thanh-xem label { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--phu); }
+  .dau { flex: none; background: var(--nen); }
+  /* Một thanh công cụ: đường dẫn (co giãn), ô lọc, kiểu xem, sắp xếp, khung xem trước. Hẹp thì xuống dòng. */
+  .thanh { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: var(--nen); border-bottom: 1px solid var(--ke); }
   /* Viền ô nhập #788883: 3,6:1 trên nền trắng (--ke chỉ 1,6:1) */
   select, .tim input {
     font: inherit; color: var(--muc); background: var(--nhan); border: 1px solid var(--vien-o); border-radius: 6px; height: 2rem; padding: 0 0.5rem;
@@ -978,15 +1015,25 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   .nut[hidden] { display: none; }
   .nut:hover:not(:disabled) { background: color-mix(in oklab, var(--lien-ket) 10%, transparent); }
   .nut svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .nut-chu { border: 1px solid var(--vien-o); padding: 0 0.7rem; margin-left: auto; }
-  /* Ô tích trước chữ cho biết đang bật hay tắt; rê chuột lúc đang bật không làm nút nhạt đi như bị vô hiệu */
-  .nut-chu::before { content: ''; flex: none; width: 0.8rem; height: 0.8rem; border: 1.5px solid currentColor; border-radius: 3px; }
-  .nut-chu[aria-pressed='true'] { background: var(--muc); color: #fff; border-color: var(--muc); }
-  .nut-chu[aria-pressed='true']::before { content: '✓'; display: grid; place-items: center; font-size: 0.7rem; line-height: 1; background: #fff; color: var(--muc); border-color: #fff; }
-  .nut-chu[aria-pressed='true']:hover:not(:disabled) { background: var(--lien-ket); border-color: var(--lien-ket); }
+  /* Kiểu xem: ba nút biểu tượng liền một khối; nút đang bật nền tối. */
+  .kieu-xem { display: inline-flex; padding: 2px; gap: 2px; background: var(--nhan); border: 1px solid var(--vien-o); border-radius: 8px; }
+  .kieu-xem .nut { height: calc(2rem - 6px); min-width: calc(2rem - 2px); border-radius: 5px; color: var(--phu); }
+  .kieu-xem .nut[aria-pressed='true'] { background: var(--muc); color: #fff; }
+  .kieu-xem .nut[aria-pressed='true']:hover { background: var(--muc); }
+  .kieu-xem .nut:hover:not([aria-pressed='true']) { color: var(--muc); }
+  /* Sắp xếp: biểu tượng trong ô chọn thay cho chữ "Sắp theo" */
+  .sap { position: relative; display: inline-flex; align-items: center; }
+  .sap svg { position: absolute; left: 0.45rem; width: 1rem; height: 1rem; fill: none; stroke: var(--phu); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  .sap select { padding-left: 1.85rem; }
+  /* Khung xem trước: biểu tượng cửa sổ có ngăn phải; bật thì ngăn phải tô đặc */
+  .nut-xt { border: 1px solid var(--vien-o); }
+  .nut-xt .xt-to { fill: none; stroke: none; }
+  .nut-xt[aria-pressed='true'] { background: var(--muc); color: #fff; border-color: var(--muc); }
+  .nut-xt[aria-pressed='true'] .xt-to { fill: currentColor; }
+  .nut-xt[aria-pressed='true']:hover:not(:disabled) { background: var(--lien-ket); border-color: var(--lien-ket); }
   .nut-thu-muc { display: none; }
   .duong {
-    flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.15rem; height: 2rem; padding: 0 0.5rem;
+    flex: 1 1 12rem; min-width: 0; display: flex; align-items: center; gap: 0.15rem; height: 2rem; padding: 0 0.5rem;
     background: var(--nhan); border: 1px solid var(--ke); border-radius: 6px; overflow: hidden; white-space: nowrap;
   }
   .duong :global(button) { font: inherit; color: var(--phu); background: none; border: 0; padding: 0.1rem 0.3rem; border-radius: 4px; cursor: pointer; }
@@ -994,15 +1041,21 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   .duong :global(.loai) { padding: 0 0.3rem; color: var(--phu); }
   .duong :global([aria-current]) { padding: 0 0.3rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
   .duong :global(.ngan) { color: var(--phu); }
-  .tim { position: relative; display: flex; align-items: center; }
+  /* Ô lọc co giãn (16–20rem), chữ gợi ý luôn đủ chỗ; phím tắt "/" hiện ở mép phải khi ô trống và chưa focus */
+  .tim { position: relative; flex: 0 1 18rem; min-width: 11rem; display: flex; align-items: center; }
   .tim svg { position: absolute; left: 0.5rem; width: 1rem; height: 1rem; fill: none; stroke: var(--phu); stroke-width: 2; pointer-events: none; }
-  .tim input { width: 13rem; padding-left: 1.9rem; }
+  .tim input { width: 100%; min-width: 0; padding-left: 1.9rem; padding-right: 2rem; text-overflow: ellipsis; }
+  .phim-tat {
+    position: absolute; right: 0.45rem; display: grid; place-items: center; min-width: 1.2rem; height: 1.2rem; padding: 0 0.25rem;
+    font: 500 0.75rem/1 var(--sans); color: var(--phu); background: var(--nen); border: 1px solid var(--ke); border-radius: 4px; pointer-events: none;
+  }
+  .tim input:is(:focus, :not(:placeholder-shown)) + .phim-tat { display: none; }
 
   .than { flex: 1; min-height: 0; display: grid; grid-template-columns: 15rem minmax(0, 1fr) 19rem; }
   .khong-xem-truoc .than { grid-template-columns: 15rem minmax(0, 1fr); }
   .khong-xem-truoc .xem-truoc { display: none; }
 
-  .cay { overflow: auto; padding: 0.5rem; background: var(--nen); border-right: 1px solid var(--ke); }
+  .cay { overflow: auto; overscroll-behavior: contain; padding: 0.5rem; background: var(--nen); border-right: 1px solid var(--ke); scrollbar-width: thin; }
   .phu-cay, .dong-cay { display: none; }
   .cay-ds, .cay-ds ul { list-style: none; margin: 0; padding: 0; }
   .nhanh { margin-top: 0.35rem; }
@@ -1067,7 +1120,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   .tep[data-thu-muc='so-do']:not([data-xem='bang']) .c-cs::before { content: 'Chiết suất '; }
   .tep[data-thu-muc='so-do']:not([data-xem='bang']) .c-tt::before { content: 'Tỷ trọng '; }
 
-  .giua { position: relative; overflow: auto; background: var(--toi); color: var(--chu-toi); padding: 1rem; scrollbar-color: #5b6f7c var(--toi); }
+  .giua { position: relative; overflow: auto; overscroll-behavior: contain; background: var(--toi); color: var(--chu-toi); padding: 1rem; scrollbar-color: #5b6f7c var(--toi); }
   .trong { color: var(--phu-toi); }
   .trong p { margin: 0 0 0.75rem; }
   .trong-loi { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -1165,7 +1218,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   .co-xt[data-thu-muc='so-do'] .tep[data-xem='bang'] :is(.c-cs, .c-tt) { display: block; }
 
   /* Khung xem trước */
-  .xem-truoc { position: relative; overflow: auto; padding: 1rem; background: var(--nen); border-left: 1px solid var(--ke); }
+  .xem-truoc { position: relative; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 1rem; background: var(--nen); border-left: 1px solid var(--ke); }
   .san {
     position: relative; display: grid; place-items: center; height: 13rem; margin-bottom: 1rem; border-radius: 10px; overflow: hidden;
     background: radial-gradient(60% 55% at 50% 42%, color-mix(in oklab, var(--g, #5f8f86) 35%, #13212a), #13212a 75%);
@@ -1222,43 +1275,65 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   .xem-truoc :global(.thu-ban:hover) { border-color: var(--lien-ket); color: var(--lien-ket); }
   .xem-truoc :global(a:focus-visible) { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
 
-  .trang-thai { display: flex; justify-content: space-between; padding: 0.3rem 0.75rem; font-size: 0.78rem; color: var(--phu); background: var(--nen); border-top: 1px solid var(--ke); }
+  .trang-thai { flex: none; display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0.75rem; font-size: 0.78rem; color: var(--phu); background: var(--nen); border-top: 1px solid var(--ke); }
 
   @media (max-height: 50rem) { .san { height: 10rem; } }
   @media (max-width: 64rem) {
     .than { grid-template-columns: 13rem minmax(0, 1fr) 16rem; }
     .khong-xem-truoc .than { grid-template-columns: 13rem minmax(0, 1fr); }
   }
+  /* Máy tính bảng ngang hẹp: cây và khung xem trước gọn lại để lưới giữa còn ≥ 3 cột */
+  @media (max-width: 56rem) {
+    .than { grid-template-columns: 11rem minmax(0, 1fr) 14rem; }
+    .khong-xem-truoc .than { grid-template-columns: 11rem minmax(0, 1fr); }
+    .san { height: 9rem; }
+    .xem-truoc :global(.xt-lien-ket) { gap: 0.35rem; padding-block: 0.6rem 0.75rem; }
+    .xem-truoc :global(:is(.mo-hs, .thu-ban)) { height: 2rem; padding: 0 0.7rem; font-size: 0.8rem; }
+    .giua { padding: 0.75rem; }
+    [data-xem='bang'] .dau-cot { top: -0.75rem; margin: -0.75rem -0.75rem 0.25rem; }
+    .tep[data-xem='luoi'] { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); }
+    .tep[data-xem='luoi'] .to { --w: 4.25rem; }
+  }
   /* Màn cảm ứng (máy tính bảng): bấm là mở trang nên không có khung xem trước */
   @media (hover: none) and (pointer: coarse) {
     .than, .khong-xem-truoc .than { grid-template-columns: 13rem minmax(0, 1fr); }
-    .xem-truoc, .nut-chu { display: none; }
+    .xem-truoc, .nut-xt, .phim-tat, .goi-y-phim { display: none; }
   }
-  /* Điện thoại: kho cao theo nội dung (không cuộn lồng), thanh công cụ dính trên cùng, cây thư mục thành ngăn trượt từ trái */
+  /* Máy bàn hẹp: thanh công cụ hai hàng, ô lọc rộng hết hàng dưới cùng kiểu xem và sắp xếp */
+  @media (max-width: 64rem) {
+    .duong { flex-basis: calc(100% - 3rem); }
+    .tim { flex: 1 1 12rem; }
+  }
+  /* Điện thoại: kho vẫn lấp màn hình (trang ngoài không cuộn), danh sách cuộn bên trong; cây thư mục thành ngăn
+     trượt từ trái */
   @media (max-width: 48rem) {
-    .trang { width: calc(100% - 1rem); }
-    .cua-so { height: auto; overflow: clip; }
-    .dau { position: sticky; top: 0; z-index: 3; }
-    .nut-thu-muc { display: inline-flex; border: 1px solid var(--vien-o); }
-    .duong :global(.bo-hep) { display: none; }
+    .trang { width: calc(100% - 1rem); margin-bottom: 0.5rem; }
+    /* Hai hàng: [Thư mục: tên thư mục đang xem][kiểu xem] / [ô lọc][sắp xếp]. Đường dẫn ẩn: nút đã mang tên thư mục. */
+    .nut-thu-muc { display: inline-flex; flex: 1 1 0; min-width: 0; justify-content: flex-start; padding: 0 0.6rem; border: 1px solid var(--vien-o); background: var(--nhan); order: 1; }
+    .nut-tm-chu { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+    .nut-thu-muc .mui-xuong { margin-left: auto; flex: none; }
+    .duong { display: none; }
+    .kieu-xem { order: 2; }
+    /* Cỡ gốc của ô lọc không vừa chung hàng đầu nên luôn xuống hàng hai, cạnh ô sắp xếp rộng cố định */
+    .tim { flex: 1 1 calc(100% - 9rem); min-width: 0; order: 3; }
+    .sap { order: 4; flex: none; }
+    .sap select { width: 8.5rem; }
+    .phim-tat, .goi-y-phim { display: none; }
     /* 16px: iOS không tự phóng to khi chạm ô nhập */
     select, .tim input { font-size: 16px; }
-    /* Ô lọc xuống dòng riêng, rộng hết (đủ chỗ cho chữ gợi ý); vùng bấm 44px */
-    .thanh:first-child { flex-wrap: wrap; }
-    .tim { flex: 1 1 100%; }
-    .tim input { width: 100%; }
+    .tim input { padding-right: 0.5rem; }
     .nut, select, .tim input { height: 2.75rem; min-width: 2.75rem; }
+    .kieu-xem .nut { height: calc(2.75rem - 6px); min-width: 2.75rem; }
     .duong { height: auto; min-height: 2.75rem; padding-block: 0; }
     .duong :global(button) { min-height: 44px; padding-inline: 0.4rem; }
     .tm, .nhanh-ten, .cay-lk a { min-height: 44px; }
     .tra-so input { height: 2.75rem; font-size: 16px; }
     .dau-cot button { min-height: 44px; }
     .tep[data-xem='bang'] .o { min-height: 44px; }
-    .nut-chu, .xem-truoc { display: none; }
-    .than, .khong-xem-truoc .than { display: block; }
-    .giua { overflow: visible; }
-    [data-xem='bang'] .giua { overflow-x: auto; }
-    [data-xem='bang'] .dau-cot { position: static; }
+    .nut-xt, .xem-truoc { display: none; }
+    .than, .khong-xem-truoc .than { display: flex; flex-direction: column; }
+    .giua { flex: 1; min-height: 0; padding: 0.75rem; }
+    [data-xem='bang'] .dau-cot { top: -0.75rem; margin: -0.75rem -0.75rem 0.25rem; }
     .cay {
       position: fixed; z-index: 50; left: 0; top: 0; bottom: 0; width: min(17rem, 85%);
       translate: -100% 0; visibility: hidden; transition: translate 0.2s, visibility 0.2s; box-shadow: 8px 0 24px rgb(19 33 42 / 0.25);
@@ -1269,6 +1344,16 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     .phu-cay { position: fixed; inset: 0; z-index: 49; background: rgb(19 33 42 / 0.35); }
     .mo-cay .phu-cay { display: block; }
     .tep[data-xem='luoi'] { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); }
+  }
+  /* Điện thoại rất hẹp (≤ 360px): ô lọc một hàng riêng cho đủ chữ gợi ý */
+  @media (max-width: 22.5rem) {
+    .tim { flex-basis: 100%; }
+    .sap { flex: 1; }
+    .sap select { width: 100%; }
+  }
+  @media (max-width: 30rem) {
+    .tep[data-xem='luoi'] { grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: 0.5rem 0.25rem; }
+    .tep[data-xem='luoi'] .to { --w: 4rem; }
   }
   @media (prefers-reduced-motion: reduce) { .to, .cay { transition: none; } }
 </style>
