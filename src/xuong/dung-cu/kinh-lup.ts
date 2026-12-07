@@ -17,11 +17,12 @@ import { chonMot, h, napCss, thanhTruot } from '../quang-2d.ts';
 import { coWebGL, datMo, gonChu, nhanDa, taoBoCuc } from '../x1.ts';
 import { doNetLop, LECH_LOP } from '../../3d/da/lop-bao-the.ts';
 import type { Lup3D } from '../../3d/xuong/lup.ts';
-import { cauNhanDoi, type TrangThaiNhanDoi } from '../../3d/xuong/thuan.ts';
+import { cauNhanDoi, dauBeMat, type DauBeMat, type TrangThaiNhanDoi } from '../../3d/xuong/thuan.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
 type Truong = 'toi' | 'sang';
 const TEN_LOP = ['lớp nông', 'lớp giữa', 'lớp sâu'] as const;
+const TEN_BE_MAT: Record<DauBeMat, string> = { 'vet-xuoc': 'chuỗi vết xước', 'cho-det': 'chỗ dẹt', gon: 'gờ gợn như nếp nhăn' };
 /** Lớp giữa nét ở 50 (bao-the.ts), hai lớp kia lệch LECH_LOP. */
 const tamLop = (i: number) => 50 + LECH_LOP[i]!;
 const lopNet = (z: number) => {
@@ -47,12 +48,14 @@ function napCssLup() {
   document.head.append(h('style', { id: 'x1-lup-css', text: CSS_LUP }));
 }
 
-type ThongTinBT = { kieu: KieuBaoThe[]; catKhaiRo: boolean; chu: string[]; catKhai: string | null };
+type ThongTinBT = { kieu: KieuBaoThe[]; beMat: DauBeMat[]; catKhaiRo: boolean; chu: string[]; catKhai: string | null };
 function thongTin(d: DaGame, baoTheGoc?: string[]): ThongTinBT {
   const kd = d.kiemDinh;
   const chu = (baoTheGoc ?? kd?.baoThe ?? []).map(gonChu).filter(Boolean);
   return {
     kieu: kieuBaoThe(kd?.baoThe ?? []),
+    // Dấu bề mặt (ngọc trai): chỉ Xưởng vẽ, không vào kieuBaoThe (thuan.ts dauBeMat).
+    beMat: dauBeMat(kd?.baoThe ?? []),
     catKhaiRo: !!kd?.catKhai?.lop?.includes('ro'),
     chu,
     catKhai: kd?.catKhai?.chu ? gonChu(kd.catKhai.chu) : null,
@@ -105,7 +108,7 @@ const dungCu: DungCuXuong = {
     const daLup = (d: DaGame) => {
       const t = thongTin(d);
       // kim3Huong: tơ rutil ba hướng 0/60/120° (sapphire, hồng ngọc) như bàn thẩm định (kim3HuongCa).
-      return { ...d, baoThe: t.kieu, catKhaiRo: t.catKhaiRo, kim3Huong: kim3Huong(d.kiemDinh?.baoThe ?? []) };
+      return { ...d, baoThe: t.kieu, beMat: t.beMat, catKhaiRo: t.catKhaiRo, kim3Huong: kim3Huong(d.kiemDinh?.baoThe ?? []) };
     };
     function dungO(d: DaGame): O {
       const o = h('div', { class: 'x1-lup' });
@@ -251,7 +254,9 @@ const dungCu: DungCuXuong = {
       let cau: string;
       if (!coDa) cau = thieu.textContent ?? '';
       else if (!co3D) cau = 'Không dựng được cảnh 3D trên máy này: vùng nhìn hiện chữ bài.';
-      else if (!t.kieu.length && !t.catKhaiRo) cau = 'Bài viết tả bao thể bằng chữ nhưng không có hình để vẽ; chữ bài ở mục "Xem trích từ bài".';
+      else if (!t.kieu.length && !t.catKhaiRo && t.beMat.length) {
+        cau = `Bề mặt theo bài viết: ${t.beMat.map((x) => TEN_BE_MAT[x]).join(', ')} (hình minh hoạ). Kéo xoay đá để xem quanh viên; các ý khác của bài ở mục "Xem trích từ bài".`;
+      } else if (!t.kieu.length && !t.catKhaiRo) cau = 'Bài viết tả bao thể bằng chữ nhưng không có hình để vẽ; chữ bài ở mục "Xem trích từ bài".';
       else {
         cau = truong === 'toi' ? 'Trường tối: bao thể sáng trên nền tối.' : 'Trường sáng: bao thể thành bóng tối trên nền sáng.';
         cau += l < 0 ? ' Nét đang ở giữa hai lớp, các lớp đều nhoè.' : ` ${TEN_LOP[l].replace(/^./u, (c) => c.toLocaleUpperCase('vi'))} rõ nét, lớp khác nhoè.`;

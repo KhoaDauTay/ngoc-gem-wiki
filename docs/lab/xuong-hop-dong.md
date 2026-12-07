@@ -49,7 +49,7 @@ Không có số trong dữ liệu thì không vẽ: ghi "Bài chưa ghi … cho 
 | `goc2V` `{min, max, gan?}` (độ) | "2V …" ở hàng Quang tính, chỉ khi bài ghi lưỡng trục | 15/33 đá lưỡng trục |
 | `thuKimCuong[]` `{ten, butNhiet, butDien, tachTiep}` | Hàng của bảng bài máy thử kim cương có tên bắt đầu bằng tên đá | kim-cuong (3 hàng) |
 | `dungCu.carat` `{bai, heSo[{hinh, cachDo, heSo}], motCarat[{slug[], ten, tyTrong, theTich, duongKinh, ghiChu}]}` | Hai bảng bài `carat-kich-thuoc-va-can-nang` | 8 hình, 9 hàng |
-| `dungCu.thuKimCuong` `{bai, hang[]}` | Bảng "Đá, Bút nhiệt, Bút điện, Cách tách tiếp" bài `may-thu-kim-cuong` | 5 hàng (có moissanite, cubic zirconia không có trang đá) |
+| `dungCu.thuKimCuong` `{bai, hang[]}` | Bảng "Đá, Bút nhiệt, Bút điện, Cách tách tiếp" bài `may-thu-kim-cuong` | 6 hàng; khớp trang đá kim-cuong, moissanite, cubic-zirconia theo `ten`/`tenViet`/`tenEn` (`thuKimCuongCua`) |
 
 Quang phổ:
 - `net[]`: `kieu` `vach` (hẹp), `dai` (rộng), `tat` (tắt từ đầu tím tới `nm`); `nm`, `den?` (khoảng 680–690), `muc?` `manh` | `yeu` (yếu, mờ), `rao?` (câu "có thể", "đôi khi", "thường", "có viên": chỉ vẽ khi người dùng bật "có khi thấy").

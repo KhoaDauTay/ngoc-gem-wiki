@@ -187,7 +187,7 @@ export const DANH_MUC: ThongTinDungCu[] = [
     canDuLieu: (d) => d.thongSo.doCung != null },
   { ma: 'thu-kim-cuong', ten: 'Bút thử kim cương', nhom: 'nhin', choBiet: 'Dẫn nhiệt, dẫn điện',
     bai: bai('may-thu-kim-cuong', 'Máy thử kim cương'), can3d: false,
-    canDuLieu: (d) => d.slug === 'kim-cuong' || coTruong(d, 'thuKimCuong'), khayRieng: true },
+    canDuLieu: (d) => coTruong(d, 'thuKimCuong'), khayRieng: true },
 
   // Ánh sáng đi qua đá
   { ma: 'khuc-xa-ke', ten: 'Khúc xạ kế', nhom: 'anh-sang', choBiet: 'Chiết suất, lưỡng chiết', ...KD2, can3d: true,

@@ -157,3 +157,27 @@ test('K1: câu kết quả chỉ nói "hiện đôi" khi hình đang cho thấy;
   assert.match(cauNhanDoi({ cach: 'chu', thay: false })!, /bậc Thấp/);
   for (const t of [{ cach: 'duong', thay: true }, { cach: 'chu', thay: false }] as const) assert.doesNotMatch(cauNhanDoi(t)!, /\d/, 'không in số');
 });
+
+test('dấu bề mặt: chỉ câu nói về bề mặt; câu ngọc trai ra ba dấu; vết nứt bên trong không thành vết xước', async () => {
+  const { dauBeMat } = await import('./thuan.ts');
+  const ngocTrai = [
+    'Lớp xà cừ: xà cừ xếp thành nhiều lớp đồng tâm; ánh sáng phản xạ từ các lớp bên trong tạo độ ánh.',
+    'Dấu trên bề mặt: vết mài mòn như chuỗi vết xước, chỗ dẹt, gờ gợn như nếp nhăn. Ít và nhỏ, giấu được ở lỗ khoan hay chân gắn thì ảnh hưởng ít.',
+    'Xà cừ mỏng: thấy được nhân bên dưới lớp xà cừ, hoặc bề mặt xỉn như phấn, nghĩa là lớp xà cừ mỏng, kém ánh và kém bền.',
+  ];
+  assert.deepEqual(dauBeMat(ngocTrai).sort(), ['cho-det', 'gon', 'vet-xuoc']);
+  assert.deepEqual(dauBeMat(['Vết xước bên trong vết nứt, gợn sóng']), []);
+  assert.deepEqual(dauBeMat([]), []);
+});
+
+test('dấu bề mặt trên dữ liệu bản build: chỉ ngọc trai có, và bài ngọc trai đọc ra đủ ba dấu', async () => {
+  const { existsSync, readFileSync } = await import('node:fs');
+  const { dauBeMat } = await import('./thuan.ts');
+  const tep = new URL('../../../.vercel/output/static/phong-kiem-dinh/du-lieu-ban.json', import.meta.url);
+  if (!existsSync(tep)) return; // chưa build
+  const dl = JSON.parse(readFileSync(tep, 'utf8')) as { da: { slug: string; kiemDinh?: { baoThe: string[] } }[] };
+  const co = dl.da.filter((d) => dauBeMat(d.kiemDinh?.baoThe ?? []).length).map((d) => d.slug);
+  assert.deepEqual(co, ['ngoc-trai']);
+  const nt = dl.da.find((d) => d.slug === 'ngoc-trai')!;
+  assert.deepEqual(dauBeMat(nt.kiemDinh!.baoThe).sort(), ['cho-det', 'gon', 'vet-xuoc']);
+});

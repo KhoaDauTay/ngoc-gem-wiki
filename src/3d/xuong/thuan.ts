@@ -217,3 +217,27 @@ export function cauNhanDoi(t: TrangThaiNhanDoi | null | undefined): string | nul
   if (!t.thay) return null;
   return t.cach === 'bvh' ? 'cạnh sau hiện đôi khi đá đứng yên' : 'cạnh sau hiện đôi';
 }
+
+// ---------- Dấu bề mặt (kính lúp Xưởng, ngọc trai) ----------
+/**
+ * Dấu trên bề mặt bài ghi, kính lúp Xưởng vẽ thành hình minh hoạ trên mặt viên. Chỉ ở Xưởng: không đưa vào kieuBaoThe
+ * (ban.ts) để bàn thẩm định, hiển vi và hình bao thể của các đá khác không đổi.
+ * - 'vet-xuoc': chuỗi vết xước; 'cho-det': chỗ dẹt; 'gon': gờ gợn, nếp nhăn.
+ */
+export type DauBeMat = 'vet-xuoc' | 'cho-det' | 'gon';
+
+/**
+ * Đọc dấu bề mặt từ các câu bao thể của bài (kiemDinh.baoThe). Chỉ câu nói về bề mặt (có chữ "bề mặt") mới tính,
+ * để câu tả vết nứt bên trong không thành vết xước trên mặt. Không có câu thì rỗng.
+ */
+export function dauBeMat(chu: readonly string[]): DauBeMat[] {
+  const kq = new Set<DauBeMat>();
+  for (const c of chu) {
+    const t = c.toLocaleLowerCase('vi');
+    if (!/bề mặt/u.test(t)) continue;
+    if (/vết xước|vết trầy/u.test(t)) kq.add('vet-xuoc');
+    if (/chỗ dẹt|mặt dẹt|vết dẹt/u.test(t)) kq.add('cho-det');
+    if (/gợn|nếp nhăn/u.test(t)) kq.add('gon');
+  }
+  return [...kq];
+}

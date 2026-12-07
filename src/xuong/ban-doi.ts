@@ -11,12 +11,11 @@ export const urlBanDoi = (a: string, b: string) =>
 export const KHOA_BAN_DOI = 'ngoc-ban-doi';
 
 /**
- * Dụng cụ không vào bàn đôi. Mọi dụng cụ khác vẽ được hai đá (nc.so).
- * - thu-kim-cuong: khay mẫu riêng theo bảng của bài Máy thử kim cương; trong các đá có trang chỉ kim cương có hàng
- *   trong bảng (moissanite, cubic zirconia, kim cương tổng hợp, thuỷ tinh không có trang đá), nên không cặp nào có
- *   kết quả bút thử cho cả hai đá. Khi có trang cho các đá đó thì cho dụng cụ vẽ hai đá rồi bỏ khỏi đây.
+ * Dụng cụ không vào bàn đôi. Hiện mọi dụng cụ đều vẽ được hai đá (nc.so), nên tập rỗng.
+ * Bút thử kim cương vào bàn đôi từ 2026-12-07, khi có trang đá moissanite và cubic zirconia: kim cương, moissanite,
+ * cubic zirconia đều có hàng trong bảng bài Máy thử kim cương, mỗi cặp ra một bước "Bút thử kim cương".
  */
-export const NGOAI_BAN_DOI: ReadonlySet<string> = new Set<MaXuong>(['thu-kim-cuong']);
+export const NGOAI_BAN_DOI: ReadonlySet<string> = new Set<MaXuong>([]);
 
 /** Dấu người dùng tự bấm. Bỏ qua = không có dấu. */
 export type Dau = 'khac' | 'giong';
