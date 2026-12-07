@@ -48,6 +48,7 @@ const nhung = {
 
     <div class="xg-san">
       <div class="xg-cot-trai">
+        <div class="pl-3d" data-ban-3d hidden aria-hidden="true"></div>
         <div class="xg-nhin pl-nhin" data-vung-nhin role="group" aria-label="Bàn phân loại">
           <p class="xg-nhin-cho" data-nhin-cho>
             <img src="/xuong/phan-loai.svg" alt="" width="72" height="72" />
@@ -127,6 +128,10 @@ const nhung = {
 
 <style is:global>
   /* A: bàn có khay. Nội dung cao hơn khung vuông của trang dụng cụ nên bỏ aspect-ratio, cho cuộn dọc bình thường. */
+  /* Lớp 3D (src/3d/xuong/ban-phan-loai.ts): dải trên danh sách khay; không mở được thì ẩn, danh sách DOM vẫn đủ thao tác. */
+  .pl-3d { position: relative; height: clamp(13rem, 32vw, 17rem); margin: 0 0 0.75rem; border-radius: 10px; overflow: hidden; background: #16242d; }
+  .pl-3d[hidden] { display: none; }
+  .pl-3d canvas { display: block; }
   .pl .pl-nhin { aspect-ratio: auto; min-height: 22rem; display: block; padding: 1rem; touch-action: auto; }
   .pl .pl-nhin > .xg-nhin-cho { min-height: 20rem; display: grid; align-content: center; }
   .pl-goi-y { margin: 0 0 0.85rem; color: #d9e2e6; font-size: 0.95rem; line-height: 1.6; }
@@ -147,6 +152,13 @@ const nhung = {
   .pl-mau[aria-pressed='true'] { background: #fff; color: var(--muc); border-color: #fff; border-left-color: var(--gem, var(--muc)); }
   .pl-mau[data-da-thu]::after { content: ''; flex: none; margin-left: auto; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; opacity: 0.55; }
   .pl-mau.pl-tha { outline: 2px dashed var(--vang); outline-offset: 2px; }
+  /* Chuyển động: đổi trạng thái mẫu, dụng cụ mượt 150–200 ms; chấm "đã thử" nở ra khi vừa có. Giảm chuyển động: xuong.css tắt hết. */
+  .pl-mau { transition: background-color 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out; }
+  .pl-mau[data-da-thu]::after { animation: pl-cham-no 260ms cubic-bezier(0.2, 0.7, 0.3, 1); }
+  @keyframes pl-cham-no { from { transform: scale(0); opacity: 0; } }
+  .pl-dc { transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out; }
+  .pl-dc img { transition: transform 200ms cubic-bezier(0.2, 0.7, 0.3, 1), filter 150ms ease-out; }
+  .pl-dc[aria-pressed='true'] img { transform: translateY(-2px) rotate(-8deg); }
 
   .pl-ket { margin-top: 1rem; padding: 0.85rem 0.95rem 0.95rem; border-radius: 8px; background: rgb(255 255 255 / 0.07); border: 1px solid rgb(255 255 255 / 0.18); }
   .pl-ket[hidden] { display: none; }
@@ -193,6 +205,9 @@ const nhung = {
 
 <script>
   import { docUrl, ghiUrl, ganOChonDa, urlXuong, type DaChon } from '../../../xuong/khung';
+  import { hoat } from '../../../xuong/phan-cap';
+  import { moLop3D, nenMo3D } from '../../../3d/xuong/ban-mo';
+  import type { BanPhanLoai3D } from '../../../3d/xuong/ban-phan-loai';
   import { tenDayDu } from '../../../ten-da';
   import { napDuLieuBoSung } from '../../../xuong/nap';
   import { THEO_MA } from '../../../xuong/hop-dong';
@@ -223,6 +238,20 @@ const nhung = {
   let duLieu: DuLieuXuong | null = null;
   let ban: KhayBan[] = [];
   let theoId = new Map<string, MauKhay>();
+
+  // ---------- Lớp 3D (tải lười, chỉ khi máy hợp; không có thì danh sách khay DOM là đủ) ----------
+  const khung3D = $<HTMLElement>('[data-ban-3d]')!;
+  const ve3D = (b: BanPhanLoai3D | null) => {
+    if (!b || !duLieu || !ban.length) return;
+    b.datBan(ban.map((k) => ({ ma: k.ma, ten: k.ten, mau: k.mau.map((m) => ({ id: m.id, slugDa: m.slugDa })) })), duLieu.theoSlug);
+    if (mauChon) b.chon(mauChon);
+  };
+  const ban3D = nenMo3D()
+    ? moLop3D<BanPhanLoai3D>(khung3D, (khiLoi) => import('../../../3d/xuong/ban-phan-loai').then((m) => m.taoBanPhanLoai(khung3D, {
+      khiLoi,
+      khiCham: (id) => nhin.querySelector<HTMLButtonElement>(`[data-mau="${CSS.escape(id)}"]`)?.click(),
+    })), ve3D)
+    : () => null;
 
   // Ô đã thử, theo đá: "hang|idMau". Chỉ là bảng của người dùng, không phải điểm.
   const KHOA = 'xuong-phan-loai';
@@ -348,6 +377,7 @@ const nhung = {
     nodes.push(lk);
     ketEl.replaceChildren(...nodes);
     ketEl.hidden = false;
+    hoat(ketEl, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 260);
     thay.textContent = `${TEN_HANG.get(h)}, khay ${khay.ten.toLocaleLowerCase('vi')}, ${m.ten}: ${tomO(kq, 160)}`;
   }
 
@@ -410,6 +440,7 @@ const nhung = {
     danhDauThu();
     const m = theoId.get(mauChon);
     if (m) veKet(h, m);
+    ban3D()?.chon(mauChon);
     ketEl?.scrollIntoView({ block: 'nearest' });
   });
   nutXoa.addEventListener('click', () => {
@@ -418,8 +449,40 @@ const nhung = {
     luuThu(da, daThu);
     danhDauThu();
     veBang();
+    hoat(bangEl, [{ opacity: 0 }, { opacity: 1 }], 200);
     thay.textContent = 'Đã xoá bảng.';
   });
+
+  // ---------- Chuyển động ----------
+  /** Icon dụng cụ bay từ giá xuống mẫu (bỏ khi giảm chuyển động hoặc một trong hai đầu ngoài màn hình). */
+  function bay(h: HangDungCu, toi: HTMLElement) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const tu = nutDc.find((b) => b.dataset.dc === h)?.querySelector('img');
+    if (!tu || typeof tu.animate !== 'function') return;
+    const a = tu.getBoundingClientRect(), b = toi.getBoundingClientRect();
+    const trongMan = (r: DOMRect) => r.width > 0 && r.bottom > 0 && r.top < innerHeight;
+    if (!trongMan(a) || !trongMan(b)) return;
+    const anh = tu.cloneNode() as HTMLImageElement;
+    Object.assign(anh.style, {
+      position: 'fixed', left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, margin: '0',
+      pointerEvents: 'none', zIndex: '50', filter: 'drop-shadow(0 4px 6px rgb(0 0 0 / 0.3))',
+    });
+    anh.setAttribute('aria-hidden', 'true');
+    document.body.append(anh);
+    const dx = b.right - a.width - 10 - a.left, dy = b.top + (b.height - a.height) / 2 - a.top;
+    const an = anh.animate([
+      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+      { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 28}px) scale(1.15)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.9)`, opacity: 0 },
+    ], { duration: 340, easing: 'cubic-bezier(0.3, 0.6, 0.35, 1)' });
+    an.onfinish = an.oncancel = () => anh.remove();
+  }
+  /** Mẫu nhận dụng cụ: nhún nhẹ như vừa được đặt lên. */
+  const nhun = (el: Element | null | undefined, tre = 0) =>
+    hoat(el, [{ transform: 'none' }, { transform: 'translateY(3px) scale(0.97)', offset: 0.4 }, { transform: 'none' }], 220, tre);
+  /** Ô bảng vừa đổi: nền sáng lên rồi tắt. */
+  const sang = (el: Element | null | undefined) =>
+    hoat(el, [{ backgroundColor: 'rgb(246 240 25 / 0.45)' }, { backgroundColor: 'rgb(246 240 25 / 0)' }], 900);
 
   // ---------- Đặt dụng cụ lên mẫu ----------
   function chonDc(h: HangDungCu | null) {
@@ -427,15 +490,26 @@ const nhung = {
     for (const b of nutDc) b.setAttribute('aria-pressed', String(b.dataset.dc === h));
   }
 
-  function dat() {
+  /** tuGia = false khi người dùng đã tự kéo thả (không cho icon bay thêm lần nữa). */
+  function dat(tuGia = true) {
     if (!dc || !mauChon || !da) return;
     const m = theoId.get(mauChon);
     if (!m) return;
     const khoa = `${dc}|${m.id}`;
-    if (!daThu.has(khoa)) { daThu.add(khoa); luuThu(da, daThu); }
+    const moi = !daThu.has(khoa);
+    if (moi) { daThu.add(khoa); luuThu(da, daThu); }
     danhDauThu();
+    const nutMau = nhin.querySelector<HTMLElement>(`[data-mau="${CSS.escape(m.id)}"]`);
+    if (tuGia && nutMau) bay(dc, nutMau);
+    nhun(nutMau, tuGia ? 260 : 0);
+    ban3D()?.dat(dc, m.id);
     veKet(dc, m);
     veBang();
+    const o = bangEl.querySelector<HTMLElement>(`[data-o-dc="${dc}"][data-o-mau="${CSS.escape(m.id)}"]`)?.closest('li');
+    if (o) {
+      if (moi) hoat(o, [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 240);
+      sang(o);
+    }
     const khay = ban.find((k) => k.ma === m.khay)!;
     ghiDoXuong({
       tro: 'phan-loai', dungCu: dc, da,
@@ -464,6 +538,7 @@ const nhung = {
     if (!b) return;
     mauChon = b.dataset.mau!;
     danhDauThu();
+    if (!dc) ban3D()?.chon(mauChon);
     if (dc) dat();
     else thay.textContent = `Đã chọn mẫu ${theoId.get(mauChon)?.ten ?? ''}. Chọn một dụng cụ để đặt lên.`;
   });
@@ -488,7 +563,7 @@ const nhung = {
     e.preventDefault();
     chonDc(h);
     mauChon = b.dataset.mau!;
-    dat();
+    dat(false);
   });
 
   // ---------- Đá ----------
@@ -511,6 +586,11 @@ const nhung = {
       thay.textContent = '';
       veBan();
       veBang();
+      ve3D(ban3D());
+      // Đá khác lên bàn: các khay mờ dần hiện, lệch nhau 40 ms; bảng mờ dần theo.
+      nhin.querySelectorAll('.pl-khay').forEach((k, i) =>
+        hoat(k, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 260, i * 40));
+      hoat(bangEl, [{ opacity: 0 }, { opacity: 1 }], 240);
     } catch (err) {
       console.error(err);
       if (lan === da) choChu('Không tải được', 'Kiểm tra mạng rồi tải lại trang.');

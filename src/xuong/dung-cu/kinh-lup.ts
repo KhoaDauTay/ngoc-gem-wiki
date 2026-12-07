@@ -32,7 +32,8 @@ const CSS_LUP = `
 .x1-lup-luoi[data-hai][data-ngang]{grid-template-rows:minmax(0,1fr);grid-template-columns:repeat(2,minmax(0,1fr))}
 .x1-lup{position:relative;min-width:0;min-height:0;overflow:hidden}
 .x1-lup-mat{position:absolute;inset:0;-webkit-mask-image:radial-gradient(circle closest-side,#000 97%,transparent 100%);mask-image:radial-gradient(circle closest-side,#000 97%,transparent 100%)}
-.x1-lup::after{content:'';position:absolute;left:50%;top:50%;width:min(100%,100cqh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),inset 0 0 28px 6px rgba(0,0,0,.65);pointer-events:none}
+.x1-lup::after{content:'';position:absolute;left:50%;top:50%;width:min(100%,100cqh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle closest-side,transparent 70%,rgba(0,0,0,.28) 86%,rgba(0,0,0,.82) 97%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28),inset 0 0 0 4px rgba(0,0,0,.55);pointer-events:none}
+.x1-lup:has(>.x1-lup-mat[data-khung-kinh])::after{background:radial-gradient(circle closest-side,transparent 78%,rgba(0,0,0,.22) 90%,transparent 100%)}
 .x1-lup{container-type:size}
 .x1-lup-chu{position:absolute;inset:0;overflow:auto;margin:0;padding:1rem 1.1rem;color:#e6edf0;font-size:.92rem;line-height:1.6}
 .x1-lup-chu ul{margin:.3rem 0 0;padding-left:1.1rem}
@@ -88,7 +89,7 @@ const dungCu: DungCuXuong = {
     ro.observe(luoi);
     const chuA = h('div', { class: 'x1-lup-chu' });
     bc.mat.append(chuA);
-    const goiY = h('p', { class: 'x1-goi-y', text: 'Kéo ngang để xoay đá' });
+    const goiY = h('p', { class: 'x1-goi-y', text: 'Kéo ngang để xoay đá, rê chuột để dời đèn bút' });
     bc.san.append(goiY);
 
     type O = { d: DaGame; o: HTMLElement; mat: HTMLElement; nhan: ReturnType<typeof nhanDa>; l3: Lup3D | null };

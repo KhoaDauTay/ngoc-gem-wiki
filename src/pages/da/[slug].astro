@@ -245,10 +245,10 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
                   : d.nhomLink ? <>{d.chuTruoc}<a href={`/nhom/${d.nhomLink.id}/`}>{d.chuLink}</a>{d.chuSau}</>
                   : d.thuatNgu ? <>{d.chuTruoc}<a href={`/thuat-ngu/${d.thuatNgu.id}/`}>{d.chuLink}</a>{d.chuSau}</>
                   : d.ten}
-                {d.trang && <a class="nut-so-sanh" href={`/so-sanh/?a=${entry.id}&b=${d.trang.id}`} aria-label={`So sánh ${data.ten} với ${d.trang.ten}`}>So sánh</a>}
-                {d.nhomLink && <small class="xem-nhom">Xem nhóm {d.nhomLink.ten}</small>}
-              </dt>
-              <dd>{d.cachPhanBiet}</dd>
+                {d.trang && <a class="nut-so-sanh" href={`/so-sanh/?a=${entry.id}&b=${d.trang.id}`} aria-label={`So sánh ${data.ten} với ${d.trang.ten}`} data-pagefind-ignore>So sánh</a>}
+                {d.nhomLink && <small class="xem-nhom" data-pagefind-ignore>Xem nhóm {d.nhomLink.ten}</small>}
+              {' '}</dt>
+              <dd>{d.cachPhanBiet}{' '}</dd>
             </>
           ))}</dl>
         </section>

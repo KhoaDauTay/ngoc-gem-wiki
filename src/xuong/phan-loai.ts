@@ -198,7 +198,9 @@ export function dungBan(d: DaGame, theoSlug: ReadonlyMap<string, DaGame>, khongD
     // Đá có trang: ưu tiên đá mà tên mục nhắc tới ("Tsavorite (garnet lục)…" → tsavorite).
     const dsKhac = m.daKhop.filter((s) => s !== d.slug && theoSlug.has(s));
     const thuong = m.ten.toLocaleLowerCase('vi');
-    const khac = dsKhac.find((s) => thuong.includes(theoSlug.get(s)!.ten.toLocaleLowerCase('vi'))) ?? dsKhac[0];
+    // Tên nhắc tới sớm nhất thắng: "Tsavorite (garnet lục)" → tsavorite, không phải garnet (tên chính của ngọc hồng lựu).
+    const viTri = (s: string) => thuong.indexOf(theoSlug.get(s)!.ten.toLocaleLowerCase('vi'));
+    const khac = dsKhac.filter((s) => viTri(s) >= 0).sort((x, y) => viTri(x) - viTri(y))[0] ?? dsKhac[0];
     mau.push({
       id: `dn:${i}`, ten: tenGon(m.ten), khay: ghep ? 'ghep' : 'mo-phong',
       slugDa: khac ?? d.slug, href: khac ? `/da/${khac}/` : `/da/${d.slug}/#de-nham-voi`, laDaKhac: !!khac,

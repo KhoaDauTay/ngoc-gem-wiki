@@ -78,6 +78,15 @@ const loaiTrang = (
     <Font cssVariable="--font-literata" preload={[{ weight: 500, style: 'normal' }]} />
     <title>{title}</title>
     {loaiTrang && <meta data-pagefind-filter="Loại trang[content]" content={loaiTrang} />}
+    <!-- Chuyển trang bị huỷ (quay lại từ bộ nhớ đệm, tên trùng) chỉ bỏ hiệu ứng; không để lỗi promise ra console. -->
+    <script is:inline>
+      ['pagereveal', 'pageswap'].forEach(function (ten) {
+        addEventListener(ten, function (e) {
+          var vt = e.viewTransition; if (!vt) return;
+          ['ready', 'finished', 'updateCallbackDone'].forEach(function (k) { if (vt[k] && vt[k].catch) vt[k].catch(function () {}); });
+        });
+      });
+    </script>
     <slot name="head" />
   </head>
   <body>
@@ -246,6 +255,10 @@ const loaiTrang = (
   h2, h3 { scroll-margin-top: 1.5rem; }
   dd, td { font-variant-numeric: tabular-nums; }
   main:focus { outline: none; }
+  /* Phòng kiểm định, Xưởng: kéo/bấm chuột không bôi xanh chữ, không kéo ảnh (ô nhập vẫn chọn được). */
+  .pkd, .xg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  :is(.pkd, .xg) :is(img, canvas, svg, a) { -webkit-user-drag: none; }
+  :is(.pkd, .xg) :is(input:not([type=range], [type=checkbox], [type=radio], [type=button]), textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; }
   .bo-qua { position: absolute; left: 1rem; top: -4rem; z-index: 10; padding: 0.6rem 1rem; background: var(--muc); color: #fff; border-radius: 6px; }
   .bo-qua:focus { top: 1rem; }
   .menu-chinh a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0.35rem 0.85rem; border-radius: 999px; color: var(--muc); font-weight: 500; white-space: nowrap; }

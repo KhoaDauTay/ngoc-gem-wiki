@@ -49,6 +49,8 @@ const nhung = {
       </ul>
     </nav>
 
+    <div class="pc-3d" data-ban-3d hidden aria-hidden="true"></div>
+
     <section class="pc-tram" aria-labelledby="pc-tieu-de">
       <h2 id="pc-tieu-de" data-tram-ten>Màu kim cương</h2>
       <p class="xg-bai xg-dan" data-tram-bai></p>
@@ -111,6 +113,7 @@ const nhung = {
     display: grid; gap: 0.15rem; min-height: 44px; height: 100%; box-sizing: border-box; padding: 0.6rem 0.85rem;
     background: var(--nhan); color: var(--muc); border: 1px solid var(--ke); border-radius: 8px;
   }
+  .pc-tram-nut { transition: background-color 200ms ease-out, color 200ms ease-out, border-color 200ms ease-out; }
   .pc-tram-nut:hover { background: color-mix(in oklab, var(--lien-ket) 6%, var(--nhan)); border-color: color-mix(in oklab, var(--lien-ket) 45%, var(--ke)); }
   .pc-tram-nut[aria-current='true'] { background: var(--muc); color: #fff; border-color: var(--muc); }
   .pc-tram-nut[aria-current='true'] .pc-tram-lam { color: #d9e2e6; }
@@ -120,6 +123,10 @@ const nhung = {
     .pc-tram-ds ul { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .pc-tram-lam { display: none; }
   }
+  /* Lớp 3D (src/3d/xuong/ban-phan-cap.ts): bàn sáu trạm, máy quay theo trạm đang mở. Không mở được thì ẩn. */
+  .pc-3d { position: relative; height: clamp(11.5rem, 28vw, 16rem); margin: 0 0 1rem; border-radius: 10px; overflow: hidden; background: #16242d; }
+  .pc-3d[hidden] { display: none; }
+  .pc-3d canvas { display: block; }
   .pc-tram { margin-bottom: 1.5rem; }
   .pc-tram > h2 { margin: 0 0 0.25rem; }
   .pc-tram > .xg-bai { margin-bottom: 0.75rem; }
@@ -184,9 +191,12 @@ const nhung = {
 <script>
   import { docUrl, ganOChonDa, SU_KIEN_THAY, type DaChon } from '../../../xuong/khung';
   import { napDuLieu, napDungCu } from '../../../xuong/nap';
-  import { THEO_TRAM, TRAM_RIENG, laMaTram, type MaTram, type VungTram } from '../../../xuong/phan-cap';
+  import { THEO_TRAM, TRAM, TRAM_RIENG, hoat, laMaTram, type MaTram, type VungTram } from '../../../xuong/phan-cap';
   import { ghiDoXuong } from '../../../game/luu';
   import type { MaXuong, PhienDungCu } from '../../../xuong/hop-dong';
+  import { taoTheoDoiDo } from '../../../xuong/hop-dong';
+  import { moLop3D, nenMo3D } from '../../../3d/xuong/ban-mo';
+  import type { BanPhanCap3D } from '../../../3d/xuong/ban-phan-cap';
   import type { DaGame } from '../../../game/kiem-dinh';
 
   const nd = JSON.parse(document.getElementById('pc-du-lieu')!.textContent!) as {
@@ -207,13 +217,21 @@ const nhung = {
   const KHOA_PHIEU = 'ngoc-phieu-phan-cap';
   let phieu: Record<string, string> = {};
   try { phieu = JSON.parse(sessionStorage.getItem(KHOA_PHIEU) || '{}'); } catch { phieu = {}; }
+  let phieuDaVe = false;
   function vePhieu() {
     for (const dong of document.querySelectorAll<HTMLElement>('[data-phieu-dong]')) {
       const dd = dong.querySelector<HTMLElement>('[data-phieu-chu]')!;
       const chu = phieu[dong.dataset.phieuDong!];
-      dd.textContent = chu || 'Chưa thử';
+      const moi = chu || 'Chưa thử';
+      if (phieuDaVe && dd.textContent !== moi) {
+        // Dòng vừa ghi: chữ mới nhích lên, nền dòng sáng rồi tắt.
+        hoat(dd, [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 240);
+        if (chu) hoat(dong, [{ backgroundColor: 'rgb(246 240 25 / 0.4)' }, { backgroundColor: 'rgb(246 240 25 / 0)' }], 900);
+      }
+      dd.textContent = moi;
       dd.toggleAttribute('data-trong', !chu);
     }
+    phieuDaVe = true;
   }
   $('[data-xoa-phieu]').addEventListener('click', () => {
     phieu = {};
@@ -260,6 +278,7 @@ const nhung = {
     return `/phong-kiem-dinh/xuong/phan-cap/?${p}`;
   };
 
+  let theoDoi: ReturnType<typeof taoTheoDoiDo<never>> | null = null;
   function ghi(tom: string) {
     const info = THEO_TRAM.get(tram)!;
     const tenDc = dc && (info.dungCu?.length ?? 0) > 1 ? `${nd.tenDungCu[dc] ?? dc}, ` : '';
@@ -355,6 +374,7 @@ const nhung = {
   /** lamMoi = true: đổi dụng cụ hoặc trạm, gắn lại từ đầu; false: chỉ đổi đá, dùng doiDa nếu dụng cụ có. */
   async function gan(lamMoi: boolean) {
     const so = ++lan;
+    void capNhat3D(ban3D());
     const info = THEO_TRAM.get(tram)!;
     const rieng = TRAM_RIENG[tram];
     if (rieng) { donVung(); phien = rieng(vung, ghi); return; }
@@ -367,21 +387,73 @@ const nhung = {
       const d = duLieu.theoSlug.get(da) as DaGame | undefined;
       if (!dungCu) { donVung(); choChu('Đang làm', 'Dụng cụ của trạm này chưa xong.'); return; }
       if (!d) { donVung(); choChu('Chưa có dữ liệu', 'Không tìm thấy đá này trong dữ liệu.'); return; }
-      if (!lamMoi && phien?.doiDa) { phien.doiDa(d, null); return; }
+      if (!lamMoi && phien?.doiDa) {
+        phien.doiDa(d, null);
+        hoat(nhin, [{ opacity: 0.45 }, { opacity: 1 }], 240); // đá khác lên bàn: vùng nhìn mờ rồi rõ
+        return;
+      }
       donVung();
+      // Dụng cụ khai khaiDo báo qua baoTrangThai (như trang dụng cụ); ghi khi đã đo thật, gom các lần báo liền nhau.
+      theoDoi?.huy();
+      theoDoi = dungCu.khaiDo ? taoTheoDoiDo(dungCu.khaiDo as never, ghi) : null;
+      const td = theoDoi;
       const p = await dungCu.gan(vung, {
-        da: d, so: null, duLieu, ghiDo: ghi,
+        da: d, so: null, duLieu,
+        baoTrangThai: (t, tom) => { td?.bao(t as never, tom); },
+        ghiDo: (tom) => { if (!td) ghi(tom); },
         doiDa: (slug) => { if (dsDa(tram).some((x) => x.slug === slug)) { da = slug; ghiUrl(); veKhung(); gan(false); } },
       });
       if (so !== lan) { p.huy(); return; }
       phien = p;
+      // Dụng cụ vừa bày xong thay chữ "Đang tải": vùng nhìn và núm mờ dần hiện.
+      for (const el of [nhin, vung.num]) hoat(el, [{ opacity: 0 }, { opacity: 1 }], 220);
     } catch (err) {
       console.error(err);
       if (so === lan) choChu('Không tải được', 'Kiểm tra mạng rồi tải lại trang.');
     }
   }
 
+  const tramEl = $<HTMLElement>('.pc-tram');
+  const viTri = (t: MaTram) => TRAM.findIndex((x) => x.ma === t);
+
+  // ---------- Lớp 3D (tải lười, chỉ khi máy hợp; không có thì trang như cũ) ----------
+  const khung3D = $<HTMLElement>('[data-ban-3d]');
+  /** Đá trên đế của trạm: trạm theo đá thì đá đó; Độ sạch: kim cương (trạm soi kim cương); Ngọc trai: không. */
+  const slug3D = () => {
+    const info = THEO_TRAM.get(tram)!;
+    return info.daCoDinh ?? (info.dungCu ? da : tram === 'do-sach' ? 'kim-cuong' : null);
+  };
+  /** Màu thân các hạt đang trên chuỗi (đọc từ hình hạt của trang, cùng thứ tự). */
+  const mauHat = () => [...vung.them.querySelectorAll<HTMLElement>('ul[aria-label^="Hạt trên chuỗi"] > li')]
+    .map((li) => li.querySelector('stop[offset="35%"]')?.getAttribute('stop-color') ?? '');
+  let lan3D = 0;
+  async function capNhat3D(b: BanPhanCap3D | null) {
+    if (!b) return;
+    const so = ++lan3D;
+    b.datTram(viTri(tram));
+    const s = slug3D();
+    if (!s) b.datDa(null);
+    else {
+      try {
+        const dl = await napDuLieu();
+        if (so === lan3D) b.datDa((dl.theoSlug.get(s) as DaGame | undefined) ?? null);
+      } catch { /* 3D thiếu đá, trang vẫn chạy */ }
+    }
+    b.datHat(mauHat());
+  }
+  const ban3D = nenMo3D()
+    ? moLop3D<BanPhanCap3D>(khung3D, (khiLoi) => import('../../../3d/xuong/ban-phan-cap').then((m) => m.taoBanPhanCap(khung3D, {
+      tram: TRAM.map((t) => ({ ma: t.ma, ten: t.ten })), dau: viTri(tram), khiLoi,
+      khiCham: (ma) => { if (ma !== tram) document.querySelector<HTMLAnchorElement>(`[data-tram-nut="${ma}"]`)?.click(); },
+    })), (b) => { void capNhat3D(b); })
+    : () => null;
+  new MutationObserver(() => { if (tram === 'ngoc-trai') ban3D()?.datHat(mauHat()); }).observe(vung.them, { childList: true, subtree: true });
+  nhin.addEventListener(SU_KIEN_THAY, () => ban3D()?.nhip());
+
   function chonTram(t: MaTram) {
+    // Trạm đổi: khung trạm trượt từ phía trạm mới (bên phải nếu trạm sau, bên trái nếu trạm trước).
+    const huong = Math.sign(viTri(t) - viTri(tram));
+    if (huong) hoat(tramEl, [{ opacity: 0, transform: `translateX(${huong * 24}px)` }, { opacity: 1, transform: 'none' }], 280);
     tram = t;
     da = daHopLe(t, da);
     dc = dcHopLe(t, dc);

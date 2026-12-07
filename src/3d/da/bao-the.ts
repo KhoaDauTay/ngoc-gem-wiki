@@ -63,6 +63,18 @@ export type BaoTheV14 = BaoThe3D & {
    * lớp sâu ngược chiều. Giảm chuyển động: bỏ qua. Gọi (0, 0) khi con trỏ rời khung.
    */
   datThiSai(x: number, y: number): void;
+  /**
+   * Trộn trường tối (0) ↔ trường sáng (1) liên tục, cho tween khi đổi đèn bút (Xưởng kính lúp). datTruong đặt thẳng 0/1.
+   * Chỉ đổi uniform và màu vật liệu, không biên dịch lại.
+   */
+  datTronTruong?(k: number): void;
+  /**
+   * Hướng tới đèn bút (hệ máy quay, x phải, y lên, máy nhìn −z) thay cho HUONG_DEN_BUT của trường đang chọn: đèn bút đi
+   * theo tay người dùng. null = về hướng mặc định. Vectơ không hợp lệ (NaN, dài 0) bị bỏ qua.
+   */
+  datHuongDen?(v: readonly [number, number, number] | null): void;
+  /** Nhân bán kính nhoè của lớp lệch nét (mặc định 1; kính lúp Xưởng dùng > 1 cho độ sâu trường ảnh nông kiểu 10×). */
+  datHeSoNhoe?(k: number): void;
 };
 
 /** Bán kính kim tơ (đơn vị khối) trước khi kẹp bề rộng trên màn (heSoDayKim). */
@@ -808,7 +820,7 @@ export function taoBaoThe(
     const w = Math.max(1, Math.ceil(_v2.x * TI_LE_RT_NHOE)), h = Math.max(1, Math.ceil(_v2.y * TI_LE_RT_NHOE));
     if (k.rt.width !== w || k.rt.height !== h) k.rt.setSize(w, h);
     u.uTexel.value.set(1 / w, 1 / h);
-    u.uBanKinh.value = banKinhNhoe(k.mo, _v2.y) * TI_LE_RT_NHOE; // texel của RT
+    u.uBanKinh.value = banKinhNhoe(k.mo, _v2.y) * TI_LE_RT_NHOE * heSoNhoe; // texel của RT
     // Lượt RT: không cập nhật shadow map, không xoá bộ đếm info (HUD đếm cả lượt này), nền trong suốt.
     ve.autoClear = renderer.autoClear;
     renderer.getClearColor(ve.mau);
@@ -838,6 +850,26 @@ export function taoBaoThe(
   let yawCuoi = 0;
   let moBeMat = 0;
   let thiSaiX = 0, thiSaiY = 0;
+  /** 0 = trường tối, 1 = trường sáng (giá trị giữa khi tween). */
+  let kSang = 0;
+  /** Hướng đèn bút riêng (hệ máy quay), null = theo trường. */
+  let huongRieng: [number, number, number] | null = null;
+  let heSoNhoe = 1;
+  const noiSuy = (a: number, b: number, t: number) => a + (b - a) * t;
+  /** Đặt uniform đèn bút theo kSang và hướng riêng (không cấp phát). */
+  function apDen() {
+    const k = Math.min(1, Math.max(0, kSang));
+    if (huongRieng) uc.uKimDen.value.set(huongRieng[0], huongRieng[1], huongRieng[2]);
+    else {
+      const a = HUONG_DEN_BUT.toi, b = HUONG_DEN_BUT.sang;
+      uc.uKimDen.value.set(noiSuy(a[0], b[0], k), noiSuy(a[1], b[1], k), noiSuy(a[2], b[2], k));
+      // Hai hướng không ngược nhau nên tổng không về 0; vẫn chặn độ dài nhỏ.
+      if (uc.uKimDen.value.lengthSq() < 1e-8) uc.uKimDen.value.set(b[0], b[1], b[2]);
+      else uc.uKimDen.value.normalize();
+    }
+    uc.uKimLoe.value = noiSuy(CUONG_VET_SANG.toi, CUONG_VET_SANG.sang, k);
+    uc.uSang.value = k;
+  }
   const moLop: number[] = [0, 0, 0];
   const cach: number[] = [-1, -1, -1];
   const moTheo = (tamLopNay: number) =>
@@ -910,7 +942,7 @@ export function taoBaoThe(
       const pxMoiDv = (cao / (2 * kc * Math.tan((nc.may.fov * Math.PI) / 360))) * (nc.may.zoom || 1);
       banKinhPx = BAN_KINH_KIM * tiLe * pxMoiDv;
     }
-    const sang = truong === 'sang';
+    const ks = Math.min(1, Math.max(0, kSang));
     for (const L of lop) {
       const trongRt = L.kenh >= 0;
       const s = trongRt ? TI_LE_RT_NHOE : 1; // điểm ảnh RT so với điểm ảnh màn hình
@@ -919,9 +951,9 @@ export function taoBaoThe(
       const hienKim = trongRt ? heSoHienKimRt(banKinhPx, s) : 1;
       // Lớp trong RT: nhoè lo phần "to ra"; chỉ nhạt nhẹ (ánh sáng toả ra vùng rộng hơn). Lớp vẽ thẳng: như V15.
       const nhat = trongRt ? 1 - 0.3 * L.mo : 1 - 0.8 * L.mo;
-      const to = trongRt ? 1 : 1 + 0.6 * L.mo;
+      const to = trongRt ? 1 : 1 + 0.6 * L.mo * Math.min(2, heSoNhoe);
       for (const v of L.ds) {
-        const tang = sang && v.userData.dai ? TRUONG_SANG_DAI : 1;
+        const tang = v.userData.dai ? noiSuy(1, TRUONG_SANG_DAI, ks) : 1;
         v.opacity = Math.min(1, hien * 0.95 * (v.userData.he ?? 1) * nhat * tang * (v.userData.day ? hienKim : 1));
         if (v.userData.co != null) (v as THREE.PointsMaterial).size = v.userData.co * s * (trongRt ? 1 : 1 + 1.5 * L.mo);
         const ur = urCua.get(v);
@@ -931,7 +963,7 @@ export function taoBaoThe(
         }
         if (v.userData.loe) continue; // màu loé đặt bên dưới
         const g = mauGoc.get(v);
-        if (g) (v as THREE.MeshBasicMaterial).color.copy(g).multiplyScalar(sang && !v.userData.giuMau ? TOI_TRUONG_SANG : 1);
+        if (g) (v as THREE.MeshBasicMaterial).color.copy(g).multiplyScalar(v.userData.giuMau ? 1 : noiSuy(1, TOI_TRUONG_SANG, ks));
       }
     }
     // Lớp bề mặt: không theo độ hiện bao thể (mốc mặt đá luôn tìm được), nhạt và to ra khi lệch nét.
@@ -939,13 +971,13 @@ export function taoBaoThe(
       v.opacity = 0.9 * (v.userData.he ?? 1) * (1 - 0.92 * moBeMat);
       if (v.userData.co != null) (v as THREE.PointsMaterial).size = v.userData.co * (1 + 2 * moBeMat);
       const g = mauGoc.get(v);
-      if (g) (v as THREE.MeshBasicMaterial).color.copy(g).multiplyScalar(sang ? 0.35 : 1);
+      if (g) (v as THREE.MeshBasicMaterial).color.copy(g).multiplyScalar(noiSuy(1, 0.35, ks));
     }
     if (matLoe.length) {
       const s = 0.5 + 0.5 * Math.sin(gocYaw);
       for (const v of matLoe) {
         v.color.lerpColors(LOE_A, LOE_B, s);
-        if (sang) v.color.multiplyScalar(0.3); // loé màu là hiện tượng ánh chiếu chếch: trường sáng gần như mất
+        v.color.multiplyScalar(noiSuy(1, 0.3, ks)); // loé màu là hiện tượng ánh chiếu chếch: trường sáng gần như mất
       }
     }
   }
@@ -967,9 +999,29 @@ export function taoBaoThe(
     datTam(z: number) { tam = z; datMoLop(); },
     datTruong(t: TruongSang) {
       truong = t;
-      uc.uKimDen.value.set(...HUONG_DEN_BUT[t]);
-      uc.uKimLoe.value = CUONG_VET_SANG[t];
-      uc.uSang.value = t === 'sang' ? 1 : 0;
+      kSang = t === 'sang' ? 1 : 0;
+      apDen();
+      nc.yeuCauVe();
+    },
+    datTronTruong(k: number) {
+      const m = Number.isFinite(k) ? Math.min(1, Math.max(0, k)) : truong === 'sang' ? 1 : 0;
+      if (m === kSang) return;
+      kSang = m;
+      apDen();
+      nc.yeuCauVe();
+    },
+    datHuongDen(v: readonly [number, number, number] | null) {
+      if (v == null) huongRieng = null;
+      else {
+        const l = Math.hypot(v[0], v[1], v[2]);
+        if (!Number.isFinite(l) || l < 1e-6) return;
+        huongRieng = [v[0] / l, v[1] / l, v[2] / l];
+      }
+      apDen();
+      nc.yeuCauVe();
+    },
+    datHeSoNhoe(k: number) {
+      heSoNhoe = Number.isFinite(k) && k > 0 ? Math.min(3, k) : 1;
       nc.yeuCauVe();
     },
     datThiSai(x: number, y: number) {

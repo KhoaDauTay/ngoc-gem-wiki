@@ -4,6 +4,11 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-07 — v8.5: lab không bôi chữ, 3D hai bàn, kính lúp như thật
+- **Chủ dự án báo:** kéo chuột trong lab bôi xanh chữ; bàn phân loại, phân cấp thiếu animation (và yêu cầu 3D); kính lúp giả, khó thấy hiệu ứng.
+- **Quyết định:** `.pkd, .xg` đặt `user-select: none` (ô nhập chữ vẫn chọn được), tắt kéo ảnh. Hai bàn thêm Web Animations 2D và một lớp 3D tải lười (`src/3d/xuong/ban-*.ts`): chỉ là lớp minh hoạ, thao tác vẫn qua nút DOM; không mở ở bậc Thấp, không WebGL2, giảm chuyển động, tiết kiệm dữ liệu; đứng yên không vẽ. Kính lúp Xưởng: chuyển đá sang chế độ soi (`datTruongLup`), độ sâu trường ảnh theo bậc, tween lấy nét/đổi trường ~210 ms, đèn bút theo con trỏ có đốm sáng, thị sai khi xoay (quy ước trình bày, không phải quang học thật).
+- Sửa theo lượt test Sonnet: lỗi `baoTrangThai` ở trạm màu kim cương (dùng `taoTheoDoiDo` như trang dụng cụ), thước kẹp báo "chưa chạm" khi mở, khoảng trắng cho đoạn trích Pagefind, nuốt lỗi promise của View Transition bị huỷ, mẫu "Tsavorite (garnet lục)" chọn theo tên nhắc tới sớm nhất (sau đổi tên, "garnet" là tên chính của ngọc hồng lựu).
+
 ### 2026-12-07 — v8: tên Việt ở mọi chỗ chọn đá, luyện không biết trước đáp án, trang nhóm và mỏ, đá thô, bao thể (G1–G9) và kiểm (G10)
 - **Quyết định:**
   - NC-1: khớp "Dễ nhầm với" đọc thêm `tenKhac` của đá và `tenViet`, `tenEn` của nhóm. Tên phụ xét sau mọi tên chính nên không chiếm tên chính của đá khác. Hàm thuần mới `taoKhopDeNham` trong `src/trang-da.ts`; `astro:content` nạp lười trong hàm để test node chạy được. Build v8: 98/354 `dt` không link (mốc 98). G10 thêm `nhom.tenViet` vào phép so "cùng loài" của `src/game/cau-hoi.ts` (sau đổi tên, nhóm thạch anh là "Quartz"); `tenKhac` chưa có trong `DaGame` nên `tenCua` chưa đọc, để đợt sau.

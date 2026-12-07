@@ -84,6 +84,18 @@ function hat(seed: number) {
 }
 const kep = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
+/**
+ * Chuyển động ngắn bằng Web Animations (transform/opacity, ease-out). Người dùng chọn giảm chuyển động: chỉ giữ
+ * khung opacity (150 ms), khung nào không có opacity thì bỏ hẳn. Không chạy trong Node (thiếu Element.animate).
+ */
+export function hoat(el: Element | null | undefined, kf: Keyframe[], ms = 260, tre = 0) {
+  if (!el || typeof (el as HTMLElement).animate !== 'function') return;
+  const giam = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (giam && kf.every((k) => k.opacity == null)) return;
+  const khung = giam ? kf.map((k) => ({ opacity: k.opacity ?? 1, ...(k.offset != null ? { offset: k.offset } : {}) })) : kf;
+  (el as HTMLElement).animate(khung, { duration: giam ? 150 : ms, delay: giam ? 0 : tre, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'backwards' });
+}
+
 // ---------- Mặt trên giác tròn (vẽ chung cho viên soi và sơ đồ) ----------
 function matTren(cx: number, cy: number, r: number, net: string, nen: string | null) {
   const g = s('g');
@@ -302,10 +314,18 @@ export function ganDoSach(vung: VungTram, ghi: (tom: string) => void): PhienDung
   // ----- B. Núm -----
   const id = `pc${Math.random().toString(36).slice(2, 7)}`;
   const nutMau = MAU_SACH.map((m) => {
-    const b = nut(`Mẫu ${m.ma}`, () => { mau = m; capNhat(); }, sig);
+    const b = nut(`Mẫu ${m.ma}`, () => {
+      if (mau === m) return;
+      mau = m; capNhat();
+      // Viên khác lên bàn: viên và hai sơ đồ mờ dần hiện lại.
+      for (const el of [svg, soDoMinh, soDoMau]) hoat(el, [{ opacity: 0.2 }, { opacity: 1 }], 240);
+    }, sig);
     return b;
   });
-  const nutLup = nut('Cầm kính lúp 10×', () => { lup = !lup; capNhat(); }, sig);
+  const nutLup = nut('Cầm kính lúp 10×', () => {
+    lup = !lup; capNhat();
+    if (lup) for (const el of [kinh, vanhKinh]) hoat(el, [{ opacity: 0 }, { opacity: 1 }], 200);
+  }, sig);
   const tNet = truot(`${id}-net`, 'Lấy nét', 0, 2, 1, net);
   tNet.inp.addEventListener('input', () => { net = Number(tNet.inp.value) as 0 | 1 | 2; capNhat(); }, sig);
   vung.num.replaceChildren(h('div', { class: 'pc-num' },
@@ -321,16 +341,23 @@ export function ganDoSach(vung: VungTram, ghi: (tom: string) => void): PhienDung
     'aria-label': 'Sơ đồ mặt trên của bạn. Bấm để chấm ký hiệu; hoặc dùng phím mũi tên dời dấu ngắm rồi Enter.' }) as SVGSVGElement;
   const soDoMau = s('svg', { viewBox: '0 0 200 200', class: 'pc-so-do', role: 'img' }) as SVGSVGElement;
   let cu = 0, cv = 0, ngam = false;
+  let chamLuc = -1e9; // lúc chấm gần nhất: focus của sơ đồ vẽ lại ngay sau pointerdown, vẫn phải giữ chuyển động
   const dsMinh = () => { let d = soDo.get(mau.ma); if (!d) soDo.set(mau.ma, d = []); return d; };
   function veSoDoMinh() {
     const g = s('g');
     g.append(s('rect', { x: 0, y: 0, width: 200, height: 200, fill: '#fff' }), matTren(C0, C0, CR, '#9aa6ab', null));
-    for (const m of dsMinh()) g.append(kyHieu(m.l, C0 + m.u * CR, C0 + m.v * CR));
+    let moi: SVGElement | null = null, mx = 0, my = 0;
+    for (const m of dsMinh()) { mx = C0 + m.u * CR; my = C0 + m.v * CR; moi = kyHieu(m.l, mx, my); g.append(moi); }
     if (ngam) {
       const x = C0 + cu * CR, y = C0 + cv * CR;
       g.append(s('path', { d: `M${x - 9} ${y}h6M${x + 3} ${y}h6M${x} ${y - 9}v6M${x} ${y + 3}v6`, stroke: '#0e6b5b', 'stroke-width': 1.5 }));
     }
     soDoMinh.replaceChildren(g);
+    // Ký hiệu vừa chấm: hạ từ to xuống đúng chỗ.
+    if (moi && performance.now() - chamLuc < 120) {
+      moi.style.transformOrigin = `${mx}px ${my}px`;
+      hoat(moi, [{ transform: 'scale(2)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], 220);
+    }
   }
   function veSoDoMau() {
     const lat = daLat.has(mau.ma);
@@ -350,6 +377,7 @@ export function ganDoSach(vung: VungTram, ghi: (tom: string) => void): PhienDung
   function cham(u: number, v: number) {
     if (Math.hypot(u, v) > 1) return;
     dsMinh().push({ l: loaiChon, u, v });
+    chamLuc = performance.now();
     capNhat();
   }
   soDoMinh.addEventListener('pointerdown', (e) => {
@@ -383,6 +411,8 @@ export function ganDoSach(vung: VungTram, ghi: (tom: string) => void): PhienDung
       ghi(`mẫu ${mau.ma} (${mau.cap}), bạn chấm ${dsMinh().length}, sơ đồ mẫu có ${mau.dd.length} đặc điểm`);
     }
     capNhat();
+    // Lật tờ sơ đồ mẫu: co ngang rồi mở ra.
+    hoat(soDoMau, [{ transform: 'scaleX(0.08)', opacity: 0.4 }, { transform: 'scaleX(1)', opacity: 1 }], 300);
   }, sig);
   const chuMau = h('p', { class: 'pc-ghi', 'aria-live': 'polite' });
   vung.them.replaceChildren(h('section', { class: 'pc-them', 'aria-label': 'Sơ đồ bao thể' },
@@ -577,6 +607,7 @@ export function ganNgocTrai(vung: VungTram, ghi: (tom: string) => void): PhienDu
     const b = h('button', { type: 'button', class: 'xg-nut xg-nut-nho pc-nut-nhan' },
       h('span', {}, `Mẫu ${m.ma}`), h('small', {}, `Độ ánh ${DO_ANH[m.anh].ten}`), h('small', {}, `Bề mặt ${BE_MAT_NT[m.mat]}`));
     b.addEventListener('click', () => {
+      if (mau !== m) hoat(svg, [{ opacity: 0.2 }, { opacity: 1 }], 240);
       mau = m; capNhat();
       tomMau = `mẫu ${m.ma} (độ ánh ${DO_ANH[m.anh].ten}, bề mặt ${BE_MAT_NT[m.mat]})`;
       if (daXoay) gui();
@@ -597,7 +628,8 @@ export function ganNgocTrai(vung: VungTram, ghi: (tom: string) => void): PhienDu
   const svgChuoi = s('svg', { viewBox: '0 0 400 90', class: 'pc-chuoi', role: 'img', 'aria-label': 'Chuỗi đang xâu' }) as SVGSVGElement;
   const dsChuoi = h('ul', { class: 'pc-hat-ds', 'aria-label': 'Hạt trên chuỗi, bấm để gỡ' });
   const dsKhay = h('ul', { class: 'pc-hat-ds', 'aria-label': 'Khay hạt, bấm để xâu' });
-  const nutNen = nut('Nền tối', () => { nenToi = !nenToi; capNhat(); }, sig);
+  const nutNen = nut('Nền tối', () => { nenToi = !nenToi; capNhat(); hoat(svgChuoi, [{ opacity: 0.4 }, { opacity: 1 }], 220); }, sig);
+  let vuaXau = false;
   const nutGo = nut('Gỡ hết', () => { chuoi.length = 0; tomChuoi = ''; capNhat(); }, sig);
   const chuChuoi = h('p', { class: 'pc-ghi' });
   const TOI_DA = 9;
@@ -616,7 +648,10 @@ export function ganNgocTrai(vung: VungTram, ghi: (tom: string) => void): PhienDu
       const t = n === 1 ? 0.5 : 0.5 + (i - (n - 1) / 2) * (1 / (TOI_DA + 1));
       const x = 8 + t * 384, y = 30 + 4 * 31 * t * (1 - t);
       const hh = KHAY[k];
-      g.append(s('defs', {}, gradNgoc(`${id}-s${i}`, hh.than, hh.sac, false)), s('circle', { cx: x, cy: y, r: hh.r * 1.15, fill: `url(#${id}-s${i})` }));
+      const c = s('circle', { cx: x, cy: y, r: hh.r * 1.15, fill: `url(#${id}-s${i})` });
+      g.append(s('defs', {}, gradNgoc(`${id}-s${i}`, hh.than, hh.sac, false)), c);
+      // Hạt vừa xâu: rơi xuống dây.
+      if (vuaXau && i === n - 1) hoat(c, [{ transform: 'translateY(-22px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 280);
     });
     if (!n) g.append(s('text', { x: 200, y: 52, 'text-anchor': 'middle', 'font-size': 19, fill: nenToi ? '#d9e2e6' : '#52646b' }, 'Chưa có hạt nào'));
     svgChuoi.replaceChildren(g);
@@ -626,7 +661,7 @@ export function ganNgocTrai(vung: VungTram, ghi: (tom: string) => void): PhienDu
       const b = h('button', { type: 'button', class: 'pc-hat', 'aria-label': `Hạt ${k + 1}` }, hatSvg(k, 'k'));
       b.disabled = chuoi.includes(k) || chuoi.length >= TOI_DA;
       b.addEventListener('click', () => {
-        chuoi.push(k); tomChuoi = `chuỗi ${chuoi.length} hạt`; capNhat(); if (chuoi.length >= 3) gui();
+        chuoi.push(k); vuaXau = true; tomChuoi = `chuỗi ${chuoi.length} hạt`; capNhat(); if (chuoi.length >= 3) gui();
         const tiep = dsKhay.querySelector<HTMLButtonElement>('button:not(:disabled)');
         tiep?.focus();
       }, sig);
@@ -635,8 +670,11 @@ export function ganNgocTrai(vung: VungTram, ghi: (tom: string) => void): PhienDu
     dsChuoi.replaceChildren(...chuoi.map((k, i) => {
       const b = h('button', { type: 'button', class: 'pc-hat', 'aria-label': `Gỡ hạt ${k + 1}, vị trí ${i + 1}` }, hatSvg(k, 'c'));
       b.addEventListener('click', () => { chuoi.splice(i, 1); tomChuoi = chuoi.length ? `chuỗi ${chuoi.length} hạt` : ''; capNhat(); }, sig);
-      return h('li', {}, b);
+      const li = h('li', {}, b);
+      if (vuaXau && i === chuoi.length - 1) hoat(li, [{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], 220);
+      return li;
     }));
+    vuaXau = false;
   }
   vung.them.replaceChildren(h('section', { class: 'pc-them', 'aria-label': 'Ghép chuỗi' },
     h('h3', {}, 'Ghép chuỗi'),

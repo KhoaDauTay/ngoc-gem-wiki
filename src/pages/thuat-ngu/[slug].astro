@@ -59,7 +59,7 @@ const moTa = data.dinhNghia.length > 155 ? `${data.dinhNghia.slice(0, 152).trimE
   <div class="wrap">
     <nav class="ve" aria-label="Đường dẫn"><a href="/thuat-ngu/">Thuật ngữ</a>{tenNhom && <span> / {tenNhom}</span>}</nav>
     <article data-pagefind-body>
-      <h1>{data.ten}{data.tenEn && <span class="en ten-kh" lang="en">{data.tenEn}</span>}</h1>
+      <h1>{data.ten}{data.tenEn && <>{' '}<span class="en ten-kh" lang="en">{data.tenEn}</span></>}</h1>
       <p class="dn">{data.dinhNghia}</p>
 
       {dungCu && (

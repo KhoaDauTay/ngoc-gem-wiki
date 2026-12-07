@@ -96,7 +96,7 @@ const dungCu: DungCuXuong = {
     const khungHinh = tao('div', { tabindex: '0', 'aria-label': 'Thước kẹp. Mũi tên trái phải để đóng mở má kẹp, Enter để ghi.' });
     const docSoMan = tao('p', { class: 'xd-an' });
     // Số cân đứng / nhảy hiện ở dòng "Bạn đang thấy" của trang (aria-live ở đó).
-    new MutationObserver(() => { if (docSoMan.textContent) baoThay(vung.nhin, docSoMan.textContent); })
+    new MutationObserver(() => { baoThay(vung.nhin, docSoMan.textContent || 'Má kẹp chưa chạm đá.'); })
       .observe(docSoMan, { childList: true, characterData: true, subtree: true });
     const nhin = tao('div', { class: 'xd-nhin' }, khungHinh, docSoMan);
     khungHinh.addEventListener('keydown', (e) => {

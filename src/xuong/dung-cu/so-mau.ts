@@ -187,7 +187,7 @@ const dungCu: DungCuXuong = {
       // Ô so sát: mẫu trái, viên đá, mẫu phải.
       const oSo = (cx: number, i: number | null, nhan: string) => {
         if (i == null || i < 0 || i > 22) {
-          o.append(s('text', { x: cx, y: 100, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa6ab' }, 'hết hàng mẫu'));
+          o.append(s('text', { x: cx, y: 134, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa6ab' }, 'hết hàng mẫu'));
           return;
         }
         o.append(kimCuongUp(cx, 130, 80, mauKc(i)));
@@ -211,7 +211,7 @@ const dungCu: DungCuXuong = {
       hangMau.append(
         s('line', { x1: xv, y1: 196, x2: xv, y2: 258, stroke: '#0e6b5b', 'stroke-width': 1.5, 'stroke-dasharray': '3 2' }),
         up ? kimCuongUp(xv, 214, 12, mauKc(mauVien)) : giacNgua(xv, 207, 7, mauKc(mauVien, 0.45), false),
-        s('text', { x: Math.min(330, Math.max(30, xv)), y: 276, 'text-anchor': 'middle', 'font-size': 10, fill: '#0e6b5b' }, 'kéo viên đá'),
+        s('text', { x: Math.min(316, Math.max(44, xv)), y: 276, 'text-anchor': 'middle', 'font-size': 10, fill: '#0e6b5b' }, 'kéo viên đá'),
       );
       o.append(hangMau);
       svg.replaceChildren(o);
