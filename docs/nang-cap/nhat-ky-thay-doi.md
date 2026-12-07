@@ -46,6 +46,15 @@ Tất cả lên `main` ngày 2026-12-07. Bản deploy v8.6 chưa được xem l�
   - Tsavorite không còn bị nhận nhầm là Garnet;
   - khoảng trắng trong thẻ đá và tiêu đề thuật ngữ.
 
+## Sau v8.6
+- **Bàn phân loại dễ dùng hơn:**
+  - kết quả hiện ngay dưới mẫu vừa đo, có mũi nhọn chỉ lên mẫu, không dồn xuống cuối bàn;
+  - bấm mẫu khi chưa cầm dụng cụ: lời nhắc cũng hiện ngay dưới mẫu;
+  - màn rộng: cột dụng cụ dính đầu màn khi cuộn qua các khay;
+  - điện thoại: dụng cụ thành dải nút cuộn ngang dính đầu màn;
+  - sửa lỗi có sẵn: vùng khay ở điện thoại bị cắt chiều cao;
+  - link "Mở đèn UV" giữ đúng chữ hoa.
+
 ## v8.6 (322f1c9)
 - **Tìm kiếm:**
   - đoạn trích không còn lộ chữ bỏ dấu;

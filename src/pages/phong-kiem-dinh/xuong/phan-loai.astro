@@ -134,7 +134,9 @@ const nhung = {
   /* Điện thoại: khung cao hơn, bàn tự xếp khay hai hàng (ban-phan-loai.ts) để khay và nhãn đủ to để đọc, để chạm. */
   @media (max-width: 40rem) { .pl-3d { height: clamp(17.5rem, 80vw, 21rem); } }
   .pl-3d canvas { display: block; }
-  .pl .pl-nhin { aspect-ratio: auto; min-height: 22rem; display: block; padding: 1rem; touch-action: auto; }
+  .pl .pl-nhin { aspect-ratio: auto; min-height: 22rem; display: block; padding: 1rem; touch-action: auto; max-height: none; overflow: visible; }
+  /* Kết quả đã hiện ngay dưới mẫu: dòng tóm tắt chỉ còn cho trình đọc màn hình (aria-live). */
+  .pl .xg-thay[data-ket] { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .pl .pl-nhin > .xg-nhin-cho { min-height: 20rem; display: grid; align-content: center; }
   .pl-goi-y { margin: 0 0 0.85rem; color: #d9e2e6; font-size: 0.95rem; line-height: 1.6; }
   .pl-khay-ds { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
@@ -162,11 +164,15 @@ const nhung = {
   .pl-dc img { transition: transform 200ms cubic-bezier(0.2, 0.7, 0.3, 1), filter 150ms ease-out; }
   .pl-dc[aria-pressed='true'] img { transform: translateY(-2px) rotate(-8deg); }
 
-  .pl-ket { margin-top: 1rem; padding: 0.85rem 0.95rem 0.95rem; border-radius: 8px; background: rgb(255 255 255 / 0.07); border: 1px solid rgb(255 255 255 / 0.18); }
+  /* Kết quả nằm ngay dưới mẫu vừa đo, có mũi nhọn chỉ lên mẫu. */
+  .pl-ket { position: relative; margin-top: 0.5rem; padding: 0.75rem 0.85rem 0.8rem; border-radius: 8px; background: rgb(255 255 255 / 0.07); border: 1px solid rgb(255 255 255 / 0.18); }
+  .pl-ket::before { content: ''; position: absolute; top: -7px; left: 1.1rem; width: 12px; height: 12px; background: #2f3d48; border-left: 1px solid rgb(255 255 255 / 0.18); border-top: 1px solid rgb(255 255 255 / 0.18); transform: rotate(45deg); }
+  .pl-ket { background: #2f3d48; }
   .pl-ket[hidden] { display: none; }
-  .pl-ket h3 { margin: 0 0 0.4rem; font: 500 1.05rem/1.35 var(--serif); color: #fff; display: flex; gap: 0.6rem; align-items: center; }
-  .pl-ket h3 img { width: 32px; height: 32px; flex: none; filter: invert(1) opacity(0.85); }
+  .pl-ket h3 { margin: 0 0 0.4rem; font: 500 1rem/1.35 var(--serif); color: #fff; display: flex; gap: 0.6rem; align-items: center; }
+  .pl-ket h3 img { width: 28px; height: 28px; flex: none; filter: invert(1) opacity(0.85); }
   .pl-ket ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; line-height: 1.6; color: #e8eef0; }
+  .pl-ket-nhac { margin: 0; color: #e8eef0; line-height: 1.55; }
   .pl-ket-kieu { margin: 0 0 0.35rem; color: #fff; font-weight: 500; }
   .pl-ket-lab { margin: 0.5rem 0 0; font-size: 0.88rem; line-height: 1.55; color: #c3d0d5; }
   .pl-ket-link { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0.5rem 0 0; }
@@ -178,6 +184,22 @@ const nhung = {
   .pl-dc { width: 100%; justify-content: flex-start; }
   .pl-dc img { width: 28px; height: 28px; flex: none; }
   .pl-dc[aria-pressed='true'] img { filter: invert(1); }
+  /* Giá dụng cụ luôn trong tầm tay khi cuộn qua các khay.
+     Màn rộng: cột phải dính đầu màn. Màn hẹp: giá thành một dải nút cuộn ngang, dính đầu màn, nằm trên bàn. */
+  @media (min-width: 64rem) {
+    .pl .xg-cot-phai { position: sticky; top: 0.75rem; }
+  }
+  @media (max-width: 63.99rem) {
+    .pl .xg-cot-phai { display: contents; }
+    .pl .xg-num {
+      order: -1; position: sticky; top: 0; z-index: 4; padding: 0.5rem 0.6rem;
+      border-radius: 0 0 10px 10px; box-shadow: 0 6px 8px -6px rgb(19 33 42 / 0.35);
+    }
+    .pl .xg-num h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .pl .pl-gia { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+    .pl .pl-gia li { flex: none; scroll-snap-align: start; }
+    .pl .pl-dc { width: auto; white-space: nowrap; }
+  }
 
   .pl-visao ul { margin: 0.25rem 0 0.6rem; padding-left: 1.1rem; display: grid; gap: 0.3rem; }
   .pl-visao p, .pl-visao li { font-size: 0.92rem; line-height: 1.6; }
@@ -228,8 +250,6 @@ const nhung = {
   const linkDa = $<HTMLAnchorElement>('[data-link-da]');
   const nutDc = [...document.querySelectorAll<HTMLButtonElement>('[data-dc]')];
 
-  const gapVs = $<HTMLDetailsElement>('[data-visao-gap]')!;
-  if (matchMedia('(min-width: 64rem)').matches) gapVs.open = true;
 
   // ---------- Trạng thái ----------
   const url = docUrl();
@@ -325,9 +345,10 @@ const nhung = {
       li.append(h, tao('p', undefined, k.laGi), mds);
       ds.append(li);
     }
+    // Kết quả hiện ngay dưới mẫu vừa đo (veKet chuyển khối này vào dòng của mẫu), không dồn xuống cuối bàn.
     ketEl = tao('div', 'pl-ket');
     ketEl.hidden = true;
-    nhin.replaceChildren(goiY, ds, ketEl);
+    nhin.replaceChildren(goiY, ds);
     danhDauThu();
   }
 
@@ -373,14 +394,29 @@ const nhung = {
     const mo = urlMo(h, m);
     if (mo) {
       const dTen = duLieu?.theoSlug.get(m.slugDa)?.ten ?? '';
-      lk.append(link(mo, `Mở ${TEN_HANG.get(h)!.toLocaleLowerCase('vi')} với ${dTen.toLocaleLowerCase('vi')}`));
+      const tenDc = TEN_HANG.get(h)!;
+      lk.append(link(mo, `Mở ${tenDc[0].toLocaleLowerCase('vi') + tenDc.slice(1)} với ${dTen.toLocaleLowerCase('vi')}`));
     }
     lk.append(link(khay.bai.href, `Đọc bài ${khay.bai.ten}`));
     nodes.push(lk);
     ketEl.replaceChildren(...nodes);
+    const dong = nhin.querySelector<HTMLElement>(`[data-mau="${CSS.escape(m.id)}"]`)?.closest('li');
+    if (dong && ketEl.parentElement !== dong) dong.append(ketEl);
     ketEl.hidden = false;
+    hienTrongMan(ketEl);
     hoat(ketEl, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 260);
+    thay.dataset.ket = '';
     thay.textContent = `${TEN_HANG.get(h)}, khay ${khay.ten.toLocaleLowerCase('vi')}, ${m.ten}: ${tomO(kq, 160)}`;
+  }
+
+  /** Kết quả nằm ngoài màn (vd. bấm mẫu trên lớp 3D phía trên): cuộn vừa đủ để thấy. */
+  function hienTrongMan(el: HTMLElement) {
+    requestAnimationFrame(() => {
+      const r = el.getBoundingClientRect();
+      if (r.top >= 0 && r.bottom <= innerHeight) return;
+      const nhe = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ block: 'nearest', behavior: nhe ? 'auto' : 'smooth' });
+    });
   }
 
   // ---------- Bảng ----------
@@ -443,7 +479,6 @@ const nhung = {
     const m = theoId.get(mauChon);
     if (m) veKet(h, m);
     ban3D()?.chon(mauChon);
-    ketEl?.scrollIntoView({ block: 'nearest' });
   });
   nutXoa.addEventListener('click', () => {
     if (!da) return;
@@ -452,7 +487,7 @@ const nhung = {
     danhDauThu();
     veBang();
     hoat(bangEl, [{ opacity: 0 }, { opacity: 1 }], 200);
-    thay.textContent = 'Đã xoá bảng.';
+    delete thay.dataset.ket; thay.textContent = 'Đã xoá bảng.';
   });
 
   // ---------- Chuyển động ----------
@@ -527,7 +562,7 @@ const nhung = {
       const bat = dc !== h;
       chonDc(bat ? h : null);
       if (bat && mauChon) dat();
-      else if (bat) thay.textContent = `Đang cầm ${TEN_HANG.get(h)!.toLocaleLowerCase('vi')}. Chạm một mẫu trên khay.`;
+      else if (bat) { delete thay.dataset.ket; thay.textContent = `Đang cầm ${TEN_HANG.get(h)!.toLocaleLowerCase('vi')}. Chạm một mẫu trên khay.`; }
     });
     b.addEventListener('dragstart', (e) => {
       e.dataTransfer?.setData('text/plain', b.dataset.dc!);
@@ -542,7 +577,15 @@ const nhung = {
     danhDauThu();
     if (!dc) ban3D()?.chon(mauChon);
     if (dc) dat();
-    else thay.textContent = `Đã chọn mẫu ${theoId.get(mauChon)?.ten ?? ''}. Chọn một dụng cụ để đặt lên.`;
+    else {
+      // Chưa cầm dụng cụ: nhắc ngay dưới mẫu, không ở cuối bàn.
+      const tenDc = matchMedia('(min-width: 64rem)').matches ? 'Chọn một dụng cụ ở cột bên phải để đặt lên mẫu này.' : 'Chọn một dụng cụ ở dải trên cùng để đặt lên mẫu này.';
+      ketEl.replaceChildren(tao('p', 'pl-ket-nhac', tenDc));
+      b.closest('li')?.append(ketEl);
+      ketEl.hidden = false;
+      thay.dataset.ket = '';
+      thay.textContent = `Đã chọn mẫu ${theoId.get(mauChon)?.ten ?? ''}. ${tenDc}`;
+    }
   });
   // Kéo thả bằng chuột (bàn phím và cảm ứng dùng chạm: chọn dụng cụ rồi chọn mẫu).
   let thaTren: HTMLElement | null = null;
