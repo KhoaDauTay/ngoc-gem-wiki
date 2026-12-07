@@ -4,6 +4,9 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-07 — Chủ dự án đổi: bỏ "Saphia"
+- Bỏ tên "Saphia" khỏi `tenKhac` của sapphire và bỏ dòng nguồn VnExpress (bài nói về đeo đá chữa bệnh, không đủ làm nguồn). Sapphire còn "Lam ngọc", "Xa-phia". Tiêu chí PD-1 "grep saphia ≥ 1" bỏ.
+
 ### 2026-12-07 — v7: tên ở chợ, Đọc tiếp, luyện mỏ, mắt mèo, số đầu trang (G1–G9) và kiểm (G10)
 - **Quyết định:**
   - PD-1: Wikipedia tiếng Việt dùng làm nguồn cho tên gọi, không dùng cho số liệu. Tên ở chợ: jadeite gồm Phỉ thuý, Ngọc thạch cứng, Ngọc cẩm thạch (khối lưu ý thêm: "đá cẩm thạch" là đá hoa xanh, hay dùng làm jade giả); sapphire gồm Lam ngọc, Xa-phia, Saphia; mã não gồm Agat, A-gát (G10 thêm theo câu đầu bài Wikipedia tiếng Việt "Mã não"); hồng ngọc và ngọc lam để trống vì không có nguồn ("Huyết bồ câu" là tên loại màu, không phải tên khác; "đá Thổ Nhĩ Kỳ" chỉ là nghĩa gốc của chữ turquoise). "Saphia" chỉ thấy trên báo (VnExpress, bài nói về đeo đá chữa bệnh); G10 giữ tên này, dòng nguồn ghi rõ "(cách viết "saphia")", vì đây là cách người mua gõ. Muốn bỏ thì xoá cả tên và dòng nguồn VnExpress trong `sapphire.mdoc`. `ChiMucTen` thêm bản tách dấu cách cho tên có gạch nối ("Xa phia"), rồi bản bỏ dấu như v6. Dòng "Còn gọi" bỏ tên trùng `ten`/`tenEn`.

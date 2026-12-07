@@ -67,7 +67,6 @@ cmd /c rmdir "$wt\node_modules"; git worktree remove --force $wt; git push -q or
 ### Chờ chủ dự án xem
 - **Tên loài của 3 ảnh Thư viện** `chua-ro-tinh-the-hong-tren-da-me`, `chua-ro-vien-giac-cat-oval-xanh-vang`, `chua-ro-cum-tinh-the-vang` (dùng ở `mau-sac-da-quy.mdoc`): có tên thì sửa `ten`/`nhom`, rồi bỏ "(chưa xác định loài)" khỏi chú thích.
 - **Nguồn quang phổ, UV còn thiếu** (v7 NC-3): quang phổ ở larimar, musgravite, obsidian, uvarovite; UV ở charoite, uvarovite, thạch anh khói. Cần sách in (Liddicoat *Handbook of Gem Identification*, Webster *Gems*, Henn & Milisenda *Gemmological Tables*) hoặc PDF G&G Summer 1997 Gem News, Spring 2001 Lab Notes cho musgravite. nβ của andalusite, iolite: số nguồn nằm ngoài dải chiết suất của bài.
-- **"Saphia"** trong tên khác của sapphire chỉ có nguồn là một bài báo (VnExpress); muốn bỏ thì xoá cả tên và dòng nguồn.
 - Hiệu ứng **bọt khí ở cân thuỷ tĩnh** (mẫu 0,03–0,06 ct).
 - **Chữ viết tắt O, Y, G, V** ở sổ màu (so màu): có đủ rõ cho người mới không.
 - **Dữ liệu mỏng** ở Xưởng: kính quang phổ chỉ 29/51 đá có số nm; Chelsea chỉ 7 đá; thử kim cương dùng khay 7 đá riêng.
