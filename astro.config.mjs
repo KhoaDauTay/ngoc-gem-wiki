@@ -100,15 +100,15 @@ const TRAN_MOT_TEP = 700 * 1024; // chunk three (~600 KB) lọt; keystatic-page 
 // trong đó JSON dữ liệu game ~1,25 MB và lớn dần theo số đá.
 const TRAN_TONG = 4 * 1024 * 1024;
 
+/** Chunk chỉ nạp khi URL có cờ thử (?hauky=pp, ?mayquay=cc, ?debug=gui): không precache, kẻo mọi người chơi tải về. */
+const CHUNK_THEO_CO = /_astro\/(?:hau-ky-pp|may-quay-cc|go-loi|lil-gui|stats-gl)[.-]/;
+
 /**
  * Lọc danh sách precache: tệp /_astro chỉ giữ cái các trang HTML trong danh sách thực sự nạp (thẻ trong HTML,
  * url() trong CSS, import tĩnh/động trong JS), để chunk của Keystatic hay của trang khác không lọt vào.
  * Đổi `x/index.html` thành `x/` cho khớp URL thật của site (luôn có / cuối).
  * @param {{ url: string, revision: string | null, size: number }[]} ds
  */
-/** Chunk chỉ nạp khi URL có cờ thử (?hauky=pp, ?mayquay=cc, ?debug=gui): không precache, kẻo mọi người chơi tải về. */
-const CHUNK_THEO_CO = /_astro\/(?:hau-ky-pp|may-quay-cc|go-loi|lil-gui|stats-gl)[.-]/;
-
 async function locPrecache(ds) {
   if (!thuMucTinh) throw new Error('PWA: chưa biết thư mục build (hook của ngoc-cau-hinh-vercel phải chạy trước)');
   const coTrongDs = new Set(ds.map((e) => e.url));
