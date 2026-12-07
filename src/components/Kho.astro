@@ -717,10 +717,15 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     if (dl.childElementCount) nd.append(dl);
     const moTa = chuO(t.li, 'mo-ta');
     if (moTa) nd.append(Object.assign(document.createElement('p'), { className: 'xt-mo-ta', textContent: moTa }));
+    // Việc phụ (thử trên bàn, trong Xưởng): hai chip nhỏ nằm trong nội dung, không dính đáy để khỏi che phần đọc.
+    const thu = Object.assign(document.createElement('p'), { className: 'xt-thu' });
+    thu.append(Object.assign(document.createElement('span'), { textContent: 'Thử với viên này' }));
+    if (t.thu) thu.append(Object.assign(document.createElement('a'), { href: t.thu, textContent: 'Bàn thẩm định' }));
+    thu.append(Object.assign(document.createElement('a'), { href: `/phong-kiem-dinh/xuong/?da=${encodeURIComponent(t.id)}`, textContent: 'Xưởng dụng cụ' }));
+    nd.append(thu);
+    // Việc chính: một nút dính đáy khung, rộng hết khung, luôn thấy.
     const lk = Object.assign(document.createElement('p'), { className: 'xt-lien-ket' });
     lk.append(Object.assign(document.createElement('a'), { className: 'mo-hs', href: t.a.href, textContent: `Mở trang ${t.ten}` }));
-    if (t.thu) lk.append(Object.assign(document.createElement('a'), { className: 'thu-ban', href: t.thu, textContent: 'Đặt lên bàn thẩm định' }));
-    lk.append(Object.assign(document.createElement('a'), { className: 'thu-ban', href: `/phong-kiem-dinh/xuong/?da=${encodeURIComponent(t.id)}`, textContent: 'Thử trong Xưởng' }));
     nd.append(lk);
     $('xt-noi-dung').replaceChildren(nd);
     if (bao) $('xt-bao').textContent = `Xem trước ${t.ten}. ${tomTat.join('. ')}`;
@@ -1258,21 +1263,24 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   .xem-truoc :global(dt) { color: var(--phu); }
   .xem-truoc :global(dd) { margin: 0; font-variant-numeric: tabular-nums; }
   .xem-truoc :global(.xt-mo-ta) { margin: 0 0 1rem; font-size: 0.85rem; color: var(--phu); }
-  .xem-truoc :global(.mo-hs) {
-    display: inline-flex; align-items: center; height: 2.25rem; padding: 0 1rem; border-radius: 6px;
-    background: var(--muc); color: #fff; font-weight: 500;
-  }
-  .xem-truoc :global(.mo-hs:hover) { background: var(--lien-ket); color: #fff; }
-  /* Hai nút chính dính đáy khung: luôn thấy, không phải cuộn trong khung */
-  .xem-truoc :global(.xt-lien-ket) {
-    position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 0.5rem;
-    margin: 0 -1rem -1rem; padding: 0.75rem 1rem 1rem; background: var(--nen); border-top: 1px solid var(--ke);
-  }
-  .xem-truoc :global(.thu-ban) {
-    display: inline-flex; align-items: center; height: 2.25rem; padding: 0 1rem; border-radius: 6px;
+  /* Thử với viên này: dòng chữ nhỏ + hai chip, đọc như một ý phụ sau mô tả */
+  .xem-truoc :global(.xt-thu) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.4rem; margin: 0 0 1rem; font-size: 0.82rem; }
+  .xem-truoc :global(.xt-thu span) { flex-basis: 100%; color: var(--phu); }
+  .xem-truoc :global(.xt-thu a) {
+    display: inline-flex; align-items: center; min-height: 1.9rem; padding: 0 0.75rem; border-radius: 999px;
     border: 1px solid var(--vien-o); background: var(--nhan); color: var(--muc); font-weight: 500;
   }
-  .xem-truoc :global(.thu-ban:hover) { border-color: var(--lien-ket); color: var(--lien-ket); }
+  .xem-truoc :global(.xt-thu a:hover) { border-color: var(--lien-ket); color: var(--lien-ket); }
+  /* Một nút chính dính đáy khung, rộng hết khung: luôn thấy mà chỉ chiếm một hàng mỏng */
+  .xem-truoc :global(.xt-lien-ket) {
+    position: sticky; bottom: 0; z-index: 1; display: flex;
+    margin: 0 -1rem -1rem; padding: 0.6rem 1rem 0.75rem; background: var(--nen); border-top: 1px solid var(--ke);
+  }
+  .xem-truoc :global(.mo-hs) {
+    flex: 1; display: inline-flex; align-items: center; justify-content: center; min-width: 0; height: 2.25rem; padding: 0 1rem;
+    border-radius: 6px; background: var(--muc); color: #fff; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .xem-truoc :global(.mo-hs:hover) { background: var(--lien-ket); color: #fff; }
   .xem-truoc :global(a:focus-visible) { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
 
   .trang-thai { flex: none; display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0.75rem; font-size: 0.78rem; color: var(--phu); background: var(--nen); border-top: 1px solid var(--ke); }
@@ -1287,8 +1295,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     .than { grid-template-columns: 11rem minmax(0, 1fr) 14rem; }
     .khong-xem-truoc .than { grid-template-columns: 11rem minmax(0, 1fr); }
     .san { height: 9rem; }
-    .xem-truoc :global(.xt-lien-ket) { gap: 0.35rem; padding-block: 0.6rem 0.75rem; }
-    .xem-truoc :global(:is(.mo-hs, .thu-ban)) { height: 2rem; padding: 0 0.7rem; font-size: 0.8rem; }
+    .xem-truoc :global(.mo-hs) { height: 2rem; font-size: 0.85rem; }
     .giua { padding: 0.75rem; }
     [data-xem='bang'] .dau-cot { top: -0.75rem; margin: -0.75rem -0.75rem 0.25rem; }
     .tep[data-xem='luoi'] { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); }
