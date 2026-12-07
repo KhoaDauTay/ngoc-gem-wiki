@@ -4,7 +4,27 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
-### 2026-12-07 — Đợt C: PWA chơi offline (@vite-pwa/astro 2.0.5, nhánh thử, chưa vào main)
+### 2026-12-07 — Làm các việc trong HANDOFF "Việc cần làm (cho phiên sau)" (chủ dự án: "làm hết", xong thì push main)
+- **Việc 1, "Page already revealed":** đã kiểm trên Chrome thật (bản chạy thật): chuyển trang có view transition (`pageswap` có `viewTransition`), console không có lỗi này. Lỗi chỉ do khung trình duyệt kiểm thử không vẽ khung hình. **Giữ** `@view-transition` cả site, không thu hẹp.
+- **Việc 2 (góp ý game) và việc 3 (xoá localStorage cũ):** không làm. Việc 2 chờ chủ dự án chơi thử. Việc 3 có điều kiện "sau vài tuần IndexedDB chạy không lỗi" mà IndexedDB mới lên hôm nay, và xoá là không đảo ngược được.
+- **Việc 4, Đợt C:**
+  - **three 0.181 → 0.187 (vào main).** Ở r187 PMREM là cube texture có mipmap (`isPMREMTexture`), không còn atlas `CubeUVReflectionMapping`; shader khúc xạ BVH đổi `sampler2D` + `textureCubeUV` sang `samplerCube` + `textureLod` (`ENVMAP_MAX_LOD`), khúc xạ giả đổi `ENVMAP_TYPE_CUBE_UV` sang `ENVMAP_TYPE_PMREM` (nếu không đổi, shader không lỗi mà âm thầm mất ánh môi trường). Dòng khuếch tán trong `RE_Direct_Physical` đổi thành `irradiance * diffuseBRDF * ( 1.0 - F )`: chỗ neo quấn sáng và ánh xuyên bán trong (`vat-lieu-da.ts`) đặt thành hằng `DONG_KHUECH_TAN` (khuc-xa-gia.ts), test 3D-Đ8 kiểm chỗ neo còn trong chunk. Các `#include` được vá đều còn trong template r187. So ảnh với bản thật trên Chrome: kim cương bậc Cao, ruby bậc Vừa, Kho, Xưởng (kính lúp, hiển vi, chất lỏng nặng) giống nhau, không lỗi shader (cảnh báo `f_kxgDi` có từ trước).
+  - **PWA (vào main)**, chi tiết ở mục PWA ngay dưới.
+  - **postprocessing, camera-controls: chỉ bản thử, nhánh `dot-c-thu`** (sau cờ `?hauky=pp`, `?mayquay=cc`, mục riêng nằm trong nhánh đó). Kế hoạch ghi "đo rồi mới quyết" và FPS trong khung trình duyệt kiểm thử không đáng tin; chưa đo trên điện thoại thật nên không gộp.
+  - **Motion: không cài.** Kế hoạch ghi "chỉ khi có nhu cầu cụ thể"; chưa có.
+- **Việc 5, khoảng trống:**
+  - Bao thể: thêm cho 10/17 đá có nguồn mở được (charoite, lapis-lazuli, malachite, mắt hổ, ngọc bích nephrite, jadeite, ngọc lam, ngọc trai, sinhalite, sphalerite). Còn hematite, pyrite, uvarovite, jet, onyx, chrysocolla, variscite: chưa có nguồn nói về đặc điểm bên trong. Ngọc trai không có bảng nên ghi ở mục "Bao thể và bề mặt": game đọc được, kính lúp Xưởng chưa.
+  - Hồ sơ mẫu vật cho mẫu của ca: dòng sổ của mẫu nằm trong bản ghi ca của sổ Lịch sử (`dongSo`), chỉ ghi sau khi đóng dấu, chỉ ca thường và làm lại; trang hồ sơ có phần "mẫu đã kiểm trong ca" theo đá. Không ghi vào `ngoc-ho-so` (một viên một lúc, không có luật gộp, sẽ đè hồ sơ Xưởng đang mở và lẫn hai viên). Không ghi gì trước khi đóng dấu vì sẽ lộ đáp án.
+  - Bàn đôi: thêm thử độ cứng và hộp so màu, dùng đường "So với…" sẵn có của dụng cụ (một bộ điều khiển, hai đá). Hộp so màu dùng chung tông và độ bão hoà, mỗi đá chỉ khác sắc lấy từ bài (bài chỉ ghi tên màu). Bút thử kim cương để ngoài (`NGOAI_BAN_DOI`): trong các đá có trang chỉ kim cương có kết quả trong bài. Hệ quả: số bước bàn đôi dịch đi, link `?buoc=` cũ có thể mở dụng cụ khác.
+  - Lỗi kéo sợi chỉ khúc xạ kế: thử kéo trong thị kính và thanh trượt ở Xưởng (tourmaline), không tái hiện được; không sửa mò.
+  - Ảnh mẫu 3D để so: đã chụp so bản thật và three 0.187 (mục Đợt C ở trên); chưa lưu thành bộ ảnh tham chiếu trong repo.
+- **Việc 6:**
+  - Nghi vấn "Chưa rõ": cả năm dòng trong `nghi-van-xac-minh.md` đã có trạng thái "Đã sửa" từ phiên trước, không còn treo.
+  - Đa sắc theo trục: iolite, topaz theo Handbook of Mineralogy (topaz chỉ ở lát dày, đúng như nguồn); tourmaline vốn đã có. Nhân đôi cạnh giác: diopside (Gemology Project, so với spodumene); tourmaline vốn đã có; kunzite chưa thấy nguồn nào nói, không ghi.
+  - Cơ chế V17–V18: rà theo câu hỏi "có thêm phán đúng/sai, điểm, cửa qua chặng, hạng, huy hiệu không"; bảng giữ/bỏ ở `docs/game/co-che-moi.md` mục 7. Làm K1 (cạnh sau hiện đôi ở kính lúp Xưởng mọi bậc, chỉ đá bài ghi), K2 (chiếu ngang riêng ở kính hiển vi), K3 (một lọ chất lỏng nặng cho cả lô đá của mỏ, link ở trang mỏ, chỉ mỏ có ≥ 3 đá có tỷ trọng). Bỏ K4 (phép lab nâng cao: giá trị thấp).
+- **Việc 7 (dọn ổ F:):** của chủ dự án, máy khác.
+
+### 2026-12-07 — Đợt C: PWA chơi offline (@vite-pwa/astro 2.0.5; làm trên nhánh, đã gộp vào main cùng ngày)
 - **Cập nhật bản mới:** `registerType: 'prompt'`, không `autoUpdate`. autoUpdate tự tải lại mọi tab khi có SW mới, cắt ngang ca chơi đang dở; designer lưu bài là Vercel build lại nên chuyện này xảy ra thường xuyên. Hộp "Có bản mới" + "Tải lại" ở góc dưới trái (Base.astro), có nút đóng; trang mở lâu thì mỗi giờ hỏi lại.
 - **Không kẹt nội dung cũ:** chỉ precache "vỏ" Phòng kiểm định (HTML + JSON dữ liệu của `/phong-kiem-dinh/**` trừ Xưởng, `/ngoai-tuyen/`, JS/CSS/font các trang đó nạp). Mọi trang khác network-first: có mạng là bản mới nhất, không cần bấm gì; mất mạng thì bản đã xem; chưa xem thì `/ngoai-tuyen/`. Chờ mạng tối đa 5 s rồi mới lấy bản lưu (mạng rất chậm có thể thấy bản cũ một lần, bản lưu vẫn được cập nhật khi mạng về).
 - **Loại trừ:** `/keystatic`, `/api/*`, `/pagefind/*` không khớp luật nào nên request đi thẳng ra mạng, không lưu. `navigateFallback: null` (plugin mặc định trả trang chủ cho mọi điều hướng, kể cả callback OAuth). Pagefind không cache cả kiểu network-first: tìm kiếm offline chỉ được một phần chỉ mục, dễ gây hiểu nhầm.

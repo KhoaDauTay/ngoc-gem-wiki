@@ -346,6 +346,10 @@ export const GLSL_BAN_TRONG = /* glsl */ `
 }
 `;
 
+/** Dòng khuếch tán trực tiếp trong RE_Direct_Physical của three r187 (lights_physical_pars_fragment): chỗ neo của
+ *  quấn sáng (vat-lieu-da.ts) và ánh xuyên bán trong. Nâng three thì kiểm lại (hinh-tho.test.ts, 3D-Đ8). */
+export const DONG_KHUECH_TAN = 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );';
+
 /** Hạng ánh xuyên sau (thêm vào RE_Direct_Physical cạnh dòng wrap): max(dot(−N, L), 0) · (1 − t/cao). */
 export const GLSL_BAN_TRONG_XUYEN =
   'reflectedLight.directDiffuse += uBtXuyen * gBtMong * saturate( - dot( geometryNormal, directLight.direction ) ) * directLight.color * BRDF_Lambert( material.diffuseColor );';

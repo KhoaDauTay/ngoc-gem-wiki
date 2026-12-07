@@ -37,7 +37,7 @@ import type { BoLerp } from '../nen/hoat-canh';
 import type { TruongSang } from './lop-bao-the';
 import { dispersionTuBG } from './tan-sac';
 import { ganHieuUng, type HieuUngVatLieu } from './hieu-ung';
-import { GLSL_BAN_TRONG_XUYEN, IOR_VE_KHI_THIEU, maTruong, mauHapThu, taoBanTrong, taoKhucXaGia } from './khuc-xa-gia';
+import { DONG_KHUECH_TAN, GLSL_BAN_TRONG_XUYEN, IOR_VE_KHI_THIEU, maTruong, mauHapThu, taoBanTrong, taoKhucXaGia } from './khuc-xa-gia';
 import { CAB } from './hinh';
 import { taoLuotPhanCuc, type LuotPhanCuc } from './phan-cuc-da';
 import type { KhucXaBvh } from './khuc-xa-bvh';
@@ -266,14 +266,14 @@ export function taoVatLieuDaDongBo(ts: ThongSoDa, khoi: KhoiDa, nc?: NguCanh): V
       coBt = !!bt?.va(s);
       if (!kxgBo) kxg?.va(s);
       if (vaWrap) {
-        // Quấn sáng phần khuếch tán: max(0,(N·L+w)/(1+w)) thay N·L (sửa đúng một dòng của RE_Direct_Physical, three r181);
-        // phần phản xạ gương giữ nguyên. Không tìm thấy dòng (three đổi) thì bỏ qua, không hỏng shader.
+        // Quấn sáng phần khuếch tán: max(0,(N·L+w)/(1+w)) thay N·L (sửa đúng một dòng của RE_Direct_Physical, three r187:
+        // DONG_KHUECH_TAN); phần phản xạ gương giữ nguyên. Không tìm thấy dòng (three đổi) thì bỏ qua, không hỏng shader.
         s.fragmentShader = s.fragmentShader.replace(
           '#include <lights_physical_pars_fragment>',
           `#define DA_WRAP ${WRAP.toFixed(2)}
 ` + THREE.ShaderChunk.lights_physical_pars_fragment.replace(
-            'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
-            'reflectedLight.directDiffuse += saturate( ( dot( geometryNormal, directLight.direction ) + DA_WRAP ) / ( 1.0 + DA_WRAP ) ) * directLight.color * BRDF_Lambert( material.diffuseColor );'
+            DONG_KHUECH_TAN,
+            'reflectedLight.directDiffuse += saturate( ( dot( geometryNormal, directLight.direction ) + DA_WRAP ) / ( 1.0 + DA_WRAP ) ) * directLight.color * diffuseBRDF * ( 1.0 - F );'
               + (coBt ? `\n  ${GLSL_BAN_TRONG_XUYEN}` : ''),
           ),
         );

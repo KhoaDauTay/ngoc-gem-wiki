@@ -177,8 +177,9 @@ test('3D-Đ8: vá bán trong bám chunk của three, chặn NaN, bậc Thấp ch
   assert.match(s.fragmentShader, /diffuseColor\.rgb \*= btF;/);
   assert.match(GLSL_BAN_TRONG, /floatBitsToUint\( btF \)/);
   assert.match(GLSL_BAN_TRONG, /sqrt\( max\( 1\.0 - btR \* btR, 0\.0 \) \)/);
-  // Hạng ánh xuyên gắn cạnh dòng khuếch tán mà vat-lieu-da.ts thay (three r181).
-  assert.ok(THREE.ShaderChunk.lights_physical_pars_fragment.includes('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );'));
+  // Hạng ánh xuyên gắn cạnh dòng khuếch tán mà vat-lieu-da.ts thay (three r187): chỗ neo phải còn trong chunk.
+  const { DONG_KHUECH_TAN } = await import('./khuc-xa-gia.ts');
+  assert.ok(THREE.ShaderChunk.lights_physical_pars_fragment.includes(DONG_KHUECH_TAN));
   assert.match(GLSL_BAN_TRONG_XUYEN, /gBtMong/);
   bt.datBac(true);
   assert.equal(bt.u.uBtBeer.value, 0);
