@@ -14,6 +14,7 @@ Người đăng bài là **designer, không viết code** → mọi nội dung p
 - Cần 4 biến môi trường (trong `.env` local, đã gitignore, và trên Vercel): `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET`, `KEYSTATIC_SECRET`, `PUBLIC_KEYSTATIC_GITHUB_APP_SLUG`. Không bao giờ commit `.env`.
 - `npm run dev` → site http://localhost:4321, soạn bài http://127.0.0.1:4321/keystatic (đăng nhập GitHub).
 - `npm run kiem` (`scripts/kiem-noi-dung.mjs`) kiểm tham chiếu mà Zod không thấy (slug, ảnh, mã thuật ngữ, link nội bộ). Chạy trước `build` và **chặn build khi có lỗi**; `dev` chạy với `--khong-chan` (chỉ in).
+- `npm run kiem-ks` (`scripts/kiem-keystatic.mjs`, chạy tay, khoảng nửa phút) mở mọi bài `.mdoc` bằng bộ đọc thân bài của Keystatic: bắt lỗi build không thấy mà trang soạn bài báo (vd. "tag has unexpected children"). Khối `{% chuThich %}` phải để nội dung ở dòng riêng; viết liền một dòng thì Keystatic không mở được bài (`kiem` chặn).
 - `npm run quet` (`scripts/quet-lien-ket.mjs`) quét link/neo nội bộ trong `.vercel/output/static`, chạy sau `npm run build` (không dùng dev server: dev có thể trả bản cũ).
 - `npm run kieu` (`astro check`, cần `typescript`, `@astrojs/check`, `@types/node`, `@types/three` khớp bản three) kiểm kiểu toàn dự án; chạy tay, không gắn vào build. Hiện 0 lỗi, giữ như vậy.
 - `node scripts/kiem-nhan-num.mjs` kiểm nhãn núm Xưởng (range/nút thiếu nhãn, `aria-pressed`); `node scripts/kiem-tuong-phan.mjs [--tat-ca]` in tỉ số tương phản WCAG của token và 109 màu đá. Cả hai chỉ in, không chặn build.
