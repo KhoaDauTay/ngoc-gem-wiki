@@ -220,6 +220,11 @@ function kiemThanBai(file, than, lechDong) {
     else if (XUONG.get(ma)) baoCanhBao(file, dongCua(m.index), `{% thuDungCu ma="${ma}" %}: dụng cụ còn "Sắp có", nút chưa hiện.`, 'thuDungCu sắp có');
     if (da !== undefined && !DA.has(da)) baoLoi(file, dongCua(m.index), `{% thuDungCu da="${da}" %}: không có đá này.`);
   }
+  // Khối bọc (chuThich) viết liền một dòng: site build vẫn được, nhưng Keystatic báo "tag has unexpected children"
+  // và không mở được bài để soạn. Thẻ mở phải đứng riêng một dòng, nội dung ở dòng sau.
+  for (const m of than.matchAll(/^\{%\s*chuThich\b[^%]*%\}[ \t]*\S/gm)) {
+    baoLoi(file, dongCua(m.index), '{% chuThich %}: nội dung phải xuống dòng sau thẻ mở (và thẻ đóng đứng riêng một dòng), nếu không Keystatic không mở được bài.');
+  }
   kiemLink(file, than, than, lechDong, 'Link trong thân bài');
   for (const m of than.matchAll(/(?:\]\(|=["'])(\/images\/[^)\s"']+)/g)) {
     kiemFileAnh(file, dongCua(m.index), m[1], 'Ảnh trong thân bài');

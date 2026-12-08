@@ -11,6 +11,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "kiem": "node scripts/kiem-noi-dung.mjs",
+    "kiem-ks": "node scripts/kiem-keystatic.mjs",
     "quet": "node scripts/quet-lien-ket.mjs",
     "kieu": "astro check --minimumSeverity error"
   },
