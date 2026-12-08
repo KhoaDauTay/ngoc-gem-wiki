@@ -1,6 +1,6 @@
 # Bàn giao cho phiên làm việc mới
 
-Cập nhật: 2026-12-06, nhánh `main`. Đọc theo thứ tự: file này (mục 5 trước) → `CLAUDE.md` → `decision.md` (mục đầu) → `docs/3d/hinh-trong-dung-cu/ke-hoach.md` (việc đang làm) → `docs/lab/ke-hoach.md` → `docs/phien-ban/README.md`.
+Cập nhật: 2026-12-08, nhánh `main`. Đọc theo thứ tự: file này (mục 5 trước) → `CLAUDE.md` → `decision.md` (mục đầu) → `docs/3d/hinh-trong-dung-cu/ke-hoach.md` (việc đang làm) → `docs/lab/ke-hoach.md` → `docs/phien-ban/README.md`.
 
 ## 1. Dự án và người dùng
 
@@ -41,7 +41,7 @@ cmd /c rmdir "$wt\node_modules"; git worktree remove --force $wt; git push -q or
 - Dev server: lần đầu import động `three` Vite tối ưu lại dep và tự tải lại trang (lỗi 504 "Outdated Optimize Dep" là bình thường).
 - Đo bố cục 320px chỉ đúng khi Browser pane đang hiện.
 
-## 5. Trạng thái hiện tại (cập nhật 2026-12-07)
+## 5. Trạng thái hiện tại (cập nhật 2026-12-08)
 
 **Làm thẳng trên `main`.** V15 đã lên (squash PR #1, `dbf4fd4`). Chỉ tách nhánh khi có việc song song không đụng nhau. Nhánh cũ `v15-dang-lam` không dùng nữa.
 
@@ -54,6 +54,7 @@ cmd /c rmdir "$wt\node_modules"; git worktree remove --force $wt; git push -q or
 ### Đã xong (đã commit, `main`, đã deploy)
 Mới nhất trước. Chi tiết ở `docs/nang-cap/nhat-ky-thay-doi.md` và `decision.md`.
 - **2026-12-08, bao thể pyrite, uvarovite, quan sát kunzite** (mục cùng ngày trong `decision.md`): pyrite thêm dòng "Bao thể, bề mặt" (vân sọc theo pyritohedron, xỉn óng ngũ sắc, Handbook of Mineralogy); uvarovite thêm dòng "Bao thể, cấu trúc" (màu chia vùng, khoáng vật đi kèm); kunzite thêm quan sát của GIA ở viên 3.051 ct (G&G 56(2) 2020, tr. 303–306).
+- **2026-12-07–08, trang chủ landing, kho `/da/` toàn màn hình** (mục "Trang chủ kiểu landing, kho /da/ toàn màn hình" trong `decision.md`): trang chủ chỉ dẫn đường (lời dẫn, nút "Mở kho", ô tìm + gợi ý, khay đá nổi bật, lời vào, dải Phòng kiểm định, mỏ), không còn kho. `/da/` dùng `Base toanMan`: trang ngoài khoá cuộn, không chân trang, cuộn chuột chỉ trong cây, lưới, khung xem trước; phím `/` vào ô lọc; một thanh công cụ (kiểu xem là 3 nút biểu tượng, xem trước là nút biểu tượng); điện thoại: nút Thư mục mang tên thư mục đang xem, đường dẫn ẩn. Khung xem trước: phần cuộn `.xt-cuon` + chân `.xt-chan` **nằm ngoài vùng cuộn** chứa nút "Mở trang …" (chủ dự án báo nút sticky che chữ), "Bàn thẩm định", "Xưởng dụng cụ" là chip trong nội dung. Placeholder ô lọc rút còn "Tên, màu, mỏ…". `astro.config.mjs` cho Vite bỏ theo dõi `.claude/`, `.vercel/`, `dist/` (worktree agent làm dev server không lên).
 - **2026-12-08, lượt "làm nốt HANDOFF"** (mục cùng ngày trong `decision.md`): sửa sân khấu 3D đen/xám tới lần bấm đầu (`renderer.ts` vẽ lại khi có lượt render ngoài vòng vẽ); gộp `dot-c-thu` vào main **vẫn sau cờ** `?hauky=pp` / `?mayquay=cc`, chunk theo cờ không vào precache PWA; bao thể chrysocolla, variscite; ảnh tham chiếu 3D ở `docs/anh-tham-chieu-3d/`; `rtCanh` dọn có chặn lỗi. Không tái hiện được lỗi kéo sợi chỉ khúc xạ kế.
 - **2026-12-07, lượt "làm hết HANDOFF"** (mục cùng ngày trong `decision.md`): three 0.187 (PMREM cube texture, chỗ neo shader `DONG_KHUECH_TAN`); PWA chơi offline (`@vite-pwa/astro`, prompt "Có bản mới", không đụng `/keystatic` `/api` `/pagefind`); bao thể thêm 10 đá; đa sắc theo trục iolite, topaz; nhân đôi cạnh diopside; bàn đôi thêm thử độ cứng, hộp so màu; hồ sơ mẫu vật cho mẫu của ca (sau đóng dấu); Xưởng: cạnh sau hiện đôi mọi bậc, chiếu ngang ở hiển vi, một lọ cho cả lô đá của mỏ; rà V17–V18 (`docs/game/co-che-moi.md` mục 7). Đã kiểm "Page already revealed" trên Chrome thật: không có, giữ chuyển trang cả site.
 - `f7673f1` Bàn thẩm định: bảng số chỉ hiện số trong bài của **nghi vấn đang chọn** (chủ dự án: thả đủ cốc rồi đối bảng bốn đá quá dễ). Đã thử giới hạn lượt đo rồi bỏ.
@@ -66,10 +67,11 @@ Kiểm trước khi commit: `npm run kieu`, test node (`node --experimental-stri
 
 1. **Đo Đợt C trên điện thoại thật (đã gộp vào main, vẫn sau cờ):** postprocessing sau `?hauky=pp`, camera-controls sau `?mayquay=cc` (Xưởng), chạy được ngay trên bản thật. Danh sách URL đo nằm trong mục "Đợt C … bản thử trên nhánh" của `decision.md`. Đo FPS bằng `?debug=gui` trên **điện thoại thật** (khung trình duyệt của app không vẽ khung hình đều nên số FPS vô nghĩa), rồi quyết thay hẳn (bỏ chuỗi tự viết) hay gỡ cờ và hai gói. postprocessing 6.39.6 nhận three < 0.188: nâng three lên 0.188 thì xem lại. Motion: chưa cài, chỉ khi có nhu cầu cụ thể.
 2. **PWA mới lên:** xem bản thật trên điện thoại: cài được (manifest), offline mở được Phòng kiểm định, "Có bản mới" hiện sau lần designer lưu bài kế tiếp, `/keystatic` vẫn đăng nhập và lưu bình thường. Có trục trặc thì gỡ: bỏ integration trong `astro.config.mjs` và thêm SW tự huỷ (`self.registration.unregister()`) ở `/sw.js`, đừng chỉ xoá file (SW cũ vẫn chạy trên máy người đọc).
-3. **Theo dõi góp ý game sau `f7673f1`.** Còn ai lọc nhanh bằng cách chọn lần lượt bốn nghi vấn không. Nếu chủ dự án thấy vẫn dễ, hỏi lại hướng; ghi chú cũ: chặn số lượt đo không giải quyết (một cốc + bảng đã đủ lọc).
-4. **IndexedDB:** bản localStorage cũ của `ngoc-lich-su`, `ngoc-ho-so`, `ngoc-ban-doi`, `ngoc-phieu-phan-cap` vẫn giữ để quay lại được. IndexedDB lên ngày 2026-12-07; khoảng cuối tháng 12 nếu không có lỗi thì xoá trong `kho-lon.ts`.
-5. **Khoảng trống còn lại:** nhân đôi cạnh giác của kunzite vẫn chưa có nguồn nói thẳng (2026-12-08 tìm lại: G&G 56(2) 2020 chỉ ghi "dị hướng qua kính lúp" ở viên 3.051 ct, đã đưa vào bài nhưng không viết chữ "nhân đôi"); bao thể uvarovite mới có màu chia vùng và khoáng vật đi kèm theo Handbook of Mineralogy, chưa có nguồn ngọc học tả bao thể trong viên mài giác (cần Webster *Gems*, O'Donoghue *Gems*); lỗi kéo sợi chỉ khúc xạ kế chưa tái hiện (đã thử Xưởng ba kiểu kéo, Chrome thường, 2026-12-08); K4 (phép lab nâng cao) đã bỏ, xem `docs/game/co-che-moi.md` mục 7. Ảnh tham chiếu 3D: so với `docs/anh-tham-chieu-3d/` sau mỗi lần đổi three hay shader.
-6. **Dọn ổ F:\ (chủ dự án tự xoá, agent bị chặn `rm` trên F:\):** các file `F:\wt-*-build.log`, `wt-*.txt`, thư mục `F:\wt-v15` nếu không dùng.
+3. **Kho `/da/` toàn màn hình trên điện thoại thật:** đã thử trong khung trình duyệt của app ở 1440, 1280, 1024, 820, 375, 320 px (trang ngoài không cuộn, lưới cuộn trong). Chưa thử trên máy thật: iOS Safari với `100dvh` khi thanh địa chỉ co giãn, ngăn kéo Thư mục, kiểu xem bảng, bàn phím ảo khi gõ ô lọc. Sửa ở `Base.astro` (`body.toan-man`) và `Kho.astro` (khối `@media (max-width: 48rem)`).
+4. **Theo dõi góp ý game sau `f7673f1`.** Còn ai lọc nhanh bằng cách chọn lần lượt bốn nghi vấn không. Nếu chủ dự án thấy vẫn dễ, hỏi lại hướng; ghi chú cũ: chặn số lượt đo không giải quyết (một cốc + bảng đã đủ lọc).
+5. **IndexedDB:** bản localStorage cũ của `ngoc-lich-su`, `ngoc-ho-so`, `ngoc-ban-doi`, `ngoc-phieu-phan-cap` vẫn giữ để quay lại được. IndexedDB lên ngày 2026-12-07; khoảng cuối tháng 12 nếu không có lỗi thì xoá trong `kho-lon.ts`.
+6. **Khoảng trống còn lại:** nhân đôi cạnh giác của kunzite vẫn chưa có nguồn nói thẳng (2026-12-08 tìm lại: G&G 56(2) 2020 chỉ ghi "dị hướng qua kính lúp" ở viên 3.051 ct, đã đưa vào bài nhưng không viết chữ "nhân đôi"); bao thể uvarovite mới có màu chia vùng và khoáng vật đi kèm theo Handbook of Mineralogy, chưa có nguồn ngọc học tả bao thể trong viên mài giác (cần Webster *Gems*, O'Donoghue *Gems*); lỗi kéo sợi chỉ khúc xạ kế chưa tái hiện (đã thử Xưởng ba kiểu kéo, Chrome thường, 2026-12-08); K4 (phép lab nâng cao) đã bỏ, xem `docs/game/co-che-moi.md` mục 7. Ảnh tham chiếu 3D: so với `docs/anh-tham-chieu-3d/` sau mỗi lần đổi three hay shader.
+7. **Dọn ổ F:\ (chủ dự án tự xoá, agent bị chặn `rm` trên F:\):** các file `F:\wt-*-build.log`, `wt-*.txt`, thư mục `F:\wt-v15` nếu không dùng.
 
 ### Chờ chủ dự án xem
 - **Tên loài của 3 ảnh Thư viện** `chua-ro-tinh-the-hong-tren-da-me`, `chua-ro-vien-giac-cat-oval-xanh-vang`, `chua-ro-cum-tinh-the-vang` (dùng ở `mau-sac-da-quy.mdoc`): có tên thì sửa `ten`/`nhom`, rồi bỏ "(chưa xác định loài)" khỏi chú thích.
