@@ -30,6 +30,7 @@ Cập nhật: 2026-12-08, nhánh `main`. Đọc theo thứ tự: file này (mụ
 
 ```powershell
 npm.cmd run kiem                      # kiểm tham chiếu nội dung, phải 0 lỗi
+npm.cmd run kiem-ks                   # khi sửa nhiều thân bài: mở mọi bài bằng bộ đọc Keystatic, phải 0 lỗi
 git add -A; git commit -q -m "..."
 $wt="$env:TEMP\wt-vN"; git worktree add -q $wt HEAD
 New-Item -ItemType Junction -Path "$wt\node_modules" -Target "C:\Users\khoa.huynh\Documents\ngoc\node_modules"
@@ -53,6 +54,8 @@ cmd /c rmdir "$wt\node_modules"; git worktree remove --force $wt; git push -q or
 
 ### Đã xong (đã commit, `main`, đã deploy)
 Mới nhất trước. Chi tiết ở `docs/nang-cap/nhat-ky-thay-doi.md` và `decision.md`.
+- **2026-12-08, Keystatic không mở được 44 bài** (chủ dự án báo ở alexandrite, "tag has unexpected children"; mục cùng ngày trong `decision.md`): 46 khối `{% chuThich %}` agent viết liền một dòng, đã tách thành ba dòng. `kiem` chặn lỗi này; `npm run kiem-ks` mở cả 207 bài bằng bộ đọc của Keystatic (0 lỗi). `b601b9d`, `dd53852`.
+- **2026-12-08, lấp nguồn còn thiếu** (mục "Lấp nguồn quang phổ, UV, bao thể còn thiếu" trong `decision.md`): uvarovite thêm phát quang (trơ dưới UV) và bao thể theo *J. Gemmology* 30(1/2) 2006, tr. 100 (mỏ Saranovskoye); larimar thêm hàng "Phổ đo bằng máy" (G&G 1989, tr. 222; tên hàng cố ý tránh chữ "quang phổ" để không gắn nút kính quang phổ cầm tay); nβ andalusite, iolite quyết không điền. Kho `/da/` giả lập điện thoại Android trên bản thật: đúng. `ca2e893`.
 - **2026-12-08, bao thể pyrite, uvarovite, quan sát kunzite** (mục cùng ngày trong `decision.md`): pyrite thêm dòng "Bao thể, bề mặt" (vân sọc theo pyritohedron, xỉn óng ngũ sắc, Handbook of Mineralogy); uvarovite thêm dòng "Bao thể, cấu trúc" (màu chia vùng, khoáng vật đi kèm); kunzite thêm quan sát của GIA ở viên 3.051 ct (G&G 56(2) 2020, tr. 303–306).
 - **2026-12-07–08, trang chủ landing, kho `/da/` toàn màn hình** (mục "Trang chủ kiểu landing, kho /da/ toàn màn hình" trong `decision.md`): trang chủ chỉ dẫn đường (lời dẫn, nút "Mở kho", ô tìm + gợi ý, khay đá nổi bật, lời vào, dải Phòng kiểm định, mỏ), không còn kho. `/da/` dùng `Base toanMan`: trang ngoài khoá cuộn, không chân trang, cuộn chuột chỉ trong cây, lưới, khung xem trước; phím `/` vào ô lọc; một thanh công cụ (kiểu xem là 3 nút biểu tượng, xem trước là nút biểu tượng); điện thoại: nút Thư mục mang tên thư mục đang xem, đường dẫn ẩn. Khung xem trước: phần cuộn `.xt-cuon` + chân `.xt-chan` **nằm ngoài vùng cuộn** chứa nút "Mở trang …" (chủ dự án báo nút sticky che chữ), "Bàn thẩm định", "Xưởng dụng cụ" là chip trong nội dung. Placeholder ô lọc rút còn "Tên, màu, mỏ…". `astro.config.mjs` cho Vite bỏ theo dõi `.claude/`, `.vercel/`, `dist/` (worktree agent làm dev server không lên).
 - **2026-12-08, lượt "làm nốt HANDOFF"** (mục cùng ngày trong `decision.md`): sửa sân khấu 3D đen/xám tới lần bấm đầu (`renderer.ts` vẽ lại khi có lượt render ngoài vòng vẽ); gộp `dot-c-thu` vào main **vẫn sau cờ** `?hauky=pp` / `?mayquay=cc`, chunk theo cờ không vào precache PWA; bao thể chrysocolla, variscite; ảnh tham chiếu 3D ở `docs/anh-tham-chieu-3d/`; `rtCanh` dọn có chặn lỗi. Không tái hiện được lỗi kéo sợi chỉ khúc xạ kế.
@@ -74,6 +77,7 @@ Kiểm trước khi commit: `npm run kieu`, test node (`node --experimental-stri
 7. **Dọn ổ F:\ (chủ dự án tự xoá, agent bị chặn `rm` trên F:\):** các file `F:\wt-*-build.log`, `wt-*.txt`, thư mục `F:\wt-v15` nếu không dùng.
 
 ### Chờ chủ dự án xem
+- **Mở lại bài alexandrite (và vài bài có chú thích) trong Keystatic** sau bản `dd53852`: đã kiểm bằng bộ đọc của Keystatic ở máy, chưa kiểm trên `/keystatic` thật (cần chủ dự án đăng nhập).
 - **Tên loài của 3 ảnh Thư viện** `chua-ro-tinh-the-hong-tren-da-me`, `chua-ro-vien-giac-cat-oval-xanh-vang`, `chua-ro-cum-tinh-the-vang` (dùng ở `mau-sac-da-quy.mdoc`): có tên thì sửa `ten`/`nhom`, rồi bỏ "(chưa xác định loài)" khỏi chú thích.
 - **Nguồn quang phổ, UV còn thiếu** (v7 NC-3, rà lại 2026-12-08): quang phổ ở obsidian, uvarovite (larimar có phổ đo bằng máy, chưa có kết quả kính cầm tay; musgravite đã có); UV ở charoite và riêng thạch anh khói (uvarovite đã có). Cần sách in (Liddicoat *Handbook of Gem Identification*, Webster *Gems*, Henn & Milisenda *Gemmological Tables*) hoặc PDF G&G Summer 1997 Gem News, Spring 2001 Lab Notes cho musgravite.
 - Hiệu ứng **bọt khí ở cân thuỷ tĩnh** (mẫu 0,03–0,06 ct).
@@ -87,5 +91,6 @@ Kiểm trước khi commit: `npm run kieu`, test node (`node --experimental-stri
 - Worktree build phải nằm cùng ổ với `node_modules` (dùng `F:\wt-...`), khác ổ thì Astro báo "The URL must be of scheme file". Junction: `New-Item -ItemType Junction -Path F:\wt-x\node_modules -Target F:\ngoc-gem-wiki\node_modules`.
 - `gh` chưa cài: PR mở qua link compare. Push thẳng `main` bị bộ phân loại chặn nếu chưa có lời chủ dự án trong lượt.
 - Markdoc: đoạn văn mới mở đầu bằng `{% tu %}` có thể làm hỏng build; viết để có chữ đứng trước thẻ.
+- Markdoc: `{% chuThich %}` phải để nội dung ở dòng riêng (thẻ mở, chữ, thẻ đóng mỗi thứ một dòng); viết liền thì site vẫn build nhưng Keystatic không mở được bài. Build không bắt được lỗi trang soạn bài: sửa thân bài hàng loạt thì chạy `npm run kiem-ks`.
 - Sau khi kéo code: `npm ci` (cần `three-mesh-bvh`, từ 2026-12-07 cả `@vite-pwa/astro`, từ 2026-12-08 cả `postprocessing`, `camera-controls`).
 - Thử PWA ở máy: build rồi phục vụ `.vercel/output/static` bằng server tĩnh trên `localhost`; xong nhớ gỡ SW và xoá cache của `localhost` (DevTools > Application), kẻo dev server sau đó bị SW cũ chặn.
