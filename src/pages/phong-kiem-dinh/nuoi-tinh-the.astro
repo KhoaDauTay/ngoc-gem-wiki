@@ -1,0 +1,465 @@
+---
+// Bàn nuôi tinh thể (docs/lab/nuoi-tinh-the.md). Hai nhánh: trong tự nhiên / trong phòng lab. Người dùng đổi nấc chất trên kệ,
+// chạy đồng hồ (chậm, thường, nhanh, kéo tua) xem tinh thể hình thành. Kết quả tra từ collection moiTruongNuoi (bài đã ghi),
+// không mô phỏng hoá học, không chấm điểm, không lưu gì vào trình duyệt (chủ dự án 2026-12-22).
+import { getCollection, getEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { taoDuLieuGame } from '../../game/xuat-du-lieu';
+import { bienTheChoiDuoc, coTheLamDapAn } from '../../game/kiem-dinh';
+import { urlThu } from '../../game/lien-ket-url';
+import { urlXuong } from '../../xuong/khung';
+import { DUONG_DAN, NHANH_NUOI } from '../../lua-chon';
+import { tenHaiDong } from '../../ten-da';
+import '../../xuong/xuong.css';
+
+type BaiRef = { discriminant: keyof typeof DUONG_DAN; value?: string | null } | null | undefined;
+async function bai(b: BaiRef): Promise<{ href: string; ten: string } | null> {
+  if (!b?.value) return null;
+  const e = await getEntry(b.discriminant, b.value);
+  return e ? { href: `${DUONG_DAN[b.discriminant]}${b.value}/`, ten: e.data.ten as string } : null;
+}
+
+const dl = await taoDuLieuGame();
+const game = new Map(dl.da.map((d) => [d.slug, d]));
+const tatCaDa = new Map((await getCollection('da')).map((d) => [d.id, d]));
+const moiTruong = (await getCollection('moiTruongNuoi')).sort((a, b) => a.data.thuTu - b.data.thuTu || a.data.ten.localeCompare(b.data.ten, 'vi'));
+
+const nhung = await Promise.all(
+  moiTruong.map(async (m) => ({
+    slug: m.id,
+    ten: m.data.ten,
+    nhanh: m.data.nhanh,
+    kieuCanh: m.data.kieuCanh,
+    moTa: m.data.moTa ?? '',
+    baiDoc: await bai(m.data.baiDoc as BaiRef),
+    giaiDoan: m.data.giaiDoan,
+    chat: m.data.chat,
+    ketQua: await Promise.all(
+      m.data.ketQua.map(async (k) => {
+        const d = k.da ? tatCaDa.get(k.da) : undefined;
+        const g = k.da ? game.get(k.da) : undefined;
+        // Bàn thẩm định: chỉ đá chơi được; nhánh phòng lab mở thẳng mẫu tổng hợp nếu ca có biến thể tổng hợp chơi được.
+        let thamDinh: string | null = null;
+        if (g && coTheLamDapAn(g)) {
+          const bt = bienTheChoiDuoc(g);
+          // Phòng lab: chỉ khi bàn có mẫu tổng hợp chơi được, kẻo mở nhầm viên tự nhiên.
+          if (m.data.nhanh === 'phong-lab') thamDinh = bt.some((b) => b.loai === 'tong-hop') ? `${urlThu(g.slug)}&nguon=tong-hop` : null;
+          else thamDinh = urlThu(g.slug) + (bt.length ? '&nguon=tu-nhien' : '');
+        }
+        return {
+          ten: k.ten,
+          mau: k.mau,
+          dang: k.dang,
+          dieuKien: k.dieuKien,
+          giaiThich: k.giaiThich,
+          dauHieu: k.dauHieu,
+          da: d ? { slug: d.id, ...tenHaiDong(d.data), href: `/da/${d.id}/` } : null,
+          bai: await bai(k.bai as BaiRef),
+          hienVi: d ? urlXuong('hien-vi', d.id) : null,
+          thamDinh,
+        };
+      }),
+    ),
+  })),
+);
+const theoNhanh = NHANH_NUOI.map((n) => ({ ...n, ds: nhung.filter((m) => m.nhanh === n.value) }));
+const MO_TA_NHANH: Record<string, string> = {
+  'tu-nhien': 'Đá quý hình thành sâu trong lòng đất, qua thời gian địa chất rất dài. Xem đá mẹ có gì thì ra đá nào.',
+  'phong-lab': 'Phòng thí nghiệm làm ra đá tổng hợp nhanh hơn tự nhiên rất nhiều. Đổi bột nguyên liệu, xem ra đá nào.',
+};
+---
+<Base title="Bàn nuôi tinh thể — Phòng kiểm định — Ngọc" description="Xem đá quý hình thành trong tự nhiên và được nuôi trong phòng lab: đổi chất, chạy đồng hồ, xem tinh thể lớn dần.">
+  <div class="wrap xg nt">
+    <header class="xg-dau">
+      <p class="xg-ve"><a href="/phong-kiem-dinh/xuong/">Xưởng dụng cụ</a></p>
+      <h1>Bàn nuôi tinh thể</h1>
+      <p class="xg-mo-dau">Chọn nơi đá hình thành, đổi các chất có mặt, rồi chạy đồng hồ để xem tinh thể lớn dần.</p>
+    </header>
+
+    <section class="nt-chon" aria-labelledby="nt-chon-tieu-de" data-chon>
+      <h2 id="nt-chon-tieu-de" class="xg-an" tabindex="-1" data-tieu-de-chon>Chọn nơi hình thành</h2>
+      <div class="nt-nhanh-ds">
+        {theoNhanh.map((n) => (
+          <article class="nt-nhanh" data-nhanh={n.value}>
+            <h3>{n.label}</h3>
+            <p>{MO_TA_NHANH[n.value]}</p>
+            <ul role="list">
+              {n.ds.map((m) => (
+                <li><a class="xg-nut nt-mt" href={`?mt=${m.slug}`} data-mt={m.slug}>{m.ten}</a></li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <div class="nt-ban" data-ban hidden>
+      <p class="nt-dang" tabindex="-1" data-tieu-de-ban><span><span data-ten-nhanh></span>: <strong data-ten-mt></strong></span> <a href="?" data-doi>Đổi nơi</a></p>
+      <div class="xg-san">
+        <div class="xg-cot-trai">
+          <div class="nt-nhin">
+            <svg class="nt-svg" data-canh role="img" aria-labelledby="nt-thay"></svg>
+          </div>
+          <p class="xg-thay" id="nt-thay" data-thay aria-live="polite"></p>
+
+          <section class="nt-dong-ho" aria-labelledby="nt-dh">
+            <h2 id="nt-dh" class="xg-an">Đồng hồ</h2>
+            <svg class="nt-mat" viewBox="0 0 64 64" aria-hidden="true">
+              <circle cx="32" cy="32" r="29" fill="#fff" stroke="#13212a" stroke-width="2" />
+              <g data-vach></g>
+              <line data-kim x1="32" y1="32" x2="32" y2="9" stroke="#0e6b5b" stroke-width="3" stroke-linecap="round" />
+              <circle cx="32" cy="32" r="3" fill="#13212a" />
+            </svg>
+            <div class="nt-gd">
+              <p class="nt-gd-ten"><span data-gd-so></span> <strong data-gd-ten></strong></p>
+              <p class="nt-gd-tg" data-gd-tg></p>
+              <p class="nt-gd-mota" data-gd-mota></p>
+            </div>
+            <div class="nt-dk">
+              <button type="button" class="xg-nut" data-chay>Chạy</button>
+              <div class="nt-toc" role="group" aria-label="Tốc độ">
+                <button type="button" class="xg-nut xg-nut-nho" data-toc="cham" aria-pressed="false">Chậm</button>
+                <button type="button" class="xg-nut xg-nut-nho" data-toc="thuong" aria-pressed="true">Thường</button>
+                <button type="button" class="xg-nut xg-nut-nho" data-toc="nhanh" aria-pressed="false">Nhanh</button>
+              </div>
+              <button type="button" class="xg-nut xg-nut-nho" data-lai>Làm lại</button>
+            </div>
+            <label class="nt-tua">
+              <span>Thời gian</span>
+              <input type="range" min="0" max="1000" step="1" value="0" data-tua />
+            </label>
+          </section>
+        </div>
+
+        <div class="xg-cot-phai">
+          <section class="nt-ke" aria-labelledby="nt-ke-tieu-de">
+            <h2 id="nt-ke-tieu-de" data-ke-tieu-de>Kệ chất</h2>
+            <ul class="nt-chat-ds" role="list" data-ke></ul>
+          </section>
+
+          <section class="nt-ket" aria-labelledby="nt-ket-tieu-de" data-ket>
+            <h2 id="nt-ket-tieu-de">Mẫu vật</h2>
+            <div data-ket-noi></div>
+          </section>
+
+          <details class="xg-visao">
+            <summary>Vì sao</summary>
+            <div class="xg-visao-noi xg-dan" data-visao></div>
+          </details>
+        </div>
+      </div>
+
+      <details class="xg-nen-thu">
+        <summary>Điều nên thử</summary>
+        <ul data-nen-thu></ul>
+      </details>
+    </div>
+
+    <p class="nt-luu-y">Đây là mô phỏng để học, chỉ tra theo những gì bài viết đã ghi. Trong tự nhiên quá trình này kéo dài theo thời gian địa chất; trong phòng thí nghiệm cần ngọn lửa oxy–hydro, nồi hấp áp suất cao và hoá chất nguy hiểm, không thể làm ở nhà. Bàn không lưu lại mẫu nào.</p>
+  </div>
+  <script type="application/json" id="nt-du-lieu" set:html={JSON.stringify(nhung).replace(/</g, '\\u003c')} />
+</Base>
+
+<style is:global>
+  .nt-nhanh-ds { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); margin-bottom: 2rem; }
+  .nt-nhanh { padding: 1rem 1.1rem 1.1rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 10px; }
+  .nt-nhanh[data-nhanh='phong-lab'] { background: #2b3a46; color: #fff; border-color: #2b3a46; }
+  .nt-nhanh h3 { margin: 0 0 0.35rem; font: 500 1.35rem/1.3 var(--serif); }
+  .nt-nhanh p { margin: 0 0 0.75rem; line-height: 1.6; }
+  .nt-nhanh[data-nhanh='phong-lab'] p { color: #d9e2e6; }
+  .nt-nhanh ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .nt-mt { width: 100%; justify-content: flex-start; text-decoration: none; }
+  .nt-ban[hidden], .nt-chon[hidden] { display: none; }
+  .nt-dang { margin: 0 0 0.75rem; display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; align-items: center; }
+  .nt-dang a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+  .nt-nhin { border-radius: 10px; overflow: hidden; background: #1d2730; aspect-ratio: 4 / 3; }
+  .nt-svg { display: block; width: 100%; height: 100%; }
+  .nt-dong-ho { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.5rem 0.9rem; align-items: start; padding: 0.85rem 0.9rem; background: var(--nhan); border: 1px solid var(--ke); border-radius: 10px; }
+  .nt-mat { width: 4.5rem; height: 4.5rem; }
+  .nt-gd p { margin: 0; line-height: 1.5; }
+  .nt-gd-ten { font: 500 1.05rem/1.35 var(--serif); }
+  .nt-gd-ten span { color: var(--phu); font: 400 0.85rem/1 var(--sans); }
+  .nt-gd-tg { color: var(--phu); font-size: 0.88rem; }
+  .nt-gd-tg:empty { display: none; }
+  .nt-gd-mota { margin-top: 0.25rem !important; font-size: 0.95rem; line-height: 1.6 !important; }
+  .nt-dk { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .nt-toc { display: inline-flex; gap: 0.25rem; }
+  .nt-tua { grid-column: 1 / -1; display: grid; gap: 0.2rem; font-size: 0.88rem; color: var(--phu); }
+  .nt-tua input { width: 100%; min-height: 44px; accent-color: var(--lien-ket); }
+  .nt-chat-ds { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+  .nt-chat { display: grid; gap: 0.3rem; }
+  .nt-chat-ten { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
+  .nt-chat-ten i { flex: none; width: 1.1rem; height: 1.4rem; border-radius: 3px 3px 5px 5px; border: 1px solid #13212a55; background: var(--lo, #ccc); }
+  .nt-chat-ten small { color: var(--phu); font-weight: 400; }
+  .nt-nac { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; }
+  .nt-nac .xg-nut { padding-inline: 0.4rem; }
+  .nt-ket { padding: 0.85rem 0.9rem; background: #2b3a46; color: #fff; border-radius: 10px; }
+  .nt-ket h2 { color: #fff; margin-bottom: 0.4rem; }
+  .nt-ket h3 { margin: 0 0 0.35rem; font: 500 1.15rem/1.35 var(--serif); color: #fff; display: flex; gap: 0.5rem; align-items: center; }
+  .nt-ket h3 i { flex: none; width: 0.9rem; height: 0.9rem; border-radius: 2px; transform: rotate(45deg); background: var(--gem, #999); }
+  .nt-ket h3 a { color: #fff; }
+  .nt-ket p, .nt-ket li { margin: 0; line-height: 1.6; color: #e8eef0; }
+  .nt-ket .nt-phu { color: #b9c7cd; font-size: 0.9rem; }
+  .nt-ket ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
+  .nt-ket-link { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: 0.4rem; }
+  .nt-ket-link a { display: inline-flex; align-items: center; min-height: 44px; color: #9fe3d2; font-weight: 500; }
+  .nt-ket-link a:hover { color: #fff; }
+  .nt-luu-y { margin: 1.5rem 0 0; max-width: 60ch; font-size: 0.9rem; line-height: 1.6; color: var(--phu); }
+  @media (max-width: 40rem) {
+    .nt-dong-ho { grid-template-columns: 3.5rem minmax(0, 1fr); }
+    .nt-mat { width: 3.5rem; height: 3.5rem; }
+  }
+</style>
+
+<script>
+  import { taoCanh, type Canh } from '../../nuoi/canh-2d';
+  import {
+    buocDongHo, chonKetQua, docT, docThem, doLon, giaiDoanTai, MUC_NAC, TEN_NAC, TOC_DO, vietThem,
+    type ChatNuoi, type DangNuoi, type DieuKienNac, type GiaiDoan, type MaTocDo, type Nac,
+  } from '../../nuoi/logic';
+
+  type Lk = { href: string; ten: string } | null;
+  type Kq = {
+    ten: string; mau: string; dang: DangNuoi; dieuKien: { chat: string; nac: DieuKienNac }[]; giaiThich: string; dauHieu: string[];
+    da: { slug: string; chinh: string; phu?: string; href: string } | null; bai: Lk; hienVi: string | null; thamDinh: string | null;
+  };
+  type Mt = {
+    slug: string; ten: string; nhanh: 'tu-nhien' | 'phong-lab'; kieuCanh: 'da-hoa' | 'verneuil'; moTa: string; baiDoc: Lk;
+    giaiDoan: GiaiDoan[]; chat: ChatNuoi[]; ketQua: Kq[];
+  };
+
+  const DS: Mt[] = JSON.parse(document.getElementById('nt-du-lieu')!.textContent || '[]');
+  const $ = <T extends Element>(s: string) => document.querySelector<T>(s)!;
+  const vungChon = $<HTMLElement>('[data-chon]');
+  const ban = $<HTMLElement>('[data-ban]');
+  const svg = $<SVGSVGElement>('[data-canh]');
+  const thay = $<HTMLElement>('[data-thay]');
+  const nutChay = $<HTMLButtonElement>('[data-chay]');
+  const tua = $<HTMLInputElement>('[data-tua]');
+  const kim = $<SVGLineElement>('[data-kim]');
+  const ke = $<HTMLUListElement>('[data-ke]');
+  const ketNoi = $<HTMLElement>('[data-ket-noi]');
+  const giamChuyenDong = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let mt: Mt | null = null;
+  let canh: Canh | null = null;
+  let nac: Record<string, Nac> = {};
+  let t = 0;
+  let chay = false;
+  let toc: MaTocDo = 'thuong';
+  let khungCu = 0;
+  let raf = 0;
+  let ketCu: Kq | null | undefined;
+  let gdCu = -1;
+
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+  // Vạch giai đoạn trên mặt đồng hồ.
+  function veVach(n: number) {
+    const g = $<SVGGElement>('[data-vach]');
+    g.replaceChildren();
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+      const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      l.setAttribute('x1', String(32 + Math.cos(a) * 22)); l.setAttribute('y1', String(32 + Math.sin(a) * 22));
+      l.setAttribute('x2', String(32 + Math.cos(a) * 28)); l.setAttribute('y2', String(32 + Math.sin(a) * 28));
+      l.setAttribute('stroke', '#52646b'); l.setAttribute('stroke-width', '2');
+      g.appendChild(l);
+    }
+  }
+
+  function ghiUrl() {
+    if (!mt) return;
+    const q = new URLSearchParams({ mt: mt.slug, them: vietThem(nac, mt.chat) });
+    if (t > 0) q.set('t', String(Math.round(t * 100)));
+    history.replaceState(null, '', `?${q}`);
+  }
+
+  function veKe() {
+    if (!mt) return;
+    $('[data-ke-tieu-de]').textContent = mt.nhanh === 'tu-nhien' ? 'Trong đá mẹ có' : 'Bột nguyên liệu';
+    ke.replaceChildren();
+    for (const c of mt.chat) {
+      const li = document.createElement('li');
+      li.className = 'nt-chat';
+      li.innerHTML = `<span class="nt-chat-ten" id="nt-c-${c.ma}"><i style="--lo:${esc(c.mau)}"></i>${esc(c.ten)}${c.kyHieu ? ` <small>${esc(c.kyHieu)}</small>` : ''}</span>
+        <div class="nt-nac" role="group" aria-labelledby="nt-c-${c.ma}">${MUC_NAC.map((n) => `<button type="button" class="xg-nut xg-nut-nho" data-chat="${c.ma}" data-nac="${n}" aria-pressed="${nac[c.ma] === n}">${TEN_NAC[n]}</button>`).join('')}</div>`;
+      ke.appendChild(li);
+    }
+  }
+
+  function veNenThu() {
+    const ul = $<HTMLUListElement>('[data-nen-thu]');
+    ul.replaceChildren();
+    if (!mt) return;
+    // Chỉ nói thử gì (nấc từng chất), không nói sẽ ra đá nào.
+    const daThay = new Set<string>();
+    for (const k of mt.ketQua) {
+      const dat: Record<string, Nac> = Object.fromEntries(mt.chat.map((c) => [c.ma, 'khong' as Nac]));
+      for (const d of k.dieuKien) dat[d.chat] = d.nac === 'co' ? 'it' : d.nac;
+      const chu = mt.chat.filter((c) => dat[c.ma] !== 'khong').map((c) => `${c.ten.replace(/\s*\(.*\)$/, '')} ${TEN_NAC[dat[c.ma]].toLocaleLowerCase('vi')}`).join(', ');
+      const khoa = vietThem(dat, mt.chat);
+      if (daThay.has(khoa)) continue;
+      daThay.add(khoa);
+      const li = document.createElement('li');
+      li.innerHTML = `<span>${esc(chu ? chu.charAt(0).toLocaleUpperCase('vi') + chu.slice(1) : 'Bỏ hết các chất')}.</span> <button type="button" class="xg-nut xg-nut-nho" data-dat="${khoa}">Đặt sẵn</button>`;
+      ul.appendChild(li);
+    }
+  }
+
+  function veVisao() {
+    if (!mt) return;
+    $('[data-visao]').innerHTML = `${mt.moTa ? `<p>${esc(mt.moTa)}</p>` : ''}
+      <p>Bàn không tính hoá học: nó tra những kết quả bài viết đã ghi cho môi trường này. Chất tạo màu chỉ có ở mức vết, rất ít so với thành phần chính.</p>
+      ${mt.baiDoc ? `<p><a href="${mt.baiDoc.href}">${esc(mt.baiDoc.ten)}</a></p>` : ''}`;
+  }
+
+  function ketQua(): Kq | null {
+    return mt ? chonKetQua(mt.ketQua, nac) : null;
+  }
+
+  function veKet(k: Kq | null, xong: boolean) {
+    if (!k) {
+      ketNoi.innerHTML = `<p>Bài chưa ghi điều gì xảy ra với hỗn hợp này.</p>${mt?.baiDoc ? `<p class="nt-ket-link"><a href="${mt.baiDoc.href}">Đọc bài ${esc(mt.baiDoc.ten)}</a></p>` : ''}`;
+      return;
+    }
+    if (!xong) {
+      ketNoi.innerHTML = `<p class="nt-phu">Đang hình thành. Chạy đồng hồ tới cuối để xem mẫu vật.</p>`;
+      return;
+    }
+    const tenDa = k.da ? `<a href="${k.da.href}">${esc(k.ten)}</a>` : esc(k.ten);
+    const link = [
+      k.bai ? `<a href="${k.bai.href}">Đọc bài ${esc(k.bai.ten)}</a>` : '',
+      k.hienVi && k.dang !== 'khong' ? `<a href="${k.hienVi}">Soi dưới kính hiển vi</a>` : '',
+      k.thamDinh && k.dang !== 'khong' ? `<a href="${k.thamDinh}">Đặt lên bàn thẩm định</a>` : '',
+    ].filter(Boolean).join('');
+    ketNoi.innerHTML = `<h3 style="--gem:${esc(k.mau)}"><i></i>${tenDa}</h3>
+      ${mt?.nhanh === 'phong-lab' && k.da ? '<p class="nt-phu">Đá tổng hợp: cùng loại khoáng vật với đá tự nhiên, làm trong phòng thí nghiệm; tính chất có thể lệch chút ít.</p>' : ''}
+      <p>${esc(k.giaiThich)}</p>
+      ${k.dauHieu.length ? `<p class="nt-phu" style="margin-top:0.5rem">Dấu vết bài ghi</p><ul>${k.dauHieu.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
+      ${link ? `<p class="nt-ket-link">${link}</p>` : ''}`;
+  }
+
+  function capNhat() {
+    if (!mt || !canh) return;
+    const n = mt.giaiDoan.length;
+    const { i, trong } = giaiDoanTai(t, n);
+    const lon = doLon(t, mt.giaiDoan);
+    const k = ketQua();
+    canh.capNhat({ t, gd: i, trong, lon, dang: k?.dang ?? null, mau: k?.mau ?? null, tinh: giamChuyenDong.matches });
+    kim.setAttribute('transform', `rotate(${(t * 360).toFixed(1)} 32 32)`);
+    tua.value = String(Math.round(t * 1000));
+    tua.setAttribute('aria-valuetext', `Giai đoạn ${i + 1} trên ${n}: ${mt.giaiDoan[i].ten}`);
+    if (i !== gdCu) {
+      gdCu = i;
+      const g = mt.giaiDoan[i];
+      $('[data-gd-so]').textContent = `${i + 1}/${n}`;
+      $('[data-gd-ten]').textContent = g.ten;
+      $('[data-gd-tg]').textContent = g.thoiGian ?? '';
+      $('[data-gd-mota]').textContent = g.moTa ?? '';
+      thay.textContent = `Giai đoạn ${i + 1}: ${g.ten}.`;
+    }
+    const xong = t >= 1;
+    if (k !== ketCu || xong !== (ketNoi.dataset.xong === '1')) {
+      ketCu = k;
+      ketNoi.dataset.xong = xong ? '1' : '0';
+      veKet(k, xong);
+      if (xong) thay.textContent = k ? `Xong: ${k.ten}.` : 'Xong: bài chưa ghi kết quả cho hỗn hợp này.';
+    }
+  }
+
+  function datChay(c: boolean, ghi = true) {
+    chay = c && t < 1;
+    nutChay.textContent = chay ? 'Dừng' : t >= 1 ? 'Chạy lại' : 'Chạy';
+    cancelAnimationFrame(raf);
+    if (chay) { khungCu = performance.now(); raf = requestAnimationFrame(vong); }
+    else if (ghi) ghiUrl();
+  }
+
+  function vong(bay: number) {
+    const dt = Math.min(0.1, (bay - khungCu) / 1000);
+    khungCu = bay;
+    const he = TOC_DO.find((x) => x.ma === toc)!.he;
+    t = buocDongHo(t, dt, he);
+    capNhat();
+    if (t >= 1) { datChay(false); return; }
+    raf = requestAnimationFrame(vong);
+  }
+
+  /** Đổi chất: tinh thể mọc lại từ đầu. Giảm chuyển động thì nhảy thẳng tới cuối. */
+  function batDauLai() {
+    t = 0;
+    gdCu = -1;
+    if (giamChuyenDong.matches) { t = 1; capNhat(); datChay(false); return; }
+    capNhat();
+    datChay(true);
+  }
+
+  function moMt(slug: string | null, them: string | null, tq: string | null) {
+    const m = DS.find((x) => x.slug === slug) ?? null;
+    mt = m;
+    vungChon.hidden = !!m;
+    ban.hidden = !m;
+    cancelAnimationFrame(raf);
+    chay = false;
+    if (!m) return;
+    $('[data-ten-nhanh]').textContent = m.nhanh === 'tu-nhien' ? 'Trong tự nhiên' : 'Trong phòng lab';
+    $('[data-ten-mt]').textContent = m.ten;
+    nac = docThem(them, m.chat);
+    t = docT(tq);
+    gdCu = -1;
+    ketCu = undefined;
+    canh = taoCanh(svg, m.kieuCanh);
+    veVach(m.giaiDoan.length);
+    veKe();
+    veNenThu();
+    veVisao();
+    capNhat();
+    datChay(false);
+  }
+
+  ke.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-chat]');
+    if (!b || !mt) return;
+    nac[b.dataset.chat!] = b.dataset.nac as Nac;
+    for (const x of ke.querySelectorAll<HTMLButtonElement>(`button[data-chat="${b.dataset.chat}"]`)) x.setAttribute('aria-pressed', String(x === b));
+    batDauLai();
+  });
+  $('[data-nen-thu]').addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-dat]');
+    if (!b || !mt) return;
+    nac = docThem(b.dataset.dat!, mt.chat);
+    veKe();
+    batDauLai();
+    ban.scrollIntoView({ behavior: giamChuyenDong.matches ? 'auto' : 'smooth', block: 'start' });
+  });
+  nutChay.addEventListener('click', () => {
+    if (t >= 1) { t = 0; capNhat(); }
+    datChay(!chay);
+  });
+  $('[data-lai]').addEventListener('click', () => { t = 0; gdCu = -1; capNhat(); datChay(false); });
+  tua.addEventListener('input', () => { t = Number(tua.value) / 1000; datChay(false, false); capNhat(); });
+  tua.addEventListener('change', ghiUrl);
+  document.querySelectorAll<HTMLButtonElement>('[data-toc]').forEach((b) =>
+    b.addEventListener('click', () => {
+      toc = b.dataset.toc as MaTocDo;
+      document.querySelectorAll('[data-toc]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    }),
+  );
+  // Chọn nơi và "Đổi nơi": giữ một trang, đổi bằng URL.
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-mt], a[data-doi]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    const slug = a.dataset.mt ?? null;
+    history.pushState(null, '', slug ? `?mt=${slug}` : location.pathname);
+    moMt(slug, null, null);
+    window.scrollTo({ top: 0 });
+    $<HTMLElement>(slug ? '[data-tieu-de-ban]' : '[data-tieu-de-chon]').focus({ preventScroll: true });
+  });
+  addEventListener('popstate', () => { const q = new URLSearchParams(location.search); moMt(q.get('mt'), q.get('them'), q.get('t')); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && chay) datChay(false); });
+
+  const q = new URLSearchParams(location.search);
+  moMt(q.get('mt'), q.get('them'), q.get('t'));
+</script>

@@ -1,0 +1,156 @@
+ten: Nung chảy qua ngọn lửa (Verneuil)
+nhanh: phong-lab
+kieuCanh: verneuil
+thuTu: 1
+moTa: 'Bột nhôm oxit rơi qua ngọn lửa oxy–hydro, nóng chảy rồi đông lại thành khối boule trên một bệ hạ dần.'
+baiDoc:
+  discriminant: chuDe
+  value: phuong-phap-tong-hop-da-quy
+giaiDoan:
+  - ten: Rắc bột
+    moTa: 'Bột nhôm oxit tinh khiết, trộn chút oxit tạo màu, rơi xuống qua ngọn lửa oxy–hydro.'
+    moc: false
+  - ten: Giọt nóng chảy
+    moTa: 'Bột nóng chảy thành giọt, rơi xuống một bệ.'
+    moc: false
+  - ten: Boule dài ra
+    moTa: 'Bệ được hạ dần, giọt đông lại nối tiếp nhau thành một khối dài gọi là boule. Tinh thể lớn ở áp suất khí quyển nên giữ lại bọt khí; các lớp nối tiếp để lại vân cong.'
+    moc: true
+  - ten: Boule đông hẳn
+    moTa: 'Tắt lửa, boule đông hẳn, sẵn sàng đem cắt mài.'
+    moc: false
+chat:
+  - ma: al
+    ten: Nhôm oxit
+    kyHieu: Al₂O₃
+    mau: '#eef0f2'
+    macDinh: nhieu
+  - ma: cr
+    ten: Crom oxit
+    kyHieu: Cr₂O₃
+    mau: '#3f8f5a'
+    macDinh: it
+  - ma: fe
+    ten: Sắt oxit
+    kyHieu: Fe₂O₃
+    mau: '#8a4b2a'
+    macDinh: khong
+  - ma: ti
+    ten: Titan oxit
+    kyHieu: TiO₂
+    mau: '#f4f4f0'
+    macDinh: khong
+  - ma: mg
+    ten: Magie oxit
+    kyHieu: MgO
+    mau: '#f1efe9'
+    macDinh: khong
+ketQua:
+  - ten: Không thành hồng ngọc, sapphire hay spinel
+    mau: '#e6e2d8'
+    dang: khong
+    dieuKien:
+      - chat: al
+        nac: khong
+    giaiThich: 'Bài chỉ ghi boule làm từ bột nhôm oxit tinh khiết; hồng ngọc, sapphire và spinel tổng hợp đều cần nhôm oxit.'
+    bai:
+      discriminant: chuDe
+      value: phuong-phap-tong-hop-da-quy
+  - ten: Spinel đỏ bị nứt
+    da: spinel
+    mau: '#c8324f'
+    dang: boule
+    dieuKien:
+      - chat: al
+        nac: nhieu
+      - chat: mg
+        nac: it
+      - chat: cr
+        nac: co
+    giaiThich: 'Spinel là oxit magie–nhôm. Khối nuôi dư nhôm cho spinel lớn và sạch, nhưng spinel đỏ ở tỷ lệ dư nhôm bị nứt nên không sản xuất thương mại.'
+    bai:
+      discriminant: da
+      value: spinel
+  - ten: Spinel tổng hợp đỏ
+    da: spinel
+    mau: '#c8324f'
+    dang: boule
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: mg
+        nac: co
+      - chat: cr
+        nac: co
+    giaiThich: 'Spinel tự nhiên có tỷ lệ magie oxit : nhôm oxit là 1 : 1. Spinel đỏ chỉ có vài mẻ nhỏ ở tỷ lệ này, viên mài thường dưới 2 carat.'
+    dauHieu:
+      - Vân tăng trưởng cong
+    bai:
+      discriminant: da
+      value: spinel
+  - ten: Spinel tổng hợp dư nhôm
+    da: spinel
+    mau: '#e4ebf0'
+    dang: boule
+    dieuKien:
+      - chat: al
+        nac: nhieu
+      - chat: mg
+        nac: it
+    giaiThich: 'Nhà sản xuất dùng tỷ lệ magie oxit : nhôm oxit khoảng 1 : 2 trở lên (dư nhôm) để có khối lớn và sạch. Chính lượng nhôm dư làm chiết suất, tỷ trọng cao hơn spinel tự nhiên.'
+    dauHieu:
+      - Vằn tắt sáng "tabby"
+    bai:
+      discriminant: da
+      value: spinel
+  - ten: Hồng ngọc tổng hợp
+    da: hong-ngoc
+    mau: '#d0213f'
+    dang: boule
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: cr
+        nac: co
+      - chat: fe
+        nac: khong
+      - chat: mg
+        nac: khong
+    giaiThich: 'Bột nhôm oxit trộn chút crom oxit cho hồng ngọc tổng hợp, đá quý đầu tiên được làm ra trong phòng thí nghiệm.'
+    dauHieu:
+      - Vân tăng trưởng cong
+      - Bọt khí, sinh ra vì tinh thể lớn ở áp suất khí quyển
+      - Đường Plato
+      - 'Thường không có magie, sắt, gali ở mức đo được'
+    bai:
+      discriminant: chuDe
+      value: bao-the-tu-nhien-va-tong-hop
+  - ten: Sapphire lam tổng hợp
+    da: sapphire
+    mau: '#1f4fa8'
+    dang: boule
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: cr
+        nac: khong
+      - chat: fe
+        nac: co
+      - chat: ti
+        nac: co
+      - chat: mg
+        nac: khong
+    giaiThich: 'Verneuil cho ra cả sapphire tổng hợp. Màu lam của sapphire do sắt và titan cùng có mặt.'
+    dauHieu:
+      - Vân tăng trưởng cong và chuỗi bọt khí cong
+    bai:
+      discriminant: da
+      value: sapphire
+nguon:
+  - sach: 'Colored Stones Unearthed: Laboratory Growth of Gem Materials and the Attempt to Replicate Nature – Gems & Gemology 60(2), 2024'
+    tacGia: Palke A.C., Shigley J.E.
+    trang: '238–251'
+  - sach: Synthetic Gem Materials (gia.edu/gem-synthetic)
+    tacGia: Gemological Institute of America
+  - sach: GIA Gem Encyclopedia – Sapphire, Spinel (gia.edu)
+    tacGia: Gemological Institute of America

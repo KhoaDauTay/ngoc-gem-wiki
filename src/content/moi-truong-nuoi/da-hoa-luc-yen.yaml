@@ -1,0 +1,214 @@
+ten: Đá hoa Lục Yên
+nhanh: tu-nhien
+kieuCanh: da-hoa
+thuTu: 1
+moTa: 'Đá vôi đáy biển bị nén, nung khi các mảng lục địa va nhau, hồng ngọc và spinel kết tinh trong đá hoa.'
+baiDoc:
+  discriminant: chuDe
+  value: dia-chat-hong-ngoc-luc-yen
+giaiDoan:
+  - ten: Đá vôi đáy biển
+    moTa: 'Đá vôi lắng đọng trên thềm lục địa nông, lẫn sét và chất hữu cơ, xen những lớp muối kết tủa khi nước biển bốc hơi.'
+    thoiGian: Proterozoi muộn – Cambri sớm
+    moc: false
+  - ten: Va chạm lục địa
+    moTa: 'Mảng Ấn Độ va vào mảng Á-Âu, các lớp đá bị nén và nung nóng, kết tinh lại thành đá hoa. Flo có lẽ giúp tách nhôm khỏi phần sét.'
+    thoiGian: 'Đại Tân sinh; đá hoa châu Á kết tinh lại khoảng 21–23 triệu năm trước'
+    moc: false
+  - ten: Kết tinh
+    moTa: 'Nhôm kết tinh thành corundum; crom thay một phần nhôm thì cho hồng ngọc. Đá hoa quá nhiều magie thì thành spinel.'
+    thoiGian: 'Hồng ngọc kết tinh ở khoảng 620–670 °C; tuổi hồng ngọc đá hoa châu Á 40–5 triệu năm'
+    moc: true
+  - ten: Xuống thung lũng karst
+    moTa: 'Nước mưa hoà tan dần đá hoa. Hồng ngọc, spinel cứng và bền hơn nên ở lại, tích tụ thành sa khoáng.'
+    thoiGian: Hiện nay
+    moc: false
+chat:
+  - ma: al
+    ten: Nhôm (trong sét)
+    kyHieu: Al
+    mau: '#c9ced6'
+    macDinh: nhieu
+  - ma: cr
+    ten: Crom
+    kyHieu: Cr
+    mau: '#3f8f5a'
+    macDinh: it
+  - ma: fe
+    ten: Sắt
+    kyHieu: Fe
+    mau: '#8a4b2a'
+    macDinh: khong
+  - ma: mg
+    ten: Magie (đá hoa dolomit)
+    kyHieu: Mg
+    mau: '#e8e4da'
+    macDinh: khong
+  - ma: ti
+    ten: Titan
+    kyHieu: Ti
+    mau: '#7d8a99'
+    macDinh: khong
+  - ma: co
+    ten: Coban
+    kyHieu: Co
+    mau: '#2c4fa3'
+    macDinh: khong
+ketQua:
+  - ten: Không có tinh thể đá quý
+    mau: '#e6e2d8'
+    dang: khong
+    dieuKien:
+      - chat: al
+        nac: khong
+    giaiThich: 'Hồng ngọc là oxit nhôm, nên phải có nguồn nhôm. Đá vôi tinh khiết hầu như không có nhôm; nhôm nằm trong phần sét lẫn trong đá.'
+    bai:
+      discriminant: chuDe
+      value: dia-chat-hong-ngoc-luc-yen
+  - ten: Spinel tím
+    da: spinel
+    mau: '#7a3f9e'
+    dang: bat-dien
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: mg
+        nac: nhieu
+      - chat: cr
+        nac: co
+      - chat: co
+        nac: co
+    giaiThich: 'Một viên spinel tím đậm từ sa khoáng Khao Ka (Lục Yên) có màu chủ yếu do crom và coban cùng lúc, trường hợp đầu tiên được báo cáo ở spinel tím tự nhiên.'
+    dauHieu:
+      - Phát quang đỏ cam yếu đến vừa dưới UV sóng dài
+    bai:
+      discriminant: chuDe
+      value: spinel-viet-nam
+  - ten: Spinel lam
+    da: spinel
+    mau: '#2f5fc4'
+    dang: bat-dien
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: mg
+        nac: nhieu
+      - chat: co
+        nac: co
+    giaiThich: 'Màu lam rực của spinel Lục Yên chủ yếu do coban thay vào chỗ magie; coban hấp thụ ánh sáng mạnh hơn sắt khoảng 20 lần nên chỉ cần rất ít. Sắt càng nhiều so với coban, màu càng ngả xám.'
+    bai:
+      discriminant: chuDe
+      value: spinel-viet-nam
+  - ten: Spinel cam đến tía
+    da: spinel
+    mau: '#b2475f'
+    dang: bat-dien
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: mg
+        nac: nhieu
+      - chat: cr
+        nac: co
+      - chat: fe
+        nac: co
+    giaiThich: 'Spinel là oxit magie–nhôm. Crom cho đỏ và hồng; sắt kết hợp crom cho cam và tía.'
+    bai:
+      discriminant: da
+      value: spinel
+  - ten: Spinel đỏ
+    da: spinel
+    mau: '#c8324f'
+    dang: bat-dien
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: mg
+        nac: nhieu
+      - chat: cr
+        nac: co
+      - chat: fe
+        nac: khong
+    giaiThich: 'Spinel và hồng ngọc đều đỏ nhờ crom, khác nhau chủ yếu ở lượng magie: đá hoa chứa quá nhiều magie thì spinel hình thành thay cho corundum. Vì vậy hầu như không có mẫu đá nào chứa cả hai, dù chúng chung một vùng mỏ.'
+    bai:
+      discriminant: chuDe
+      value: da-quy-hinh-thanh-the-nao
+  - ten: Spinel tím đến lam
+    da: spinel
+    mau: '#6a5aa8'
+    dang: bat-dien
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: mg
+        nac: nhieu
+      - chat: fe
+        nac: co
+    giaiThich: 'Spinel là oxit magie–nhôm. Sắt cho spinel màu tím đến xanh lam.'
+    bai:
+      discriminant: da
+      value: spinel
+  - ten: Hồng ngọc
+    da: hong-ngoc
+    mau: '#d0213f'
+    dang: tam-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: cr
+        nac: co
+      - chat: fe
+        nac: khong
+    giaiThich: 'Màu đỏ đến từ crom thay một phần nhôm trong tinh thể; crom càng nhiều, màu càng đậm. Đá hoa nghèo sắt nên hồng ngọc đỏ tươi, phát quang mạnh.'
+    dauHieu:
+      - Phát quang đỏ mạnh dưới tia cực tím
+      - 'Bao thể rắn như anhydrit, scapolit natri: dấu vết của lớp muối trong đá gốc'
+    bai:
+      discriminant: da
+      value: hong-ngoc
+  - ten: Hồng ngọc đỏ sẫm (nhiều sắt)
+    da: hong-ngoc
+    mau: '#8e1f33'
+    dang: tam-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: cr
+        nac: co
+      - chat: fe
+        nac: co
+    giaiThich: 'Đá hoa Lục Yên nghèo sắt nên bài chưa ghi hồng ngọc nhiều sắt ở đây. Hồng ngọc nhiều sắt, đỏ sẫm của Yên Bái nằm trong gneis ở Tân Hương – Trúc Lâu, thường chỉ đạt chất lượng cabochon; sắt làm phát quang yếu đi.'
+    dauHieu:
+      - Phát quang đỏ yếu hơn
+    bai:
+      discriminant: da
+      value: hong-ngoc
+  - ten: Sapphire lam
+    da: sapphire
+    mau: '#1f4fa8'
+    dang: thung-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: cr
+        nac: khong
+      - chat: fe
+        nac: co
+      - chat: ti
+        nac: co
+    giaiThich: 'Xanh lam của sapphire do sắt và titan cùng có mặt; chỉ vài phần trăm của một phần trăm hai nguyên tố này đã đủ tạo màu. Đá hoa nghèo sắt, nên sa khoáng Lục Yên có cho corundum xanh lam nhưng ít; bãi Bãi Chuối từng cho một ít sapphire xanh.'
+    bai:
+      discriminant: da
+      value: sapphire
+nguon:
+  - sach: Geology of Corundum and Emerald Gem Deposits – A Review – Gems & Gemology 55(4), 2019
+    tacGia: Giuliani G., Groat L.A.
+    trang: '464–489'
+  - sach: Update on Gemstone Mining in Luc Yen, Vietnam – Gems & Gemology 49(4), 2013
+    tacGia: Pham Van Long, Pardieu V., Giuliani G.
+    trang: '233–245'
+  - sach: Blue Spinel from the Luc Yen District of Vietnam – Gems & Gemology 51(1), 2015
+    tacGia: Chauviré B., Rondeau B., Fritsch E., Ressigeac P., Devidal J.-L.
+    trang: '2–17'
+  - sach: GIA Gem Encyclopedia – Ruby, Sapphire, Spinel (gia.edu)
+    tacGia: Gemological Institute of America

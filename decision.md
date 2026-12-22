@@ -4,6 +4,17 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-22 — Bàn nuôi tinh thể (phòng lab hoá học), vòng 1–2
+- **Chủ dự án chốt:** tách hai nhánh Trong tự nhiên / Trong phòng lab; có đồng hồ kéo dài để xem quá trình hình thành; chỉ xem và thử, **không lưu** đá nuôi ra (không hồ sơ, không Lịch sử); làm theo vòng Req → Imple → Test → Review. Đề xuất: `docs/lab/nuoi-tinh-the-de-xuat.md`, yêu cầu từng vòng: `docs/lab/nuoi-tinh-the.md`.
+- **Agent tự quyết:**
+  - Trang `/phong-kiem-dinh/nuoi-tinh-the/`, tên "Bàn nuôi tinh thể", thẻ ở nhóm "Hai bàn" của Xưởng (không làm dụng cụ thứ 15: viên đá là đầu ra, không phải đầu vào).
+  - Nhánh tự nhiên gọi kệ là "Trong đá mẹ có" (không ai "thêm" crom ngoài tự nhiên); nhánh lab gọi "Bột nguyên liệu".
+  - Dữ liệu là collection Keystatic `moiTruongNuoi` (một file một môi trường/phương pháp: giai đoạn, kệ chất ba nấc, kết quả theo điều kiện xét từ trên xuống). Chưa tách collection `hoaChat` riêng: chất nằm ngay trong từng môi trường cho dễ soạn.
+  - Vòng 1 chỉ dùng câu đã có nguồn trong bài, không chờ đợt nội dung mới: Đá hoa Lục Yên (hồng ngọc, spinel đỏ/lam/tím/cam–tía/tím–lam, sapphire lam, hồng ngọc nhiều sắt kèm câu "bài chưa ghi ở Lục Yên") và Verneuil (hồng ngọc, sapphire lam, spinel theo tỷ lệ magie : nhôm). Hỗn hợp bài không ghi: "Bài chưa ghi điều gì xảy ra với hỗn hợp này", không vẽ đá nứt hay đục tự suy.
+  - Cảnh 2D SVG trước, 3D để vòng sau. Kiểu cảnh hiện có vẽ theo 4 giai đoạn.
+  - "Đặt lên bàn thẩm định" chỉ hiện cho đá chơi được; nhánh lab chỉ khi bàn có mẫu tổng hợp chơi được (spinel chưa có nên không hiện).
+- **Review (2 agent độc lập):** code (XSS khối JSON, mã chất và màu hex Keystatic khác Zod, mảng rỗng, `replaceState` khi kéo, focus khi đổi nơi) và khoa học (crom + coban ra spinel tím, sắt + crom ra cam–tía, chút ít magie vẫn ra corundum, hồng ngọc tổng hợp có sắt thành "bài chưa ghi", spinel Verneuil dư nhôm bị nứt, bỏ "lò hàng nghìn độ", "nhà máy"). Đã sửa hết.
+
 ### 2026-12-08 — Keystatic không mở được bài alexandrite (chủ dự án báo)
 - **Lỗi:** "Field validation failed: noiDung … tag has unexpected children" ở dòng 65 thân bài. Nguyên nhân: `{% chuThich loai="…" %}chữ{% /chuThich %}` viết liền một dòng thì Markdoc coi là thẻ nội dòng chứa chữ trần; thẻ `chuThich` là khối bọc (wrapper) trong Keystatic, chỉ nhận đoạn văn bên trong, nên trình soạn từ chối cả bài. Site build vẫn bình thường nên trước giờ không ai thấy. 46 khối ở 44 bài (42 đá, 2 chủ đề) đều do agent viết, không phải từ Keystatic.
 - **Sửa:** tách thành thẻ mở / nội dung / thẻ đóng trên ba dòng (đúng dạng Keystatic tự lưu). Chữ không đổi; trang hiện chú thích như cũ (nội dung thành một đoạn `<p>`, CSS `ChuThich.astro` đã bỏ lề dưới của phần tử cuối).

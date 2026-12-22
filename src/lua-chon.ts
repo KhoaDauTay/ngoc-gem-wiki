@@ -93,3 +93,34 @@ export const NHOM_THUAT_NGU = [
   { label: 'Xử lý, tổng hợp và đá giả', value: 'xu-ly' },
   { label: 'Chế tác và thương mại', value: 'che-tac' },
 ] as const;
+
+// Bàn nuôi tinh thể (/phong-kiem-dinh/nuoi-tinh-the/, docs/lab/nuoi-tinh-the.md).
+export const NHANH_NUOI = [
+  { label: 'Trong tự nhiên', value: 'tu-nhien' },
+  { label: 'Trong phòng lab', value: 'phong-lab' },
+] as const;
+// Kiểu cảnh 2D/3D đã có code vẽ. Thêm kiểu mới phải viết thêm cảnh (src/nuoi/canh-2d.ts).
+export const KIEU_CANH_NUOI = [
+  { label: 'Khối đá hoa (biến chất)', value: 'da-hoa' },
+  { label: 'Ngọn lửa Verneuil', value: 'verneuil' },
+] as const;
+// Dạng tinh thể vẽ trên bàn: minh hoạ dạng quen, không phải hình đo thật.
+export const DANG_NUOI = [
+  { label: 'Tấm lục giác (hồng ngọc)', value: 'tam-luc-giac' },
+  { label: 'Thùng lục giác (sapphire)', value: 'thung-luc-giac' },
+  { label: 'Bát diện (spinel)', value: 'bat-dien' },
+  { label: 'Khối boule (Verneuil)', value: 'boule' },
+  { label: 'Không có tinh thể', value: 'khong' },
+] as const;
+// Nấc của một chất trên kệ. Điều kiện của kết quả: "có" = chút ít hoặc nhiều.
+export const NAC_NUOI = [
+  { label: 'Không có', value: 'khong' },
+  { label: 'Chút ít', value: 'it' },
+  { label: 'Nhiều', value: 'nhieu' },
+] as const;
+export const DIEU_KIEN_NAC = [
+  { label: 'Không có', value: 'khong' },
+  { label: 'Có (chút ít hoặc nhiều)', value: 'co' },
+  { label: 'Chút ít', value: 'it' },
+  { label: 'Nhiều', value: 'nhieu' },
+] as const;

@@ -524,6 +524,29 @@ for (const f of dsFile('loat-bai', '.yaml')) {
   });
 }
 
+// Bàn nuôi tinh thể: slug đá, bài đọc, mã chất trong điều kiện phải có trên kệ, giai đoạn mọc.
+for (const f of dsFile('moi-truong-nuoi', '.yaml')) {
+  const { chu, du } = docYaml(f);
+  if (!du) continue;
+  kiemDuLieuChung(f, chu, du);
+  const kiemBai = (b, ten) => {
+    if (!b || b.value == null) return;
+    if (!['da', 'chuDe', 'nhom'].includes(b.discriminant)) baoLoi(f, dongGiaTri(chu, String(b.discriminant)), `${ten}: loại "${b.discriminant}" không hợp lệ.`);
+    else kiemSlug(f, chu, b.value, b.discriminant, ten);
+  };
+  kiemBai(du.baiDoc, 'baiDoc');
+  const ma = new Set(mang(du.chat).map((c) => c?.ma));
+  if (ma.size !== mang(du.chat).length) baoLoi(f, dongKhoa(chu, 'chat'), 'Kệ chất có mã trùng nhau.');
+  if (!mang(du.giaiDoan).some((g) => g?.moc)) baoLoi(f, dongKhoa(chu, 'giaiDoan'), 'Cần ít nhất một giai đoạn có "Tinh thể mọc".');
+  mang(du.ketQua).forEach((k, i) => {
+    if (k?.da) kiemSlug(f, chu, k.da, 'da', `ketQua[${i}].da`);
+    kiemBai(k?.bai, `ketQua[${i}].bai`);
+    for (const d of mang(k?.dieuKien)) {
+      if (!ma.has(d?.chat)) baoLoi(f, dongGiaTri(chu, String(d?.chat)), `ketQua[${i}] "${k?.ten}": mã chất "${d?.chat}" không có trên kệ.`);
+    }
+  });
+}
+
 for (const f of dsFile('thu-vien', '.yaml')) {
   const { chu, du } = docYaml(f);
   if (!du) continue;

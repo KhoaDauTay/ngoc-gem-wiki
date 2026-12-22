@@ -1,7 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { HE_TINH_THE, MAU_SAC, LOAI_CHU_DE, KIEU_CAT, LOAI_BAI, NHOM_THUAT_NGU, KIEU_MO } from './lua-chon';
+import { HE_TINH_THE, MAU_SAC, LOAI_CHU_DE, KIEU_CAT, LOAI_BAI, NHOM_THUAT_NGU, KIEU_MO, NHANH_NUOI, KIEU_CANH_NUOI, DANG_NUOI, NAC_NUOI, DIEU_KIEN_NAC } from './lua-chon';
 
 // Phải khớp schema trong keystatic.config.ts. Ô chọn dùng enum từ src/lua-chon.ts:
 // giá trị lệch (ví dụ "Lục phương" thay vì "Sáu phương") làm build lỗi thay vì làm hỏng form soạn bài.
@@ -142,6 +142,43 @@ const thuVien = defineCollection({
   }),
 });
 
+// Bàn nuôi tinh thể: mỗi file một môi trường (tự nhiên) hay phương pháp (phòng lab). Phải khớp keystatic.config.ts.
+// Kết quả xét từ trên xuống, cái đầu tiên khớp mọi điều kiện thắng; không khớp cái nào thì trang báo "bài chưa ghi".
+const maChat = z.string().regex(/^[a-z0-9-]+$/);
+const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
+const moiTruongNuoi = defineCollection({
+  loader: glob({ pattern: '*.yaml', base: './src/content/moi-truong-nuoi' }),
+  schema: z.object({
+    ten: z.string(),
+    nhanh: enumTu(NHANH_NUOI),
+    kieuCanh: enumTu(KIEU_CANH_NUOI),
+    thuTu: z.number().default(0),
+    moTa: z.string().optional(),
+    baiDoc: z.object({ discriminant: enumTu(LOAI_BAI), value: z.string().nullish() }).nullish(),
+    giaiDoan: z
+      .array(z.object({ ten: z.string(), moTa: z.string().optional(), thoiGian: z.string().optional(), moc: z.boolean().default(false) }))
+      .min(1),
+    chat: z
+      .array(z.object({ ma: maChat, ten: z.string(), kyHieu: z.string().optional(), mau: hex.default('#9aa5a8'), macDinh: enumTu(NAC_NUOI).default('khong') }))
+      .min(1),
+    ketQua: z
+      .array(
+        z.object({
+          ten: z.string(),
+          da: z.string().nullish(),
+          mau: hex.default('#d9dedc'),
+          dang: enumTu(DANG_NUOI).default('tam-luc-giac'),
+          dieuKien: z.array(z.object({ chat: maChat, nac: enumTu(DIEU_KIEN_NAC) })).default([]),
+          giaiThich: z.string(),
+          dauHieu: z.array(z.string()).default([]),
+          bai: z.object({ discriminant: enumTu(LOAI_BAI), value: z.string().nullish() }).nullish(),
+        }),
+      )
+      .default([]),
+    nguon,
+  }),
+});
+
 // Singleton Keystatic "Trang Chủ đề": chia trang /chu-de/ thành các khu theo nhu cầu người đọc.
 // Một file duy nhất src/content/trang-chu-de.yaml (id "trang-chu-de"). Phải khớp keystatic.config.ts.
 const slugHoacRong = z.string().nullish();
@@ -192,4 +229,4 @@ const trangChu = defineCollection({
   }),
 });
 
-export const collections = { da, chuDe, nhom, mo, noiXuatHien, loatBai, thuatNgu, thuVien, trangChuDe, trangChu };
+export const collections = { da, chuDe, nhom, mo, noiXuatHien, loatBai, thuatNgu, thuVien, moiTruongNuoi, trangChuDe, trangChu };

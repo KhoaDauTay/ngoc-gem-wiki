@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { config, fields, collection, singleton } from '@keystatic/core';
 import { wrapper, block, mark } from '@keystatic/core/content-components';
 import { DANH_MUC as XUONG } from './src/xuong/hop-dong';
-import { KIEU_CAT, LOAI_CHU_DE, LOAI_ANH, HE_TINH_THE, MAU_SAC, LOAI_CHU_THICH, LOAI_BAI, NHOM_THUAT_NGU, KIEU_MO } from './src/lua-chon';
+import { KIEU_CAT, LOAI_CHU_DE, LOAI_ANH, HE_TINH_THE, MAU_SAC, LOAI_CHU_THICH, LOAI_BAI, NHOM_THUAT_NGU, KIEU_MO, NHANH_NUOI, KIEU_CANH_NUOI, DANG_NUOI, NAC_NUOI, DIEU_KIEN_NAC } from './src/lua-chon';
 
 // Đổi trường ở đây thì sửa cả src/content.config.ts (Zod) và markdoc.config.mjs (khối chèn).
 
@@ -76,6 +76,13 @@ const ten = (nhan: string, viDu: string) =>
 
 const moTa = fields.text({ label: 'Mô tả ngắn', multiline: true, description: '1–2 câu, hiện ở thẻ danh sách' });
 
+const BAI_DOC_NUOI = (nhan: string) =>
+  fields.conditional(fields.select({ label: nhan, options: opts(LOAI_BAI), defaultValue: 'chuDe' }), {
+            da: fields.relationship({ label: 'Đá', collection: 'da' }),
+            chuDe: fields.relationship({ label: 'Chủ đề', collection: 'chuDe' }),
+            nhom: fields.relationship({ label: 'Nhóm khoáng vật', collection: 'nhom' }),
+          });
+
 // Trang soạn bài cho người không viết code: mở /keystatic.
 export default config({
   // Mỗi lần designer bấm Lưu, Keystatic commit thẳng vào repo này; Vercel tự build lại site.
@@ -87,6 +94,7 @@ export default config({
       'Bản đồ': ['noiXuatHien', 'mo'],
       'Sắp xếp': ['trangChu', 'trangChuDe', 'loatBai', 'thuatNgu'],
       'Tài nguyên': ['thuVien'],
+      'Phòng kiểm định': ['moiTruongNuoi'],
     },
   },
   // Trang /chu-de/: các khu theo nhu cầu người đọc. Đổi trường ở đây thì sửa cả trangChuDe trong src/content.config.ts.
@@ -381,6 +389,68 @@ export default config({
         }),
         da: fields.multiRelationship({ label: 'Đá có ở đây', collection: 'da' }),
         moTa: fields.text({ label: 'Mô tả ngắn', multiline: true, description: '1–2 câu, có nguồn bên dưới' }),
+        nguon,
+      },
+    }),
+    // Bàn nuôi tinh thể (/phong-kiem-dinh/nuoi-tinh-the/). Đổi trường thì sửa cả moiTruongNuoi trong src/content.config.ts.
+    moiTruongNuoi: collection({
+      label: 'Bàn nuôi tinh thể',
+      slugField: 'ten',
+      path: 'src/content/moi-truong-nuoi/*',
+      columns: ['nhanh'],
+      schema: {
+        ten: ten('Tên môi trường hay phương pháp', 'da-hoa-luc-yen'),
+        nhanh: fields.select({ label: 'Nhánh', options: opts(NHANH_NUOI), defaultValue: 'tu-nhien' }),
+        kieuCanh: fields.select({
+          label: 'Kiểu cảnh',
+          description: 'Cảnh vẽ trên bàn. Chỉ chọn kiểu đã có; kiểu mới cần lập trình thêm.',
+          options: opts(KIEU_CANH_NUOI),
+          defaultValue: 'da-hoa',
+        }),
+        thuTu: fields.integer({ label: 'Thứ tự trong nhánh', defaultValue: 0 }),
+        moTa: fields.text({ label: 'Mô tả ngắn', multiline: true, description: '1 câu, hiện trên thẻ chọn' }),
+        baiDoc: BAI_DOC_NUOI('Bài đọc chính'),
+        giaiDoan: fields.array(
+          fields.object({
+            ten: fields.text({ label: 'Tên giai đoạn', validation: { length: { min: 1 } } }),
+            moTa: fields.text({ label: 'Chuyện gì xảy ra', multiline: true, description: '1–2 câu, chỉ ý đã có trong bài' }),
+            thoiGian: fields.text({ label: 'Thời gian', description: 'Chỉ ghi khi bài có, ví dụ "kỷ Cambri" hay "620–670 °C". Để trống nếu không.' }),
+            moc: fields.checkbox({ label: 'Tinh thể mọc trong giai đoạn này' }),
+          }),
+          { label: 'Các giai đoạn (đồng hồ chạy lần lượt)', description: 'Kiểu cảnh hiện có vẽ theo 4 giai đoạn: chuẩn bị, nung nén (hay nóng chảy), mọc, sau khi mọc.', validation: { length: { min: 1 } }, itemLabel: (p) => p.fields.ten.value || 'Giai đoạn mới' }
+        ),
+        chat: fields.array(
+          fields.object({
+            ma: fields.text({ label: 'Mã chất', description: 'Chữ thường không dấu, ví dụ cr, fe, mg. Điều kiện của kết quả dùng mã này.', validation: { length: { min: 1 }, pattern: { regex: /^[a-z0-9-]+$/, message: 'Chỉ dùng chữ thường không dấu, số và gạch ngang' } } }),
+            ten: fields.text({ label: 'Tên hiện trên lọ', validation: { length: { min: 1 } } }),
+            kyHieu: fields.text({ label: 'Ký hiệu hoá học', description: 'Ví dụ Cr hoặc Cr₂O₃' }),
+            mau: fields.text({ label: 'Màu lọ (mã hex)', defaultValue: '#9aa5a8', validation: { pattern: { regex: /^#[0-9A-Fa-f]{6}$/, message: 'Nhập dạng #RRGGBB' } } }),
+            macDinh: fields.select({ label: 'Nấc lúc mở bàn', options: opts(NAC_NUOI), defaultValue: 'khong' }),
+          }),
+          { label: 'Kệ chất', validation: { length: { min: 1 } }, itemLabel: (p) => p.fields.ten.value || 'Chất mới' }
+        ),
+        ketQua: fields.array(
+          fields.object({
+            ten: fields.text({ label: 'Tên kết quả', validation: { length: { min: 1 } } }),
+            da: fields.relationship({ label: 'Đá (để trống nếu không ra đá)', collection: 'da' }),
+            mau: fields.text({ label: 'Màu tinh thể (mã hex)', defaultValue: '#d9dedc', validation: { pattern: { regex: /^#[0-9A-Fa-f]{6}$/, message: 'Nhập dạng #RRGGBB' } } }),
+            dang: fields.select({ label: 'Dạng vẽ trên bàn', options: opts(DANG_NUOI), defaultValue: 'tam-luc-giac' }),
+            dieuKien: fields.array(
+              fields.object({
+                chat: fields.text({ label: 'Mã chất', validation: { length: { min: 1 }, pattern: { regex: /^[a-z0-9-]+$/, message: 'Chỉ dùng chữ thường không dấu, số và gạch ngang' } } }),
+                nac: fields.select({ label: 'Phải', options: opts(DIEU_KIEN_NAC), defaultValue: 'co' }),
+              }),
+              { label: 'Điều kiện (tất cả phải đúng)', itemLabel: (p) => `${p.fields.chat.value}: ${p.fields.nac.value}` }
+            ),
+            giaiThich: fields.text({ label: 'Giải thích', multiline: true, description: 'Lấy ý từ bài có nguồn, 1–2 câu', validation: { length: { min: 1 } } }),
+            dauHieu: fields.array(fields.text({ label: 'Dấu hiệu', validation: { length: { min: 1 } } }), { label: 'Dấu vết bài ghi (bao thể, phát quang…)', itemLabel: (p) => p.value || 'Dấu hiệu mới' }),
+            bai: BAI_DOC_NUOI('Bài nói về kết quả này'),
+          }),
+          {
+            label: 'Kết quả (xét từ trên xuống, cái đầu tiên khớp thắng)',
+            itemLabel: (p) => p.fields.ten.value || 'Kết quả mới',
+          }
+        ),
         nguon,
       },
     }),
