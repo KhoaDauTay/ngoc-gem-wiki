@@ -1,0 +1,144 @@
+ten: Hốc pegmatit granit
+nhanh: tu-nhien
+kieuCanh: pegmatit
+thuTu: 2
+mo:
+  - thuong-xuan
+  - thach-khoan
+moTa: 'Magma granit kết tinh thành mạch hạt rất thô. Trong hốc trống của mạch, beryl có chỗ để lớn thành tinh thể to; màu tuỳ nguyên tố vết có trong đá mẹ.'
+baiDoc:
+  discriminant: chuDe
+  value: da-quy-pegmatit-bien-chat-mien-bac
+giaiDoan:
+  - ten: Magma granit
+    moTa: 'Pegmatit là đá magma: phần dung dịch còn lại khi magma granit đông cứng.'
+    vaiTro: chuan-bi
+  - ten: Mạch xâm nhập
+    moTa: 'Pegmatit xâm nhập thành mạch, thấu kính cắt qua đá xung quanh. Ở Thường Xuân (Thanh Hoá), mạch dày từ 10–30 cm đến 4–5 m.'
+    vaiTro: bien-doi
+  - ten: Mọc trong hốc miarolit
+    moTa: 'Hốc miarolit là lỗ trống còn lại khi pegmatit kết tinh. Trong hốc, tinh thể có chỗ để lớn thành khối to; thạch anh, fenspat mọc cùng beryl.'
+    vaiTro: moc
+  - ten: Phong hoá thành sa khoáng
+    moTa: 'Đá trên mạch bị phong hoá. Ở Thường Xuân, phần lớn aquamarine được nhặt trong sa khoáng tàn tích ngay trên mạch, cùng thạch anh, topaz và cassiterite.'
+    vaiTro: sau
+chat:
+  - ma: fe2
+    ten: Sắt hoá trị hai
+    kyHieu: Fe²⁺
+    mau: '#6f8f86'
+    macDinh: it
+  - ma: fe3
+    ten: Sắt hoá trị ba
+    kyHieu: Fe³⁺
+    mau: '#a8642c'
+    macDinh: khong
+  - ma: mn
+    ten: Mangan
+    kyHieu: Mn²⁺
+    mau: '#c9a3b0'
+    macDinh: khong
+  - ma: cr
+    ten: Crom
+    kyHieu: Cr
+    mau: '#3f8f5a'
+    macDinh: khong
+ketQua:
+  - ten: Ngọc lục bảo
+    da: ngoc-luc-bao
+    mau: '#1f8a5b'
+    dang: lang-tru-luc-giac
+    khongMoc: true
+    dieuKien:
+      - chat: cr
+        nac: co
+    giaiThich: 'Màu lục của ngọc lục bảo do crom, nhưng bài chưa ghi ngọc lục bảo trong hốc pegmatit. Ngọc lục bảo Colombia kết tinh từ nước nóng rất mặn rút berili, crom và vanadi từ đá phiến sét; ở Zambia hay Áo, nó hình thành trong đá phiến, ở đới phản ứng giữa hai loại đá. Việt Nam chưa ghi nhận mỏ ngọc lục bảo thương mại.'
+    bai:
+      discriminant: chuDe
+      value: da-quy-hinh-thanh-the-nao
+  - ten: Morganite
+    da: morganite
+    mau: '#e9a99b'
+    dang: lang-tru-luc-giac
+    dieuKien:
+      - chat: mn
+        nac: co
+      - chat: fe2
+        nac: khong
+      - chat: fe3
+        nac: khong
+    giaiThich: 'Morganite là beryl hồng; màu do một lượng nhỏ mangan (Mn²⁺). Đá khai thác từ pegmatit, nơi tinh thể có thể rất lớn: thợ mỏ Brazil từng gặp tinh thể khoảng 10 kg.'
+    dauHieu:
+      - Ống rỗng dài, tinh thể âm, bao thể hình hoa cúc
+    bai:
+      discriminant: da
+      value: morganite
+  - ten: Aquamarine
+    da: aquamarine
+    mau: '#7fb8cc'
+    dang: lang-tru-luc-giac
+    dieuKien:
+      - chat: fe2
+        nac: co
+      - chat: fe3
+        nac: khong
+      - chat: mn
+        nac: khong
+    giaiThich: 'Màu xanh lam của aquamarine do sắt hoá trị hai (Fe²⁺): sắt càng nhiều, màu càng đậm. Ở Thường Xuân (Thanh Hoá), aquamarine nằm trong mạch pegmatit, tinh thể lăng trụ sáu cạnh thường dài 5–20 cm.'
+    dauHieu:
+      - 'Vết nứt chứa bao thể hai pha, đặc trưng cho khoáng vật pegmatit'
+      - Ống tăng trưởng và bao thể lỏng–khí (mẫu Thường Xuân)
+    bai:
+      discriminant: da
+      value: aquamarine
+  - ten: Heliodor
+    da: heliodor
+    mau: '#e2bf3c'
+    dang: lang-tru-luc-giac
+    dieuKien:
+      - chat: fe3
+        nac: co
+      - chat: fe2
+        nac: khong
+      - chat: mn
+        nac: khong
+    giaiThich: 'Màu vàng của heliodor do sắt hoá trị ba (Fe³⁺). Sắt tạo vàng hiệu quả hơn tạo lam. Beryl kết tinh chủ yếu trong granit và pegmatit granit, cùng thạch anh, fenspat, muscovit, tourmaline và topaz.'
+    dauHieu:
+      - Ống rỗng dài, kim, "dấu vân tay", bao thể hai pha
+    bai:
+      discriminant: da
+      value: heliodor
+  - ten: Goshenite
+    da: goshenite
+    mau: '#dce6e8'
+    dang: lang-tru-luc-giac
+    dieuKien:
+      - chat: fe2
+        nac: khong
+      - chat: fe3
+        nac: khong
+      - chat: mn
+        nac: khong
+    giaiThich: 'Goshenite là beryl không màu, chứa quá ít nguyên tố vết để có màu. Nó kết tinh trong pegmatit granit; tinh thể lớn, không tì vết khá phổ biến.'
+    bai:
+      discriminant: da
+      value: goshenite
+nguon:
+  - sach: Aquamarine from the Thuong Xuan District, Thanh Hoa Province, Vietnam – Gems & Gemology 47(1), 2011
+    tacGia: Le Thi-Thu Huong, Hofmeister W., Häger T., Nguyen Ngoc Khoi, Nguy Tuyet Nhung, Atichat W., Pisutha-Arnond V.
+    trang: '42–48'
+  - sach: Gemstones from Vietnam – An Update – Gems & Gemology 48(3), 2012
+    tacGia: Le Thi-Thu Huong, Häger T., Hofmeister W., Hauzenberger C., Schwarz D., Pham Van Long, Wehmeister U., Nguyen Ngoc Khoi, Nguy Tuyet Nhung
+    trang: '158–176'
+  - sach: Color Characteristics of Blue to Yellow Beryl from Multiple Origins – Gems & Gemology 56(1), 2020
+    tacGia: Hu Y., Lu R.
+    trang: '54–65'
+  - sach: Geology of Corundum and Emerald Gem Deposits – A Review – Gems & Gemology 55(4), 2019
+    tacGia: Giuliani G., Groat L.A.
+    trang: '464–489'
+  - sach: Natural Gemstones – Geologic Environment (pubs.usgs.gov/gip/gemstones, 1997)
+    tacGia: U.S. Geological Survey
+  - sach: GIA Gem Encyclopedia – Aquamarine, Morganite, Emerald (gia.edu)
+    tacGia: Gemological Institute of America
+  - sach: Handbook of Mineralogy – Beryl (Mineral Data Publishing)
+    tacGia: Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C.

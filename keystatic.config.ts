@@ -408,6 +408,12 @@ export default config({
           defaultValue: 'da-hoa',
         }),
         thuTu: fields.integer({ label: 'Thứ tự trong nhánh', defaultValue: 0 }),
+        // Kiểu như trường mo của đá (multiRelationship: danh sách slug, không có ô trống).
+        mo: fields.multiRelationship({
+          label: 'Mỏ Việt Nam liên quan',
+          collection: 'mo',
+          description: 'Trang mỏ được chọn sẽ có link "Xem đá hình thành ở đây" mở môi trường này. Để trống nếu không gắn với mỏ nào.',
+        }),
         moTa: fields.text({ label: 'Mô tả ngắn', multiline: true, description: '1 câu, hiện trên thẻ chọn' }),
         baiDoc: BAI_DOC_NUOI('Bài đọc chính'),
         giaiDoan: fields.array(

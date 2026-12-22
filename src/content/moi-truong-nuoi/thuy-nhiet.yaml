@@ -1,0 +1,164 @@
+ten: Nồi hấp thuỷ nhiệt
+nhanh: phong-lab
+kieuCanh: thuy-nhiet
+thuTu: 3
+moTa: 'Nguyên liệu hoà tan trong nước nóng áp suất cao trong một nồi hấp kín, rồi kết tinh lên các tấm mầm. Cách này mô phỏng điều kiện sâu trong lòng đất.'
+baiDoc:
+  discriminant: chuDe
+  value: phuong-phap-tong-hop-da-quy
+giaiDoan:
+  - ten: Nạp nồi hấp
+    moTa: 'Nguyên liệu và các tấm mầm được đặt trong một nồi hấp kín (autoclave) chứa nước.'
+    vaiTro: chuan-bi
+  - ten: Nước nóng hoà tan
+    moTa: 'Nước nóng, áp suất cao hoà tan nguyên liệu. Ở trạng thái siêu tới hạn, nước giúp vật chất khuếch tán nhanh hơn tới hai bậc độ lớn.'
+    vaiTro: bien-doi
+  - ten: Mọc trên tấm mầm
+    moTa: 'Chênh lệch nhiệt độ giữa hai đầu nồi làm dung dịch quá bão hoà, và tinh thể kết tinh lên các tấm mầm.'
+    vaiTro: moc
+  - ten: Lấy tinh thể ra
+    moTa: 'Ở thạch anh, tấm mầm thường bị cắt bỏ. Ở beryl tổng hợp, tàn dư tấm mầm có khi còn lại thành một lớp không màu bên trong đá.'
+    vaiTro: sau
+chat:
+  - ma: si
+    ten: Nguyên liệu thạch anh
+    kyHieu: SiO₂
+    mau: '#f4f4f0'
+    macDinh: khong
+  - ma: beryl
+    ten: Nguyên liệu beryl
+    kyHieu: Be₃Al₂Si₆O₁₈
+    mau: '#e4ebe6'
+    macDinh: nhieu
+  - ma: al
+    ten: Nhôm oxit
+    kyHieu: Al₂O₃
+    mau: '#eef0f2'
+    macDinh: khong
+  - ma: cr
+    ten: Crom
+    kyHieu: Cr
+    mau: '#3f8f5a'
+    macDinh: it
+  - ma: ti
+    ten: Titan
+    kyHieu: Ti
+    mau: '#7d8a99'
+    macDinh: khong
+ketQua:
+  - ten: Không có gì kết tinh
+    mau: '#e6e2d8'
+    dang: khong
+    dieuKien:
+      - chat: si
+        nac: khong
+      - chat: beryl
+        nac: khong
+      - chat: al
+        nac: khong
+    giaiThich: 'Tinh thể mọc từ nguyên liệu hoà tan trong nước nóng. Không có nguyên liệu thì không có gì để kết tinh lên tấm mầm.'
+    bai:
+      discriminant: chuDe
+      value: phuong-phap-tong-hop-da-quy
+  - ten: Thạch anh tổng hợp
+    mau: '#eef2f2'
+    dang: lang-tru-chop
+    dieuKien:
+      - chat: si
+        nac: co
+      - chat: beryl
+        nac: khong
+      - chat: al
+        nac: khong
+      - chat: cr
+        nac: khong
+      - chat: ti
+        nac: khong
+    giaiThich: 'Thuỷ nhiệt là cách duy nhất làm thạch anh tổng hợp thành công. Thạch anh thuỷ nhiệt có từ thập niên 1890, phổ biến từ Thế chiến II, ban đầu cho đồng hồ và thiết bị điện tử.'
+    dauHieu:
+      - Rất tinh khiết như thạch anh tự nhiên, nên nguyên tố vết thường không tách được hai loại
+      - 'Tấm mầm thường bị cắt bỏ'
+      - Thạch anh tím thuỷ nhiệt gần như không bao giờ có song tinh luật Brazil, manh mối thường gặp ở đá tự nhiên
+    bai:
+      discriminant: chuDe
+      value: phuong-phap-tong-hop-da-quy
+  - ten: Ngọc lục bảo tổng hợp (thuỷ nhiệt)
+    da: ngoc-luc-bao
+    mau: '#1f8a5b'
+    dang: lang-tru-luc-giac
+    dieuKien:
+      - chat: beryl
+        nac: co
+      - chat: cr
+        nac: co
+      - chat: si
+        nac: khong
+      - chat: al
+        nac: khong
+      - chat: ti
+        nac: khong
+    giaiThich: 'Ngọc lục bảo là beryl lục do crom; đá tổng hợp cũng màu crom. Ngọc lục bảo thuỷ nhiệt cho trang sức có từ năm 1960. Một hãng làm theo cách này là Biron. Số đo gần đá tự nhiên, nên phải soi bao thể.'
+    dauHieu:
+      - Vân chữ V (chevron), dấu hiệu chẩn đoán phương pháp thuỷ nhiệt
+      - Gai đầu đinh
+      - Tinh thể phenakit, khoáng vật không có trong ngọc lục bảo tự nhiên
+      - Tàn dư tấm mầm, một lớp không màu bên trong đá
+    bai:
+      discriminant: chuDe
+      value: bao-the-tu-nhien-va-tong-hop
+  - ten: Beryl hồng, đỏ tổng hợp (Biron)
+    mau: '#d4707f'
+    dang: lang-tru-luc-giac
+    dieuKien:
+      - chat: beryl
+        nac: co
+      - chat: ti
+        nac: co
+      - chat: cr
+        nac: khong
+      - chat: si
+        nac: khong
+      - chat: al
+        nac: khong
+    giaiThich: 'Hãng Biron (Úc) làm beryl đỏ và hồng bằng phương pháp thuỷ nhiệt. Chất tạo màu của chúng là titan, còn morganite tự nhiên màu do mangan.'
+    bai:
+      discriminant: da
+      value: morganite
+  - ten: Hồng ngọc tổng hợp (thuỷ nhiệt)
+    da: hong-ngoc
+    mau: '#b3203a'
+    dang: tam-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: cr
+        nac: co
+      - chat: si
+        nac: khong
+      - chat: beryl
+        nac: khong
+      - chat: ti
+        nac: khong
+    giaiThich: 'Hồng ngọc là corundum (oxit nhôm) đỏ do crom. Thuỷ nhiệt cũng làm ra một số hồng ngọc tổng hợp, như hồng ngọc Tairus.'
+    dauHieu:
+      - Vân chữ V (chevron)
+    bai:
+      discriminant: chuDe
+      value: bao-the-tu-nhien-va-tong-hop
+nguon:
+  - sach: 'Colored Stones Unearthed: Laboratory Growth of Gem Materials and the Attempt to Replicate Nature – Gems & Gemology 60(2), 2024'
+    tacGia: Palke A.C., Shigley J.E.
+    trang: '238–251'
+  - sach: Synthetic Gem Materials (gia.edu/gem-synthetic)
+    tacGia: Gemological Institute of America
+  - sach: 'Colored Stones Unearthed: Inclusions in Gemstones – Gems & Gemology 58(2), 2022'
+    tacGia: Shigley J.E., Palke A.C., Koivula J.I., Renfro N.D.
+    trang: '234–242'
+  - sach: 'Chart: Inclusions in Natural, Synthetic, and Treated Emerald – Gems & Gemology 52(4), 2016'
+    tacGia: Renfro N.D., Koivula J.I., Muyal J., McClure S.F., Schumacher K., Shigley J.E.
+    trang: '402–403'
+  - sach: The Biron Hydrothermal Synthetic Emerald – Gems & Gemology 21(3), 1985
+    tacGia: Kane R.E., Liddicoat R.T.
+    trang: '157–158'
+  - sach: GIA Gem Encyclopedia – Emerald, Morganite (gia.edu)
+    tacGia: Gemological Institute of America

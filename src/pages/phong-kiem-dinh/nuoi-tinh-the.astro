@@ -283,6 +283,9 @@ const MO_TA_NHANH: Record<string, string> = {
   function ghiUrl() {
     if (!mt) return;
     const q = new URLSearchParams({ mt: mt.slug, them: vietThem(nac, mt.chat) });
+    // Giữ cờ thử (?canh=2d, ?bac=, ?debug=) để sân khấu 3D nạp sau vẫn đọc được.
+    const cu = new URLSearchParams(location.search);
+    for (const k of ['canh', 'bac', 'debug']) { const v = cu.get(k); if (v) q.set(k, v); }
     if (t > 0) q.set('t', String(Math.round(t * 100)));
     history.replaceState(null, '', `?${q}`);
   }

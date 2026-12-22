@@ -2,6 +2,8 @@ ten: Đá hoa Lục Yên
 nhanh: tu-nhien
 kieuCanh: da-hoa
 thuTu: 1
+mo:
+  - luc-yen
 moTa: 'Đá vôi đáy biển bị nén, nung khi các mảng lục địa va nhau, hồng ngọc và spinel kết tinh trong đá hoa.'
 baiDoc:
   discriminant: chuDe

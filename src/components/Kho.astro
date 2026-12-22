@@ -14,6 +14,7 @@ import { tenDayDu, tenHaiDong, soTenChinh } from '../ten-da';
 import { anhLabradorTuBai, banTrongTuBai, doiMauTuBai, tanSacTuBai } from '../game/bang-kiem-dinh';
 import { slugChoiDuoc, urlThu } from '../game/lien-ket-game';
 import { doanCuaDa } from '../tra-so';
+import { loiVaoTheoNhanh } from '../nuoi/loi-vao';
 
 const da = (await getCollection('da')).sort((a, b) => soTenChinh(a.data, b.data));
 // Nhóm: tên ngắn cho nhãn trên tờ giấy, tên đầy đủ ("Quartz (Thạch anh)") cho cây thư mục và cột Nhóm.
@@ -25,6 +26,8 @@ const goc = Astro.url.pathname;
 const macDinh = goc === '/' && noiBat.length > 0 ? 'noi-bat' : '';
 // Đá làm đáp án được ở Ca kiểm định: khung xem trước có link đo thử trên bàn thẩm định.
 const choiDuoc = await slugChoiDuoc();
+// Bàn nuôi tinh thể: đá có lối vào thì khung xem trước có link mở bàn (nhánh tự nhiên trước). Chỉ đá có lối vào mới thêm trường.
+const moiTruongNuoi = (await getCollection('moiTruongNuoi')).map((m) => ({ id: m.id, ...m.data }));
 // Đổi màu theo nguồn sáng (v5 3D-Đ13): doiMauTuBai đọc câu đổi màu trong bài; bài không ghi rõ thì không có nút đèn.
 
 const soDau = (s?: string) => {
@@ -100,6 +103,7 @@ const tep = da.map((d) => {
     doiMau: (() => { const dm = doiMauTuBai(d.body, d.data.moTa); return dm ? { ngay: dm.ngay, vang: dm.vang } : null; })(),
     anhLabrador: anhLabradorTuBai(d.body, d.data.moTa),
     thu: choiDuoc.has(d.id) ? urlThu(d.id) : '',
+    nuoi: loiVaoTheoNhanh(moiTruongNuoi, d.id)[0]?.href ?? '',
     tt: t.tyTrong ?? '',
     ttSo: soDau(t.tyTrong),
     he: t.heTinhThe ?? '',
@@ -125,6 +129,7 @@ const duLieu = {
     ...(t.tenKhac.length ? { kh: t.tenKhac.join('\n') } : {}),
     ...(t.doan.cs ? { dcs: t.doan.cs.map((x) => [x.min, x.max]) } : {}),
     ...(t.doan.tt ? { dtt: t.doan.tt.map((x) => [x.min, x.max]) } : {}),
+    ...(t.nuoi ? { nuoi: t.nuoi } : {}),
     ...(t.banTrong ? { banTrong: true } : {}),
     ...(t.doiMau ? { doiMau: t.doiMau } : {}),
     ...(t.anhLabrador ? { anhLabrador: true } : {}),
@@ -329,7 +334,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
   import { khopDa, coSoTra, docSoTruong, docTraSoUrl, soUrl, DUNG_SAI, GIOI_HAN, type DoanDa, type DungSai, type SoTra } from '../tra-so';
   type Du = {
     id: string; en: string; vi?: string; nhom: string; mauSac: string[]; mo: string[]; mucCung: string; heId: string;
-    cungSo: number | ''; csSo: number | ''; ttSo: number | ''; mau: string; kieu: string; tanSac: number | null; thu: string; banTrong?: boolean;
+    cungSo: number | ''; csSo: number | ''; ttSo: number | ''; mau: string; kieu: string; tanSac: number | null; thu: string; nuoi?: string; banTrong?: boolean;
     doiMau?: { ngay: string; vang: string }; anhLabrador?: boolean; kh?: string; dcs?: [number, number][]; dtt?: [number, number][];
   };
   type Tep = Du & { li: HTMLLIElement; a: HTMLAnchorElement; ten: string; tenNhom: string; tim: string; doan: DoanDa };
@@ -725,6 +730,7 @@ const COT_SAP = new Set(['ten', 'nhom', 'cung', 'cs', 'tt']);
     thu.append(Object.assign(document.createElement('span'), { textContent: 'Thử với viên này' }));
     if (t.thu) thu.append(Object.assign(document.createElement('a'), { href: t.thu, textContent: 'Bàn thẩm định' }));
     thu.append(Object.assign(document.createElement('a'), { href: `/phong-kiem-dinh/xuong/?da=${encodeURIComponent(t.id)}`, textContent: 'Xưởng dụng cụ' }));
+    if (t.nuoi) thu.append(Object.assign(document.createElement('a'), { href: t.nuoi, textContent: 'Bàn nuôi tinh thể' }));
     nd.append(thu);
     // Việc chính: một nút ở chân khung, ngoài vùng cuộn (không đè lên chữ), luôn thấy.
     $('xt-chan').replaceChildren(Object.assign(document.createElement('a'), { className: 'mo-hs', href: t.a.href, textContent: `Mở trang ${t.ten}` }));

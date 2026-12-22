@@ -28,3 +28,62 @@ Agent tự quyết (ghi `decision.md`): nhánh tự nhiên gọi kệ là "Trong
 - Test: 7 test `src/nuoi/logic.test.ts` (luật trên dữ liệu thật), `kiem` 0 lỗi, `kieu` 0 lỗi, build + `quet` 0 link hỏng, xem trình duyệt 1024 và 375 px, không lỗi console.
 - Review code và review khoa học (chi tiết `decision.md` 2026-12-22): đã sửa hết ở vòng 2.
 - Vòng 3 (gợi ý): sân khấu 3D theo `nuoi-tinh-the-de-xuat.md` mục 5; cảnh vẽ theo số giai đoạn bất kỳ; `kiem` báo kết quả không bao giờ tới được; môi trường mới cần câu có nguồn trước.
+
+## Môi trường thêm ở vòng 3 (2026-12-22)
+
+Ba môi trường mới, mỗi câu trong YAML lấy từ bài site (đường dẫn `bài:dòng`). Cảnh 2D mới trong `src/nuoi/canh-2d.ts` (`taoCanh` rẽ nhánh rõ theo kiểu cảnh; kiểu lạ vẽ nền trơn); dạng mới `lang-tru-luc-giac`, `lang-tru-chop`.
+
+### Hốc pegmatit granit (`pegmatit-granit`, tự nhiên, `mo`: Thường Xuân, Thạch Khoán)
+
+Kệ "Trong đá mẹ có": Fe²⁺, Fe³⁺, Mn²⁺, Cr. Mặc định Fe²⁺ chút ít ra aquamarine.
+
+| Kết quả | Câu bài đỡ |
+|---|---|
+| Ngọc lục bảo (`khongMoc`) | `chu-de/da-quy-hinh-thanh-the-nao.mdoc:97–106` (Colombia: nước nóng mặn trong đá phiến sét; Zambia, Áo: đá phiến, đới phản ứng), `da/ngoc-luc-bao.mdoc:77, 96` |
+| Morganite | `da/morganite.mdoc:53` (Mn²⁺), `:71` (pegmatit, tinh thể 10 kg), `:100` |
+| Aquamarine | `da/aquamarine.mdoc:69, 77` (Fe²⁺, lăng trụ sáu cạnh), `:108–111, 154, 159` |
+| Heliodor | `da/heliodor.mdoc:62` (Fe³⁺), `:72` (pegmatit), `:101` |
+| Goshenite | `da/goshenite.mdoc:49, 63` |
+| Giai đoạn | `chu-de/da-quy-pegmatit-bien-chat-mien-bac.mdoc:58, 70, 72`, `chu-de/da-quy-hinh-thanh-the-nao.mdoc:77`, `da/morganite.mdoc:71` |
+
+Fe²⁺ và Fe³⁺ cùng lúc, hay sắt cùng mangan: "Bài chưa ghi" (`da/heliodor.mdoc:62` chỉ nói tỷ lệ các ion sắt quyết định lam, lục hay vàng).
+
+### Kết tinh trong chất trợ dung (`tro-dung`, phòng lab)
+
+Kệ: Al₂O₃, MgO, Cr, Fe, Ti. Mặc định ra hồng ngọc.
+
+| Kết quả | Câu bài đỡ |
+|---|---|
+| Không thành hồng ngọc, sapphire hay spinel (`bai`: hồng ngọc) | `da/hong-ngoc.mdoc:84` (oxit nhôm), `da/spinel.mdoc:81` (oxit magie–nhôm) |
+| Spinel tổng hợp đỏ (hai dòng: nhôm và magie cùng nấc, tỷ lệ 1 : 1) | `da/spinel.mdoc:35, 89, 178` |
+| Hồng ngọc tổng hợp | `da/hong-ngoc.mdoc:30, 90, 170`, `chu-de/phuong-phap-tong-hop-da-quy.mdoc:71`, `chu-de/bao-the-tu-nhien-va-tong-hop.mdoc:78–79` |
+| Sapphire lam tổng hợp | `da/sapphire.mdoc:98, 201`, `chu-de/phuong-phap-tong-hop-da-quy.mdoc:71`, `chu-de/bao-the-tu-nhien-va-tong-hop.mdoc:78` |
+| Giai đoạn | `chu-de/phuong-phap-tong-hop-da-quy.mdoc:69`, `chu-de/bao-the-tu-nhien-va-tong-hop.mdoc:76` |
+
+### Nồi hấp thuỷ nhiệt (`thuy-nhiet`, phòng lab)
+
+Kệ: nguyên liệu thạch anh (SiO₂), nguyên liệu beryl (Be₃Al₂Si₆O₁₈, theo công thức trong bài), Al₂O₃, Cr, Ti. Mặc định ra ngọc lục bảo. Trộn hai loại nguyên liệu: "Bài chưa ghi".
+
+| Kết quả | Câu bài đỡ |
+|---|---|
+| Không có gì kết tinh | `chu-de/phuong-phap-tong-hop-da-quy.mdoc:77, 79` |
+| Thạch anh tổng hợp | `chu-de/phuong-phap-tong-hop-da-quy.mdoc:79, 81`, `chu-de/bao-the-tu-nhien-va-tong-hop.mdoc:94, 96` |
+| Ngọc lục bảo tổng hợp | `da/ngoc-luc-bao.mdoc:21, 77, 124, 131, 143`, `chu-de/phuong-phap-tong-hop-da-quy.mdoc:79`, `chu-de/bao-the-tu-nhien-va-tong-hop.mdoc:91–96` |
+| Beryl hồng, đỏ tổng hợp (Biron, titan) | `da/morganite.mdoc:108` |
+| Hồng ngọc tổng hợp (Tairus) | `chu-de/bao-the-tu-nhien-va-tong-hop.mdoc:87, 91`, `da/hong-ngoc.mdoc:84, 90, 170` |
+| Giai đoạn | `chu-de/phuong-phap-tong-hop-da-quy.mdoc:77`, `chu-de/bao-the-tu-nhien-va-tong-hop.mdoc:94` |
+
+220/243 tổ hợp kệ rơi về "Bài chưa ghi" (mọi hỗn hợp hai nguyên liệu, beryl không màu, titan ngoài beryl…). Cảnh không tô đầu nồi nào nóng hơn: bài chỉ ghi "chênh lệch nhiệt độ giữa hai đầu nồi".
+
+### Đã bỏ hoặc còn thiếu nguồn
+
+- **Thạch anh tím trong hốc (tự nhiên):** bỏ. `da/thach-anh-tim.mdoc` không ghi chất tạo màu; câu "sắt + chiếu xạ" chỉ có ở `da/ametrine.mdoc:55`. Chiếu xạ cũng không phải một chất trên kệ (schema chưa có kiểu "điều kiện" ngoài chất), và chưa có kiểu cảnh hốc geode. Cần viết thêm vào bài thạch anh tím: nguyên nhân màu, môi trường hình thành.
+- **Beryl đỏ:** màu do Mn³⁺, còn morganite do Mn²⁺; bài ghi beryl đỏ mọc trong rhyolit, không trong pegmatit (`da/beryl-do.mdoc:48`). Bỏ khỏi kệ pegmatit, vì phải tách hai dạng mangan và chưa có môi trường rhyolit.
+- **Ngọc lục bảo, alexandrite, spinel lam trợ dung:** bài không ghi nguyên liệu của beryl và chrysoberyl trong trợ dung, cũng không ghi chất tạo màu của spinel trợ dung xanh. Cần thêm vào `phuong-phap-tong-hop-da-quy`.
+- **Aquamarine tổng hợp thuỷ nhiệt:** `da/aquamarine.mdoc:29` không ghi chất tạo màu. Morganite:108 cho thấy chất tạo màu của beryl tổng hợp có thể khác đá tự nhiên, nên không suy ra từ đá tự nhiên.
+- **Không ghi thời gian:** pegmatit Thường Xuân chưa có tuổi trong bài (30,58 triệu năm là pegmatit Minh Tiến, Lục Yên). Thuỷ nhiệt không có thời gian một mẻ.
+- **Dạng tinh thể:** chỉ aquamarine (`:69`) và ngọc lục bảo (`:88`) ghi "lăng trụ sáu cạnh"; heliodor, morganite, goshenite và beryl Biron dùng cùng dạng minh hoạ. Thạch anh tổng hợp vẽ lăng trụ có chóp theo dạng quen của thạch anh (`da/thach-anh-tim.mdoc:104`), dù bài có ảnh "thanh thạch anh tổng hợp".
+- **Dạng tinh thể phòng lab:** không câu nào ghi dạng của hồng ngọc, sapphire, spinel trợ dung hay hồng ngọc thuỷ nhiệt; dùng dạng minh hoạ như hai môi trường cũ.
+- **Màu sapphire trợ dung:** sắt + titan lấy từ câu về sapphire tự nhiên (`da/sapphire.mdoc:98`), cùng cách suy như `verneuil.yaml`. Bài chưa ghi chất tạo màu riêng của sapphire trợ dung.
+- **Schema:** không biểu diễn được "nhôm và magie cùng nấc" (tỷ lệ 1 : 1), nên spinel trợ dung là hai dòng cùng tên. Không có điều kiện ngoài chất (chiếu xạ, nhiệt độ).
+- **3D:** sân khấu 3D (mặc định khi không `?canh=2d`) vẽ pegmatit bằng khối đá có hốc như đá hoa; cảnh 3D riêng cho pegmatit, thuỷ nhiệt, trợ dung là việc của `src/3d/nuoi/`.

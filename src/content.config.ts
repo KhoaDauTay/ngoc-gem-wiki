@@ -153,6 +153,8 @@ const moiTruongNuoi = defineCollection({
     nhanh: enumTu(NHANH_NUOI),
     kieuCanh: enumTu(KIEU_CANH_NUOI),
     thuTu: z.number().default(0),
+    // Mỏ Việt Nam liên quan: trang mỏ có link "Xem đá hình thành ở đây" (src/nuoi/loi-vao.ts).
+    mo: z.array(z.string()).default([]),
     moTa: z.string().optional(),
     baiDoc: z.object({ discriminant: enumTu(LOAI_BAI), value: z.string().nullish() }).nullish(),
     giaiDoan: z

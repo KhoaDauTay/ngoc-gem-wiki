@@ -14,6 +14,7 @@ import { slugChoiDuoc } from '../../game/lien-ket-game';
 import { daChoiDuocCuaMo, luyenDuocMo, urlLuyenMo } from '../../game/luyen-mo';
 import { taoDuLieuGame } from '../../game/xuat-du-lieu';
 import { cacLoMo, urlLoMo } from '../../xuong/lo-mo';
+import { moiTruongCuaMo } from '../../nuoi/loi-vao';
 
 export async function getStaticPaths() {
   const mo = await getCollection('mo');
@@ -27,6 +28,8 @@ const da = await getCollection('da', (d) => d.data.mo.includes(entry.id));
 const luyen = luyenDuocMo(daChoiDuocCuaMo(entry.id, da, await slugChoiDuoc()).length);
 // K3: cả lô đá của mỏ trong một lọ chất lỏng nặng ở Xưởng (đủ đá có tỷ trọng mới hiện link; luật ở xuong/lo-mo.ts).
 const loMo = cacLoMo(await taoDuLieuGame()).find((l) => l.slug === entry.id);
+// Bàn nuôi tinh thể: môi trường có trường mo chứa mỏ này (Keystatic > Bàn nuôi tinh thể > Mỏ Việt Nam liên quan).
+const nuoi = moiTruongCuaMo((await getCollection('moiTruongNuoi')).map((m) => ({ id: m.id, ...m.data })), entry.id);
 
 // Nhãn mỏ: ô nào không có dữ liệu thì không hiện. Tỉnh theo nguồn; "Nay thuộc" chỉ khi tên tỉnh đổi sau sáp nhập 2025.
 const kieuMo = KIEU_MO.filter((k) => data.kieuMo.includes(k.value)).map((k) => k.label);
@@ -93,6 +96,11 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
         {loMo && <p class="dan" data-pagefind-ignore>Ở Xưởng dụng cụ: <a href={urlLoMo(entry.id)}>thả cả {loMo.da.length} đá của mỏ vào một lọ chất lỏng nặng</a>.</p>}
       </section>
     )}
+    {nuoi.length > 0 && (
+      <p class="luyen nuoi" data-pagefind-ignore>
+        {nuoi.map((m) => <a class="nut-nuoi" href={m.href}>{nuoi.length > 1 ? `Xem đá hình thành ở đây: ${m.tenMt}` : 'Xem đá hình thành ở đây'}</a>)}
+      </p>
+    )}
     <section class="doc-them" aria-labelledby="doc-them-ve-mo-nay" data-pagefind-ignore>
       <h2 id="doc-them-ve-mo-nay">Đọc thêm về mỏ này</h2>
       {chuDe.length > 0 && (
@@ -112,7 +120,7 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
 </Base>
 <style>
   /* Mỏ không có màu nhận diện như đá: viền nhãn và chip lấy màu liên kết */
-  .nhan, .doc-them { --gem: var(--lien-ket); }
+  .nhan, .doc-them, .nuoi { --gem: var(--lien-ket); }
   .dau { padding: 1.5rem 0 1rem; border-bottom: 1px solid var(--ke); }
   .loai { margin: 0 0 0.75rem; font-size: 0.95rem; color: var(--phu); }
   /* Như .nhan trang đá: viền ngoài 2px, viền trong mảnh lùi vào 7px */
@@ -168,4 +176,12 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
   .nut-luyen { box-shadow: none; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.5rem 1.15rem; border-radius: 1.5rem; background: var(--muc); color: var(--nhan); font-weight: 500; }
   .nut-luyen:hover { color: var(--nhan); background: color-mix(in oklab, var(--muc) 85%, var(--lien-ket)); }
   .nut-luyen:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
+  /* Bàn nuôi tinh thể: nút viền như nút phụ ở trang đá, để nút luyện (nền tối) vẫn là việc chính */
+  .nuoi { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .nut-nuoi {
+    box-shadow: none; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 1rem;
+    border: 1px solid var(--ke); border-radius: 999px; background: var(--nhan); color: var(--lien-ket); font-weight: 500;
+  }
+  .nut-nuoi:hover { color: var(--lien-ket); border-color: color-mix(in oklab, var(--gem) 50%, var(--ke)); background: color-mix(in oklab, var(--gem) 10%, var(--nhan)); }
+  .nut-nuoi:focus-visible { outline: 2px solid var(--lien-ket); outline-offset: 2px; }
 </style>

@@ -98,6 +98,36 @@ test('Verneuil: các ca bài đã ghi', () => {
   assert.equal(chon('verneuil', 'cr2'), 'Không thành hồng ngọc, sapphire hay spinel');
 });
 
+test('pegmatit granit: màu beryl theo nguyên tố vết bài đã ghi', () => {
+  assert.equal(chon('pegmatit-granit', 'fe21'), 'Aquamarine', 'kệ mặc định ra aquamarine');
+  assert.equal(chon('pegmatit-granit', 'fe31'), 'Heliodor');
+  assert.equal(chon('pegmatit-granit', 'mn1'), 'Morganite');
+  assert.equal(chon('pegmatit-granit', ''), 'Goshenite');
+  assert.equal(chon('pegmatit-granit', 'fe21,cr1'), 'Ngọc lục bảo', 'crom: bài ghi ngọc lục bảo hình thành ở nơi khác');
+  assert.equal(FILE['pegmatit-granit'].ketQua.find((k) => k.ten === 'Ngọc lục bảo')?.khongMoc, true);
+  assert.equal(chon('pegmatit-granit', 'fe21,fe31'), null, 'hai dạng sắt cùng lúc: bài chưa ghi');
+  assert.equal(chon('pegmatit-granit', 'fe21,mn1'), null);
+});
+
+test('trợ dung: các ca bài đã ghi', () => {
+  assert.equal(chon('tro-dung', 'al2,cr1'), 'Hồng ngọc tổng hợp (trợ dung)');
+  assert.equal(chon('tro-dung', 'al2,fe1,ti1'), 'Sapphire lam tổng hợp (trợ dung)');
+  assert.equal(chon('tro-dung', 'al1,mg1,cr1'), 'Spinel tổng hợp đỏ (trợ dung)');
+  assert.equal(chon('tro-dung', 'al2,mg2,cr1'), 'Spinel tổng hợp đỏ (trợ dung)');
+  assert.equal(chon('tro-dung', 'al2,mg1,cr1'), null, 'dư nhôm: bài chỉ ghi spinel trợ dung tỷ lệ 1 : 1');
+  assert.equal(chon('tro-dung', 'cr1'), 'Không thành hồng ngọc, sapphire hay spinel');
+});
+
+test('thuỷ nhiệt: các ca bài đã ghi', () => {
+  assert.equal(chon('thuy-nhiet', 'beryl2,cr1'), 'Ngọc lục bảo tổng hợp (thuỷ nhiệt)');
+  assert.equal(chon('thuy-nhiet', 'beryl2,ti1'), 'Beryl hồng, đỏ tổng hợp (Biron)');
+  assert.equal(chon('thuy-nhiet', 'si2'), 'Thạch anh tổng hợp');
+  assert.equal(chon('thuy-nhiet', 'al2,cr1'), 'Hồng ngọc tổng hợp (thuỷ nhiệt)');
+  assert.equal(chon('thuy-nhiet', 'cr1'), 'Không có gì kết tinh');
+  assert.equal(chon('thuy-nhiet', 'beryl2'), null, 'beryl không màu thuỷ nhiệt: bài chưa ghi');
+  assert.equal(chon('thuy-nhiet', 'si2,fe1'), 'Thạch anh tổng hợp', 'mã lạ bị bỏ');
+});
+
 test('mọi file: mã chất trong điều kiện có trên kệ, mặc định ra một kết quả, có giai đoạn mọc', () => {
   for (const [slug, f] of Object.entries(FILE)) {
     const ma = new Set(f.chat.map((c) => c.ma));

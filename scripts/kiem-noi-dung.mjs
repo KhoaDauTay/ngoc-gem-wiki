@@ -535,6 +535,7 @@ for (const f of dsFile('moi-truong-nuoi', '.yaml')) {
     else kiemSlug(f, chu, b.value, b.discriminant, ten);
   };
   kiemBai(du.baiDoc, 'baiDoc');
+  if (du.mo != null) kiemSlug(f, chu, du.mo, 'mo', 'mo');
   const ma = new Set(mang(du.chat).map((c) => c?.ma));
   if (ma.size !== mang(du.chat).length) baoLoi(f, dongKhoa(chu, 'chat'), 'Kệ chất có mã trùng nhau.');
   if (!mang(du.giaiDoan).some((g) => g?.vaiTro === 'moc')) baoLoi(f, dongKhoa(chu, 'giaiDoan'), 'Cần ít nhất một giai đoạn có vai trò "Tinh thể mọc".');

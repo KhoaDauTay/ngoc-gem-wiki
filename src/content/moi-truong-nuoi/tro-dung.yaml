@@ -1,0 +1,162 @@
+ten: Kết tinh trong chất trợ dung
+nhanh: phong-lab
+kieuCanh: tro-dung
+thuTu: 2
+moTa: 'Nguyên liệu hoà tan trong chất trợ dung nóng chảy trong nồi bạch kim, rồi kết tinh khi nguội rất chậm.'
+baiDoc:
+  discriminant: chuDe
+  value: phuong-phap-tong-hop-da-quy
+giaiDoan:
+  - ten: Nạp nồi bạch kim
+    moTa: 'Nguyên liệu của đá cùng chất trợ dung, một chất rắn, cho vào nồi bạch kim.'
+    vaiTro: chuan-bi
+  - ten: Trợ dung hoà tan nguyên liệu
+    moTa: 'Trợ dung nóng chảy hoà tan các thành phần của đá, giống nước hoà tan đường, ở nhiệt độ thấp hơn điểm nóng chảy của đá.'
+    vaiTro: bien-doi
+  - ten: Nguội rất chậm
+    moTa: 'Hạ nhiệt có kiểm soát, tinh thể mọc dần. Đá lớn chậm như ngoài tự nhiên, nên bao thể trông "tự nhiên" hơn đá Verneuil.'
+    thoiGian: Một mẻ có thể kéo dài tới một năm
+    vaiTro: moc
+chat:
+  - ma: al
+    ten: Nhôm oxit
+    kyHieu: Al₂O₃
+    mau: '#eef0f2'
+    macDinh: nhieu
+  - ma: mg
+    ten: Magie oxit
+    kyHieu: MgO
+    mau: '#f1efe9'
+    macDinh: khong
+  - ma: cr
+    ten: Crom
+    kyHieu: Cr
+    mau: '#3f8f5a'
+    macDinh: it
+  - ma: fe
+    ten: Sắt
+    kyHieu: Fe
+    mau: '#8a4b2a'
+    macDinh: khong
+  - ma: ti
+    ten: Titan
+    kyHieu: Ti
+    mau: '#7d8a99'
+    macDinh: khong
+ketQua:
+  - ten: Không thành hồng ngọc, sapphire hay spinel
+    mau: '#e6e2d8'
+    dang: khong
+    dieuKien:
+      - chat: al
+        nac: khong
+    giaiThich: 'Hồng ngọc và sapphire là corundum, tức oxit nhôm; spinel là oxit magie–nhôm. Không có nhôm oxit thì không thành loại nào trong ba loại này.'
+    bai:
+      discriminant: da
+      value: hong-ngoc
+  - ten: Spinel tổng hợp đỏ (trợ dung)
+    da: spinel
+    mau: '#c2264b'
+    dang: bat-dien
+    dieuKien:
+      - chat: al
+        nac: it
+      - chat: mg
+        nac: it
+      - chat: cr
+        nac: co
+      - chat: fe
+        nac: khong
+      - chat: ti
+        nac: khong
+    giaiThich: 'Spinel là oxit magie–nhôm; crom cho đỏ. Spinel trợ dung làm theo tỷ lệ magie oxit : nhôm oxit 1 : 1 như spinel tự nhiên, nên chiết suất, tỷ trọng giống đá tự nhiên.'
+    dauHieu:
+      - Tàn dư chất trợ dung bên trong
+      - Phát quang đỏ cam đến đỏ rõ dưới UV sóng dài và ngắn
+    bai:
+      discriminant: da
+      value: spinel
+  - ten: Spinel tổng hợp đỏ (trợ dung)
+    da: spinel
+    mau: '#c2264b'
+    dang: bat-dien
+    dieuKien:
+      - chat: al
+        nac: nhieu
+      - chat: mg
+        nac: nhieu
+      - chat: cr
+        nac: co
+      - chat: fe
+        nac: khong
+      - chat: ti
+        nac: khong
+    giaiThich: 'Spinel là oxit magie–nhôm; crom cho đỏ. Spinel trợ dung làm theo tỷ lệ magie oxit : nhôm oxit 1 : 1 như spinel tự nhiên, nên chiết suất, tỷ trọng giống đá tự nhiên.'
+    dauHieu:
+      - Tàn dư chất trợ dung bên trong
+      - Phát quang đỏ cam đến đỏ rõ dưới UV sóng dài và ngắn
+    bai:
+      discriminant: da
+      value: spinel
+  - ten: Hồng ngọc tổng hợp (trợ dung)
+    da: hong-ngoc
+    mau: '#b3203a'
+    dang: tam-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: cr
+        nac: co
+      - chat: mg
+        nac: khong
+      - chat: fe
+        nac: khong
+      - chat: ti
+        nac: khong
+    giaiThich: 'Màu đỏ đến từ crom thay một phần nhôm trong tinh thể. Trợ dung cho ra hồng ngọc của các hãng Chatham, Douros, Kashan, Knischka, Lechleitner, Ramaura.'
+    dauHieu:
+      - Mảnh bạch kim dạng phiến hoặc kim, bong ra từ thành nồi
+      - '"Vân tay" chứa chất trợ dung: nổi rõ, trắng đến hơi vàng, trông như hạt'
+      - Hoa văn tăng trưởng hình lục giác
+    bai:
+      discriminant: chuDe
+      value: bao-the-tu-nhien-va-tong-hop
+  - ten: Sapphire lam tổng hợp (trợ dung)
+    da: sapphire
+    mau: '#1f4e9c'
+    dang: thung-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: fe
+        nac: co
+      - chat: ti
+        nac: co
+      - chat: cr
+        nac: khong
+      - chat: mg
+        nac: khong
+    giaiThich: 'Xanh lam của sapphire do sắt và titan cùng có mặt. Sapphire tổng hợp có cả loại trợ dung (Chatham, Ramaura); sapphire trợ dung có từ thập niên 1960.'
+    dauHieu:
+      - 'Tinh thể bạch kim thuôn nhọn, như trong sapphire tổng hợp Chatham'
+      - Vân tay chứa chất trợ dung
+    bai:
+      discriminant: da
+      value: sapphire
+nguon:
+  - sach: 'Colored Stones Unearthed: Laboratory Growth of Gem Materials and the Attempt to Replicate Nature – Gems & Gemology 60(2), 2024'
+    tacGia: Palke A.C., Shigley J.E.
+    trang: '238–251'
+  - sach: Synthetic Gem Materials (gia.edu/gem-synthetic)
+    tacGia: Gemological Institute of America
+  - sach: 'Colored Stones Unearthed: Inclusions in Gemstones – Gems & Gemology 58(2), 2022'
+    tacGia: Shigley J.E., Palke A.C., Koivula J.I., Renfro N.D.
+    trang: '234–242'
+  - sach: 'Chart: Inclusions in Natural, Synthetic, and Treated Sapphire – Gems & Gemology 53(2), 2017'
+    tacGia: Renfro N.D., Koivula J.I., Muyal J., McClure S.F., Schumacher K., Shigley J.E.
+    trang: '213–214'
+  - sach: 'Chart: Inclusions in Natural, Synthetic, and Treated Ruby – Gems & Gemology 53(4), 2017'
+    tacGia: Renfro N.D., Koivula J.I., Muyal J., McClure S.F., Schumacher K., Shigley J.E.
+    trang: '457–458'
+  - sach: GIA Gem Encyclopedia – Ruby, Sapphire, Spinel (gia.edu)
+    tacGia: Gemological Institute of America

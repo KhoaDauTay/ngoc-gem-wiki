@@ -1,5 +1,8 @@
 // Mở mọi bài .mdoc bằng chính bộ đọc thân bài của Keystatic (bản trình duyệt, chạy qua Vite SSR), để bắt lỗi kiểu
 // "tag has unexpected children" mà build Astro không thấy: bài vẫn lên site nhưng trang soạn bài không mở được.
+// Cũng mở mọi YAML của collection moiTruongNuoi (Bàn nuôi tinh thể, hay viết tay) bằng bộ đọc của Keystatic
+// (createReader: parse + validate từng trường như trang soạn bài), để bắt file mà trang soạn bài không mở được.
+// Đối số tuỳ chọn: thư mục repo khác để đọc YAML (thử với bản sao có file hỏng).
 // Chạy tay: npm run kiem-ks (khoảng nửa phút). Thoát mã 1 nếu có bài lỗi.
 import { createServer } from 'vite';
 import fs from 'node:fs'; import path from 'node:path';
@@ -17,6 +20,19 @@ for (const [col, dir] of [['da','src/content/da'],['chuDe','src/content/chu-de']
     catch (e) { loi++; console.log(dir+'/'+fn, '|', String(e.message).slice(0,200)); }
   }
   console.log(col, key);
+}
+// YAML viết tay: bộ đọc Keystatic (bản Node) với cấu hình đã nạp qua Vite ở trên.
+const { createReader } = await import('@keystatic/core/reader');
+const docGoc = createReader(process.argv[2] ? path.resolve(process.argv[2]) : process.cwd(), config);
+for (const col of ['moiTruongNuoi']) {
+  const r = docGoc.collections[col];
+  if (!r) { console.log('khong co', col); continue; }
+  for (const slug of await r.list()) {
+    tong++;
+    try { if (!(await r.read(slug))) throw new Error('không đọc được file'); }
+    catch (e) { loi++; console.log(col + '/' + slug, '|', String(e.message).replace(/\s+/g, ' ').slice(0, 300)); }
+  }
+  console.log(col, 'yaml');
 }
 console.log('tong', tong, 'loi', loi);
 await v.close();

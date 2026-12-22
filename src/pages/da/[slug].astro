@@ -21,6 +21,7 @@ import { dungCuCuaDa, giuaCau, urlXuong } from '../../xuong/lien-ket-bai';
 import { chonDungCuHang, maCoHang, xepTheoHang } from '../../xuong/anh-xa-hang';
 import { urlBanDoi } from '../../xuong/ban-doi';
 import { tenVietRieng } from '../../ten-da';
+import { chuNutNuoi, loiVaoTheoNhanh } from '../../nuoi/loi-vao';
 
 export async function getStaticPaths() {
   return (await getCollection('da')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
@@ -70,6 +71,8 @@ const doHang = (nhan: string) => {
 };
 // Hiện đủ mọi dụng cụ có hàng trong bảng (quang phổ, Chelsea không bị gom vào "Thêm dụng cụ"), tối thiểu 6.
 const XUONG_TOI_DA = Math.max(6, xuongCoHang.size);
+// Bàn nuôi tinh thể: một nút mỗi nhánh (tự nhiên, phòng lab) mở bàn đúng tổ hợp kệ ra đá này (src/nuoi/loi-vao.ts).
+const nuoi = loiVaoTheoNhanh((await getCollection('moiTruongNuoi')).map((m) => ({ id: m.id, ...m.data })), entry.id);
 
 // v7 PD-2: "Đọc tiếp" cuối bài: đá cùng nhóm, rồi đá chung một mỏ Việt Nam. Bỏ chính bài này và đá đã có trong
 // "Dễ nhầm với"; đá đã ở hàng nhóm không lặp ở hàng mỏ. Mỗi hàng tối đa 6, xếp theo tên (hàng mỏ: chung nhiều mỏ trước).
@@ -227,7 +230,7 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
     <article class="noi-dung" data-pagefind-body>
       <ChiMucTen ten={data.ten} tenEn={data.tenEn} them={[...(data.tenViet ? [data.tenViet] : []), ...tenKhac]} />
       <div data-bo-anh><Content doHang={doHang} /><HopAnh mau={data.mau} /></div>
-      {(thuXuong.length > 0 || thuBan) && (
+      {(thuXuong.length > 0 || thuBan || nuoi.length > 0) && (
         <div class="khoi-thu" data-pagefind-ignore>
           {thuXuong.length > 0 && (
             <nav class="thu-xuong" aria-labelledby="tx">
@@ -238,10 +241,15 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
               </ul>
             </nav>
           )}
-          {thuBan && <p class="thu-ban"><a class="nut-thu" href={thuBan}>Thử kiểm định viên này</a></p>}
+          {(thuBan || nuoi.length > 0) && (
+            <p class="thu-ban">
+              {thuBan && <a class="nut-thu" href={thuBan}>Thử kiểm định viên này</a>}
+              {nuoi.map((l) => <a class="nut-thu" href={l.href} title={`${l.tenMt}: ${l.tenKetQua}`}>{chuNutNuoi(l.nhanh)}</a>)}
+            </p>
+          )}
         </div>
       )}
-      {(thuXuong.length > 0 || thuBan) && (
+      {(thuXuong.length > 0 || thuBan || nuoi.length > 0) && (
         <script is:inline>(() => {
           const k = document.currentScript.previousElementSibling;
           const h = document.getElementById('nhan-biet-kiem-dinh');
@@ -368,7 +376,7 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
   /* Khối thử: Xưởng và "Thử kiểm định viên này" đi cùng nhau ở cuối mục Nhận biết & kiểm định */
   .khoi-thu { margin: 1.75rem 0; }
   .khoi-thu .thu-xuong { margin: 0; }
-  .thu-ban { margin: 0; }
+  .thu-ban { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
   .thu-xuong + .thu-ban { margin-top: 0.75rem; }
   /* Thử trong Xưởng: hàng chip dụng cụ, vạch trái màu đá như nhãn phụ dưới bảng kiểm định */
   .thu-xuong {
