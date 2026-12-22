@@ -125,7 +125,9 @@ test('thuỷ nhiệt: các ca bài đã ghi', () => {
   assert.equal(chon('thuy-nhiet', 'si2'), 'Thạch anh tổng hợp');
   assert.equal(chon('thuy-nhiet', 'al2,cr1'), 'Hồng ngọc tổng hợp (thuỷ nhiệt)');
   assert.equal(chon('thuy-nhiet', 'cr1'), 'Không có gì kết tinh');
-  assert.equal(chon('thuy-nhiet', 'beryl2'), null, 'beryl không màu thuỷ nhiệt: bài chưa ghi');
+  assert.equal(chon('thuy-nhiet', 'beryl2'), 'Beryl không màu tổng hợp');
+  assert.equal(chon('thuy-nhiet', 'beryl1,al1,si1'), 'Beryl không màu tổng hợp', 'nguyên liệu oxit riêng vẫn ra beryl không màu');
+  assert.equal(chon('thuy-nhiet', 'beryl2,cr1,ti1'), null, 'crom và titan cùng lúc: bài chưa ghi');
   assert.equal(chon('thuy-nhiet', 'si2,fe1'), 'Thạch anh tổng hợp', 'mã lạ bị bỏ');
 });
 
@@ -141,7 +143,10 @@ test('mọi file: mã chất trong điều kiện có trên kệ, mặc định 
 test('vòng 4: hốc thạch anh, đới phản ứng, trợ dung có berili', () => {
   assert.equal(chon('hoc-thach-anh', 'si2,fe1,buc-xa1'), 'Thạch anh tím');
   assert.equal(chon('hoc-thach-anh', 'si2,fe1,al2,buc-xa1'), 'Thạch anh ám khói');
-  assert.equal(chon('hoc-thach-anh', 'si2,buc-xa1'), null);
+  assert.equal(chon('hoc-thach-anh', 'si2,buc-xa1'), 'Thạch anh không màu');
+  assert.equal(chon('hoc-thach-anh', 'si2'), 'Thạch anh không màu');
+  assert.equal(chon('hoc-thach-anh', 'si2,fe1'), 'Thạch anh gần như không màu (chứa sắt, chưa chịu bức xạ)');
+  assert.equal(chon('hoc-thach-anh', 'si2,al1,buc-xa1'), 'Thạch anh khói');
   assert.equal(chon('doi-phan-ung', 'be1,cr1'), 'Ngọc lục bảo');
   assert.equal(chon('doi-phan-ung', 'be2'), 'Không thành ngọc lục bảo');
   assert.equal(chon('tro-dung', 'al2,be1,si1,cr1'), 'Ngọc lục bảo tổng hợp (trợ dung)');

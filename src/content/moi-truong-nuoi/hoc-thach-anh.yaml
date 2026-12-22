@@ -45,6 +45,20 @@ ketQua:
     bai:
       discriminant: da
       value: thach-anh-tim
+  - ten: Thạch anh không màu
+    mau: '#eef0f0'
+    dang: lang-tru-chop
+    dieuKien:
+      - chat: si
+        nac: co
+      - chat: fe
+        nac: khong
+      - chat: al
+        nac: khong
+    giaiThich: 'Bản thân thạch anh không màu; các màu khác đến từ tạp chất lẫn trong tinh thể. Sắt là gốc của màu tím, nhôm là gốc của màu khói, và cả hai chỉ lên màu khi tinh thể chịu bức xạ.'
+    bai:
+      discriminant: da
+      value: thach-anh-tim
   - ten: Thạch anh ám khói
     mau: '#6b5a58'
     dang: lang-tru-chop
@@ -135,6 +149,8 @@ nguon:
   - sach: Russian Synthetic Ametrine – Gems & Gemology 35(2), 1999
     tacGia: Balitsky V.S., Lu T., Rossman G.R., Makhina I.B., Mar'in A.A., Shigley J.E., Elen S., Dorogovin B.A.
     trang: '122–123'
+  - sach: Handbook of Mineralogy – Quartz (Mineral Data Publishing, 2001)
+    tacGia: Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C.
   - sach: GIA Gem Encyclopedia – Amethyst (gia.edu/amethyst)
     tacGia: Gemological Institute of America
   - sach: 'An Update on Color in Gems. Part 2: Colors Involving Multiple Atoms and Color Centers – Gems & Gemology 24(1), 1988'

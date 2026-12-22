@@ -124,6 +124,21 @@ ketQua:
     bai:
       discriminant: da
       value: morganite
+  - ten: Beryl không màu tổng hợp
+    da: goshenite
+    mau: '#e8eeee'
+    dang: lang-tru-luc-giac
+    dieuKien:
+      - chat: beryl
+        nac: co
+      - chat: cr
+        nac: khong
+      - chat: ti
+        nac: khong
+    giaiThich: 'Beryl mọc bằng thuỷ nhiệt có thể không màu. Ở Novosibirsk, aquamarine tổng hợp mọc lên một tấm mầm gần như không màu, có lẽ cũng là beryl tổng hợp thuỷ nhiệt. Muốn có màu lam, người làm phải cố ý đưa nhiều sắt hoá trị hai vào tinh thể.'
+    bai:
+      discriminant: chuDe
+      value: phuong-phap-tong-hop-da-quy
   - ten: Hồng ngọc tổng hợp (thuỷ nhiệt)
     da: hong-ngoc
     mau: '#b3203a'
@@ -162,3 +177,6 @@ nguon:
     trang: '157–158'
   - sach: GIA Gem Encyclopedia – Emerald, Morganite (gia.edu)
     tacGia: Gemological Institute of America
+  - sach: Hydrothermally Grown Synthetic Aquamarine Manufactured in Novosibirsk, USSR – Gems & Gemology 26(3), 1990
+    tacGia: Schmetzer K.
+    trang: '209–210'
