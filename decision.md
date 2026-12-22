@@ -4,6 +4,11 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-22 — Bàn nuôi: gọn dải Đặt sẵn, lối vào mọi nơi đá hình thành, trang mỏ mở đúng đá
+- **Dải Đặt sẵn** (`chiaDatSan` trong `src/nuoi/logic.ts`): "Về như đầu" + tối đa 3 nút; mỗi đá khác một nút trước (lấy cách đặt ít điều kiện nhất của đá, đá của kệ ban đầu coi như đã có), rồi biến thể màu, rồi kết quả không đá/không hình thành, "Bỏ hết các chất" cuối. Phần còn lại sau nút `aria-expanded` "Thêm n cách đặt" (đổi thành "Thu gọn"), không dùng `<details>` vì nằm trong hàng flex-wrap; đổi nơi thì dựng lại nên tự thu gọn.
+- **Trang đá:** một nút mỗi môi trường có đá (không `khongMoc`), tự nhiên trước; mỗi môi trường lấy kết quả của kệ ban đầu nếu ra đá này (sapphire ở bazan mở sapphire lam đậm, không phải "Sapphire và zircon"), không thì kết quả ít điều kiện nhất; chữ "Xem đá này hình thành ở <nơi>", phòng lab "Xem đá này được nuôi bằng <cách nuôi viết thường>" (tên phương pháp đặt sau "ở" đọc không xuôi). **Kho giữ một chip** (lối đầu) cho gọn.
+- **Trang mỏ:** mỗi môi trường một link, mở kệ ra đá đầu tiên của mỏ (thứ tự lưới đá trên trang) có kết quả ở đó; chữ nêu tên đá theo `tenDayDu` ("Xem Peridot hình thành ở đây"); không đá nào có thì mở kệ mặc định.
+
 ### 2026-12-22 — Bàn nuôi vòng 6: môi trường thứ 8 "Bazan Tây Nguyên" (kiểu cảnh `bazan-mang`)
 - Chép từ bản nháp `docs/lab/nuoi-bazan-nhap.yaml` (đã xoá). Bỏ hai kết quả "corundum (gần như) không màu": bài về bốn vùng mỏ miền Nam không ghi; nhôm không sắt/titan rơi về "Bài chưa ghi".
 - Mọi kết quả trừ "Không có đá nào lên tới mặt đất" ghi thêm điều kiện `bazan-kiem: có`: lối vào từ trang đá dựng tổ hợp từ điều kiện, thiếu điều kiện này thì luật đầu (không có bazan kiềm) thắng và mất link.

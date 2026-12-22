@@ -227,6 +227,10 @@ const MO_TA_NHANH: Record<string, string> = {
   .nt-dat-ds { display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .nt-dat-ds .xg-nut { font-weight: 400; border-color: var(--ke); }
   .nt-dat-ds .nt-ve-dau { font-weight: 500; border-color: var(--muc); }
+  .nt-dat-ds .xg-nut { max-width: 100%; white-space: normal; text-align: start; }
+  .nt-dat-ds .nt-dat-them { border-style: dashed; border-color: var(--phu); color: var(--lien-ket); }
+  .nt-dat-an { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .nt-dat-an[hidden] { display: none; }
   .nt-ke-huong { margin: 0 0 0.5rem; font-size: 0.88rem; line-height: 1.5; color: var(--phu); }
   .nt-chat-ds { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); }
   .nt-chat-ds li { display: flex; min-width: 0; }
@@ -273,7 +277,7 @@ const MO_TA_NHANH: Record<string, string> = {
   import { daMat3D, thu3D } from '../../nuoi/nap-canh';
   import type { Canh, KieuCanh, LoCanh, TrangThaiCanh } from '../../nuoi/canh';
   import {
-    buocDongHo, cacDatSan, chonKetQua, docT, docThem, loiDatSan, nacBuoc, nacCuaChat, nacMacDinh, nacXoay, TEN_NAC,
+    buocDongHo, cacDatSan, chiaDatSan, chonKetQua, docT, docThem, loiDatSan, nacBuoc, nacCuaChat, nacMacDinh, nacXoay, TEN_NAC,
     tenNacLo, TOC_DO, trangThaiTai, trongCungVai, vietThem,
     type ChatNuoi, type DangNuoi, type DatSan, type DieuKienNac, type GiaiDoan, type MaTocDo, type Nac,
   } from '../../nuoi/logic';
@@ -394,23 +398,42 @@ const MO_TA_NHANH: Record<string, string> = {
     ds.replaceChildren();
     if (!mt) return;
     // Mỗi kết quả bài ghi một nút; lời chỉ nói nấc từng chất, không nói sẽ ra đá nào.
-    const ve = document.createElement('button');
-    ve.type = 'button';
-    ve.className = 'xg-nut xg-nut-nho nt-ve-dau';
-    ve.dataset.dat = vietThem(nacMacDinh(mt.chat), mt.chat);
-    ve.dataset.loi = 'Về như đầu';
-    ve.textContent = 'Về như đầu';
-    ds.appendChild(ve);
-    for (const d of datSan) {
-      const khoa = vietThem(d.nac, mt.chat);
-      if (khoa === ve.dataset.dat) continue; // trùng kệ ban đầu: "Về như đầu" đã chọn ra kết quả này
+    // Hiện "Về như đầu" và tối đa 3 cách đặt (mỗi đá một nút trước), phần còn lại sau nút "Thêm n cách đặt".
+    const nutDat = (khoa: string, loi: string, lop = '') => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'xg-nut xg-nut-nho';
+      b.className = `xg-nut xg-nut-nho${lop}`;
       b.dataset.dat = khoa;
-      b.textContent = b.dataset.loi = loiDatSan(d.nac, mt.chat, nacDs);
-      ds.appendChild(b);
-    }
+      b.textContent = b.dataset.loi = loi;
+      return b;
+    };
+    const dau = vietThem(nacMacDinh(mt.chat), mt.chat);
+    ds.appendChild(nutDat(dau, 'Về như đầu', ' nt-ve-dau'));
+    // Trùng kệ ban đầu: "Về như đầu" đã chọn ra kết quả này.
+    const con = datSan.filter((d) => vietThem(d.nac, mt!.chat) !== dau);
+    const ketQuaGon = mt.ketQua.map((k) => ({ da: k.da?.slug ?? null, khongMoc: k.khongMoc, dieuKien: k.dieuKien }));
+    const { hien, an } = chiaDatSan(con, ketQuaGon, chonKetQua(mt.ketQua, nacMacDinh(mt.chat))?.da?.slug ?? null);
+    for (const d of hien) ds.appendChild(nutDat(vietThem(d.nac, mt.chat), loiDatSan(d.nac, mt.chat, nacDs)));
+    if (!an.length) return;
+    const mo = document.createElement('button');
+    mo.type = 'button';
+    mo.className = 'xg-nut xg-nut-nho nt-dat-them';
+    mo.setAttribute('aria-expanded', 'false');
+    mo.setAttribute('aria-controls', 'nt-dat-an');
+    const chuMo = `Thêm ${an.length} cách đặt`;
+    mo.textContent = chuMo;
+    const vung = document.createElement('div');
+    vung.id = 'nt-dat-an';
+    vung.className = 'nt-dat-an';
+    vung.hidden = true;
+    for (const d of an) vung.appendChild(nutDat(vietThem(d.nac, mt.chat), loiDatSan(d.nac, mt.chat, nacDs)));
+    mo.addEventListener('click', () => {
+      const moRa = vung.hidden;
+      vung.hidden = !moRa;
+      mo.setAttribute('aria-expanded', String(moRa));
+      mo.textContent = moRa ? 'Thu gọn' : chuMo;
+    });
+    ds.append(mo, vung);
   }
 
   function veVisao() {

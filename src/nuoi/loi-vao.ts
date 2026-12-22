@@ -1,7 +1,7 @@
 // Lối vào Bàn nuôi tinh thể từ trang đá, Kho đá, trang mỏ. Hàm thuần (không astro:content), dùng lúc build. Test: loi-vao.test.ts.
 // Mỗi kết quả có `da` (và không `khongMoc`) cho một link mở bàn đúng tổ hợp kệ ra kết quả đó. Kết quả đầu tiên khớp thắng,
 // nên chỉ giữ link khi tổ hợp dựng từ điều kiện thật sự chọn ra chính kết quả ấy.
-import { chonKetQua, docThem, vietThem, type ChatNuoi, type DieuKienNac, type Nac } from './logic.ts';
+import { chonKetQua, docThem, nacMacDinh, vietThem, type ChatNuoi, type DieuKienNac, type Nac } from './logic.ts';
 
 export const URL_BAN_NUOI = '/phong-kiem-dinh/nuoi-tinh-the/';
 
@@ -62,26 +62,53 @@ export function loiVaoCuaDa(ds: readonly MoiTruongVao[], slug: string): LoiVao[]
 }
 
 /**
- * Một lối vào mỗi nhánh (tự nhiên trước, phòng lab sau) cho nút ở trang đá và Kho.
- * Trong môi trường đầu tiên của nhánh, chọn kết quả ít điều kiện nhất (ca cơ bản, vd. spinel dư nhôm thay vì spinel đỏ bị nứt).
+ * Một lối vào mỗi môi trường có đá này (không tính kết quả "không hình thành"), nhánh tự nhiên trước, phòng lab sau,
+ * trong nhánh theo thứ tự trang bàn. Trong mỗi môi trường lấy kết quả của kệ ban đầu nếu đó là đá này, không thì kết quả ít điều kiện nhất (ca cơ bản, vd. spinel dư nhôm
+ * thay vì spinel đỏ bị nứt). Trang đá hiện mọi lối; Kho chỉ lấy lối đầu.
  */
 export function loiVaoTheoNhanh(ds: readonly MoiTruongVao[], slug: string): LoiVao[] {
   const tat = loiVaoCuaDa(ds, slug);
   const soDk = (l: LoiVao) => ds.find((m) => m.id === l.mt)?.ketQua[l.chiSo]?.dieuKien?.length ?? 0;
-  const nhanh = [...new Set(tat.map((l) => l.nhanh))].sort((a, b) => (a === 'tu-nhien' ? -1 : b === 'tu-nhien' ? 1 : a.localeCompare(b)));
-  return nhanh.map((n) => {
-    const cung = tat.filter((l) => l.nhanh === n);
-    const dau = cung.filter((l) => l.mt === cung[0].mt);
-    return dau.reduce((tot, l) => (soDk(l) < soDk(tot) ? l : tot));
+  const thuTuNhanh = (n: string) => (n === 'tu-nhien' ? 0 : 1);
+  // Kệ ban đầu của môi trường ra chính đá này thì lấy luôn kết quả đó (vd. sapphire lam đậm ở bazan, không phải
+  // "Sapphire và zircon" ít điều kiện hơn chỉ vì kết quả đơn ghi thêm "không có zirconi").
+  const dauCua = (id: string) => {
+    const m = ds.find((x) => x.id === id);
+    if (!m) return -1;
+    const bang = m.ketQua.map((k) => ({ dieuKien: [...(k.dieuKien ?? [])] }));
+    const k = chonKetQua(bang, nacMacDinh(m.chat));
+    return k ? bang.indexOf(k) : -1;
+  };
+  const moiNoi = [...new Set(tat.map((l) => l.mt))].map((mt) => {
+    const cung = tat.filter((l) => l.mt === mt);
+    const i = dauCua(mt);
+    return cung.find((l) => l.chiSo === i) ?? cung.reduce((tot, l) => (soDk(l) < soDk(tot) ? l : tot));
+  });
+  // sort ổn định: giữ thứ tự môi trường (thuTu, tên) trong cùng nhánh.
+  return moiNoi.sort((a, b) => thuTuNhanh(a.nhanh) - thuTuNhanh(b.nhanh) || (a.nhanh === b.nhanh ? 0 : a.nhanh.localeCompare(b.nhanh)));
+}
+
+/**
+ * Môi trường gắn với một mỏ Việt Nam (trường `mo`), theo thứ tự trang bàn. Link mở kệ cho ra đá đầu tiên trong `daCuaMo`
+ * (đá của mỏ, theo thứ tự trang mỏ hiện) có kết quả ở môi trường đó; không đá nào có thì mở kệ mặc định.
+ */
+export function moiTruongCuaMo<T extends MoiTruongVao>(
+  ds: readonly T[],
+  mo: string,
+  daCuaMo: readonly string[] = [],
+): { mt: string; tenMt: string; nhanh: string; da: string | null; href: string }[] {
+  return xepMoiTruong(ds.filter((m) => (m.mo ?? []).includes(mo))).map((m) => {
+    for (const da of daCuaMo) {
+      const l = loiVaoTheoNhanh([m], da)[0];
+      if (l) return { mt: m.id, tenMt: m.ten, nhanh: m.nhanh, da, href: l.href };
+    }
+    return { mt: m.id, tenMt: m.ten, nhanh: m.nhanh, da: null, href: urlBanNuoi(m.id) };
   });
 }
 
-/** Môi trường gắn với một mỏ Việt Nam (trường `mo`), theo thứ tự trang bàn. */
-export function moiTruongCuaMo<T extends MoiTruongVao>(ds: readonly T[], mo: string): { mt: string; tenMt: string; nhanh: string; href: string }[] {
-  return xepMoiTruong(ds.filter((m) => (m.mo ?? []).includes(mo))).map((m) => ({ mt: m.id, tenMt: m.ten, nhanh: m.nhanh, href: urlBanNuoi(m.id) }));
-}
-
-/** Chữ nút theo nhánh. */
-export function chuNutNuoi(nhanh: string): string {
-  return nhanh === 'phong-lab' ? 'Xem đá này được nuôi trong phòng lab' : 'Xem đá này hình thành thế nào';
+/** Chữ nút ở trang đá: nêu tên nơi (tự nhiên) hay cách nuôi (phòng lab). */
+export function chuNutNuoi(l: Pick<LoiVao, 'nhanh' | 'tenMt'>): string {
+  if (l.nhanh !== 'phong-lab') return `Xem đá này hình thành ở ${l.tenMt}`;
+  // Tên cách nuôi không phải tên riêng: viết thường chữ đầu cho liền câu ("… được nuôi bằng nồi hấp thuỷ nhiệt").
+  return `Xem đá này được nuôi bằng ${l.tenMt.charAt(0).toLocaleLowerCase('vi')}${l.tenMt.slice(1)}`;
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import { chonKetQua, docThem } from './logic.ts';
-import { loiVaoCuaDa, loiVaoTheoNhanh, moiTruongCuaMo, URL_BAN_NUOI, type MoiTruongVao } from './loi-vao.ts';
+import { chuNutNuoi, loiVaoCuaDa, loiVaoTheoNhanh, moiTruongCuaMo, URL_BAN_NUOI, type MoiTruongVao } from './loi-vao.ts';
 
 // Dữ liệu thật: tự đọc mọi file, không cứng hoá tên môi trường.
 const THU_MUC = new URL('../content/moi-truong-nuoi/', import.meta.url);
@@ -45,12 +45,14 @@ test('mọi kết quả có đá và mọc được đều có lối vào (tổ 
   }
 });
 
-test('một lối vào mỗi nhánh, link nằm trong số lối vào của đá', () => {
+test('một lối vào mỗi môi trường có đá, tự nhiên trước; link nằm trong số lối vào của đá', () => {
   for (const slug of SLUG_DA) {
     const tat = loiVaoCuaDa(DS, slug);
-    const nhanh = loiVaoTheoNhanh(DS, slug);
-    assert.equal(nhanh.length, new Set(tat.map((l) => l.nhanh)).size);
-    for (const l of nhanh) assert.ok(tat.some((x) => x.href === l.href));
+    const noi = loiVaoTheoNhanh(DS, slug);
+    assert.deepEqual(noi.map((l) => l.mt).sort(), [...new Set(tat.map((l) => l.mt))].sort(), slug);
+    const nhanh = noi.map((l) => l.nhanh);
+    assert.deepEqual(nhanh, [...nhanh].sort((a, b) => (a === 'tu-nhien' ? 0 : 1) - (b === 'tu-nhien' ? 0 : 1)), `${slug}: tự nhiên trước`);
+    for (const l of noi) assert.ok(tat.some((x) => x.href === l.href));
   }
   assert.deepEqual(loiVaoCuaDa(DS, 'khong-co-da-nay'), []);
 });
@@ -59,6 +61,45 @@ test('hồng ngọc ở đá hoa Lục Yên: al1,cr1 ra "Hồng ngọc"; hồng 
   const l = loiVaoCuaDa(DS, 'hong-ngoc').filter((x) => x.mt === 'da-hoa-luc-yen');
   assert.deepEqual(l.map((x) => x.tenKetQua), ['Hồng ngọc']);
   assert.equal(new URL(l[0].href, 'http://x').searchParams.get('them'), 'al1,cr1');
+});
+
+test('sapphire: hai lối nhánh tự nhiên (Đá hoa Lục Yên, Bazan Tây Nguyên), mỗi link mở ra sapphire', () => {
+  const tn = loiVaoTheoNhanh(DS, 'sapphire').filter((l) => l.nhanh === 'tu-nhien');
+  assert.deepEqual(tn.map((l) => l.mt), ['da-hoa-luc-yen', 'bazan-tay-nguyen']);
+  for (const l of tn) assert.equal(moLink(l.href)?.da, 'sapphire', l.href);
+  assert.equal(chuNutNuoi(tn[1]), 'Xem đá này hình thành ở Bazan Tây Nguyên');
+});
+
+/** Đá có mỏ này trong trường `mo` (frontmatter thật của src/content/da), theo tên file như trang mỏ. */
+function daCuaMo(mo: string): string[] {
+  const thu = new URL('../content/da/', import.meta.url);
+  return readdirSync(thu).filter((f) => f.endsWith('.mdoc')).sort().filter((f) => {
+    const dau = readFileSync(new URL(f, thu), 'utf8').split(/^---\s*$/m)[1] ?? '';
+    const ds = (parse(dau) as { mo?: string[] }).mo ?? [];
+    return ds.includes(mo);
+  }).map((f) => f.replace(/\.mdoc$/, ''));
+}
+
+test('mỏ Hàm Rồng – Biển Hồ: link Bàn nuôi mở kệ ra peridot (đá của mỏ), không ra sapphire mặc định', () => {
+  const da = daCuaMo('ham-rong-bien-ho');
+  assert.ok(da.includes('peridot'));
+  const ds = moiTruongCuaMo(DS, 'ham-rong-bien-ho', da);
+  assert.ok(ds.length > 0);
+  for (const m of ds) {
+    assert.equal(m.da, 'peridot');
+    assert.equal(moLink(m.href)?.da, 'peridot', m.href);
+  }
+});
+
+test('mỏ: mỗi link mở ra một đá của mỏ, nếu mỏ có đá ra được ở môi trường đó', () => {
+  for (const mo of new Set(DS.flatMap((m) => m.mo ?? []))) {
+    const da = daCuaMo(mo);
+    for (const m of moiTruongCuaMo(DS, mo, da)) {
+      if (!m.da) continue;
+      assert.ok(da.includes(m.da));
+      assert.equal(moLink(m.href)?.da, m.da, `${mo}: ${m.href}`);
+    }
+  }
 });
 
 test('mỏ: môi trường có trường mo chứa mỏ đó', () => {

@@ -132,6 +132,37 @@ export function cacDatSan(chat: readonly ChatNuoi[], ketQua: readonly CoDieuKien
 }
 
 /**
+ * Chia dải Đặt sẵn thành phần hiện (tối đa `toiDa` nút, chưa kể "Về như đầu") và phần ẩn sau nút "Thêm n cách đặt".
+ * Ưu tiên: mỗi đá khác nhau một nút (cách đặt ít điều kiện nhất của đá đó; đá của kệ ban đầu `daDau` đã có "Về như đầu"),
+ * rồi biến thể màu của các đá, rồi kết quả không có đá hay không hình thành, cuối cùng "Bỏ hết các chất" (kệ trống).
+ * Đủ chỗ thì hiện hết. `ds` đã bỏ cách đặt trùng kệ ban đầu.
+ */
+export function chiaDatSan(
+  ds: readonly DatSan[],
+  ketQua: readonly { da?: string | null; khongMoc?: boolean | null; dieuKien?: readonly unknown[] | null }[],
+  daDau: string | null = null,
+  toiDa = 3,
+): { hien: DatSan[]; an: DatSan[] } {
+  if (ds.length <= toiDa) return { hien: [...ds], an: [] };
+  const kq = (d: DatSan) => ketQua[d.ketQua];
+  const soDk = (d: DatSan) => kq(d)?.dieuKien?.length ?? 0;
+  const coDa = (d: DatSan) => !!kq(d)?.da && !kq(d)?.khongMoc;
+  const trong = (d: DatSan) => Object.values(d.nac).every((n) => n === 'khong');
+  const dau: DatSan[] = [];
+  const da = new Set(daDau ? [daDau] : []);
+  for (const d of ds) {
+    const slug = kq(d)?.da;
+    if (!coDa(d) || trong(d) || !slug || da.has(slug)) continue;
+    da.add(slug);
+    // Cách đặt ít điều kiện nhất của đá này (ca cơ bản), giữ thứ tự bảng khi bằng nhau.
+    dau.push(ds.filter((x) => kq(x)?.da === slug && coDa(x) && !trong(x)).reduce((tot, x) => (soDk(x) < soDk(tot) ? x : tot)));
+  }
+  const con = ds.filter((d) => !dau.includes(d));
+  const xep = [...dau, ...con.filter((d) => coDa(d) && !trong(d)), ...con.filter((d) => !coDa(d) && !trong(d)), ...con.filter(trong)];
+  return { hien: xep.slice(0, toiDa), an: xep.slice(toiDa) };
+}
+
+/**
  * Lời của một cách đặt sẵn: chỉ nói nấc từng chất, không nói ra đá gì. Chất ba nấc nói nấc, chất hai nấc gom thành
  * một cụm "có …": "Magie nhiều; có nhôm, crom".
  */

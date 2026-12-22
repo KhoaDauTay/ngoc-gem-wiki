@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import {
-  buocDongHo, cacDatSan, chonKetQua, docT, trangThaiTai, trongCungVai, docThem, doLon, giaiDoanTai, khopNac, loiDatSan, nacBuoc, nacCo,
+  buocDongHo, cacDatSan, chiaDatSan, chonKetQua, docT, trangThaiTai, trongCungVai, docThem, doLon, giaiDoanTai, khopNac, loiDatSan, nacBuoc, nacCo,
   nacCuaChat, nacKe, nacMacDinh, nacXoay, tenNacLo, vietThem,
   type ChatNuoi, type KetQuaNuoi, type Nac,
 } from './logic.ts';
@@ -265,4 +265,32 @@ test('trongCungVai: hai giai đoạn "sau" liền nhau chia đôi thanh của va
   assert.equal(trongCungVai(1, gd), 1);
   assert.ok(Math.abs(trongCungVai(0.375, gd) - 0.5) < 1e-9, 'một giai đoạn mọc: bằng trong');
   assert.equal(trongCungVai(0.3, []), 0);
+});
+
+test('dải Đặt sẵn: tối đa 3 nút hiện, mỗi đá một nút trước, kệ trống vào phần ẩn', () => {
+  for (const [slug, f] of Object.entries(FILE)) {
+    const kq = f.ketQua.map((k) => ({ ...k, dieuKien: k.dieuKien ?? [] }));
+    const dau = vietThem(nacMacDinh(f.chat), f.chat);
+    const ds = cacDatSan(f.chat, kq).filter((d) => vietThem(d.nac, f.chat) !== dau);
+    const daDau = chonKetQua(kq, nacMacDinh(f.chat))?.da ?? null;
+    const { hien, an } = chiaDatSan(ds, kq, daDau);
+    assert.ok(hien.length <= 3, slug);
+    assert.equal(hien.length + an.length, ds.length, `${slug}: không mất cách đặt nào`);
+    if (!an.length) continue;
+    // Mọi đá (mọc được) không phải đá của kệ ban đầu đều có mặt trong phần hiện, nếu còn chỗ.
+    const daKhac = [...new Set(kq.filter((k) => k.da && !k.khongMoc && k.da !== daDau).map((k) => k.da))];
+    const daHien = new Set(hien.map((d) => kq[d.ketQua].da));
+    assert.equal(daKhac.filter((d) => daHien.has(d)).length, Math.min(daKhac.length, 3), `${slug}: thiếu đá trong phần hiện`);
+    assert.ok(hien.every((d) => Object.values(d.nac).some((n) => n !== 'khong')), `${slug}: "Bỏ hết các chất" phải ẩn`);
+  }
+  const b = FILE['bazan-tay-nguyen'];
+  if (b) {
+    const kq = b.ketQua.map((k) => ({ ...k, dieuKien: k.dieuKien ?? [] }));
+    const dau = vietThem(nacMacDinh(b.chat), b.chat);
+    const ds = cacDatSan(b.chat, kq).filter((d) => vietThem(d.nac, b.chat) !== dau);
+    const { hien, an } = chiaDatSan(ds, kq, chonKetQua(kq, nacMacDinh(b.chat))?.da ?? null);
+    assert.equal(hien.length, 3);
+    assert.ok(an.length > 0);
+    assert.deepEqual(new Set(hien.map((d) => kq[d.ketQua].da)).size, hien.length, 'bazan: mỗi nút một đá khác');
+  }
 });

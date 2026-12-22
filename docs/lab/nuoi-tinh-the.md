@@ -91,7 +91,7 @@ Kệ: nguyên liệu thạch anh (SiO₂), nguyên liệu beryl (Be₃Al₂Si₆
 ## Vòng 3 (2026-12-22)
 
 - Khung: `vaiTro` giai đoạn, hợp đồng cảnh `src/nuoi/canh.ts`, `khongMoc`/`moiTruongKhac`, `kiem` duyệt mọi tổ hợp (`--bang-nuoi`).
-- 3D `src/3d/nuoi/` (kệ lọ, 5 bình chứa, tinh thể theo dạng), 3 môi trường mới, lối vào từ trang đá, Kho, trang mỏ, `kiem-ks` mở YAML bàn nuôi.
+- 3D `src/3d/nuoi/` (kệ lọ, 5 bình chứa, tinh thể theo dạng), 3 môi trường mới, lối vào từ trang đá (một nút mỗi môi trường có đá), Kho (một chip), trang mỏ (mở kệ ra đá đầu tiên của mỏ có ở môi trường đó), `kiem-ks` mở YAML bàn nuôi.
 - Review code (kính hiển vi mở đúng mẫu theo phương pháp, giữ cờ thử khi đổi nơi) và review khoa học (xem `decision.md`): đã sửa.
 - Vòng 4 (gợi ý): viết thêm câu có nguồn vào bài (danh sách trong `decision.md`) rồi thêm môi trường; giữ một sân khấu 3D khi đổi nơi thay vì dựng lại; huỷ sân khấu đang dựng khi đổi nơi nhanh; xem 3D trên điện thoại thật.
 
@@ -106,7 +106,7 @@ Kệ: nguyên liệu thạch anh (SiO₂), nguyên liệu beryl (Be₃Al₂Si₆
 
 - **Topaz trong pegmatit:** chất mới flo (`f`, hai nấc, mặc định không có). Có flo thì ra topaz (đứng sau ngọc lục bảo, trước các màu beryl). Nguồn: Handbook of Mineralogy (Topaz), Shigley & Kampf 1984 (Gems & Gemology 20(2)). Topaz vẽ lăng trụ có chóp (dạng minh hoạ; chưa có dạng trực thoi).
 - **Ngọc lục bảo thuỷ nhiệt:** bỏ ràng buộc "không silic oxit, không nhôm oxit" (Schmetzer 1990: aquamarine Nga mọc từ oxit berili, nhôm, silic). Crom và titan cùng lúc vẫn "Bài chưa ghi".
-- **Cách chọn lọ:** mỗi chất một nút hình lọ, bấm xoay vòng nấc (2 hay 3 nấc tự suy từ điều kiện), lọ 3D bấm được (hộp trúng trong `src/3d/nuoi/ke-lo.ts`; lọ khuất sau bình thì không nhận), đổi xong chờ 800ms mới mọc lại; "Đặt sẵn" sinh từ bảng kết quả, cuộn tới khi bấm, nhãn nổi tại chỗ chạm, vòng sáng khi rê.
+- **Cách chọn lọ:** mỗi chất một nút hình lọ, bấm xoay vòng nấc (2 hay 3 nấc tự suy từ điều kiện), lọ 3D bấm được (hộp trúng trong `src/3d/nuoi/ke-lo.ts`; lọ khuất sau bình thì không nhận), đổi xong chờ 800ms mới mọc lại; "Đặt sẵn" sinh từ bảng kết quả (hiện "Về như đầu" và tối đa 3 nút, mỗi đá một nút trước; phần còn lại sau nút "Thêm n cách đặt", `chiaDatSan`), cuộn tới khi bấm, nhãn nổi tại chỗ chạm, vòng sáng khi rê.
 - **Bazan Tây Nguyên** (`bazan-tay-nguyen`, tự nhiên, `thuTu` 5, `mo`: Đắk Nông, Di Linh, Bình Thuận, Krông Năng, Hàm Rồng – Biển Hồ). Kiểu cảnh mới `bazan-mang` (2D `canh-2d.ts`, 3D `binh.ts`, diễn biến chung `src/nuoi/bazan-mang.ts`, test `bazan-mang.test.ts`): mặt cắt đứng lớp phủ có khối nhân, túi bazan kiềm ở đáy, Moho, vỏ dưới có khối magma felsic kiềm (2D ghi "theo một mô hình đề xuất"), vùng zircon nét đứt "nơi kết tinh chưa rõ", vỏ trên, mặt đất có đồi và suối, một ống núi lửa. Tinh thể chỉ lớn ở giai đoạn mọc, tại chỗ dưới sâu; giai đoạn "sau" thứ nhất: tholeiit tràn từ khe nứt (không chở gì), rồi bazan kiềm dâng theo ống vớt đá lên (mặt đá rỗ dần); thứ hai: dung nham nguội đen, mục thành đất đỏ, đá xuống sa khoáng (sapphire, peridot ở sườn đồi, zircon ở lòng suối). Tắt bazan kiềm: ống tối mãi, đá nằm yên dưới sâu.
 - Hai dạng mới: `lang-tru-bon-phuong` (zircon, `da/zircon.mdoc` "tinh thể bốn phương tự hình"), `manh-mon` (peridot, "chưa thấy tinh thể nguyên hình"). Sapphire dùng thùng lục giác, mặt rỗ khi bị chở (2D chấm tối, 3D tăng độ nhám).
 - Hợp đồng cảnh thêm `trongVai` (phần đã qua của cả dãy giai đoạn cùng vai, `trongCungVai` trong `logic.ts`): môi trường có hai giai đoạn "sau" liền nhau thì cảnh biết đang ở nửa nào.

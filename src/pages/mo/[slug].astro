@@ -29,7 +29,9 @@ const luyen = luyenDuocMo(daChoiDuocCuaMo(entry.id, da, await slugChoiDuoc()).le
 // K3: cả lô đá của mỏ trong một lọ chất lỏng nặng ở Xưởng (đủ đá có tỷ trọng mới hiện link; luật ở xuong/lo-mo.ts).
 const loMo = cacLoMo(await taoDuLieuGame()).find((l) => l.slug === entry.id);
 // Bàn nuôi tinh thể: môi trường có trường mo chứa mỏ này (Keystatic > Bàn nuôi tinh thể > Mỏ Việt Nam liên quan).
-const nuoi = moiTruongCuaMo((await getCollection('moiTruongNuoi')).map((m) => ({ id: m.id, ...m.data })), entry.id);
+// Link mở kệ cho ra đá đầu tiên của mỏ (theo thứ tự lưới đá bên dưới) có kết quả ở môi trường đó.
+const nuoi = moiTruongCuaMo((await getCollection('moiTruongNuoi')).map((m) => ({ id: m.id, ...m.data })), entry.id, da.map((d) => d.id));
+const tenDa = new Map(da.map((d) => [d.id, tenDayDu(d.data)]));
 
 // Nhãn mỏ: ô nào không có dữ liệu thì không hiện. Tỉnh theo nguồn; "Nay thuộc" chỉ khi tên tỉnh đổi sau sáp nhập 2025.
 const kieuMo = KIEU_MO.filter((k) => data.kieuMo.includes(k.value)).map((k) => k.label);
@@ -98,7 +100,11 @@ const coMucLuc = headings.filter((h) => h.depth === 2).length + mucThem.length >
     )}
     {nuoi.length > 0 && (
       <p class="luyen nuoi" data-pagefind-ignore>
-        {nuoi.map((m) => <a class="nut-nuoi" href={m.href}>{nuoi.length > 1 ? `Xem đá hình thành ở mỏ này: ${m.tenMt}` : 'Xem đá hình thành ở đây'}</a>)}
+        {nuoi.map((m) => {
+          const ten = m.da ? tenDa.get(m.da) : null;
+          const chu = ten ? `Xem ${ten} hình thành ở đây` : 'Xem đá hình thành ở đây';
+          return <a class="nut-nuoi" href={m.href}>{nuoi.length > 1 ? `${chu}: ${m.tenMt}` : chu}</a>;
+        })}
       </p>
     )}
     <section class="doc-them" aria-labelledby="doc-them-ve-mo-nay" data-pagefind-ignore>
