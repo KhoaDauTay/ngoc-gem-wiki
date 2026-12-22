@@ -4,6 +4,14 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-22 — Bàn nuôi vòng 6: môi trường thứ 8 "Bazan Tây Nguyên" (kiểu cảnh `bazan-mang`)
+- Chép từ bản nháp `docs/lab/nuoi-bazan-nhap.yaml` (đã xoá). Bỏ hai kết quả "corundum (gần như) không màu": bài về bốn vùng mỏ miền Nam không ghi; nhôm không sắt/titan rơi về "Bài chưa ghi".
+- Mọi kết quả trừ "Không có đá nào lên tới mặt đất" ghi thêm điều kiện `bazan-kiem: có`: lối vào từ trang đá dựng tổ hợp từ điều kiện, thiếu điều kiện này thì luật đầu (không có bazan kiềm) thắng và mất link.
+- Kết quả gộp có sapphire (vẽ lam) thêm điều kiện sắt và titan (màu lam cần cặp Fe–Ti); "Zircon và peridot" thêm "không nhôm"; bốn kết quả chỉ có sapphire thêm "không zirconi". Nhờ vậy đá phụ vẽ theo kệ luôn khớp chữ kết quả. `da` của kết quả gộp là đá vẽ to; giaiThich nói rõ đá nào vẽ to.
+- Cảnh vẽ đá ở đúng nơi mọc của nó (đá chính theo kết quả, đá phụ theo kệ, nhỏ hơn, màu minh hoạ cố định). Tắt bazan kiềm: trang tính kết quả của cùng kệ nếu bazan kiềm phun (`ketQuaPhun` trong hợp đồng cảnh) và cảnh vẽ đúng đá ấy nằm yên dưới sâu, ống tối mãi; không đoán từ kệ. Hai giai đoạn "sau" liền nhau: thêm `trongVai` vào hợp đồng cảnh (hàm `trongCungVai`), không đổi vai giai đoạn của designer.
+- Trang đá sapphire vẫn mở Bàn nuôi ở "Khối đá hoa Lục Yên" (môi trường tự nhiên đầu tiên theo `thuTu` có sapphire); zircon, peridot mở bazan Tây Nguyên; năm trang mỏ bazan có link. Không đổi luật chọn lối vào.
+- Topaz trong pegmatit giữ dạng lăng trụ có chóp: hai dạng mới (lăng trụ bốn phương, mảnh mòn) không hợp topaz (trực thoi).
+
 ### 2026-12-22 — Bàn nuôi: chọn hoá chất bằng lọ (chủ dự án: "nhiều nút phải bấm quá")
 - Hai agent UI/UX và Product Design soát, cùng khuyên: một nút hình lọ mỗi chất, bấm xoay vòng nấc; lọ 3D bấm được như lối tắt (không làm kéo lọ vào bình, không dùng vuốt: đụng cuộn trang). Bàn 7 chất còn 7 nút thay 21.
 - Số nấc tự suy từ dữ liệu: chất có điều kiện "chút ít"/"nhiều" thì 3 nấc, còn lại bật/tắt; designer không phải khai thêm. URL `them=` giữ định dạng cũ.

@@ -233,6 +233,7 @@ export async function taoSanKhauNuoi(khung: HTMLElement, kieu: KieuCanh, tc: Tuy
     const ap = (s: TrangThaiCanh) => {
       // Kệ dựng lại (đổi nơi): vòng rê của kệ cũ đã bỏ, quên lọ đang rê để lần rê sau hiện lại vòng.
       if (ke.capNhat(s.lo, s.tinh) && reMa !== null) { reMa = null; sk.canvas.style.cursor = ''; }
+      ket.mon = 0; // chỉ bình bazan-mang đặt mặt rỗ; bình khác giữ mặt nhẵn
       binh.capNhat(s, SO_VAI[s.vai] ?? 0, ket);
       tinh.dat(s.dang, s.mau, s.lon, ket);
       denNong.intensity = ket.nhiet * 3.5;

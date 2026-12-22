@@ -3,7 +3,9 @@
 
 export type Nac = 'khong' | 'it' | 'nhieu';
 export type DieuKienNac = Nac | 'co';
-export type DangNuoi = 'tam-luc-giac' | 'thung-luc-giac' | 'bat-dien' | 'boule' | 'lang-tru-luc-giac' | 'lang-tru-chop' | 'khong';
+export type DangNuoi =
+  | 'tam-luc-giac' | 'thung-luc-giac' | 'bat-dien' | 'boule' | 'lang-tru-luc-giac' | 'lang-tru-chop'
+  | 'lang-tru-bon-phuong' | 'manh-mon' | 'khong';
 export type VaiGiaiDoan = 'chuan-bi' | 'bien-doi' | 'moc' | 'sau';
 
 export type ChatNuoi = { ma: string; ten: string; kyHieu?: string; mau: string; macDinh: Nac };
@@ -178,6 +180,19 @@ export function doLon(t: number, giaiDoan: readonly Pick<GiaiDoan, 'vaiTro'>[]):
 export function trangThaiTai(t: number, giaiDoan: readonly Pick<GiaiDoan, 'vaiTro'>[]): { i: number; vai: VaiGiaiDoan; trong: number; lon: number } {
   const { i, trong } = giaiDoanTai(t, giaiDoan.length);
   return { i, vai: giaiDoan[i]?.vaiTro ?? 'chuan-bi', trong, lon: doLon(t, giaiDoan) };
+}
+
+/**
+ * Phần đã qua (0–1) của cả dãy giai đoạn cùng vai với giai đoạn đang chạy. Môi trường có hai giai đoạn "sau" liền nhau
+ * (phun trào rồi phong hoá) thì cảnh biết đang ở nửa nào: giai đoạn "sau" thứ k trong m giai đoạn "sau" cho (k + trong) / m.
+ */
+export function trongCungVai(t: number, giaiDoan: readonly Pick<GiaiDoan, 'vaiTro'>[]): number {
+  if (!giaiDoan.length) return 0;
+  const { i, trong } = giaiDoanTai(t, giaiDoan.length);
+  const vai = giaiDoan[i]?.vaiTro;
+  const cung = giaiDoan.map((g, j) => (g.vaiTro === vai ? j : -1)).filter((j) => j >= 0);
+  const k = cung.indexOf(i);
+  return k < 0 ? trong : kep((k + trong) / cung.length);
 }
 
 /** Tốc độ đồng hồ: số giây để chạy hết thanh ở tốc độ thường; chậm thì kéo dài gấp bốn. */

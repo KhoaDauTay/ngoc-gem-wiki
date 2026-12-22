@@ -101,3 +101,25 @@ Kệ: nguyên liệu thạch anh (SiO₂), nguyên liệu beryl (Be₃Al₂Si₆
 - 3D giữ một sân khấu khi đổi nơi, chỉ hiện khi khung đầu đúng trạng thái.
 - Hai review độc lập (nội dung đối chiếu nguồn gốc, code 3D): đã sửa. Chi tiết `decision.md`.
 - Vòng 5 (gợi ý): xem trên điện thoại thật; các ca còn "Bài chưa ghi" cần câu có nguồn (thạch anh tinh khiết, beryl không màu thuỷ nhiệt).
+
+## Vòng 6 (2026-12-22)
+
+- **Topaz trong pegmatit:** chất mới flo (`f`, hai nấc, mặc định không có). Có flo thì ra topaz (đứng sau ngọc lục bảo, trước các màu beryl). Nguồn: Handbook of Mineralogy (Topaz), Shigley & Kampf 1984 (Gems & Gemology 20(2)). Topaz vẽ lăng trụ có chóp (dạng minh hoạ; chưa có dạng trực thoi).
+- **Ngọc lục bảo thuỷ nhiệt:** bỏ ràng buộc "không silic oxit, không nhôm oxit" (Schmetzer 1990: aquamarine Nga mọc từ oxit berili, nhôm, silic). Crom và titan cùng lúc vẫn "Bài chưa ghi".
+- **Cách chọn lọ:** mỗi chất một nút hình lọ, bấm xoay vòng nấc (2 hay 3 nấc tự suy từ điều kiện), lọ 3D bấm được (hộp trúng trong `src/3d/nuoi/ke-lo.ts`; lọ khuất sau bình thì không nhận), đổi xong chờ 800ms mới mọc lại; "Đặt sẵn" sinh từ bảng kết quả, cuộn tới khi bấm, nhãn nổi tại chỗ chạm, vòng sáng khi rê.
+- **Bazan Tây Nguyên** (`bazan-tay-nguyen`, tự nhiên, `thuTu` 5, `mo`: Đắk Nông, Di Linh, Bình Thuận, Krông Năng, Hàm Rồng – Biển Hồ). Kiểu cảnh mới `bazan-mang` (2D `canh-2d.ts`, 3D `binh.ts`, diễn biến chung `src/nuoi/bazan-mang.ts`, test `bazan-mang.test.ts`): mặt cắt đứng lớp phủ có khối nhân, túi bazan kiềm ở đáy, Moho, vỏ dưới có khối magma felsic kiềm (2D ghi "theo một mô hình đề xuất"), vùng zircon nét đứt "nơi kết tinh chưa rõ", vỏ trên, mặt đất có đồi và suối, một ống núi lửa. Tinh thể chỉ lớn ở giai đoạn mọc, tại chỗ dưới sâu; giai đoạn "sau" thứ nhất: tholeiit tràn từ khe nứt (không chở gì), rồi bazan kiềm dâng theo ống vớt đá lên (mặt đá rỗ dần); thứ hai: dung nham nguội đen, mục thành đất đỏ, đá xuống sa khoáng (sapphire, peridot ở sườn đồi, zircon ở lòng suối). Tắt bazan kiềm: ống tối mãi, đá nằm yên dưới sâu.
+- Hai dạng mới: `lang-tru-bon-phuong` (zircon, `da/zircon.mdoc` "tinh thể bốn phương tự hình"), `manh-mon` (peridot, "chưa thấy tinh thể nguyên hình"). Sapphire dùng thùng lục giác, mặt rỗ khi bị chở (2D chấm tối, 3D tăng độ nhám).
+- Hợp đồng cảnh thêm `trongVai` (phần đã qua của cả dãy giai đoạn cùng vai, `trongCungVai` trong `logic.ts`): môi trường có hai giai đoạn "sau" liền nhau thì cảnh biết đang ở nửa nào.
+
+| Kết quả | Câu bài đỡ |
+|---|---|
+| Không có đá nào lên tới mặt đất | `da/sapphire.mdoc:171`, `da/zircon.mdoc:128` |
+| Không có sapphire, zircon hay peridot | công thức ở `thongSo` của sapphire, zircon, peridot |
+| Gộp (sapphire, zircon, peridot; từng cặp) | `mo/dak-nong.mdoc:31–48`, `da/sapphire.mdoc:175`, `da/zircon.mdoc:120`, `da/peridot.mdoc:92` |
+| Sapphire lam đậm, lam, vàng lục, vàng | `da/sapphire.mdoc:105–109, 162–167, 171` |
+| Zircon nâu đỏ | `da/zircon.mdoc:120–128` |
+| Peridot | `da/peridot.mdoc:92–97` |
+| Phân lớp theo tỷ trọng | `chu-de/da-quy-trong-bazan-mien-nam.mdoc:86` |
+
+212/729 tổ hợp rơi về "Bài chưa ghi" (nhôm không có sắt hay titan: bài miền Nam không ghi sapphire không màu; magie không sắt; nhôm cùng zirconi mà thiếu sắt hoặc titan…). Ánh xạ "titan chút ít" = "chút cặp sắt–titan" là suy diễn minh hoạ của bàn, bài không cho ngưỡng số.
+

@@ -274,7 +274,7 @@ const MO_TA_NHANH: Record<string, string> = {
   import type { Canh, KieuCanh, LoCanh, TrangThaiCanh } from '../../nuoi/canh';
   import {
     buocDongHo, cacDatSan, chonKetQua, docT, docThem, loiDatSan, nacBuoc, nacCuaChat, nacMacDinh, nacXoay, TEN_NAC,
-    tenNacLo, TOC_DO, trangThaiTai, vietThem,
+    tenNacLo, TOC_DO, trangThaiTai, trongCungVai, vietThem,
     type ChatNuoi, type DangNuoi, type DatSan, type DieuKienNac, type GiaiDoan, type MaTocDo, type Nac,
   } from '../../nuoi/logic';
 
@@ -457,7 +457,13 @@ const MO_TA_NHANH: Record<string, string> = {
     const lo = (loCache ??= mt!.chat.map((c) => ({ ma: c.ma, ten: c.ten, kyHieu: c.kyHieu, mau: c.mau, nac: nac[c.ma] ?? 'khong' })));
     // Kết quả bài ghi là không hình thành ở đây: không vẽ tinh thể mọc.
     const lon = k?.khongMoc ? 0 : lonGoc;
-    return { t, vai, trong, lon, dang: k?.dang ?? null, mau: k?.mau ?? null, chay, tinh: giamChuyenDong.matches, lo };
+    // Cảnh bazan-mang khi tắt bazan kiềm: đá dưới sâu vẽ theo kết quả của cùng kệ nếu có bazan kiềm phun.
+    let ketQuaPhun: TrangThaiCanh['ketQuaPhun'];
+    if (mt!.kieuCanh === 'bazan-mang' && (nac['bazan-kiem'] ?? 'khong') === 'khong') {
+      const kp = chonKetQua(mt!.ketQua, { ...nac, 'bazan-kiem': 'it' });
+      ketQuaPhun = kp && kp.dang !== 'khong' && !kp.khongMoc ? { dang: kp.dang, mau: kp.mau } : null;
+    }
+    return { t, vai, trong, trongVai: trongCungVai(t, mt!.giaiDoan), lon, dang: k?.dang ?? null, mau: k?.mau ?? null, ketQuaPhun, chay, tinh: giamChuyenDong.matches, lo };
   }
 
   function capNhat() {

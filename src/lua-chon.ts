@@ -108,6 +108,7 @@ export const KIEU_CANH_NUOI = [
   { label: 'Ngọn lửa Verneuil', value: 'verneuil' },
   { label: 'Nồi hấp thuỷ nhiệt', value: 'thuy-nhiet' },
   { label: 'Nồi bạch kim (trợ dung)', value: 'tro-dung' },
+  { label: 'Dung nham bazan chở đá từ sâu lên', value: 'bazan-mang' },
 ] as const;
 // Vai trò của một giai đoạn: cảnh vẽ theo vai trò, không theo thứ tự, nên thêm bớt giai đoạn vẫn vẽ đúng.
 export const VAI_GIAI_DOAN = [
@@ -124,6 +125,8 @@ export const DANG_NUOI = [
   { label: 'Khối boule (Verneuil)', value: 'boule' },
   { label: 'Lăng trụ lục giác (beryl)', value: 'lang-tru-luc-giac' },
   { label: 'Lăng trụ có chóp (thạch anh)', value: 'lang-tru-chop' },
+  { label: 'Lăng trụ bốn phương có chóp (zircon)', value: 'lang-tru-bon-phuong' },
+  { label: 'Mảnh tròn cạnh, bị ăn mòn, không mặt tinh thể (peridot trong khối nhân)', value: 'manh-mon' },
   { label: 'Không có tinh thể', value: 'khong' },
 ] as const;
 // Nấc của một chất trên kệ. Điều kiện của kết quả: "có" = chút ít hoặc nhiều.

@@ -2,6 +2,7 @@
 // Hình tinh thể là minh hoạ dạng quen, không phải hình đo thật. Không cấp phát phần tử trong lúc chạy.
 import type { DangNuoi, VaiGiaiDoan } from './logic.ts';
 import type { Canh, KieuCanh, TrangThaiCanh } from './canh.ts';
+import { daTrenCanh, phaBazan, SAU_DA, viTriDa, type LoaiDa } from './bazan-mang.ts';
 
 export type { Canh, KieuCanh, TrangThaiCanh };
 /** Cảnh vẽ theo vai trò giai đoạn; quy về chỉ số 0–3 của bốn vai. */
@@ -68,6 +69,21 @@ export function hinhTinhThe(dang: DangNuoi, L: number): { ben: string; tren: str
       const tren: [number, number][] = [[0, -1], [0.38, -0.45], [0.14, -0.36], [-0.14, -0.36], [-0.38, -0.45]];
       return { ben: p(ben), tren: p(tren), net: p([[-0.14, -0.36], [-0.14, 1], [0.14, 1], [0.14, -0.36]]) };
     }
+    case 'lang-tru-bon-phuong': {
+      // Lăng trụ bốn phương hai đầu chóp (zircon), nhìn chéo một cạnh dọc: hai mặt bên, bốn mặt chóp.
+      const ben: [number, number][] = [[0, -1], [0.36, -0.62], [0.36, 0.62], [0, 1], [-0.36, 0.62], [-0.36, -0.62]];
+      const tren: [number, number][] = [[0, -1], [0.36, -0.62], [0, -0.5], [-0.36, -0.62]];
+      return { ben: p(ben), tren: p(tren), net: p([[0, -0.5], [0, 0.5], [-0.36, 0.62]]) + ' ' + p([[0, 0.5], [0.36, 0.62]]) };
+    }
+    case 'manh-mon': {
+      // Mảnh tròn cạnh, mép gợn (bị ăn mòn), không mặt tinh thể (peridot trong khối nhân): không nét cạnh.
+      const ben: [number, number][] = [];
+      const R = [0.62, 0.7, 0.58, 0.66, 0.74, 0.6, 0.68, 0.55, 0.7, 0.64, 0.57, 0.69];
+      for (let k = 0; k < R.length; k++) { const a = (Math.PI * 2 * k) / R.length; ben.push([Math.cos(a) * R[k]!, Math.sin(a) * R[k]! * 0.82]); }
+      const tren: [number, number][] = [];
+      for (let k = 0; k < 8; k++) { const a = (Math.PI * 2 * k) / 8; tren.push([-0.16 + Math.cos(a) * 0.26, -0.2 + Math.sin(a) * 0.17]); }
+      return { ben: p(ben), tren: p(tren), net: '' };
+    }
     default:
       return { ben: '', tren: '', net: '' };
   }
@@ -89,18 +105,24 @@ export function phaMau(hex: string, k: number): string {
 /** Tinh thể dùng chung cho mọi cảnh: dựng một lần, cảnh chỉ gọi ve() mỗi khung hình. */
 type TinhThe = {
   g: SVGGElement;
-  ve(dang: DangNuoi | null, mau: string | null, lon: number, x: number, y: number, L: number, sang?: number): void;
+  /** `mon` 0–1: mặt rỗ vì dung nham ăn mòn (chấm tối trên mặt tinh thể). */
+  ve(dang: DangNuoi | null, mau: string | null, lon: number, x: number, y: number, L: number, sang?: number, mon?: number): void;
 };
+
+/** Chấm rỗ trên mặt tinh thể (toạ độ đơn vị, nằm trong mọi dạng). */
+const CHAM_RO: readonly [number, number, number][] = [[-0.14, -0.3, 0.07], [0.12, -0.08, 0.06], [-0.06, 0.22, 0.08], [0.18, 0.36, 0.05], [-0.2, 0.05, 0.05], [0.04, -0.52, 0.05]];
 
 function taoTinhThe(): TinhThe {
   const g = el('g', {});
   const ben = el('polygon', { 'stroke-linejoin': 'round', 'stroke-width': 1.2, 'vector-effect': 'non-scaling-stroke' }, g);
   const tren = el('polygon', { 'stroke-linejoin': 'round', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }, g);
   const net = el('polyline', { fill: 'none', 'stroke-width': 0.8, 'stroke-opacity': 0.55, 'vector-effect': 'non-scaling-stroke' }, g);
+  const ro = el('g', { fill: '#000000', visibility: 'hidden' }, g);
+  for (const [cx, cy, r] of CHAM_RO) el('circle', { cx, cy, r }, ro);
   let dangCu: DangNuoi | null = null;
   return {
     g,
-    ve(dang, mau, lon, x, y, L, sang = 0) {
+    ve(dang, mau, lon, x, y, L, sang = 0, mon = 0) {
       const thay = !!dang && dang !== 'khong' && !!mau && lon > 0.002;
       g.setAttribute('visibility', thay ? 'visible' : 'hidden');
       if (!thay) return;
@@ -120,6 +142,8 @@ function taoTinhThe(): TinhThe {
       net.setAttribute('stroke', phaMau(mau!, 0.5));
       g.setAttribute('transform', `translate(${so(x)} ${so(y)}) scale(${so(Math.max(0.001, L * lon))})`);
       g.setAttribute('opacity', String(so(0.55 + 0.45 * lon)));
+      ro.setAttribute('visibility', mon > 0.01 ? 'visible' : 'hidden');
+      if (mon > 0.01) ro.setAttribute('fill-opacity', String(so(0.35 * kep(mon))));
     },
   };
 }
@@ -148,6 +172,8 @@ export function taoCanh(svg: SVGSVGElement, kieu: KieuCanh): Canh {
       return canhThuyNhiet(svg, tinh);
     case 'tro-dung':
       return canhTroDung(svg, tinh);
+    case 'bazan-mang':
+      return canhBazanMang(svg);
     default:
       // Kiểu cảnh chưa có code vẽ (dữ liệu mới hơn code): nền trơn, chỉ vẽ tinh thể.
       return canhTron(svg, tinh);
@@ -642,6 +668,151 @@ function canhTroDung(svg: SVGSVGElement, tinh: TinhThe): Canh {
       tan.setAttribute('fill', phaMau('#ffcf7a', -0.55 * (1 - nhiet)));
       const L = 30;
       tinh.ve(s.dang, s.mau, s.lon, 200, 228 - L * s.lon * 0.9, L);
+    },
+  };
+}
+
+// ---------- Dung nham bazan chở đá từ sâu lên (bazan-mang) ----------
+// Mặt cắt đứng, từ dưới lên: lớp phủ (khối nhân lherzolit, túi bazan kiềm chờ sẵn ở đáy), Moho, vỏ dưới (khối magma
+// felsic kiềm, nhãn "theo một mô hình đề xuất"), vỏ trên, mặt đất có đồi và suối; một ống núi lửa hẹp từ đáy lên mặt.
+// Tinh thể mọc TẠI CHỖ ở sâu (giai đoạn mọc); không bao giờ mọc trong dung nham. Diễn biến dùng chung với 3D:
+// bazan-mang.ts (phaBazan, viTriDa, daTrenCanh). gd 1 (môi trường không có) giữ như cuối gd 0.
+const MAT_DAT: readonly [number, number][] = [[0, 54], [60, 48], [110, 40], [160, 42], [205, 50], [250, 52], [272, 56], [290, 66], [308, 56], [340, 52], [400, 50]];
+function yMat(x: number): number {
+  for (let i = 1; i < MAT_DAT.length; i++) {
+    const [x1, y1] = MAT_DAT[i]!;
+    const [x0, y0] = MAT_DAT[i - 1]!;
+    if (x <= x1) return y0 + ((y1 - y0) * (x - x0)) / Math.max(1e-6, x1 - x0);
+  }
+  return MAT_DAT[MAT_DAT.length - 1]![1];
+}
+/** Độ sâu 0 (mặt đất ở giữa cảnh) – 1 (đáy) sang toạ độ y. */
+const yTheoSau = (d: number) => 50 + 250 * d;
+
+function canhBazanMang(svg: SVGSVGElement): Canh {
+  const ONG = 205;
+  const matPath = (lech = 0) => MAT_DAT.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y + lech}`).join(' ');
+  el('rect', { x: 0, y: 0, width: W, height: H, fill: '#a9c9da' }, svg); // trời
+  el('path', { d: `${matPath()} L400 300 L0 300 Z`, fill: '#8b8072' }, svg); // vỏ trên
+  el('rect', { x: 0, y: 132, width: W, height: 58, fill: '#6d6358' }, svg); // vỏ dưới
+  const moho = 'M0 190 Q 50 185 100 190 T 200 190 T 300 190 T 400 190';
+  el('path', { d: `${moho} L400 300 L0 300 Z`, fill: '#4a4630' }, svg); // lớp phủ
+  el('path', { d: moho, fill: 'none', stroke: '#cdbf95', 'stroke-width': 1.4, 'stroke-dasharray': '6 3', ...VET }, svg);
+  // Lớp đất mặt (nâu), lớp đất đỏ bazan dày dần khi bazan mục.
+  el('path', { d: `${matPath()} ${MAT_DAT.slice().reverse().map(([x, y]) => `L${x} ${y + 5}`).join(' ')} Z`, fill: '#7a6a4f' }, svg);
+  el('path', { d: 'M281 61 Q 290 71 299 61 Z', fill: '#4f8fb8' }, svg); // suối
+  // Túi bazan kiềm ở đáy (sinh ra trong quyển mềm), chờ sẵn.
+  const tui = el('ellipse', { cx: ONG, cy: 302, rx: 72, ry: 26, fill: '#c4522a' }, svg);
+  const tuiQuang = el('ellipse', { cx: ONG, cy: 296, rx: 96, ry: 40, fill: 'url(#nuoi-nong)', opacity: 0.6 }, svg);
+  // Khối nhân lherzolit (xanh ô liu lốm đốm); khối thứ ba chứa peridot, đi theo peridot.
+  const nhan = (cx: number, cy: number, rx: number, ry: number) => {
+    const g = el('g', { transform: `translate(${cx} ${cy})` }, svg);
+    el('ellipse', { cx: 0, cy: 0, rx, ry, fill: '#6f8a3a', stroke: '#3f4f22', 'stroke-width': 1, ...VET }, g);
+    for (let i = 0; i < 6; i++) el('circle', { cx: so(Math.cos(i * 2.1) * rx * 0.55), cy: so(Math.sin(i * 1.7) * ry * 0.5), r: 1.4, fill: i % 2 ? '#2f3a1a' : '#a3b56a' }, g);
+    return g;
+  };
+  nhan(78, 250, 16, 11);
+  nhan(118, 274, 12, 9);
+  const nhanPeridot = nhan(165, 255, 17, 12);
+  // Khối magma felsic kiềm ở vỏ dưới (theo một mô hình đề xuất).
+  const felsic = el('ellipse', { cx: 150, cy: 176, rx: 44, ry: 12, fill: '#efd98a', stroke: '#b9a35a', 'stroke-width': 1, ...VET }, svg);
+  // Vùng zircon: nét đứt, "nơi kết tinh chưa rõ".
+  const vungZr = el('ellipse', { cx: 262, cy: 196, rx: 30, ry: 14, fill: 'none', stroke: '#e6d6b4', 'stroke-width': 1.2, 'stroke-dasharray': '4 3', ...VET }, svg);
+  // Ống núi lửa: tối khi chưa có dung nham; dung nham dâng theo ống.
+  el('polygon', { points: `${ONG - 6},300 ${ONG + 6},300 ${ONG + 7},${yMat(ONG + 7)} ${ONG - 7},${yMat(ONG - 7)}`, fill: '#2a2320' }, svg);
+  const dungNham = el('polygon', { fill: '#e0602a' }, svg);
+  // Bazan tholeiit: khe nứt bên phải, dòng xám tràn trên mặt (không chở gì).
+  const khe = el('line', { x1: 380, y1: 150, x2: 378, y2: yMat(378), stroke: '#8d8f91', 'stroke-width': 2, opacity: 0, ...VET }, svg);
+  const tholeiit = el('polygon', { fill: '#8d8f91', opacity: 0 }, svg);
+  // Bazan kiềm tràn quanh miệng ống: đỏ cam, nguội thành đen, mục thành đất đỏ.
+  const tran = el('polygon', { fill: '#e0602a', opacity: 0 }, svg);
+  // Sỏi sa khoáng: sườn đồi (sapphire, peridot) và lòng suối (zircon).
+  const soi = el('g', { opacity: 0 }, svg);
+  for (let i = 0; i < 12; i++) {
+    const x = i < 8 ? 112 + i * 8 : 282 + (i - 8) * 5;
+    el('ellipse', { cx: x, cy: so(yMat(x) + 3 + (i % 2)), rx: 2.6 + (i % 3), ry: 1.8, fill: i % 2 ? '#c9bca4' : '#a49783' }, soi);
+  }
+  const DICH: Record<LoaiDa, [number, number]> = { sapphire: [126, yMat(126) + 2], peridot: [156, yMat(156) + 2], zircon: [290, yMat(290) - 1] };
+  const NOI: Record<LoaiDa, [number, number]> = { sapphire: [150, 176], zircon: [262, 196], peridot: [165, 255] };
+  const LECH_ONG: Record<LoaiDa, number> = { sapphire: -2, zircon: 3, peridot: 0 };
+  const da: Record<LoaiDa, TinhThe> = { sapphire: taoTinhThe(), zircon: taoTinhThe(), peridot: taoTinhThe() };
+  for (const l of ['peridot', 'zircon', 'sapphire'] as const) svg.appendChild(da[l].g);
+  // Nhãn tầng (chữ duy nhất trên cảnh).
+  const nhan2 = (x: number, y: number, chu: string, neo = 'start') => {
+    const t = el('text', { x, y, 'font-size': 8.5, fill: '#f2f4f1', stroke: '#1d2730', 'stroke-width': 2.4, 'paint-order': 'stroke', 'text-anchor': neo, 'font-family': 'inherit' }, svg);
+    t.textContent = chu;
+    return t;
+  };
+  nhan2(6, 100, 'Vỏ Trái Đất');
+  nhan2(394, 184, 'Moho', 'end');
+  nhan2(150, 150, 'Magma felsic kiềm', 'middle');
+  nhan2(150, 159, '(theo một mô hình đề xuất)', 'middle');
+  const nhanZr = nhan2(262, 222, 'Zircon: nơi kết tinh chưa rõ', 'middle');
+  nhan2(6, 293, 'Lớp phủ, sâu khoảng 60 km');
+  const nhanSa = nhan2(214, 26, 'Sa khoáng', 'middle');
+  const MAU_NONG = '#e0602a', MAU_DEN = '#2b2b2c', MAU_DO = '#9a4a2c';
+  const tronMau = (a: string, b: string, k: number) => {
+    const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+    const c = [16, 8, 0].map((d) => Math.round(((pa >> d) & 255) * (1 - k) + ((pb >> d) & 255) * k).toString(16).padStart(2, '0'));
+    return `#${c.join('')}`;
+  };
+  const tam = (x0: number, x1: number, day: number) => {
+    const ds: string[] = [];
+    for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 8) ds.push(`${so(x)},${so(yMat(x) - day)}`);
+    for (let x = x1; x >= x0 - 0.01; x -= (x1 - x0) / 8) ds.push(`${so(x)},${so(yMat(x) + 1)}`);
+    return ds.join(' ');
+  };
+
+  return {
+    capNhat(s0) {
+      const s = coSo(s0);
+      const gd = s.gd === 1 ? 0 : s.gd;
+      const p = s.gd === 1 ? phaBazan(0, { ...s, trong: 1 }) : phaBazan(s.gd, s);
+      felsic.setAttribute('opacity', String(so(0.25 + 0.75 * p.hien * (gd >= 3 ? 0.6 : 1))));
+      felsic.setAttribute('fill', gd >= 3 ? '#c9b77a' : '#efd98a');
+      tuiQuang.setAttribute('opacity', String(so(0.35 + 0.4 * p.hien - 0.3 * p.dau)));
+      tui.setAttribute('opacity', String(so(1 - 0.4 * p.dau)));
+      // Dung nham trong ống: từ đáy tới đầu dòng; nguội thì đen.
+      const yDau = yTheoSau(1 - p.dau);
+      const coNham = p.dau > 0.001;
+      dungNham.setAttribute('points', coNham ? `${ONG - 5},300 ${ONG + 5},300 ${ONG + 5},${so(Math.max(yMat(ONG), yDau))} ${ONG - 5},${so(Math.max(yMat(ONG), yDau))}` : '');
+      dungNham.setAttribute('fill', tronMau(MAU_NONG, MAU_DEN, 1 - p.nong));
+      khe.setAttribute('opacity', String(so(p.tholeiit)));
+      tholeiit.setAttribute('points', p.tholeiit > 0.001 ? tam(380 - 40 * p.tholeiit, Math.min(400, 380 + 20 * p.tholeiit), 4) : '');
+      tholeiit.setAttribute('opacity', String(so(p.tholeiit)));
+      tholeiit.setAttribute('fill', tronMau('#8d8f91', MAU_DO, p.muc));
+      tran.setAttribute('points', p.tran > 0.001 ? tam(ONG - 10 - 55 * p.tran, ONG + 10 + 45 * p.tran, 5) : '');
+      tran.setAttribute('opacity', String(so(p.tran)));
+      tran.setAttribute('fill', p.muc > 0 ? tronMau(MAU_DEN, MAU_DO, p.muc) : tronMau(MAU_NONG, MAU_DEN, 1 - p.nong));
+      soi.setAttribute('opacity', String(so(p.sa)));
+      nhanSa.setAttribute('opacity', String(so(kep((p.sa - 0.6) / 0.4))));
+      // Đá: mọc tại chỗ, theo dòng bazan kiềm lên, rồi xuống sa khoáng.
+      const ds = daTrenCanh(s0);
+      const coZr = ds.some((d) => d.loai === 'zircon');
+      vungZr.setAttribute('opacity', coZr ? '1' : '0.35');
+      nhanZr.setAttribute('opacity', coZr ? '1' : '0');
+      let coPeridot = false;
+      for (const l of ['sapphire', 'zircon', 'peridot'] as const) {
+        const d = ds.find((x) => x.loai === l);
+        if (!d) { da[l].ve(null, null, 0, 0, 0, 1); continue; }
+        const v = viTriDa(l, p);
+        const [nx, ny] = NOI[l];
+        const [dx, dy] = DICH[l];
+        const xOng = nx + (ONG + LECH_ONG[l] - nx) * v.vao;
+        const yOng = v.sau < SAU_DA[l] ? Math.max(yTheoSau(v.sau), yMat(ONG) + 4) : ny;
+        const x = xOng + (dx - xOng) * v.sa;
+        const y = yOng + (dy - yOng) * v.sa;
+        da[l].ve(d.dang, d.mau, s.lon, x, y, d.chinh ? 14 : 10, 0, v.mon);
+        if (l === 'peridot') {
+          coPeridot = true;
+          nhanPeridot.setAttribute('transform', `translate(${so(x)} ${so(y)}) scale(${so(1 - 0.5 * v.vao)})`);
+          nhanPeridot.setAttribute('opacity', String(so(1 - v.sa)));
+        }
+      }
+      if (!coPeridot) {
+        nhanPeridot.setAttribute('transform', 'translate(165 255)');
+        nhanPeridot.setAttribute('opacity', '1');
+      }
     },
   };
 }

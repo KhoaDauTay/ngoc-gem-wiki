@@ -20,9 +20,11 @@ export type ChoDat = {
   keoDai?: boolean;
   /** Phát sáng nóng 0–1 (tinh thể còn nóng đỏ). */
   sang: number;
+  /** Mặt rỗ vì dung nham ăn mòn 0–1: chỉ tăng độ nhám (không đổi vật liệu). Thiếu = 0. */
+  mon?: number;
 };
 
-type DangVe = Exclude<DangNuoi, 'khong'>;
+export type DangVe = Exclude<DangNuoi, 'khong'>;
 
 /** Lăng trụ phẳng mặt: bỏ chỉ số rồi tính pháp tuyến theo mặt (mặt giác sắc, không cần cờ flatShading). */
 function phangMat(g: THREE.BufferGeometry): THREE.BufferGeometry {
@@ -35,7 +37,8 @@ function phangMat(g: THREE.BufferGeometry): THREE.BufferGeometry {
 const lathe = (ds: [number, number][], doan: number) =>
   new THREE.LatheGeometry(ds.map(([x, y]) => new THREE.Vector2(x, y)), doan);
 
-function dungHinh(dang: DangVe): THREE.BufferGeometry {
+/** Geometry chuẩn hoá của một dạng (đáy ở y = 0, cao khoảng 1). Bình chứa dùng lại cho tinh thể phụ của nó. */
+export function dungHinh(dang: DangVe): THREE.BufferGeometry {
   switch (dang) {
     case 'tam-luc-giac': {
       // Tấm lục giác dẹt (hồng ngọc trong đá hoa hay có dạng tấm).
@@ -65,6 +68,24 @@ function dungHinh(dang: DangVe): THREE.BufferGeometry {
     case 'lang-tru-chop':
       // Lăng trụ lục giác có chóp (thạch anh).
       return phangMat(lathe([[0, 0], [0.2, 0], [0.2, 0.74], [0, 1]], 6));
+    case 'lang-tru-bon-phuong':
+      // Lăng trụ bốn phương hai đầu chóp (zircon).
+      return phangMat(lathe([[0, 0], [0.24, 0.2], [0.24, 0.8], [0, 1]], 4));
+    case 'manh-mon': {
+      // Mảnh tròn cạnh, mặt gợn, không mặt tinh thể (peridot bị ăn mòn): cầu méo, pháp tuyến trơn.
+      const g = new THREE.SphereGeometry(0.5, 14, 10);
+      const p = g.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        // Độ méo theo vị trí (không theo chỉ số) để đỉnh trùng ở đường nối vẫn khớp.
+        const k = 1 + 0.13 * Math.sin(x * 9 + 1.3) * Math.cos(z * 7 - 0.4) + 0.08 * Math.sin(y * 11 + 2.1);
+        p.setXYZ(i, x * k * 1.1, y * k * 0.72, z * k);
+      }
+      g.computeVertexNormals();
+      g.computeBoundingBox();
+      g.translate(0, -(g.boundingBox?.min.y ?? -0.36), 0);
+      return g;
+    }
   }
 }
 
@@ -110,6 +131,7 @@ export function taoTinhThe(bac: Bac): TinhThe {
   const mauDa = new THREE.Color();
   const tamEm = new THREE.Color();
   let sangCu = -1;
+  let monCu = 0;
 
   function apMau(mau: string, sang: number) {
     if (mau !== mauCu) {
@@ -138,6 +160,12 @@ export function taoTinhThe(bac: Bac): TinhThe {
       const h = layHinh(dang as DangVe);
       if (mesh.geometry !== h.g) mesh.geometry = h.g;
       apMau(mau!, cho.sang);
+      const mon = Math.min(1, Math.max(0, cho.mon ?? 0));
+      if (mon !== monCu) {
+        monCu = mon;
+        vlCao.roughness = 0.06 + 0.5 * mon;
+        vlRe.roughness = 0.14 + 0.45 * mon;
+      }
       const l = Math.min(1, lon);
       let sy: number;
       if (dang === 'boule' && cho.keoDai) {

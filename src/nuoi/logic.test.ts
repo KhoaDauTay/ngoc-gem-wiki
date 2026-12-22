@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import {
-  buocDongHo, cacDatSan, chonKetQua, docT, trangThaiTai, docThem, doLon, giaiDoanTai, khopNac, loiDatSan, nacBuoc, nacCo,
+  buocDongHo, cacDatSan, chonKetQua, docT, trangThaiTai, trongCungVai, docThem, doLon, giaiDoanTai, khopNac, loiDatSan, nacBuoc, nacCo,
   nacCuaChat, nacKe, nacMacDinh, nacXoay, tenNacLo, vietThem,
   type ChatNuoi, type KetQuaNuoi, type Nac,
 } from './logic.ts';
@@ -226,4 +226,43 @@ test('thuỷ nhiệt: nhôm oxit hay silic oxit thêm vào nguyên liệu beryl 
   assert.equal(chon('thuy-nhiet', 'beryl2,cr1,al1'), 'Ngọc lục bảo tổng hợp (thuỷ nhiệt)');
   assert.equal(chon('thuy-nhiet', 'beryl2,cr1,ti1,al1'), null, 'crom và titan cùng lúc vẫn chưa ghi');
   assert.equal(chon('thuy-nhiet', 'beryl2,ti1,si1'), null, 'beryl Biron: bài chưa ghi nguyên liệu');
+});
+
+test('bazan Tây Nguyên: mặc định sapphire lam đậm, tắt bazan kiềm thì không đá nào lên mặt đất', () => {
+  const f = FILE['bazan-tay-nguyen'];
+  assert.ok(f, 'có file môi trường bazan Tây Nguyên (test chung phủ nó)');
+  const kq = f.ketQua.map((k) => ({ ...k, dieuKien: k.dieuKien ?? [], dauHieu: k.dauHieu ?? [] }));
+  const md = chonKetQua(kq, nacMacDinh(f.chat));
+  assert.equal(md?.ten, 'Sapphire lam đậm');
+  assert.equal(md?.da, 'sapphire');
+  const tat = { ...nacMacDinh(f.chat), 'bazan-kiem': 'khong' as Nac };
+  const k = chonKetQua(kq, tat);
+  assert.equal(k?.dang, 'khong');
+  assert.ok(!k?.da, 'tắt bazan kiềm: không có đá');
+  // Bật mọi chất nhưng tắt bazan kiềm: vẫn không có gì lên mặt đất.
+  assert.equal(chon('bazan-tay-nguyen', 'al1,zr1,mg1,fe2,ti2'), 'Không có đá nào lên tới mặt đất');
+  assert.equal(chon('bazan-tay-nguyen', 'al1,zr1,mg1,fe2,ti2,bazan-kiem1'), 'Sapphire, zircon và peridot trong cùng vùng sỏi');
+  assert.equal(chon('bazan-tay-nguyen', 'zr1,bazan-kiem1'), 'Zircon nâu đỏ');
+  assert.equal(chon('bazan-tay-nguyen', 'mg1,fe1,bazan-kiem1'), 'Peridot');
+  assert.equal(chon('bazan-tay-nguyen', 'al1,fe2,ti1,bazan-kiem1'), 'Sapphire vàng lục');
+  // Bỏ sapphire không màu (bài miền Nam không ghi): nhôm không sắt, không titan là bài chưa ghi.
+  assert.equal(chon('bazan-tay-nguyen', 'al1,bazan-kiem1'), null);
+  assert.ok(!f.ketQua.some((x) => /không màu/i.test(x.ten)));
+  // Dạng: sapphire thùng lục giác, zircon lăng trụ bốn phương, peridot mảnh mòn; kết quả gộp vẽ đá chính.
+  for (const x of f.ketQua) {
+    if (x.da === 'zircon') assert.equal(x.dang, 'lang-tru-bon-phuong', x.ten);
+    if (x.da === 'peridot') assert.equal(x.dang, 'manh-mon', x.ten);
+    if (x.da === 'sapphire') assert.equal(x.dang, 'thung-luc-giac', x.ten);
+  }
+  assert.ok(f.giaiDoan.filter((g) => g.vaiTro === 'sau').length === 2, 'hai giai đoạn sau: phun trào, phong hoá');
+});
+
+test('trongCungVai: hai giai đoạn "sau" liền nhau chia đôi thanh của vai', () => {
+  const gd = [{ vaiTro: 'chuan-bi' as const }, { vaiTro: 'moc' as const }, { vaiTro: 'sau' as const }, { vaiTro: 'sau' as const }];
+  assert.equal(trongCungVai(0.5, gd), 0);
+  assert.ok(Math.abs(trongCungVai(0.625, gd) - 0.25) < 1e-9);
+  assert.ok(Math.abs(trongCungVai(0.875, gd) - 0.75) < 1e-9);
+  assert.equal(trongCungVai(1, gd), 1);
+  assert.ok(Math.abs(trongCungVai(0.375, gd) - 0.5) < 1e-9, 'một giai đoạn mọc: bằng trong');
+  assert.equal(trongCungVai(0.3, []), 0);
 });
