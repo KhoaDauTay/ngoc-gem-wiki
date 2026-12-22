@@ -23,8 +23,8 @@ const DO_NHO = 0.05;
 
 export type KeLo = {
   nhom: THREE.Group;
-  /** `tinh`: giảm chuyển động (đổi mức ngay, không nhô). */
-  capNhat(lo: readonly LoCanh[], tinh?: boolean): void;
+  /** `tinh`: giảm chuyển động (đổi mức ngay, không nhô). Trả true khi vừa dựng lại cả kệ (lọ cũ, vòng rê đã bỏ). */
+  capNhat(lo: readonly LoCanh[], tinh?: boolean): boolean;
   /** Bước hoạt cảnh (mức chất, nhô); true khi còn động. */
   buoc(dt: number): boolean;
   /** Hộp trúng của các lọ (raycast), userData.ma = mã chất. */
@@ -209,6 +209,7 @@ export function taoKeLo(khiVeLai: () => void): KeLo {
           apMuc(d);
         }
       }
+      return khac;
     },
     buoc(dt) {
       let con = false;

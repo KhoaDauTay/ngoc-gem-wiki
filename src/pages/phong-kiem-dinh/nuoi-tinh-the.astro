@@ -164,7 +164,7 @@ const MO_TA_NHANH: Record<string, string> = {
               <h3 id="nt-dat-tieu-de">Đặt sẵn</h3>
               <div class="nt-dat-ds" data-nen-thu></div>
             </div>
-            <p class="nt-ke-huong" data-ke-huong>Bấm vào lọ để đổi lượng chất.</p>
+            <p class="nt-ke-huong" data-ke-huong>Bấm vào lọ để đổi lượng chất (hay dùng phím mũi tên).</p>
             <ul class="nt-chat-ds" role="list" data-ke></ul>
           </section>
 
@@ -212,7 +212,7 @@ const MO_TA_NHANH: Record<string, string> = {
   .nt-toc { display: inline-flex; gap: 0.25rem; }
   .nt-tua { grid-column: 1 / -1; display: grid; gap: 0.2rem; font-size: 0.88rem; color: var(--phu); }
   .nt-tua input { width: 100%; min-height: 44px; accent-color: var(--lien-ket); }
-  .nt-nhin { position: relative; }
+  .nt-nhin { position: relative; scroll-margin-block: 0.75rem; }
   /* Nhãn nổi chỗ vừa chạm lọ 3D, và dòng "Thêm crom (chút ít)" ở chân cảnh: chỉ để nhìn (vùng #nt-thay đọc thành lời). */
   .nt-noi, .nt-doi-chu {
     position: absolute; z-index: 2; margin: 0; pointer-events: none; padding: 0.2rem 0.55rem; border-radius: 6px;
@@ -514,13 +514,27 @@ const MO_TA_NHANH: Record<string, string> = {
     huyChoMoc();
     t = 0;
     gdCu = -1;
-    if (giamChuyenDong.matches) { t = 1; capNhat(); datChay(false); return; }
+    // Giảm chuyển động: nhảy tới cuối, vùng #nt-thay đọc "Xong: …" (không còn giai đoạn nào để giữ lời báo).
+    if (giamChuyenDong.matches) { t = 1; capNhat(); giuThay = false; datChay(false); return; }
     capNhat();
     datChay(true);
   }
 
+  /** Rời tab lúc đang chờ mọc lại: dừng chờ, quay lại tab thì mọc lại (không bỏ dở ở t = 0). */
+  let moLaiKhiHien = false;
+
   function huyChoMoc() {
+    moLaiKhiHien = false;
     if (choMoc) { clearTimeout(choMoc); choMoc = 0; }
+  }
+
+  /** Bấm Đặt sẵn: màn hẹp (cảnh khuất phần lớn) thì cuộn cảnh vào tầm nhìn; cảnh đã thấy thì không cuộn. */
+  function hienCanh() {
+    const r = nhin.getBoundingClientRect();
+    const caoMan = window.innerHeight || document.documentElement.clientHeight;
+    const thayDuoc = Math.min(r.bottom, caoMan) - Math.max(r.top, 0);
+    if (!r.height || thayDuoc >= Math.min(r.height, caoMan) * 0.6) return;
+    nhin.scrollIntoView({ block: 'nearest', behavior: giamChuyenDong.matches ? 'auto' : 'smooth' });
   }
 
   /** Hiện chữ ngắn trên cảnh rồi mờ đi (giảm chuyển động: tắt ngay, không mờ dần). */
@@ -565,15 +579,18 @@ const MO_TA_NHANH: Record<string, string> = {
     t = 0;
     gdCu = -1;
     giuThay = true;
-    thay.textContent = `${tenNgan(c)}: ${chuNac(c, moi).toLocaleLowerCase('vi')}. Tinh thể mọc lại từ đầu.`;
+    // Giảm chuyển động: không có cảnh mọc lại; vùng này đọc "Xong: …" khi hết lượt chờ.
+    thay.textContent = `${tenNgan(c)}: ${chuNac(c, moi).toLocaleLowerCase('vi')}.${giamChuyenDong.matches ? '' : ' Tinh thể mọc lại từ đầu.'}`;
     capNhat();
     datChay(false);
     henDoi = hienChu(doiChu, chuDoi(c, cu, moi), 2000, henDoi);
     if (diem) {
-      const r = nhin.getBoundingClientRect();
-      noi.style.left = `${Math.min(r.width - 40, Math.max(40, diem.x - r.left))}px`;
-      noi.style.top = `${Math.max(34, diem.y - r.top)}px`;
       henNoi = hienChu(noi, `${c.kyHieu || tenNgan(c)} · ${chuNac(c, moi)}`, 1200, henNoi);
+      // Nhãn canh giữa chỗ chạm: kẹp theo bề rộng thật của nhãn để lọ sát mép (khung 375px) không cắt chữ.
+      const r = nhin.getBoundingClientRect();
+      const nua = Math.min(noi.offsetWidth / 2 + 6, r.width / 2);
+      noi.style.left = `${Math.min(r.width - nua, Math.max(nua, diem.x - r.left))}px`;
+      noi.style.top = `${Math.max(noi.offsetHeight + 14, diem.y - r.top)}px`;
     }
     choMoc = window.setTimeout(() => { choMoc = 0; batDauLai(); }, CHO_MOC_MS);
   }
@@ -588,7 +605,9 @@ const MO_TA_NHANH: Record<string, string> = {
 
   /** Lời hướng dẫn kệ: chỉ nhắc "trên bàn" khi có sân khấu 3D (2D không bày lọ). */
   function veHuong() {
-    $('[data-ke-huong]').textContent = canh3d ? 'Bấm vào lọ, ở đây hay trên bàn, để đổi lượng chất.' : 'Bấm vào lọ để đổi lượng chất.';
+    $('[data-ke-huong]').textContent = canh3d
+      ? 'Bấm vào lọ, ở đây hay trên bàn, để đổi lượng chất (hay dùng phím mũi tên).'
+      : 'Bấm vào lọ để đổi lượng chất (hay dùng phím mũi tên).';
   }
 
   /** Bỏ hẳn 3D (mất context): dừng lượt dựng, huỷ sân khấu, hiện lại svg 2D. */
@@ -701,9 +720,14 @@ const MO_TA_NHANH: Record<string, string> = {
     loCache = null;
     veKe();
     giuThay = true;
-    thay.textContent = `${b.dataset.loi ?? 'Đặt sẵn'}. Tinh thể mọc lại từ đầu.`;
+    const loi = `${b.dataset.loi ?? 'Đặt sẵn'}.`;
+    const tinh = giamChuyenDong.matches;
+    thay.textContent = tinh ? loi : `${loi} Tinh thể mọc lại từ đầu.`;
     batDauLai();
+    // Giảm chuyển động: batDauLai vừa ghi "Xong: …" đè lời đặt; gộp thành một câu để đọc một lần.
+    if (tinh && thay.textContent !== loi) thay.textContent = `${loi} ${thay.textContent}`;
     ghiUrl();
+    hienCanh();
   });
   nutChay.addEventListener('click', () => {
     huyChoMoc();
@@ -738,8 +762,13 @@ const MO_TA_NHANH: Record<string, string> = {
   });
   addEventListener('popstate', () => { const q = new URLSearchParams(location.search); moMt(q.get('mt'), q.get('them'), q.get('t')); });
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) return;
+    if (!document.hidden) {
+      if (moLaiKhiHien && mt) batDauLai();
+      return;
+    }
+    const dangCho = !!choMoc;
     huyChoMoc();
+    moLaiKhiHien = dangCho;
     if (chay) datChay(false);
   });
 

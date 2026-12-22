@@ -1,0 +1,392 @@
+# BẢN NHÁP môi trường thứ 8 của Bàn nuôi tinh thể: "Bazan Tây Nguyên" (tên tạm).
+# CHƯA đưa vào src/content/moi-truong-nuoi/: cần code trước.
+#
+# ── Việc của agent code trước khi chép file này vào src/content/moi-truong-nuoi/bazan-tay-nguyen.yaml ──
+# 1. Kiểu cảnh mới `bazan-mang` trong KIEU_CANH_NUOI (src/lua-chon.ts), KieuCanh (src/nuoi/canh.ts),
+#    cảnh 2D (src/nuoi/canh-2d.ts) và 3D (src/3d/nuoi/binh.ts). Nhãn gợi ý: "Dung nham bazan chở đá từ sâu lên".
+# 2. Hai dạng tinh thể mới trong DANG_NUOI (bản nháp đang dùng, chưa có trong schema):
+#    - `lang-tru-bon-phuong` (zircon): lăng trụ bốn phương ngắn, mập hoặc dài
+#      (zircon.mdoc:130 "tinh thể bốn phương tự hình" ở Đông Nam Bộ; nguồn JoG 2016 tr. 311 "short, stubby or elongated prismatic crystals").
+#    - `manh-mon` (peridot): mảnh tròn cạnh trong khối nhân, KHÔNG có mặt tinh thể
+#      (peridot.mdoc:94 "chưa thấy tinh thể nguyên hình").
+#    Sapphire dùng `thung-luc-giac` có sẵn (sapphire.mdoc "tinh thể thô thường có dạng thùng hoặc thoi sáu phương"),
+#    nhưng mặt ngoài vẽ RỖ, MÒN (sapphire.mdoc:171 bề mặt bị dung nham ăn mòn).
+# 3. Chất `bazan-kiem` chỉ dùng điều kiện khong/co: kệ sẽ tự suy 2 nấc (Không / Có).
+# 4. `kiem-noi-dung.mjs` chạy `--bang-nuoi` sau khi chép để xem tổ hợp nào rơi về "Bài chưa ghi".
+#
+# ── BẪY KHOA HỌC mà cảnh phải giữ đúng ──
+# Ba đá KHÔNG mọc trong bazan và KHÔNG mọc chung một chỗ. Không vẽ tinh thể lớn dần trong ống dung nham.
+#   - Peridot: olivine trong mảnh đá lớp phủ (lherzolit spinel), khoảng 910–980 °C; độ sâu ~60 km tính từ áp suất
+#     GIẢ ĐỊNH 2,0 ± 0,5 GPa (peridot.mdoc:95). Bazan tự kết tinh olivine nhỏ (ban tinh), nhưng đó không phải peridot đá quý (peridot.mdoc:97).
+#   - Sapphire: tinh thể lạ (xenocryst). Nơi kết tinh CÒN TRANH LUẬN (sapphire.mdoc:173–177). Mô hình 2020: trong một
+#     khối magma felsic kiềm ở vỏ dưới, gần ranh giới vỏ – lớp phủ (Moho ở khoảng 32–75 km). Cảnh vẽ khối này với nhãn
+#     "Theo một mô hình đề xuất" hoặc dấu hỏi, không vẽ như sự thật đã chốt.
+#   - Zircon: tinh thể lạ, kết tinh từ magma (tỷ lệ Th/U); bài KHÔNG ghi loại magma hay độ sâu (zircon.mdoc:128).
+#     Cảnh không đặt zircon vào một tầng cụ thể; vẽ chung vùng "vỏ dưới / lớp phủ" với nhãn "nơi chưa rõ".
+#
+# ── MÔ TẢ CẢNH (mặt cắt đứng, từ dưới lên; 2D và 3D cùng bố cục) ──
+# Đáy  : LỚP PHỦ (nâu ô liu sẫm). Trong đó vài khối nhân lherzolit tròn (đá xanh ô liu lốm đốm). Peridot "mọc" Ở ĐÂY
+#        (giai đoạn 2), dạng `manh-mon`, nằm trong khối nhân. Nhãn: "Lớp phủ, sâu khoảng 60 km".
+#        Đáy cùng có một túi dung nham đỏ cam (bazan kiềm sinh ra trong quyển mềm) chờ sẵn, chưa dâng.
+# Giữa : RANH GIỚI VỎ – LỚP PHỦ (đường gợn ngang, nhãn "Moho"). Ngay trên đó, trong VỎ DƯỚI, một túi magma sáng
+#        (vàng nhạt, nhãn "Magma felsic kiềm, theo một mô hình đề xuất"). Sapphire "mọc" trong túi này (giai đoạn 2).
+#        Zircon "mọc" ở rìa túi hoặc tách riêng, có nhãn "nơi kết tinh chưa rõ". Có thể thêm hạt zircon nhỏ nằm
+#        TRONG tinh thể sapphire (bao thể, sapphire.mdoc:175) khi kệ có zirconi.
+# Trên : VỎ TRÊN (xám nâu) và mặt đất. Một ỐNG NÚI LỬA hẹp xuyên từ đáy lên mặt đất, lúc đầu tối (chưa có dung nham).
+# Mặt đất: đồi thấp, lớp đất đỏ bazan, một con suối cắt qua.
+#
+# Diễn biến theo đồng hồ:
+#   GĐ1 chuan-bi  : hiện các tầng; túi magma felsic sáng dần; khối nhân lherzolit đã có sẵn.
+#   GĐ2 moc       : tinh thể lớn dần TẠI CHỖ (peridot trong khối nhân; sapphire/zircon trong vùng vỏ dưới). Ống núi lửa tối.
+#                   Không ghi thời gian: bài không có tuổi kết tinh.
+#   GĐ3 sau       : bazan tholeiit tràn ra từ khe nứt trước (dòng xám, KHÔNG chở gì); rồi dung nham bazan kiềm đỏ cam dâng
+#                   theo ống, VỚT khối nhân và tinh thể đi lên. Khi chạm dung nham, mặt tinh thể rỗ dần (ăn mòn).
+#                   Nếu chất `bazan-kiem` = Không: ống tối mãi, tinh thể nằm yên dưới sâu, mặt đất không có gì.
+#   GĐ4 sau       : dung nham nguội thành bazan đen trên mặt đất; bazan mục dần thành đất đỏ; đá quý rơi khỏi đá mẹ, theo
+#                   nước lăn xuống. Phân lớp theo tỷ trọng (Đông Nam Bộ, da-quy-trong-bazan-mien-nam.mdoc:86): sapphire, peridot
+#                   ở sườn đồi; zircon xuống lòng suối. Kết thúc: lớp sỏi sa khoáng có đá, người xem "đãi" thấy viên đá.
+# Vật dụng KHÔNG vẽ: không có bình, nồi, lửa phòng lab; không có người. Chữ trên cảnh chỉ là nhãn tầng.
+#
+# ── Ghi chú dữ liệu ──
+# - Kệ "Trong đá mẹ có": nhôm, sắt, titan, zirconi, magie + một điều kiện (bazan kiềm phun trào). 6 mục, ≤ 9.
+#   Bỏ crom: không bài nào ghi hồng ngọc trong bazan miền Nam (bài chỉ nói hồng ngọc bazan ở nơi khác).
+#   Bỏ silic: zircon và peridot cần silic, corundum cần môi trường nghèo silic; đưa silic lên kệ thì phải viết luật
+#   cho từng đá mà bài không đủ câu.
+# - Thứ tự xét: (1) không có bazan kiềm → không có gì lên mặt đất; (2) không nhôm, không zirconi, không magie → không có đá
+#   nào trong ba đá; (3) có từ hai đá trở lên → kết quả gộp (Đắk Nông có cả ba: mo/dak-nong.mdoc:31, 42, 46);
+#   (4) sapphire theo sắt–titan; (5) zircon; (6) peridot. Tổ hợp còn lại (vd. magie không có sắt, titan không có sắt)
+#   rơi về "Bài chưa ghi".
+# - Màu sapphire: lam do cặp sắt–titan, sắt càng nhiều càng tối (sapphire.mdoc:107); vàng do Fe³⁺, rất yếu, cần nhiều sắt;
+#   chút cặp sắt–titan làm vàng ngả vàng lục (sapphire.mdoc:109). Ánh xạ "Ti chút ít" = "vài ppma cặp Fe–Ti" là suy diễn
+#   minh hoạ của bàn, bài không cho ngưỡng số.
+# - `mo`: các mỏ có bài ghi kiểu mỏ bazan kiềm + sa khoáng cho sapphire/zircon/peridot.
+
+ten: Bazan Tây Nguyên
+nhanh: tu-nhien
+kieuCanh: bazan-mang
+thuTu: 5
+mo:
+  - dak-nong
+  - di-linh
+  - binh-thuan
+  - krong-nang
+  - ham-rong-bien-ho
+moTa: 'Sapphire, zircon và peridot nằm trong sỏi đất đỏ bazan, nhưng không viên nào kết tinh từ bazan. Chúng mọc sâu dưới đất, mỗi loại một nơi; dung nham bazan kiềm chỉ vớt chúng lên, rồi phong hoá dồn chúng vào sa khoáng.'
+baiDoc:
+  discriminant: chuDe
+  value: da-quy-trong-bazan-mien-nam
+giaiDoan:
+  # da-quy-trong-bazan-mien-nam.mdoc:47–53, 55; sapphire.mdoc:175; peridot.mdoc:95
+  - ten: Dưới vỏ Trái Đất
+    moTa: 'Ở lớp phủ, sâu khoảng 60 km, có những khối đá lherzolit spinel. Theo một mô hình đề xuất, gần ranh giới vỏ – lớp phủ, nhiệt từ magma bazan làm nóng chảy đá granit ở vỏ dưới, sinh ra một khối magma felsic kiềm.'
+    vaiTro: chuan-bi
+  # peridot.mdoc:95; sapphire.mdoc:173–177; zircon.mdoc:128
+  - ten: Mọc ở sâu, mỗi đá một nơi
+    moTa: 'Peridot là olivine trong đá lớp phủ, hình thành ở khoảng 910–980 °C. Sapphire kết tinh trước khi bị cuốn lên; theo mô hình 2020 là khi khối magma felsic kiềm nguội chậm, nhưng nơi kết tinh còn đang bàn. Zircon kết tinh từ magma; bài chưa ghi loại magma hay độ sâu.'
+    vaiTro: moc
+  # sapphire.mdoc:171; da-quy-trong-bazan-mien-nam.mdoc:34–39; zircon.mdoc:128; peridot.mdoc:97
+  - ten: Bazan kiềm phun lên, vớt đá theo
+    moTa: 'Bazan tholeiit phun trước từ khe nứt, không mang tinh thể lạ. Bazan kiềm phun sau, từ quyển mềm trào lên, cuốn theo mảnh đá lớp phủ và tinh thể lạ như sapphire, zircon, olivine. Dung nham nóng ăn mòn bề mặt các tinh thể trên đường đi.'
+    thoiGian: 'Bazan miền Nam phun trong khoảng 0,8–17,6 triệu năm trước'
+    vaiTro: sau
+  # sapphire.mdoc:162, 179; da-quy-trong-bazan-mien-nam.mdoc:86; zircon.mdoc:130
+  - ten: Phong hoá thành sa khoáng
+    moTa: 'Phong hoá nhiệt đới dồn đá quý vào sa khoáng. Ở Đông Nam Bộ, đá phân bố theo tỷ trọng: sapphire, peridot tích tụ ở sườn đồi, zircon thường lắng ở lòng suối; zircon không gặp trong bazan tươi.'
+    thoiGian: 'Sapphire miền Nam tích tụ trong bồi tích Pleistocen muộn – Đệ tứ'
+    vaiTro: sau
+chat:
+  - ma: al
+    ten: Nhôm
+    kyHieu: Al
+    mau: '#b9c0c4'
+    macDinh: it
+  - ma: fe
+    ten: Sắt
+    kyHieu: Fe
+    mau: '#a8642c'
+    macDinh: nhieu
+  - ma: ti
+    ten: Titan
+    kyHieu: Ti
+    mau: '#8a8f96'
+    macDinh: nhieu
+  - ma: zr
+    ten: Zirconi
+    kyHieu: Zr
+    mau: '#c9b8a0'
+    macDinh: khong
+  - ma: mg
+    ten: Magie (đá lớp phủ)
+    kyHieu: Mg
+    mau: '#7f8f4a'
+    macDinh: khong
+  - ma: bazan-kiem
+    ten: Bazan kiềm phun trào (điều kiện, không phải chất)
+    mau: '#c4522a'
+    macDinh: it
+ketQua:
+  # 1. sapphire.mdoc:171, zircon.mdoc:128 (bazan tholeiit không mang tinh thể lạ)
+  - ten: Không có đá nào lên tới mặt đất
+    mau: '#e6e2d8'
+    dang: khong
+    dieuKien:
+      - chat: bazan-kiem
+        nac: khong
+    giaiThich: 'Đá quý ở đây không kết tinh từ bazan, nên chỉ lên được mặt đất khi có dung nham chở đi. Bazan tholeiit phun trước từ khe nứt không mang tinh thể lạ; chỉ bazan kiềm phun sau mới cuốn sapphire, zircon và mảnh đá lớp phủ lên. Không có đợt bazan kiềm thì tinh thể vẫn nằm dưới sâu.'
+    bai:
+      discriminant: chuDe
+      value: da-quy-trong-bazan-mien-nam
+  # 2. công thức ở thongSo của sapphire.mdoc (Al₂O₃), zircon.mdoc (ZrSiO₄), peridot.mdoc ((Mg,Fe)₂SiO₄)
+  - ten: Không có sapphire, zircon hay peridot
+    mau: '#e6e2d8'
+    dang: khong
+    dieuKien:
+      - chat: al
+        nac: khong
+      - chat: zr
+        nac: khong
+      - chat: mg
+        nac: khong
+    giaiThich: 'Sapphire là nhôm oxit (Al₂O₃), zircon là zirconi silicat (ZrSiO₄), peridot là olivine (Mg,Fe)₂SiO₄. Không có nhôm, zirconi hay magie thì không có đá nào trong ba đá này.'
+    bai:
+      discriminant: chuDe
+      value: da-quy-trong-bazan-mien-nam
+  # 3. Gộp: mo/dak-nong.mdoc:31–48 (sapphire, zircon, peridot cùng vùng; xenocryst olivin, sapphire, zircon)
+  - ten: Sapphire, zircon và peridot trong cùng vùng sỏi
+    da: sapphire
+    mau: '#2f62b8'
+    dang: thung-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: zr
+        nac: co
+      - chat: mg
+        nac: co
+      - chat: fe
+        nac: co
+    giaiThich: 'Ở Đắk Nông, bazan kiềm chứa mảnh đá lớp phủ và tinh thể bị cuốn theo như olivin, sapphire, zircon; cả ba đá quý đều được đãi trong sa khoáng ở đây. Chúng gặp nhau trong sỏi, nhưng mỗi loại kết tinh ở một nơi khác dưới sâu.'
+    dauHieu:
+      - 'Sapphire, zircon nằm cùng sỏi suối; peridot nằm trong khối nhân lớp phủ'
+    bai:
+      discriminant: chuDe
+      value: da-quy-trong-bazan-mien-nam
+  # 3b. sapphire.mdoc:175 (zircon là bao thể trong sapphire); zircon.mdoc:120 (zircon đào cùng sapphire)
+  - ten: Sapphire và zircon
+    da: sapphire
+    mau: '#2f62b8'
+    dang: thung-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: zr
+        nac: co
+    giaiThich: 'Zircon thường được đào cùng sapphire trong sa khoáng bazan. Zircon còn nằm làm bao thể bên trong sapphire miền Nam, cùng columbit sắt và fenspat kiềm: những bao thể kết tinh cùng lúc với viên sapphire.'
+    dauHieu:
+      - 'Bao thể zircon nhỏ bên trong sapphire'
+    bai:
+      discriminant: da
+      value: sapphire
+  # 3c. mo/dak-nong.mdoc:31, 46; sapphire.mdoc:164; peridot.mdoc:92 (LOAI_BAI chưa có 'mo', nên bai trỏ bài peridot)
+  - ten: Sapphire và peridot
+    da: sapphire
+    mau: '#2f62b8'
+    dang: thung-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: mg
+        nac: co
+      - chat: fe
+        nac: co
+    giaiThich: 'Đắk Nông có cả sapphire lẫn peridot do bazan kiềm mang lên. Peridot đến từ mảnh đá lớp phủ, còn sapphire là tinh thể lạ kết tinh ở nơi khác; dung nham vớt cả hai.'
+    bai:
+      discriminant: da
+      value: peridot
+  # 3d. mo/dak-nong.mdoc:42, 46; zircon.mdoc:122; peridot.mdoc:92
+  - ten: Zircon và peridot
+    da: zircon
+    mau: '#9a4a2a'
+    dang: lang-tru-bon-phuong
+    dieuKien:
+      - chat: zr
+        nac: co
+      - chat: mg
+        nac: co
+      - chat: fe
+        nac: co
+    giaiThich: 'Đắk Nông có cả zircon lẫn peridot do bazan kiềm mang lên. Peridot là olivine trong mảnh đá lớp phủ; zircon kết tinh từ magma ở nơi khác, bài chưa ghi ở đâu.'
+    bai:
+      discriminant: da
+      value: zircon
+  # 4. Sapphire theo sắt–titan: sapphire.mdoc:105, 107, 109, 164, 166–167, 171
+  - ten: Sapphire lam đậm
+    da: sapphire
+    mau: '#1b3f8f'
+    dang: thung-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: mg
+        nac: khong
+      - chat: fe
+        nac: nhieu
+      - chat: ti
+        nac: nhieu
+    giaiThich: 'Màu lam của sapphire do sắt và titan cùng có mặt; sắt càng nhiều, lam càng tối. Sapphire lam đậm tự nhiên, loại nổi tiếng nhất của miền Nam, chủ yếu từ Đắk Nông và Di Linh. Sapphire không kết tinh từ bazan: bề mặt viên thô bị dung nham ăn mòn trên đường bị chở lên.'
+    dauHieu:
+      - 'Bề mặt tinh thể thô bị dung nham ăn mòn'
+      - 'Phân vùng màu mạnh'
+      - 'Bao thể columbit sắt, zircon, fenspat kiềm'
+    bai:
+      discriminant: da
+      value: sapphire
+  - ten: Sapphire vàng lục
+    da: sapphire
+    mau: '#9aa83a'
+    dang: thung-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: mg
+        nac: khong
+      - chat: fe
+        nac: nhieu
+      - chat: ti
+        nac: it
+    giaiThich: 'Sắt dạng Fe³⁺ cho màu vàng rất yếu, cần nhiều sắt mới thấy rõ; chút cặp sắt–titan đi kèm làm vàng ngả vàng lục. Sapphire vàng lục đến lục khá phổ biến ở Krông Năng, thường được nung để cải thiện màu.'
+    dauHieu:
+      - 'Bề mặt tinh thể thô bị dung nham ăn mòn'
+      - 'Phân vùng màu mạnh'
+    bai:
+      discriminant: da
+      value: sapphire
+  - ten: Sapphire vàng
+    da: sapphire
+    mau: '#e2c13a'
+    dang: thung-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: mg
+        nac: khong
+      - chat: fe
+        nac: nhieu
+      - chat: ti
+        nac: khong
+    giaiThich: 'Không có titan thì không có cặp sắt–titan tạo màu lam; chỉ còn Fe³⁺ cho màu vàng, và phải tới vài nghìn phần triệu nguyên tử mới thành vàng đậm. Sapphire vàng nhiều sắt như vậy có gặp ở mỏ trong bazan kiềm nhưng không phổ biến; Bình Thuận từng cho một viên vàng khoảng 18 ct, đã nung.'
+    dauHieu:
+      - 'Bề mặt tinh thể thô bị dung nham ăn mòn'
+    bai:
+      discriminant: da
+      value: sapphire
+  - ten: Sapphire lam
+    da: sapphire
+    mau: '#2f62b8'
+    dang: thung-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: mg
+        nac: khong
+      - chat: fe
+        nac: it
+      - chat: ti
+        nac: co
+    giaiThich: 'Màu lam do sắt và titan cùng có mặt; chỉ vài phần trăm của một phần trăm hai nguyên tố này đã đủ tạo màu. Ít sắt hơn thì lam sáng hơn.'
+    dauHieu:
+      - 'Bề mặt tinh thể thô bị dung nham ăn mòn'
+      - 'Bao thể columbit sắt, zircon, fenspat kiềm'
+    bai:
+      discriminant: da
+      value: sapphire
+  - ten: Corundum gần như không màu
+    mau: '#e8ecef'
+    dang: thung-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: mg
+        nac: khong
+      - chat: fe
+        nac: it
+      - chat: ti
+        nac: khong
+    giaiThich: 'Fe³⁺ là chất tạo màu rất yếu trong corundum: ít sắt mà không có titan thì gần như không lên màu. Bài về bốn vùng mỏ miền Nam không ghi sapphire không màu.'
+    bai:
+      discriminant: da
+      value: sapphire
+  - ten: Corundum không màu
+    mau: '#f1f3f4'
+    dang: thung-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: mg
+        nac: khong
+      - chat: fe
+        nac: khong
+      - chat: ti
+        nac: khong
+    giaiThich: 'Corundum tinh khiết chỉ gồm nhôm và oxy, không màu; màu đến từ nguyên tố vết. Bài về bốn vùng mỏ miền Nam không ghi sapphire không màu.'
+    bai:
+      discriminant: da
+      value: sapphire
+  # 5. zircon.mdoc:120, 123–124, 128
+  - ten: Zircon nâu đỏ
+    da: zircon
+    mau: '#9a4a2a'
+    dang: lang-tru-bon-phuong
+    dieuKien:
+      - chat: zr
+        nac: co
+      - chat: al
+        nac: khong
+      - chat: mg
+        nac: khong
+    giaiThich: 'Zircon không kết tinh từ bazan: tỷ lệ thori/urani cho thấy nó kết tinh từ magma, rồi được bazan kiềm mang lên như một tinh thể lạ. Bài chưa ghi zircon kết tinh trong loại magma nào hay ở độ sâu nào. Zircon Tây Nguyên từ nâu rất nhạt đến nâu đỏ sẫm; đá càng sẫm càng chứa nhiều hafni.'
+    dauHieu:
+      - 'Không gặp trong bazan tươi, chủ yếu trong sa khoáng và bazan phong hoá'
+      - 'Bao thể apatit, ilmenit, hematit'
+    bai:
+      discriminant: da
+      value: zircon
+  # 6. peridot.mdoc:68, 94–95, 97
+  - ten: Peridot
+    da: peridot
+    mau: '#9ab52f'
+    dang: manh-mon
+    dieuKien:
+      - chat: mg
+        nac: co
+      - chat: fe
+        nac: co
+      - chat: al
+        nac: khong
+    giaiThich: 'Peridot là olivine (Mg,Fe)₂SiO₄; sắt (Fe²⁺) nằm sẵn trong công thức nên màu lục ánh vàng là màu tự thân. Peridot Tây Nguyên nằm trong khối nhân lherzolit spinel 5–40 cm, mảnh của lớp phủ bị bazan kiềm cuốn lên, hình thành ở khoảng 910–980 °C. Bazan cũng tự kết tinh olivine nhỏ, nhưng peridot đá quý không phải từ đó.'
+    dauHieu:
+      - 'Nằm trong khối nhân đá lớp phủ'
+      - 'Chưa thấy tinh thể nguyên hình'
+      - 'Bao thể lá sen, cromit có quầng nứt'
+    bai:
+      discriminant: da
+      value: peridot
+nguon:
+  - sach: Mineral Inclusions in Sapphire from Basaltic Terranes in Southern Vietnam – Indicator of Formation Model – Gems & Gemology 56(4), 2020
+    tacGia: Doan Thi Anh Vu, Salam A., Fanka A., Belousova E., Sutthirat C.
+    trang: '498–515'
+  - sach: Peridot from the Central Highlands of Vietnam – Properties, Origin, and Formation – Gems & Gemology 52(3), 2016
+    tacGia: Nguyen Thi Minh Thuyet, Hauzenberger C., Nguyen Ngoc Khoi và cộng sự
+    trang: '276–287'
+  - sach: Geology, Gemmological Properties and Preliminary Heat Treatment of Gem-Quality Zircon from the Central Highlands of Vietnam – The Journal of Gemmology 35(4), 2016
+    tacGia: Le Thi-Thu Huong, Bui Sinh Vuong, Nguyen Thi Minh Thuyet, Nguyen Ngoc Khoi và cộng sự
+    trang: '308–318'
+  - sach: Geology of Corundum and Emerald Gem Deposits – A Review – Gems & Gemology 55(4), 2019
+    tacGia: Giuliani G., Groat L.A.
+    trang: '469–470'
+  - sach: A Quantitative Description of the Causes of Color in Corundum – Gems & Gemology 56(1), 2020
+    tacGia: Dubinsky E.V., Stone-Sundberg J., Emmett J.L.
+    trang: '2–28'
+  - sach: Mining Basalt-Related Gems in Southeast Vietnam – Gems & Gemology 59(3), 2023, Gem News International
+    tacGia: Le Ngoc Nang, Pham Minh Tien, Ho Nguyen Tri Man
+    trang: '399–401'

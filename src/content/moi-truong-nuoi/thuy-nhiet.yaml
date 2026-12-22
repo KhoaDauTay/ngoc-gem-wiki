@@ -91,13 +91,9 @@ ketQua:
         nac: co
       - chat: cr
         nac: co
-      - chat: si
-        nac: khong
-      - chat: al
-        nac: khong
       - chat: ti
         nac: khong
-    giaiThich: 'Ngọc lục bảo là beryl lục do crom; đá tổng hợp cũng màu crom. Ngọc lục bảo thuỷ nhiệt cho trang sức có từ năm 1960. Một hãng làm theo cách này là Biron. Số đo gần đá tự nhiên, nên phải soi bao thể.'
+    giaiThich: 'Ngọc lục bảo là beryl lục do crom; đá tổng hợp cũng màu crom. Ngọc lục bảo thuỷ nhiệt cho trang sức có từ năm 1960. Một hãng làm theo cách này là Biron. Ở Nga, aquamarine thuỷ nhiệt mọc từ các oxit berili, nhôm và silic, nên nhôm oxit hay silic oxit cũng là nguyên liệu của beryl. Ngọc lục bảo thuỷ nhiệt của họ mọc theo cách gần giống; ngọc lục bảo có crom còn aquamarine thì không, có lẽ do khác oxit nguyên liệu và khác áp suất oxy lúc mọc. Số đo gần đá tự nhiên, nên phải soi bao thể.'
     dauHieu:
       - Vân chữ V (chevron), dấu hiệu chẩn đoán phương pháp thuỷ nhiệt
       - Gai đầu đinh
@@ -135,7 +131,7 @@ ketQua:
         nac: khong
       - chat: ti
         nac: khong
-    giaiThich: 'Beryl mọc bằng thuỷ nhiệt có thể không màu. Ở Novosibirsk, aquamarine tổng hợp mọc lên một tấm mầm gần như không màu, có lẽ cũng là beryl tổng hợp thuỷ nhiệt. Muốn có màu lam, người làm phải cố ý đưa nhiều sắt hoá trị hai vào tinh thể.'
+    giaiThich: 'Beryl mọc bằng thuỷ nhiệt có thể không màu. Ở Novosibirsk, aquamarine tổng hợp mọc lên một tấm mầm gần như không màu, có lẽ cũng là beryl tổng hợp thuỷ nhiệt. Sắt đến từ thành nồi thép; muốn có màu lam, người làm hạ áp suất oxy trong nồi để nhiều sắt hoá trị hai vào tinh thể. Ở áp suất oxy cao, beryl chứa sắt vẫn không màu.'
     bai:
       discriminant: chuDe
       value: phuong-phap-tong-hop-da-quy
@@ -179,4 +175,4 @@ nguon:
     tacGia: Gemological Institute of America
   - sach: Hydrothermally Grown Synthetic Aquamarine Manufactured in Novosibirsk, USSR – Gems & Gemology 26(3), 1990
     tacGia: Schmetzer K.
-    trang: '209–210'
+    trang: '209–211'

@@ -17,7 +17,7 @@ giaiDoan:
     moTa: 'Pegmatit xâm nhập thành mạch, thấu kính cắt qua đá xung quanh. Ở Thường Xuân (Thanh Hoá), mạch dày từ 10–30 cm đến 4–5 m; ở Thạch Khoán (Phú Thọ), thân pegmatit dạng mạch, thấu kính hoặc túi.'
     vaiTro: bien-doi
   - ten: Mọc trong hốc miarolit
-    moTa: 'Hốc miarolit là lỗ trống còn lại khi pegmatit kết tinh. Trong hốc, tinh thể có chỗ để lớn thành khối to; thạch anh, fenspat mọc cùng beryl.'
+    moTa: 'Hốc miarolit là lỗ trống còn lại khi pegmatit kết tinh. Trong hốc, tinh thể có chỗ để lớn thành khối to; thạch anh, fenspat mọc cùng beryl hay topaz.'
     vaiTro: moc
   - ten: Phong hoá thành sa khoáng
     moTa: 'Đá trên mạch bị phong hoá. Ở Thường Xuân, phần lớn aquamarine được nhặt trong sa khoáng tàn tích ngay trên mạch, cùng thạch anh, topaz và cassiterite.'
@@ -43,6 +43,11 @@ chat:
     kyHieu: Cr
     mau: '#3f8f5a'
     macDinh: khong
+  - ma: f
+    ten: Flo
+    kyHieu: F
+    mau: '#c4cf72'
+    macDinh: khong
 ketQua:
   - ten: Ngọc lục bảo
     da: ngoc-luc-bao
@@ -57,6 +62,17 @@ ketQua:
     bai:
       discriminant: chuDe
       value: da-quy-hinh-thanh-the-nao
+  - ten: Topaz
+    da: topaz
+    mau: '#e3ebee'
+    dang: lang-tru-chop
+    dieuKien:
+      - chat: f
+        nac: co
+    giaiThich: 'Topaz không phải beryl mà là một khoáng vật khác, silicat nhôm chứa flo, Al₂SiO₄(F,OH)₂. Trong pegmatit granit, flo không vào fenspat, thạch anh, mica kết tinh trước, nên dồn lại trong dung dịch nước còn lại; topaz mọc từ dung dịch ấy trong hốc trống, thường cùng beryl, tourmaline, fluorite. Ở Thường Xuân, topaz không màu chất lượng đá quý nằm trong hốc pegmatit, nhưng không cùng thân pegmatit với aquamarine.'
+    bai:
+      discriminant: da
+      value: topaz
   - ten: Morganite
     da: morganite
     mau: '#e9a99b'
@@ -141,5 +157,8 @@ nguon:
     tacGia: U.S. Geological Survey
   - sach: GIA Gem Encyclopedia – Aquamarine, Morganite, Emerald (gia.edu)
     tacGia: Gemological Institute of America
-  - sach: Handbook of Mineralogy – Beryl (Mineral Data Publishing)
+  - sach: Gem-Bearing Pegmatites – A Review – Gems & Gemology 20(2), 1984
+    tacGia: Shigley J.E., Kampf A.R.
+    trang: '64–77'
+  - sach: Handbook of Mineralogy – Beryl, Topaz (Mineral Data Publishing)
     tacGia: Anthony J.W., Bideaux R.A., Bladh K.W., Nichols M.C.

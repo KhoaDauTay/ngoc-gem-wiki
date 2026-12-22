@@ -231,7 +231,8 @@ export async function taoSanKhauNuoi(khung: HTMLElement, kieu: KieuCanh, tc: Tuy
     sk.them(phan);
 
     const ap = (s: TrangThaiCanh) => {
-      ke.capNhat(s.lo, s.tinh);
+      // Kệ dựng lại (đổi nơi): vòng rê của kệ cũ đã bỏ, quên lọ đang rê để lần rê sau hiện lại vòng.
+      if (ke.capNhat(s.lo, s.tinh) && reMa !== null) { reMa = null; sk.canvas.style.cursor = ''; }
       binh.capNhat(s, SO_VAI[s.vai] ?? 0, ket);
       tinh.dat(s.dang, s.mau, s.lon, ket);
       denNong.intensity = ket.nhiet * 3.5;
@@ -272,9 +273,12 @@ export async function taoSanKhauNuoi(khung: HTMLElement, kieu: KieuCanh, tc: Tuy
       ray.setFromCamera(ndc, sk.may);
       let ma: string | null = null;
       let gan = Infinity;
+      // Hộp trúng trước (rẻ): không trúng lọ nào thì khỏi xét bình (rê chuột gọi mỗi lần di).
+      const trung = ray.intersectObjects(ke.hopTrung() as THREE.Object3D[], false);
+      if (!trung.length) return null;
       // Lọ khuất sau bình chứa (xoay máy quay): chạm vào bình không đổi chất.
       const vatChe = ray.intersectObject(binh.nhom, true).find((h) => che(h.object))?.distance ?? Infinity;
-      for (const h of ray.intersectObjects(ke.hopTrung() as THREE.Object3D[], false)) {
+      for (const h of trung) {
         if (h.distance > vatChe) continue;
         h.object.getWorldPosition(tam).project(sk.may);
         const d = Math.hypot(((tam.x + 1) / 2) * r.width + r.left - x, ((1 - tam.y) / 2) * r.height + r.top - y);

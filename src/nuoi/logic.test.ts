@@ -211,3 +211,19 @@ test('đặt sẵn: mỗi kết quả bài ghi tới được bằng một lần
     assert.equal(khoa.size, kq.length, `${slug}: hai kết quả trùng một cách đặt`);
   }
 });
+
+test('pegmatit granit: flo cho topaz, không đổi các ca không có flo', () => {
+  assert.equal(chon('pegmatit-granit', 'f1'), 'Topaz', 'chỉ flo: topaz');
+  assert.equal(chon('pegmatit-granit', 'fe21,f1'), 'Topaz', 'đặt sẵn aquamarine thêm flo: topaz');
+  assert.equal(chon('pegmatit-granit', 'cr1,f1'), 'Ngọc lục bảo', 'crom vẫn đứng trước');
+  assert.equal(chon('pegmatit-granit', 'fe21'), 'Aquamarine', 'mặc định không có flo');
+  assert.equal(FILE['pegmatit-granit'].chat.find((c) => c.ma === 'f')?.macDinh, 'khong');
+  assert.ok(FILE['pegmatit-granit'].chat.length <= 9, 'kệ tối đa 9 chất');
+});
+
+test('thuỷ nhiệt: nhôm oxit hay silic oxit thêm vào nguyên liệu beryl có crom vẫn ra ngọc lục bảo', () => {
+  assert.equal(chon('thuy-nhiet', 'beryl2,cr1,si1'), 'Ngọc lục bảo tổng hợp (thuỷ nhiệt)');
+  assert.equal(chon('thuy-nhiet', 'beryl2,cr1,al1'), 'Ngọc lục bảo tổng hợp (thuỷ nhiệt)');
+  assert.equal(chon('thuy-nhiet', 'beryl2,cr1,ti1,al1'), null, 'crom và titan cùng lúc vẫn chưa ghi');
+  assert.equal(chon('thuy-nhiet', 'beryl2,ti1,si1'), null, 'beryl Biron: bài chưa ghi nguyên liệu');
+});
