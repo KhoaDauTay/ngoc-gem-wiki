@@ -99,10 +99,12 @@ export const NHANH_NUOI = [
   { label: 'Trong tự nhiên', value: 'tu-nhien' },
   { label: 'Trong phòng lab', value: 'phong-lab' },
 ] as const;
-// Kiểu cảnh 2D/3D đã có code vẽ. Thêm kiểu mới phải viết thêm cảnh (src/nuoi/canh-2d.ts).
+// Kiểu cảnh 2D/3D đã có code vẽ. Thêm kiểu mới phải viết thêm cảnh (src/nuoi/canh-2d.ts, src/3d/nuoi/binh.ts) và KieuCanh (src/nuoi/canh.ts).
 export const KIEU_CANH_NUOI = [
   { label: 'Khối đá hoa (biến chất)', value: 'da-hoa' },
   { label: 'Hốc pegmatit', value: 'pegmatit' },
+  { label: 'Hốc trong dung nham bazan', value: 'hoc-bazan' },
+  { label: 'Mạch cắt đá siêu mafic', value: 'doi-phan-ung' },
   { label: 'Ngọn lửa Verneuil', value: 'verneuil' },
   { label: 'Nồi hấp thuỷ nhiệt', value: 'thuy-nhiet' },
   { label: 'Nồi bạch kim (trợ dung)', value: 'tro-dung' },

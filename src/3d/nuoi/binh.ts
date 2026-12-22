@@ -1,6 +1,9 @@
 // Bình chứa ở giữa bàn của Bàn nuôi tinh thể (sân khấu 3D), một kiểu cho mỗi KieuCanh:
 // 'da-hoa' khối đá hoa cắt ngang có hốc (biển trên đá vôi, nung, hốc mở, karst bào mòn rồi tinh thể nằm trong sỏi);
-// 'pegmatit' khối granit lốm đốm có hốc lớn (nóng khi magma, nguội dần); 'verneuil' phễu bột, đèn khò, ngọn lửa, bệ
+// 'pegmatit' khối granit lốm đốm có hốc lớn (nóng khi magma, nguội dần); 'hoc-bazan' khối bazan đen có hốc thuôn
+// (túi khí khi dung nham nguội, vỏ celadonit lục nhạt, lớp tinh thể có chóp lót vách); 'doi-phan-ung' đá siêu mafic
+// lục xám trên khối pegmatit, mạch pegmatit cắt xiên lên (cam nhẹ khi nóng), đới phlogopit nâu đen hai bên mạch có
+// tinh thể lăng trụ lục giác; 'verneuil' phễu bột, đèn khò, ngọn lửa, bệ
 // hạ dần, boule; 'thuy-nhiet' nồi hấp thép có cửa sổ nhìn vào (nước, bọt khi nóng, mầm treo trên dây);
 // 'tro-dung' nồi bạch kim trên gạch chịu lửa (chất nóng chảy đỏ cam, nguội thành xám).
 // Minh hoạ, không đúng tỉ lệ thật, không mô phỏng vật lý. Dựng mọi thứ một lần; capNhat chỉ đổi scale, visible,
@@ -244,6 +247,301 @@ function daHoa(tq: THREE.Texture, pegmatit: boolean): Binh {
       out.keoDai = false;
       out.sang = gd === 2 ? nhiet * 0.35 : 0;
       out.nhiet = nhiet;
+    },
+  };
+}
+
+// ---------------------------------------------------------------- hốc trong dung nham bazan
+
+/** Bazan: hạt mịn đen xám, vài lỗ khí nhỏ. */
+const vanBazan = () => texCanvas(256, (g, px) => {
+  g.fillStyle = '#34373a';
+  g.fillRect(0, 0, px, px);
+  const r = ngauNhien(13);
+  const mau = ['#2a2c2e', '#3f4245', '#232527', '#4a4d4f'];
+  for (let i = 0; i < 2400; i++) {
+    g.fillStyle = mau[Math.floor(r() * mau.length)]!;
+    const s = 0.8 + r() * 1.6;
+    g.fillRect(r() * px, r() * px, s, s);
+  }
+  g.fillStyle = '#161718';
+  for (let i = 0; i < 12; i++) {
+    const rr = 1.5 + r() * 3;
+    g.beginPath();
+    g.ellipse(r() * px, r() * px, rr * 1.4, rr, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+}, 0.6);
+
+/** Đá siêu mafic talc–chlorit: nền lục xám sẫm, phân phiến lượn ngang, vảy talc sáng. */
+const vanSieuMafic = () => texCanvas(256, (g, px) => {
+  g.fillStyle = '#56665d';
+  g.fillRect(0, 0, px, px);
+  const r = ngauNhien(17);
+  for (let i = 0; i < 18; i++) {
+    const y0 = r() * px;
+    g.strokeStyle = i % 2 ? `rgba(122,140,128,${0.3 + r() * 0.3})` : `rgba(40,50,45,${0.3 + r() * 0.35})`;
+    g.lineWidth = 0.8 + r() * 2.2;
+    g.beginPath();
+    g.moveTo(-10, y0);
+    for (let x = 0; x <= px + 10; x += 16) g.lineTo(x, y0 + Math.sin(x * 0.04 + i) * 6 + (r() - 0.5) * 4);
+    g.stroke();
+  }
+  g.fillStyle = 'rgba(176,192,180,0.6)';
+  for (let i = 0; i < 160; i++) g.fillRect(r() * px, r() * px, 2 + r() * 4, 1 + r());
+}, 0.6);
+
+/** Lăng trụ sáu cạnh có chóp (thạch anh), chân ở y = 0, cao 1, phẳng mặt. */
+function hinhChop(): THREE.BufferGeometry {
+  const g0 = new THREE.LatheGeometry([[0, 0], [0.2, 0], [0.2, 0.74], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 6);
+  const g = g0.toNonIndexed();
+  g0.dispose();
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Lăng trụ sáu cạnh đầu phẳng (beryl), chân ở y = 0, cao 1, phẳng mặt. */
+function hinhLangTru(): THREE.BufferGeometry {
+  const g0 = new THREE.CylinderGeometry(0.2, 0.2, 1, 6);
+  g0.translate(0, 0.5, 0);
+  const g = g0.toNonIndexed();
+  g0.dispose();
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * Đám tinh thể nhỏ do bình tự vẽ (lớp lót hốc, tinh thể trong đới): một InstancedMesh, chân và hướng cố định lúc dựng.
+ * Mọc: ghi lại ma trận từng instance quanh chân (không co cả mesh, kẻo chân rời vách), chỉ khi lon đổi. Màu theo kết quả.
+ */
+function damTinhThe(hinh: THREE.BufferGeometry, cho: { p: THREE.Vector3; q: THREE.Quaternion; k: number }[]) {
+  const vl = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.16, metalness: 0.06, emissive: '#000000', envMapIntensity: 1.5 });
+  const m = new THREE.InstancedMesh(hinh, vl, cho.length);
+  m.castShadow = false;
+  m.receiveShadow = true;
+  m.frustumCulled = false;
+  m.visible = false;
+  const m4 = new THREE.Matrix4();
+  const sv = new THREE.Vector3();
+  let lonCu = -1;
+  let mauCu = '';
+  const apLon = (l: number) => {
+    for (let i = 0; i < cho.length; i++) {
+      const c = cho[i]!;
+      m.setMatrixAt(i, m4.compose(c.p, c.q, sv.setScalar(Math.max(0.001, c.k * (0.15 + 0.85 * l)))));
+    }
+    m.instanceMatrix.needsUpdate = true;
+  };
+  apLon(0);
+  return {
+    m,
+    dat(s: TrangThaiCanh) {
+      const thay = !!s.dang && s.dang !== 'khong' && !!s.mau && Number.isFinite(s.lon) && s.lon > 0.004;
+      m.visible = thay;
+      if (!thay) return;
+      if (s.mau !== mauCu) {
+        mauCu = s.mau!;
+        vl.color.set(mauCu);
+        vl.emissive.copy(vl.color).multiplyScalar(0.12);
+      }
+      const l = Math.min(1, s.lon);
+      if (Math.abs(l - lonCu) > 1e-4) { lonCu = l; apLon(l); }
+    },
+  };
+}
+
+const LEN = new THREE.Vector3(0, 1, 0);
+
+function hocBazan(tq: THREE.Texture): Binh {
+  const nhom = new THREE.Group();
+  const W = 2.5, H = 1.75, D = 1.3, hy = 0.86, rx = 0.8, ry = 0.46;
+  const k = khoiCoHoc({ W, H, D, hy, rx, ry, tex: vanBazan(), mau: '#e4e4e4', mauHoc: '#86a08a' });
+  nhom.add(k.nhom);
+  // Vách trong của hốc phủ celadonit lục nhạt (ống elip mở hai đầu, nhìn từ trong).
+  const dOng = D / 2 + 0.08 - 0.004;
+  const gOng = new THREE.CylinderGeometry(1, 1, dOng, 48, 1, true);
+  gOng.rotateX(Math.PI / 2);
+  gOng.scale(rx * 0.995, ry * 0.995, 1);
+  const ong = new THREE.Mesh(gOng, new THREE.MeshStandardMaterial({ color: '#7e9c82', roughness: 0.9, metalness: 0, side: THREE.BackSide }));
+  ong.position.set(0, hy, -0.08 + dOng / 2);
+  ong.receiveShadow = true;
+  // Vỏ celadonit quanh miệng hốc (mặt trước), hiện lúc dung nham đã nguội.
+  const gVien = new THREE.RingGeometry(1, 1.09, 48);
+  gVien.scale(rx, ry, 1);
+  const vlVien = new THREE.MeshStandardMaterial({ color: '#9dbb9c', roughness: 0.85, metalness: 0, transparent: true, opacity: 0, depthWrite: false });
+  const vien = new THREE.Mesh(gVien, vlVien);
+  vien.position.set(0, hy, D / 2 + 0.005);
+  vien.visible = false;
+  nhom.add(ong, vien);
+  // Lỗ khí nhỏ trên mặt trước, nở cùng hốc chính.
+  const gLo = new THREE.CircleGeometry(1, 20);
+  const vlLo = new THREE.MeshStandardMaterial({ color: '#111213', roughness: 0.95, metalness: 0 });
+  const LO = [[-1.02, 1.42, 0.09, 0.06], [0.98, 1.5, 0.07, 0.05], [-1.05, 0.3, 0.08, 0.05], [1.0, 0.38, 0.1, 0.06], [0.32, 0.16, 0.06, 0.04], [-0.38, 1.55, 0.07, 0.045]] as const;
+  const lo = LO.map(([x, y]) => {
+    const m = new THREE.Mesh(gLo, vlLo);
+    m.position.set(x, y, D / 2 + 0.002);
+    nhom.add(m);
+    return m;
+  });
+
+  // Lớp tinh thể trên vách hốc, mũi hướng vào trong (bỏ khoảng đáy, chỗ tinh thể chính đứng).
+  const cho: { p: THREE.Vector3; q: THREE.Quaternion; k: number }[] = [];
+  const r = ngauNhien(19);
+  const huong = new THREE.Vector3();
+  for (let i = 0; i < 30; i++) {
+    const a = (Math.PI * 2 * i) / 30 + (r() - 0.5) * 0.15;
+    if (Math.abs(a - Math.PI * 1.5) < 0.5) continue; // đáy hốc
+    const z = -0.05 + r() * (D / 2 - 0.2);
+    const p = new THREE.Vector3(Math.cos(a) * rx * 0.985, hy + Math.sin(a) * ry * 0.985, z);
+    huong.set(-Math.cos(a) / rx, -Math.sin(a) / ry, 0.25 + r() * 0.35).normalize();
+    cho.push({ p, q: new THREE.Quaternion().setFromUnitVectors(LEN, huong), k: 0.13 + r() * 0.12 });
+  }
+  for (let i = 0; i < 10; i++) {
+    const a = r() * Math.PI * 2, rr = 0.3 + r() * 0.5;
+    const p = new THREE.Vector3(Math.cos(a) * rx * rr, hy + Math.sin(a) * ry * rr * 0.9, -0.078);
+    huong.set((r() - 0.5) * 0.7, (r() - 0.5) * 0.7, 1).normalize();
+    cho.push({ p, q: new THREE.Quaternion().setFromUnitVectors(LEN, huong), k: 0.1 + r() * 0.08 });
+  }
+  const lop = damTinhThe(hinhChop(), cho);
+  nhom.add(lop.m);
+
+  const quang = quangSang(tq, '#ff8a3d');
+  quang.position.set(0, hy, D / 2 + 0.25);
+  quang.scale.setScalar(2.8);
+  nhom.add(quang);
+
+  return {
+    nhom,
+    den: [0, hy, D / 2 + 0.6],
+    nhin: [0, 0.8, 0],
+    cach: 7.6,
+    cao: 0.3,
+    capNhat(s, gd, out) {
+      const tr = kep(s.trong);
+      // Chỉ nóng khi dung nham còn chảy (chuẩn bị); khi tinh thể mọc thì đá đã nguội.
+      const chuanBi = gd === 0;
+      const nhiet = chuanBi ? 1 - tr : 0;
+      const mo = chuanBi ? Math.min(1, tr * 1.6) : 1;
+      const vo = chuanBi ? kep((tr - 0.55) / 0.45) : 1;
+      k.vlDa.emissive.copy(DEN).lerp(CAM, nhiet * 0.55);
+      k.vlHoc.emissive.copy(DEN).lerp(CAM, nhiet * 0.5);
+      k.nut.visible = mo < 0.999;
+      k.nut.scale.setScalar(Math.max(0.001, 1 - mo));
+      for (let i = 0; i < lo.length; i++) {
+        const [, , lx, ly] = LO[i]!;
+        lo[i]!.visible = mo > 0.01;
+        lo[i]!.scale.set(Math.max(0.001, lx * mo), Math.max(0.001, ly * mo), 1);
+      }
+      vlVien.opacity = vo * 0.95;
+      vien.visible = vo > 0.01;
+      (quang.material as THREE.SpriteMaterial).opacity = nhiet * 0.5;
+      quang.visible = nhiet > 0.01;
+      lop.dat(s);
+      out.x = 0;
+      out.y = hy - ry + 0.015;
+      out.z = 0.2;
+      out.co = 0.48;
+      out.neo = 'day';
+      out.keoDai = false;
+      out.sang = 0;
+      out.nhiet = nhiet;
+    },
+  };
+}
+
+// ---------------------------------------------------------------- mạch cắt đá siêu mafic (đới phản ứng)
+
+function doiPhanUng(tq: THREE.Texture): Binh {
+  const nhom = new THREE.Group();
+  const W = 2.6, D = 1.3, H0 = 0.38, H = 1.8;
+  // Hai loại đá: đá chủ siêu mafic (trên), khối pegmatit sáng (dưới).
+  const vlChu = new THREE.MeshStandardMaterial({ map: vanSieuMafic(), color: '#ffffff', roughness: 0.8, metalness: 0, emissive: '#000000' });
+  const chu = luoi(new THREE.BoxGeometry(W, H - H0, D), vlChu);
+  chu.position.y = H0 + (H - H0) / 2;
+  const texPeg = vanGranit();
+  const vlPeg = new THREE.MeshStandardMaterial({ map: texPeg, color: '#f6f3ee', roughness: 0.75, metalness: 0 });
+  const nen = luoi(new THREE.BoxGeometry(W, H0, D), vlPeg);
+  nen.position.y = H0 / 2;
+  nhom.add(chu, nen);
+
+  // Mạch và đới: tấm dựng đứng trong một nhóm xô nghiêng (cạnh trên, dưới vẫn nằm ngang), mọc theo scale.y.
+  const GOC = 0.3, T = Math.tan(GOC);
+  const X0 = 0.32, YB = H0 - 0.02;
+  const DAI = H + 0.004 - YB;
+  const xien = new THREE.Group();
+  xien.matrixAutoUpdate = false;
+  xien.matrix.makeShear(0, 0, -T, 0, 0, 0).setPosition(X0, YB, 0);
+  nhom.add(xien);
+  const tam = (sau: number) => {
+    const g = new THREE.BoxGeometry(1, 1, sau);
+    g.translate(0, 0.5, 0);
+    return g;
+  };
+  const R_MACH = 0.28, R_DOI = 0.24;
+  const vlDoi = new THREE.MeshStandardMaterial({ color: '#3b2a20', roughness: 0.42, metalness: 0.18, emissive: '#000000' });
+  const doi = luoi(tam(D + 0.012), vlDoi, false);
+  doi.position.y = 0;
+  doi.visible = false;
+  const vlMach = new THREE.MeshStandardMaterial({ map: texPeg, color: '#ffffff', roughness: 0.7, metalness: 0, emissive: '#000000' });
+  const mach = luoi(tam(D + 0.03), vlMach, false);
+  mach.scale.x = R_MACH;
+  mach.visible = false;
+  xien.add(doi, mach);
+  /** Tâm mạch ở độ cao y (thế giới). */
+  const tamX = (y: number) => X0 - T * (y - YB);
+
+  // Tinh thể nhỏ trong đới, hai bên mạch, nhô khỏi mặt trước, dọc theo mạch.
+  const cho: { p: THREE.Vector3; q: THREE.Quaternion; k: number }[] = [];
+  const r = ngauNhien(29);
+  const huong = new THREE.Vector3();
+  const Y = [0.55, 0.82, 1.1, 1.38, 1.6, 0.68, 0.96, 1.24, 1.5];
+  Y.forEach((y, i) => {
+    const ben = i < 5 ? -1 : 1;
+    const p = new THREE.Vector3(tamX(y) + ben * (R_MACH / 2 + R_DOI * 0.5), y, D / 2 - 0.02);
+    huong.set(-Math.sin(GOC) + (r() - 0.5) * 0.4, Math.cos(GOC), 0.45 + r() * 0.3).normalize();
+    cho.push({ p, q: new THREE.Quaternion().setFromUnitVectors(LEN, huong), k: 0.13 + r() * 0.08 });
+  });
+  const dam = damTinhThe(hinhLangTru(), cho);
+  nhom.add(dam.m);
+
+  const Y_GIUA = (H0 + H) / 2;
+  const quang = quangSang(tq, '#ff8a3d');
+  quang.position.set(tamX(Y_GIUA), Y_GIUA, D / 2 + 0.2);
+  quang.scale.set(1.3, 2.4, 1);
+  nhom.add(quang);
+  const xChinh = tamX(H) - (R_MACH / 2 + R_DOI * 0.5);
+
+  return {
+    nhom,
+    den: [tamX(Y_GIUA), Y_GIUA, D / 2 + 0.6],
+    nhin: [0, 0.85, 0],
+    cach: 7.6,
+    cao: 0.3,
+    capNhat(s, gd, out) {
+      const tr = kep(s.trong);
+      const len = gd === 0 ? 0 : gd === 1 ? Math.min(1, tr * 1.25) : 1;
+      const rong = gd === 0 ? 0 : gd === 1 ? 0.35 * tr : gd === 2 ? 0.35 + 0.65 * tr : 1;
+      // Dung dịch nóng dọc mạch: cam nhẹ khi xâm nhập, tắt dần khi tinh thể mọc.
+      const nhiet = gd === 1 ? 0.7 * Math.min(1, tr * 2) : gd === 2 ? 0.7 * (1 - tr) : 0;
+      mach.visible = len > 0.001;
+      mach.scale.y = Math.max(0.001, (DAI + 0.003) * len);
+      doi.visible = len > 0.001 && rong > 0.005;
+      doi.scale.set(R_MACH + 2 * R_DOI * rong, Math.max(0.001, DAI * len), 1);
+      vlMach.emissive.copy(DEN).lerp(CAM, nhiet * 0.2);
+      vlDoi.emissive.copy(DEN).lerp(CAM, nhiet * 0.15);
+      (quang.material as THREE.SpriteMaterial).opacity = nhiet * 0.4;
+      quang.visible = nhiet > 0.01;
+      dam.dat(s);
+      // Tinh thể chính: đứng trên mặt trên khối, trong dải đới bên trái mạch.
+      out.x = xChinh;
+      out.y = H;
+      out.z = 0.12;
+      out.co = 0.55;
+      out.neo = 'day';
+      out.keoDai = false;
+      out.sang = 0;
+      // Sáng cam nhẹ: đèn nóng chỉ nửa mức của các cảnh có magma, lửa.
+      out.nhiet = nhiet * 0.5;
     },
   };
 }
@@ -574,6 +872,8 @@ export function taoBinh(kieu: KieuCanh, tq: THREE.Texture): Binh {
   switch (kieu) {
     case 'da-hoa': return daHoa(tq, false);
     case 'pegmatit': return daHoa(tq, true);
+    case 'hoc-bazan': return hocBazan(tq);
+    case 'doi-phan-ung': return doiPhanUng(tq);
     case 'verneuil': return verneuil(tq);
     case 'thuy-nhiet': return thuyNhiet(tq);
     case 'tro-dung': return troDung(tq);

@@ -138,6 +138,10 @@ export function taoCanh(svg: SVGSVGElement, kieu: KieuCanh): Canh {
       return canhDaHoa(svg, tinh);
     case 'pegmatit':
       return canhPegmatit(svg, tinh);
+    case 'hoc-bazan':
+      return canhHocBazan(svg, tinh);
+    case 'doi-phan-ung':
+      return canhDoiPhanUng(svg, tinh);
     case 'verneuil':
       return canhVerneuil(svg, tinh);
     case 'thuy-nhiet':
@@ -287,6 +291,190 @@ function canhPegmatit(svg: SVGSVGElement, tinh: TinhThe): Canh {
         // Nằm nghiêng trong lớp đất, không đứng nhô lên trời.
         tinh.g.setAttribute('transform', `translate(201 ${so(y)}) rotate(${so(-80 * xoi)}) scale(${so(Math.max(0.001, L * s.lon))})`);
       }
+    },
+  };
+}
+
+// ---------- Hốc trong dung nham bazan ----------
+// 0 (chuẩn bị): dung nham nguội thành bazan đen hạt mịn, túi khí bị giữ lại thành hốc (tròn, thuôn dài), sau cùng có
+// lớp vỏ lục nhạt quanh hốc (celadonit, chỉ vẽ, không chữ); 2 (mọc): tinh thể lăng trụ có chóp mọc thành lớp trên vách
+// hốc, mũi hướng vào tâm. Môi trường dùng cảnh này có thể không có giai đoạn 1 và 3: gd 1 giữ hốc như cuối gd 0,
+// gd 3 giữ như cuối gd 2. Lớp tinh thể theo s.lon, s.mau (kết quả "không kết tinh" thì vách trống).
+const VET = { 'vector-effect': 'non-scaling-stroke' } as const;
+/** Lăng trụ có chóp nhìn nghiêng, chân ở (0,0), mũi ở (0,-1). */
+const CHOP_DON_VI = '-0.24,0 0.24,0 0.24,-0.62 0,-1 -0.24,-0.62';
+/** Lăng trụ lục giác đầu phẳng nhìn nghiêng, chân ở (0,0), đầu ở (0,-1); nét giữa là hai cạnh dọc. */
+const LANG_TRU_DON_VI = '-0.3,0 0.3,0 0.3,-0.9 0.15,-1 -0.15,-1 -0.3,-0.9';
+
+function canhHocBazan(svg: SVGSVGElement, tinh: TinhThe): Canh {
+  el('rect', { x: 0, y: 0, width: W, height: H, fill: '#2a2c2e' }, svg);
+  // Hạt mịn của bazan (cố định, có hạt giống).
+  let hg = 23;
+  const r = () => ((hg = (hg * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 160; i++) {
+    el('circle', { cx: so(r() * W), cy: so(r() * H), r: so(0.6 + r() * 1.1), fill: i % 3 === 0 ? '#3c3f42' : i % 3 === 1 ? '#202224' : '#34373a' }, svg);
+  }
+  // Dung nham còn nóng: lớp đỏ cam và vết nứt sáng, tắt dần khi nguội.
+  const nong = el('rect', { x: 0, y: 0, width: W, height: H, fill: '#9c3512', opacity: 0 }, svg);
+  const nut = el('g', { fill: 'none', stroke: '#ff8a3d', 'stroke-width': 1.4, 'stroke-linejoin': 'round', opacity: 0 }, svg);
+  for (const d of ['M20 60 L70 72 L96 58 L140 80', 'M260 40 L300 64 L350 52 L392 70', 'M30 240 L80 226 L120 250 L150 236', 'M280 250 L320 232 L360 256 L396 240', 'M170 280 L200 262 L236 284']) {
+    el('path', { d, ...VET }, nut);
+  }
+  // Lỗ khí nhỏ quanh hốc chính.
+  const LO = [[60, 110, 9, 6], [340, 96, 11, 7], [52, 196, 7, 5], [350, 200, 8, 6], [120, 262, 6, 4], [292, 30, 7, 4], [96, 28, 6, 4]] as const;
+  const lo = LO.map(([cx, cy]) => el('ellipse', { cx, cy, rx: 0, ry: 0, fill: '#121314', stroke: '#4a4d50', 'stroke-width': 0.8, ...VET }, svg));
+  // Hốc chính thuôn dài, vỏ celadonit lục nhạt quanh miệng.
+  const CX = 200, CY = 150, RX = 112, RY = 64;
+  const vo = el('ellipse', { cx: CX, cy: CY, rx: 0, ry: 0, fill: '#9cb89c', stroke: '#7d9a80', 'stroke-width': 1, opacity: 0, ...VET }, svg);
+  const hoc = el('ellipse', { cx: CX, cy: CY, rx: 0, ry: 0, fill: '#141516', stroke: '#3a3d40', 'stroke-width': 1, ...VET }, svg);
+  // Lớp tinh thể trên vách hốc (bỏ khoảng đáy, chỗ tinh thể chính đứng).
+  const lop: { e: SVGPolygonElement; x: number; y: number; goc: number; dai: number }[] = [];
+  const N = 22;
+  for (let i = 0; i < N; i++) {
+    const a = (Math.PI * 2 * i) / N + 0.07;
+    if (Math.abs(a - Math.PI / 2) < 0.42) continue; // đáy hốc (trục y hướng xuống)
+    const x = CX + Math.cos(a) * RX * 0.97;
+    const y = CY + Math.sin(a) * RY * 0.97;
+    // Hướng vào tâm (pháp tuyến elip), quay đa giác (mũi ở -y) về hướng đó.
+    const dx = -Math.cos(a) / RX, dy = -Math.sin(a) / RY;
+    const goc = (Math.atan2(dx, -dy) * 180) / Math.PI;
+    const e = el('polygon', { points: CHOP_DON_VI, 'stroke-width': 0.8, 'stroke-linejoin': 'round', ...VET }, svg);
+    lop.push({ e, x, y, goc, dai: 16 + (i % 3) * 6 });
+  }
+  const gLop = lop.map((l) => l.e);
+  svg.appendChild(tinh.g);
+  let mauCu = '';
+
+  return {
+    capNhat(s0) {
+      const s = coSo(s0);
+      const chuanBi = s.gd === 0;
+      const nhiet = chuanBi ? 1 - s.trong : 0;
+      nong.setAttribute('opacity', String(so(nhiet * 0.55)));
+      nut.setAttribute('opacity', String(so(nhiet)));
+      // Túi khí nở ra khi dung nham còn chảy, giữ nguyên khi đã đông.
+      const mo = chuanBi ? Math.min(1, s.trong * 1.6) : 1;
+      LO.forEach(([, , rx, ry], i) => {
+        lo[i]!.setAttribute('rx', String(so(rx * mo)));
+        lo[i]!.setAttribute('ry', String(so(ry * mo)));
+      });
+      hoc.setAttribute('rx', String(so(RX * mo)));
+      hoc.setAttribute('ry', String(so(RY * mo)));
+      const vien = chuanBi ? kep((s.trong - 0.55) / 0.45) : 1;
+      vo.setAttribute('rx', String(so((RX + 7) * mo)));
+      vo.setAttribute('ry', String(so((RY + 6) * mo)));
+      vo.setAttribute('opacity', String(so(vien)));
+      // Lớp tinh thể vách hốc: cùng màu, cùng độ lớn với tinh thể chính.
+      const thay = !!s.dang && s.dang !== 'khong' && !!s.mau && s.lon > 0.004;
+      if (thay && s.mau !== mauCu) {
+        mauCu = s.mau!;
+        gLop.forEach((e, i) => {
+          e.setAttribute('fill', phaMau(mauCu, i % 2 ? -0.12 : 0.12));
+          e.setAttribute('stroke', phaMau(mauCu, -0.5));
+        });
+      }
+      lop.forEach((l) => {
+        l.e.setAttribute('visibility', thay ? 'visible' : 'hidden');
+        if (thay) l.e.setAttribute('transform', `translate(${so(l.x)} ${so(l.y)}) rotate(${so(l.goc)}) scale(${so(Math.max(0.001, l.dai * (0.15 + 0.85 * s.lon)))})`);
+      });
+      const L = 30;
+      tinh.ve(s.dang, s.mau, s.lon, CX, CY + RY - 3 - L * s.lon, L);
+    },
+  };
+}
+
+// ---------- Mạch cắt đá siêu mafic (đới phản ứng) ----------
+// 0 (chuẩn bị): hai loại đá riêng: đá chủ siêu mafic sẫm lục xám (talc–chlorit, phân phiến) và khối pegmatit sáng bên
+// dưới; 1 (biến đổi): mạch pegmatit xâm nhập lên cắt qua đá chủ, dung dịch nóng (cam nhẹ dọc mạch); 2 (mọc): đới phản
+// ứng phlogopit sẫm nâu đen rộng dần hai bên mạch, tinh thể lăng trụ lục giác mọc trong đới. gd 3 giữ như cuối gd 2.
+function canhDoiPhanUng(svg: SVGSVGElement, tinh: TinhThe): Canh {
+  el('rect', { x: 0, y: 0, width: W, height: H, fill: '#4b5952' }, svg);
+  for (let i = 0; i < 9; i++) {
+    const y = 18 + i * 30;
+    el('path', { d: `M0 ${y} C 110 ${y - 12} 250 ${y + 14} 400 ${y - 4}`, fill: 'none', stroke: i % 2 ? '#5f6f66' : '#3c4842', 'stroke-width': 1.3, ...VET }, svg);
+  }
+  let hg = 31;
+  const r = () => ((hg = (hg * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 70; i++) el('rect', { x: so(r() * W), y: so(r() * H), width: so(2 + r() * 4), height: 1.4, fill: '#a3b3a8', opacity: 0.55 }, svg);
+  // Mạch: tâm đi từ (255, 300) lên (160, 0), nghiêng GOC độ.
+  const tamX = (y: number) => 255 - 95 * ((300 - y) / 300);
+  const GOC = (-Math.atan2(95, 300) * 180) / Math.PI;
+  const R_MACH = 15, R_DOI = 30;
+  const dai = (dinh: number, hw: number) =>
+    `${so(tamX(300) - hw)},300 ${so(tamX(300) + hw)},300 ${so(tamX(dinh) + hw)},${so(dinh)} ${so(tamX(dinh) - hw)},${so(dinh)}`;
+  const doi = el('polygon', { fill: '#3a2a21', stroke: '#24180f', 'stroke-width': 1, ...VET }, svg);
+  // Vảy phlogopit trong đới (nét ngắn nâu ánh đồng), hiện theo độ rộng đới.
+  const vay = el('g', { stroke: '#7a5a3a', 'stroke-width': 1, opacity: 0 }, svg);
+  for (let i = 0; i < 18; i++) {
+    const y = 12 + i * 16;
+    const ben = i % 2 ? 1 : -1;
+    const x = tamX(y) + ben * (R_MACH + 6 + (i % 3) * 7);
+    el('line', { x1: so(x - 3), y1: so(y), x2: so(x + 3), y2: so(y - 2), ...VET }, vay);
+  }
+  const quang = el('polygon', { fill: '#ff8a3d', opacity: 0 }, svg);
+  const mach = el('polygon', { fill: '#ebe5d9', stroke: '#c9bfae', 'stroke-width': 1, ...VET }, svg);
+  const machNong = el('polygon', { fill: '#ffb070', opacity: 0 }, svg);
+  const hat: { e: SVGRectElement; y: number }[] = [];
+  const MAU_HAT = ['#f7f4ee', '#b8b4ac', '#4a4744'];
+  for (let i = 0; i < 14; i++) {
+    const y = 290 - ((i * 41) % 280);
+    const x = tamX(y) + (((i * 13) % 18) - 9);
+    hat.push({ e: el('rect', { x: so(x - 3), y: so(y - 3), width: 5 + (i % 2) * 2, height: 4 + (i % 3), fill: MAU_HAT[i % 3], opacity: 0 }, svg), y });
+  }
+  // Tinh thể nhỏ trong đới, hai bên mạch, dựng dọc theo mạch.
+  const nho: { g: SVGGElement; da: SVGPolygonElement; net: SVGPolylineElement; x: number; y: number; goc: number; dai: number }[] = [];
+  const Y_NHO = [52, 92, 128, 214, 250, 74, 112, 196, 236];
+  Y_NHO.forEach((y, i) => {
+    const ben = i < 5 ? 1 : -1;
+    const x = tamX(y) + ben * (R_MACH + R_DOI * 0.5);
+    const g = el('g', {}, svg);
+    const da = el('polygon', { points: LANG_TRU_DON_VI, 'stroke-width': 0.8, 'stroke-linejoin': 'round', ...VET }, g);
+    const net = el('polyline', { points: '-0.1,-0.02 -0.1,-0.97', fill: 'none', 'stroke-width': 0.7, 'stroke-opacity': 0.6, ...VET }, g);
+    nho.push({ g, da, net, x, y, goc: GOC + ((i * 37) % 30) - 15, dai: 14 + (i % 3) * 5 });
+  });
+  // Khối pegmatit sáng bên dưới (đá thứ hai), phủ lên chân mạch.
+  el('ellipse', { cx: 268, cy: 338, rx: 180, ry: 72, fill: '#d9d3c7', stroke: '#b7ad9e', 'stroke-width': 1, ...VET }, svg);
+  for (let i = 0; i < 26; i++) {
+    el('rect', { x: so(120 + r() * 290), y: so(278 + r() * 22), width: so(3 + r() * 5), height: so(2 + r() * 3), fill: MAU_HAT[i % 3] }, svg);
+  }
+  svg.appendChild(tinh.g);
+  let mauCu = '';
+  const Y_CHINH = 168;
+
+  return {
+    capNhat(s0) {
+      const s = coSo(s0);
+      const len = s.gd === 0 ? 0 : s.gd === 1 ? Math.min(1, s.trong * 1.25) : 1;
+      const rong = s.gd === 0 ? 0 : s.gd === 1 ? 0.35 * s.trong : s.gd === 2 ? 0.35 + 0.65 * s.trong : 1;
+      const nhiet = s.gd === 1 ? 0.7 * Math.min(1, s.trong * 2) : s.gd === 2 ? 0.7 * (1 - s.trong) : 0;
+      const dinh = 300 - 300 * len;
+      const co = len > 0.001;
+      mach.setAttribute('points', co ? dai(dinh, R_MACH) : '');
+      machNong.setAttribute('points', co ? dai(dinh, R_MACH) : '');
+      machNong.setAttribute('opacity', String(so(nhiet * 0.5)));
+      quang.setAttribute('points', co ? dai(dinh, R_MACH + 10) : '');
+      quang.setAttribute('opacity', String(so(nhiet * 0.45)));
+      doi.setAttribute('points', co && rong > 0.005 ? dai(dinh, R_MACH + R_DOI * rong) : '');
+      vay.setAttribute('opacity', String(so(kep((rong - 0.4) / 0.6))));
+      hat.forEach((h) => h.e.setAttribute('opacity', h.y >= dinh ? '1' : '0'));
+      const thay = !!s.dang && s.dang !== 'khong' && !!s.mau && s.lon > 0.004;
+      if (thay && s.mau !== mauCu) {
+        mauCu = s.mau!;
+        nho.forEach((n, i) => {
+          n.da.setAttribute('fill', phaMau(mauCu, i % 2 ? -0.1 : 0.1));
+          n.da.setAttribute('stroke', phaMau(mauCu, -0.5));
+          n.net.setAttribute('stroke', phaMau(mauCu, 0.5));
+        });
+      }
+      nho.forEach((n) => {
+        n.g.setAttribute('visibility', thay ? 'visible' : 'hidden');
+        if (thay) n.g.setAttribute('transform', `translate(${so(n.x)} ${so(n.y)}) rotate(${so(n.goc)}) scale(${so(Math.max(0.001, n.dai * (0.15 + 0.85 * s.lon)))})`);
+      });
+      // Tinh thể chính: trong đới bên trái mạch, dựng dọc theo mạch.
+      const L = 26;
+      const x = tamX(Y_CHINH) - (R_MACH + R_DOI * 0.5);
+      tinh.ve(s.dang, s.mau, s.lon, x, Y_CHINH, L);
+      if (thay) tinh.g.setAttribute('transform', `translate(${so(x)} ${so(Y_CHINH)}) rotate(${so(GOC)}) scale(${so(Math.max(0.001, L * s.lon))})`);
     },
   };
 }

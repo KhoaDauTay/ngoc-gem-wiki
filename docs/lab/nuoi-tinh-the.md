@@ -94,3 +94,10 @@ Kệ: nguyên liệu thạch anh (SiO₂), nguyên liệu beryl (Be₃Al₂Si₆
 - 3D `src/3d/nuoi/` (kệ lọ, 5 bình chứa, tinh thể theo dạng), 3 môi trường mới, lối vào từ trang đá, Kho, trang mỏ, `kiem-ks` mở YAML bàn nuôi.
 - Review code (kính hiển vi mở đúng mẫu theo phương pháp, giữ cờ thử khi đổi nơi) và review khoa học (xem `decision.md`): đã sửa.
 - Vòng 4 (gợi ý): viết thêm câu có nguồn vào bài (danh sách trong `decision.md`) rồi thêm môi trường; giữ một sân khấu 3D khi đổi nơi thay vì dựng lại; huỷ sân khấu đang dựng khi đổi nơi nhanh; xem 3D trên điện thoại thật.
+
+## Vòng 4 (2026-12-22)
+
+- Viết câu có nguồn vào bài trước (đã đọc toàn văn từng nguồn), rồi mới đưa lên bàn: Hốc thạch anh (cảnh `hoc-bazan`), Pegmatit gặp đá giàu crom (cảnh `doi-phan-ung`), trợ dung thêm ngọc lục bảo và alexandrite.
+- 3D giữ một sân khấu khi đổi nơi, chỉ hiện khi khung đầu đúng trạng thái.
+- Hai review độc lập (nội dung đối chiếu nguồn gốc, code 3D): đã sửa. Chi tiết `decision.md`.
+- Vòng 5 (gợi ý): xem trên điện thoại thật; các ca còn "Bài chưa ghi" cần câu có nguồn (thạch anh tinh khiết, beryl không màu thuỷ nhiệt).

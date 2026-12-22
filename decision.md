@@ -4,6 +4,12 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-22 — Bàn nuôi tinh thể vòng 4: viết câu có nguồn trước, rồi mới lên bàn
+- **Bài bổ sung (đã đọc toàn văn nguồn):** thạch anh tím (sắt + bức xạ ion hoá; ít nhôm; không quá 400–500 °C; hốc trong bazan ở Rio Grande do Sul) theo Balitsky 1999, Vasconcelos 1994, Epstein 1988; ngọc lục bảo ở đới phản ứng (Giuliani & Groat 2019); ngọc lục bảo, alexandrite, sapphire lam trợ dung (Schmetzer 2016, Schmetzer 1996, Kane 1982, Saeseaw 2020). Bỏ Ramaura khỏi sapphire (Ramaura chỉ làm hồng ngọc). Câu "thạch anh tím kết tinh muộn quanh lõi pegmatit" bị bỏ vì không nguồn nào đỡ.
+- **Môi trường mới:** Hốc thạch anh (ô "Bức xạ tự nhiên" ghi rõ là điều kiện, không phải chất; không có kệ "nhiệt sau khi mọc" vì nguồn ghi màu citrine tự nhiên chưa được nghiên cứu), Pegmatit gặp đá giàu crom. Trợ dung thêm berili, silic. Hai kiểu cảnh mới `hoc-bazan`, `doi-phan-ung` (2D và 3D) cho khớp chữ.
+- **Còn để "Bài chưa ghi":** thạch anh không có sắt lẫn nhôm (không câu bài nào nói thẳng), beryl không màu trong nồi thuỷ nhiệt.
+- **3D:** giữ một sân khấu khi đổi nơi (`doiKieu` thay bình), huỷ lượt đang dựng, chỉ hiện khi khung đầu đã vẽ đúng trạng thái trang; mất context một lần thì cả phiên dùng 2D. Đổi nơi khi đã có 3D thì bình mới biên dịch ngay trên màn hình (có thể giật một lần): chấp nhận, đổi lại không phải dựng renderer mới.
+
 ### 2026-12-22 — Bàn nuôi tinh thể vòng 3 (chủ dự án: "làm hết, không cần duyệt")
 - **Khung:** giai đoạn có `vaiTro` (chuẩn bị, biến đổi, mọc, sau) thay cho cờ `moc`, cảnh vẽ theo vai trò nên thêm bớt giai đoạn vẫn đúng. Hợp đồng cảnh chung `src/nuoi/canh.ts` cho 2D và 3D; trang luôn dựng 2D trước rồi thử nâng lên 3D (`src/nuoi/nap-canh.ts`; `?canh=2d` hoặc máy không có WebGL2 thì giữ 2D).
 - **Kết quả hình thành nơi khác:** trường `khongMoc` (+ `moiTruongKhac`): bàn không vẽ tinh thể mọc, chỉ giải thích (vd. hồng ngọc nhiều sắt ở đá hoa, ngọc lục bảo trong hốc pegmatit).

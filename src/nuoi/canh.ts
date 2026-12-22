@@ -2,7 +2,7 @@
 // Trang chỉ gọi capNhat khi trạng thái đổi (đồng hồ chạy, đổi chất, kéo tua); cảnh không tự giữ vòng vẽ khi đồng hồ dừng.
 import type { DangNuoi, VaiGiaiDoan } from './logic.ts';
 
-export type KieuCanh = 'da-hoa' | 'pegmatit' | 'verneuil' | 'thuy-nhiet' | 'tro-dung';
+export type KieuCanh = 'da-hoa' | 'pegmatit' | 'hoc-bazan' | 'doi-phan-ung' | 'verneuil' | 'thuy-nhiet' | 'tro-dung';
 
 /** Một lọ trên kệ (cảnh 3D bày lọ; cảnh 2D bỏ qua). */
 export type LoCanh = { ma: string; ten: string; kyHieu?: string; mau: string; nac: 'khong' | 'it' | 'nhieu' };
