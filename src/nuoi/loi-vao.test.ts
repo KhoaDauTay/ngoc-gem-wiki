@@ -66,3 +66,22 @@ test('mỏ: môi trường có trường mo chứa mỏ đó', () => {
   assert.ok(mtLucYen.includes('da-hoa-luc-yen'));
   assert.deepEqual(moiTruongCuaMo(DS, 'khong-co-mo-nay'), []);
 });
+
+test('hai kết quả trùng tên: lối vào theo nhánh lấy đúng kết quả ít điều kiện (theo chỉ số, không theo tên)', () => {
+  const chat = [
+    { ma: 'al', ten: 'Nhôm', mau: '#eee', macDinh: 'it' as const },
+    { ma: 'cr', ten: 'Crom', mau: '#c00', macDinh: 'khong' as const },
+  ];
+  const mt: MoiTruongVao = {
+    id: 'thu', ten: 'Thử', nhanh: 'phong-lab', chat,
+    ketQua: [
+      { ten: 'Đá X', da: 'x', dieuKien: [{ chat: 'al', nac: 'nhieu' }, { chat: 'cr', nac: 'it' }] },
+      { ten: 'Đá X', da: 'x', dieuKien: [{ chat: 'al', nac: 'it' }] },
+    ],
+  };
+  const tat = loiVaoCuaDa([mt], 'x');
+  assert.deepEqual(tat.map((l) => l.chiSo), [0, 1]);
+  const [l] = loiVaoTheoNhanh([mt], 'x');
+  assert.equal(l.chiSo, 1);
+  assert.equal(new URL(l.href, 'http://x').searchParams.get('them'), 'al1');
+});

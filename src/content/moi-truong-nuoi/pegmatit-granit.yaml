@@ -49,10 +49,11 @@ ketQua:
     mau: '#1f8a5b'
     dang: lang-tru-luc-giac
     khongMoc: true
+    moiTruongKhac: doi-phan-ung
     dieuKien:
       - chat: cr
         nac: co
-    giaiThich: 'Màu lục của ngọc lục bảo do crom, nhưng ngọc lục bảo không kết tinh trong hốc pegmatit như aquamarine. Ngọc lục bảo Colombia kết tinh từ nước nóng rất mặn rút berili, crom và vanadi từ đá phiến sét; ở Zambia hay Áo, nó hình thành trong đá phiến, ở đới phản ứng giữa hai loại đá. Việt Nam chưa ghi nhận mỏ ngọc lục bảo thương mại.'
+    giaiThich: 'Màu lục của ngọc lục bảo do crom, nhưng ngọc lục bảo không kết tinh trong hốc pegmatit granit như aquamarine. Pegmatit góp berili; crom tập trung trong đá siêu mafic. Ở kiểu mỏ phổ biến nhất (Zambia, Nga, Brazil), ngọc lục bảo kết tinh ở đới phản ứng nơi mạch pegmatit xâm nhập vào đá giàu crom. Ngọc lục bảo Colombia thì kết tinh từ nước nóng rất mặn rút berili, crom và vanadi từ đá phiến sét. Việt Nam chưa ghi nhận mỏ ngọc lục bảo thương mại.'
     bai:
       discriminant: chuDe
       value: da-quy-hinh-thanh-the-nao

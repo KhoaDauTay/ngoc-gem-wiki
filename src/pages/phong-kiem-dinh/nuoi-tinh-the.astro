@@ -237,7 +237,7 @@ const MO_TA_NHANH: Record<string, string> = {
 
 <script>
   import { taoCanh } from '../../nuoi/canh-2d';
-  import { thu3D } from '../../nuoi/nap-canh';
+  import { daMat3D, thu3D } from '../../nuoi/nap-canh';
   import type { Canh, KieuCanh, LoCanh } from '../../nuoi/canh';
   import {
     buocDongHo, chonKetQua, docT, docThem, MUC_NAC, TEN_NAC, TOC_DO, trangThaiTai, vietThem,
@@ -270,8 +270,12 @@ const MO_TA_NHANH: Record<string, string> = {
 
   let mt: Mt | null = null;
   let canh: Canh | null = null;
+  // Một sân khấu 3D cho cả phiên (giữ qua trang chọn nơi): đổi nơi thì canh3d.doiKieu, chỉ dựng mới lần đầu.
   let canh3d: Canh | null = null;
-  let luotMo = 0; // đổi nơi nhanh: bỏ sân khấu 3D nạp xong muộn của lượt trước
+  /** Lượt dựng 3D đang chạy (chỉ một lượt một lúc); xong thì đổi sang môi trường đang mở. */
+  let dung3D: AbortController | null = null;
+  /** Mảng lọ cho cảnh: dựng lại chỉ khi đổi môi trường hay đổi nấc. */
+  let loCache: LoCanh[] | null = null;
   const nhin = $<HTMLElement>('[data-nhin]');
   let nac: Record<string, Nac> = {};
   let t = 0;
@@ -385,7 +389,7 @@ const MO_TA_NHANH: Record<string, string> = {
     const n = mt.giaiDoan.length;
     const { i, vai, trong, lon: lonGoc } = trangThaiTai(t, mt.giaiDoan);
     const k = ketQua();
-    const lo: LoCanh[] = mt.chat.map((c) => ({ ma: c.ma, ten: c.ten, kyHieu: c.kyHieu, mau: c.mau, nac: nac[c.ma] ?? 'khong' }));
+    const lo = (loCache ??= mt.chat.map((c) => ({ ma: c.ma, ten: c.ten, kyHieu: c.kyHieu, mau: c.mau, nac: nac[c.ma] ?? 'khong' })));
     // Kết quả bài ghi là không hình thành ở đây: không vẽ tinh thể mọc.
     const lon = k?.khongMoc ? 0 : lonGoc;
     (canh3d ?? canh).capNhat({ t, vai, trong, lon, dang: k?.dang ?? null, mau: k?.mau ?? null, chay, tinh: giamChuyenDong.matches, lo });
@@ -438,6 +442,49 @@ const MO_TA_NHANH: Record<string, string> = {
     datChay(true);
   }
 
+  /** Bỏ hẳn 3D (mất context): dừng lượt dựng, huỷ sân khấu, hiện lại svg 2D. */
+  function bo3D() {
+    dung3D?.abort();
+    dung3D = null;
+    canh3d?.huy?.();
+    canh3d = null;
+    svg.style.display = '';
+  }
+
+  /** Mất WebGL context: không thử 3D lại trong phiên (nap-canh nhớ), dựng lại 2D trên svg cho môi trường đang mở. */
+  function khiMat3D() {
+    if (!canh3d && !dung3D) return;
+    bo3D();
+    if (!mt) return;
+    canh = taoCanh(svg, mt.kieuCanh);
+    gdCu = -1;
+    capNhat();
+  }
+
+  /** Đưa 3D sang kiểu cảnh `kieu`: đổi tại chỗ nếu đã có sân khấu, không thì dựng (một lượt một lúc). */
+  function mo3D(kieu: KieuCanh) {
+    if (daMat3D()) { if (canh3d || dung3D) bo3D(); return; }
+    if (canh3d) {
+      if (canh3d.doiKieu) { void canh3d.doiKieu(kieu); return; }
+      bo3D(); // cảnh không đổi tại chỗ được: dựng mới
+    }
+    if (dung3D) return; // đang dựng: xong thì đổi sang môi trường đang mở
+    const ac = new AbortController();
+    dung3D = ac;
+    void thu3D(nhin, kieu, { signal: ac.signal, khiMat: () => queueMicrotask(khiMat3D) }).then((c) => {
+      if (dung3D !== ac) { c?.huy?.(); return; }
+      dung3D = null;
+      if (!c) return;
+      canh3d = c;
+      if (mt && mt.kieuCanh !== kieu) {
+        if (c.doiKieu) void c.doiKieu(mt.kieuCanh);
+        else { bo3D(); mo3D(mt.kieuCanh); return; }
+      }
+      svg.style.display = 'none';
+      capNhat();
+    });
+  }
+
   function moMt(slug: string | null, them: string | null, tq: string | null) {
     const m = DS.find((x) => x.slug === slug) ?? null;
     mt = m;
@@ -445,7 +492,9 @@ const MO_TA_NHANH: Record<string, string> = {
     ban.hidden = !m;
     cancelAnimationFrame(raf);
     chay = false;
-    if (!m) { luotMo++; canh3d?.huy?.(); canh3d = null; return; }
+    loCache = null;
+    // Trang chọn nơi: giữ sân khấu 3D (khung ẩn thì renderer không vẽ) để mở nơi sau khỏi dựng lại.
+    if (!m) return;
     $('[data-ten-nhanh]').textContent = m.nhanh === 'tu-nhien' ? 'Trong tự nhiên' : 'Trong phòng lab';
     $('[data-ten-mt]').textContent = m.ten;
     nac = docThem(them, m.chat);
@@ -453,17 +502,8 @@ const MO_TA_NHANH: Record<string, string> = {
     gdCu = -1;
     ketCu = undefined;
     canh = taoCanh(svg, m.kieuCanh);
-    canh3d?.huy?.();
-    canh3d = null;
-    svg.style.display = "";
-    const luot = ++luotMo;
-    void thu3D(nhin, m.kieuCanh).then((c) => {
-      if (!c) return;
-      if (luot !== luotMo) { c.huy?.(); return; }
-      canh3d = c;
-      svg.style.display = "none";
-      capNhat();
-    });
+    svg.style.display = canh3d ? 'none' : '';
+    mo3D(m.kieuCanh);
     veVach(m.giaiDoan.length);
     veKe();
     veNenThu();
@@ -476,6 +516,7 @@ const MO_TA_NHANH: Record<string, string> = {
     const b = (e.target as Element).closest<HTMLButtonElement>('button[data-chat]');
     if (!b || !mt) return;
     nac[b.dataset.chat!] = b.dataset.nac as Nac;
+    loCache = null;
     for (const x of ke.querySelectorAll<HTMLButtonElement>(`button[data-chat="${b.dataset.chat}"]`)) x.setAttribute('aria-pressed', String(x === b));
     batDauLai();
   });
@@ -483,6 +524,7 @@ const MO_TA_NHANH: Record<string, string> = {
     const b = (e.target as Element).closest<HTMLButtonElement>('button[data-dat]');
     if (!b || !mt) return;
     nac = docThem(b.dataset.dat!, mt.chat);
+    loCache = null;
     veKe();
     batDauLai();
     ban.scrollIntoView({ behavior: giamChuyenDong.matches ? 'auto' : 'smooth', block: 'start' });

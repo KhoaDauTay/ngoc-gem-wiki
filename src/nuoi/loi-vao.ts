@@ -15,7 +15,8 @@ export type MoiTruongVao = {
   ketQua: readonly { ten: string; da?: string | null; khongMoc?: boolean | null; dieuKien?: readonly { chat: string; nac: DieuKienNac }[] | null }[];
 };
 
-export type LoiVao = { mt: string; tenMt: string; nhanh: string; tenKetQua: string; href: string };
+/** `chiSo`: vị trí kết quả trong `ketQua` của môi trường (tên kết quả có thể trùng, vd. hai cách nuôi cùng một đá). */
+export type LoiVao = { mt: string; tenMt: string; nhanh: string; tenKetQua: string; chiSo: number; href: string };
 
 /** Thứ tự như trang bàn: thuTu rồi tên. */
 export function xepMoiTruong<T extends Pick<MoiTruongVao, 'ten' | 'thuTu'>>(ds: readonly T[]): T[] {
@@ -54,7 +55,7 @@ export function loiVaoCuaDa(ds: readonly MoiTruongVao[], slug: string): LoiVao[]
     mt.ketQua.forEach((k, i) => {
       if (k.da !== slug || k.khongMoc) return;
       const them = themCho(mt, i);
-      if (them !== null) ra.push({ mt: mt.id, tenMt: mt.ten, nhanh: mt.nhanh, tenKetQua: k.ten, href: urlBanNuoi(mt.id, them) });
+      if (them !== null) ra.push({ mt: mt.id, tenMt: mt.ten, nhanh: mt.nhanh, tenKetQua: k.ten, chiSo: i, href: urlBanNuoi(mt.id, them) });
     });
   }
   return ra;
@@ -66,7 +67,7 @@ export function loiVaoCuaDa(ds: readonly MoiTruongVao[], slug: string): LoiVao[]
  */
 export function loiVaoTheoNhanh(ds: readonly MoiTruongVao[], slug: string): LoiVao[] {
   const tat = loiVaoCuaDa(ds, slug);
-  const soDk = (l: LoiVao) => ds.find((m) => m.id === l.mt)?.ketQua.find((k) => k.ten === l.tenKetQua)?.dieuKien?.length ?? 0;
+  const soDk = (l: LoiVao) => ds.find((m) => m.id === l.mt)?.ketQua[l.chiSo]?.dieuKien?.length ?? 0;
   const nhanh = [...new Set(tat.map((l) => l.nhanh))].sort((a, b) => (a === 'tu-nhien' ? -1 : b === 'tu-nhien' ? 1 : a.localeCompare(b)));
   return nhanh.map((n) => {
     const cung = tat.filter((l) => l.nhanh === n);

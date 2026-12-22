@@ -43,6 +43,16 @@ chat:
     kyHieu: Ti
     mau: '#7d8a99'
     macDinh: khong
+  - ma: be
+    ten: Berili oxit
+    kyHieu: BeO
+    mau: '#f3f1ec'
+    macDinh: khong
+  - ma: si
+    ten: Silic oxit
+    kyHieu: SiO₂
+    mau: '#f4f4f0'
+    macDinh: khong
 ketQua:
   - ten: Không thành hồng ngọc, sapphire hay spinel
     mau: '#e6e2d8'
@@ -50,10 +60,62 @@ ketQua:
     dieuKien:
       - chat: al
         nac: khong
-    giaiThich: 'Hồng ngọc và sapphire là corundum, tức oxit nhôm; spinel là oxit magie–nhôm. Không có nhôm oxit thì không thành loại nào trong ba loại này.'
+    giaiThich: 'Hồng ngọc và sapphire là corundum, tức oxit nhôm; spinel là oxit magie–nhôm. Không có nhôm oxit thì không thành loại nào trong ba loại này. Ngọc lục bảo (beryl, Be₃Al₂Si₆O₁₈) và alexandrite (chrysoberyl, BeAl₂O₄) cũng chứa nhôm.'
     bai:
       discriminant: da
       value: hong-ngoc
+  - ten: Ngọc lục bảo tổng hợp (trợ dung)
+    da: ngoc-luc-bao
+    mau: '#1f8a5b'
+    dang: lang-tru-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: be
+        nac: co
+      - chat: si
+        nac: co
+      - chat: cr
+        nac: co
+      - chat: mg
+        nac: khong
+      - chat: ti
+        nac: khong
+    giaiThich: 'Ngọc lục bảo là beryl, nên nồi phải có đủ berili oxit, nhôm oxit và silic oxit, thêm một chút crom oxit để có màu (ở đá Nacken, crom là nguyên tố tạo màu chính, kèm vết sắt). Nhà máy IG Farben (Igmerald, 1935–1942) đặt berili oxit và nhôm oxit ở đáy nồi bạch kim, thả silic oxit nổi trên mặt trợ dung lithi molybdat, để tránh hàng loạt tinh thể li ti tự mọc.'
+    dauHieu:
+      - Mảnh bạch kim dạng phiến hoặc kim, bong ra từ thành nồi
+      - '"Vân tay" chứa chất trợ dung: nổi rõ, trắng đến hơi vàng, trông như hạt'
+      - Phổ hồng ngoại không có đỉnh của nước
+      - Chiết suất, lưỡng chiết và tỷ trọng thấp hơn đá tự nhiên
+    bai:
+      discriminant: chuDe
+      value: phuong-phap-tong-hop-da-quy
+  - ten: Alexandrite tổng hợp (trợ dung)
+    da: alexandrite
+    mau: '#3d7a5c'
+    dang: tam-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: be
+        nac: co
+      - chat: cr
+        nac: co
+      - chat: si
+        nac: khong
+      - chat: mg
+        nac: khong
+      - chat: ti
+        nac: khong
+    giaiThich: 'Alexandrite là chrysoberyl có crom: nguyên liệu là nhôm oxit và berili oxit, kèm oxit crom, sắt hoặc vanadi để tạo màu. Alexandrite trợ dung của Nga mọc trong nồi bạch kim, với trợ dung chứa molypden, bismut và germani.'
+    dauHieu:
+      - Tàn dư trợ dung
+      - Hạt và kim bạch kim từ nồi
+      - Vết germani, molypden hay bismut là bằng chứng tổng hợp
+      - Phổ hồng ngoại không có đỉnh của nước
+    bai:
+      discriminant: da
+      value: alexandrite
   - ten: Spinel tổng hợp đỏ (trợ dung)
     da: spinel
     mau: '#c2264b'
@@ -68,6 +130,10 @@ ketQua:
       - chat: fe
         nac: khong
       - chat: ti
+        nac: khong
+      - chat: be
+        nac: khong
+      - chat: si
         nac: khong
     giaiThich: 'Spinel là oxit magie–nhôm; crom cho đỏ. Spinel trợ dung làm theo tỷ lệ magie oxit : nhôm oxit 1 : 1 như spinel tự nhiên, nên chiết suất, tỷ trọng giống đá tự nhiên.'
     dauHieu:
@@ -90,6 +156,10 @@ ketQua:
       - chat: fe
         nac: khong
       - chat: ti
+        nac: khong
+      - chat: be
+        nac: khong
+      - chat: si
         nac: khong
     giaiThich: 'Spinel là oxit magie–nhôm; crom cho đỏ. Spinel trợ dung làm theo tỷ lệ magie oxit : nhôm oxit 1 : 1 như spinel tự nhiên, nên chiết suất, tỷ trọng giống đá tự nhiên.'
     dauHieu:
@@ -112,6 +182,10 @@ ketQua:
       - chat: fe
         nac: khong
       - chat: ti
+        nac: khong
+      - chat: be
+        nac: khong
+      - chat: si
         nac: khong
     giaiThich: 'Màu đỏ đến từ crom thay một phần nhôm trong tinh thể. Trợ dung cho ra hồng ngọc của các hãng Chatham, Douros, Kashan, Knischka, Lechleitner, Ramaura.'
     dauHieu:
@@ -136,10 +210,15 @@ ketQua:
         nac: khong
       - chat: mg
         nac: khong
-    giaiThich: 'Xanh lam của sapphire do sắt và titan cùng có mặt. Sapphire tổng hợp có cả loại trợ dung (như Chatham); sapphire trợ dung có từ thập niên 1960.'
+      - chat: be
+        nac: khong
+      - chat: si
+        nac: khong
+    giaiThich: 'Muốn có sapphire lam trợ dung, Chatham thêm sắt và titan vào nồi; màu lam đến từ cặp sắt–titan (Fe²⁺–Ti⁴⁺). Chính hai chất này làm tinh thể có vân màu rất mạnh, từ gần không màu tới lam gần đen.'
     dauHieu:
       - 'Tinh thể bạch kim thuôn nhọn, như trong sapphire tổng hợp Chatham'
       - Vân tay chứa chất trợ dung
+      - Vân màu rất mạnh, từ gần không màu tới lam gần đen
     bai:
       discriminant: da
       value: sapphire
@@ -160,3 +239,14 @@ nguon:
     trang: '457–458'
   - sach: GIA Gem Encyclopedia – Ruby, Sapphire, Spinel (gia.edu)
     tacGia: Gemological Institute of America
+  - sach: 'Synthetic Emeralds Grown by Richard Nacken in the Mid-1920s: Properties, Growth Technique, and Historical Account – Gems & Gemology 52(4), 2016'
+    tacGia: Schmetzer K., Gilg H.A., Vaupel E.
+    trang: '368–392'
+  - sach: Russian Flux-Grown Synthetic Alexandrite – Gems & Gemology 32(3), 1996
+    tacGia: Schmetzer K., Peretti A., Medenbach O., Bernhardt H.-J.
+    trang: '186–202'
+  - sach: The Gemological Properties of Chatham Flux-Grown Synthetic Orange Sapphire and Synthetic Blue Sapphire – Gems & Gemology 18(3), 1982
+    tacGia: Kane R.E.
+    trang: '141–143'
+  - sach: 'Lab Notes: Unusual Absorption in a Blue Flux-Grown Synthetic Sapphire – Gems & Gemology 56(4), 2020'
+    tacGia: Saeseaw S.

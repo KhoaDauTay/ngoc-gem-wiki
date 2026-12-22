@@ -26,6 +26,11 @@ export type TrangThaiCanh = {
 
 export type Canh = {
   capNhat(s: TrangThaiCanh): void;
-  /** Gỡ cảnh (đổi môi trường, rời trang). */
+  /**
+   * Đổi môi trường tại chỗ (chỉ thay bình chứa; sân khấu 3D giữ renderer, kệ, tinh thể). Cảnh không có phương thức này
+   * thì trang dựng cảnh mới. Gọi xong, trang gọi capNhat với trạng thái của môi trường mới.
+   */
+  doiKieu?(kieu: KieuCanh): void | Promise<void>;
+  /** Gỡ cảnh (rời trang, mất context). */
   huy?(): void;
 };

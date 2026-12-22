@@ -1,0 +1,63 @@
+ten: Pegmatit gặp đá giàu crom
+nhanh: tu-nhien
+kieuCanh: pegmatit
+thuTu: 3
+mo: []
+moTa: 'Berili ở trong pegmatit, crom ở trong đá siêu mafic; hai thứ hiếm khi gặp nhau. Khi mạch pegmatit xâm nhập vào đá giàu crom, ngọc lục bảo kết tinh ở đới phản ứng giữa hai loại đá.'
+baiDoc:
+  discriminant: chuDe
+  value: da-quy-hinh-thanh-the-nao
+giaiDoan:
+  - ten: Hai loại đá
+    moTa: 'Berili tập trung trong đá của vỏ lục địa như granit và pegmatit; crom tập trung trong đá siêu mafic và bazan của vỏ đại dương, lớp phủ.'
+    vaiTro: chuan-bi
+  - ten: Mạch xâm nhập vào đá giàu crom
+    moTa: 'Mạch pegmatit hoặc mạch thạch anh mang berili xâm nhập vào đá mafic, siêu mafic giàu crom.'
+    vaiTro: bien-doi
+  - ten: Mọc ở đới phản ứng
+    moTa: 'Dung dịch nóng lưu thông giữa hai loại đá, biến đá chủ thành đá phiến phlogopit. Ngọc lục bảo kết tinh trong mạch và trong đới phản ứng ấy; ở Zambia, các mạch đi cùng ngọc lục bảo hình thành ở khoảng 350–450 °C.'
+    vaiTro: moc
+chat:
+  - ma: be
+    ten: Berili (từ pegmatit)
+    kyHieu: Be
+    mau: '#d8d4c8'
+    macDinh: it
+  - ma: cr
+    ten: Crom (từ đá siêu mafic)
+    kyHieu: Cr
+    mau: '#3f8f5a'
+    macDinh: it
+ketQua:
+  - ten: Không thành beryl
+    mau: '#e6e2d8'
+    dang: khong
+    dieuKien:
+      - chat: be
+        nac: khong
+    giaiThich: 'Ngọc lục bảo là beryl, công thức Be₃Al₂Si₆O₁₈: không có berili thì không thành beryl. Berili đến từ pegmatit; đá siêu mafic chỉ góp crom.'
+    bai:
+      discriminant: chuDe
+      value: da-quy-hinh-thanh-the-nao
+  - ten: Ngọc lục bảo
+    da: ngoc-luc-bao
+    mau: '#1f8a5b'
+    dang: lang-tru-luc-giac
+    dieuKien:
+      - chat: be
+        nac: co
+      - chat: cr
+        nac: co
+    giaiThich: 'Màu lục của ngọc lục bảo do crom. Ở kiểu mỏ này, berili đến từ mạch pegmatit, crom đến từ đá siêu mafic; ngọc lục bảo kết tinh ở đới phản ứng phlogopit giữa hai loại đá. Ở Zambia (vùng Kafubu), đá chủ giàu crom 3.000–4.000 phần triệu. Kiểu mỏ này cho khoảng 70% sản lượng thế giới. Việt Nam chưa ghi nhận mỏ ngọc lục bảo thương mại.'
+    bai:
+      discriminant: da
+      value: ngoc-luc-bao
+nguon:
+  - sach: Geology of Corundum and Emerald Gem Deposits – A Review – Gems & Gemology 55(4), 2019
+    tacGia: Giuliani G., Groat L.A.
+    trang: '464–489'
+  - sach: GIA Gem Encyclopedia – Emerald (gia.edu)
+    tacGia: Gemological Institute of America
+  - sach: The Gemstone Book, Official version 2022 (CIBJO Coloured Stone Commission), bảng beryl
+    tacGia: CIBJO
+    trang: '35'

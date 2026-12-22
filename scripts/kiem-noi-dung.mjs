@@ -545,8 +545,16 @@ for (const f of dsFile('moi-truong-nuoi', '.yaml')) {
     for (const d of mang(k?.dieuKien)) {
       if (!ma.has(d?.chat)) baoLoi(f, dongGiaTri(chu, String(d?.chat)), `ketQua[${i}] "${k?.ten}": mã chất "${d?.chat}" không có trên kệ.`);
     }
-    if (k?.moiTruongKhac && !existsSync(join(ND, 'moi-truong-nuoi', `${k.moiTruongKhac}.yaml`)))
-      baoLoi(f, dongGiaTri(chu, String(k.moiTruongKhac)), `ketQua[${i}] "${k?.ten}": môi trường "${k.moiTruongKhac}" không có.`);
+    if (k?.moiTruongKhac) {
+      const fKhac = join(ND, 'moi-truong-nuoi', `${k.moiTruongKhac}.yaml`);
+      if (!existsSync(fKhac)) baoLoi(f, dongGiaTri(chu, String(k.moiTruongKhac)), `ketQua[${i}] "${k?.ten}": môi trường "${k.moiTruongKhac}" không có.`);
+      else if (k.da) {
+        // Link "Xem ở …" phải dẫn tới nơi đá này thật sự mọc (kết quả cùng da, không khongMoc).
+        const khac = docYaml(fKhac).du;
+        if (!mang(khac?.ketQua).some((x) => x?.da === k.da && !x?.khongMoc))
+          baoCanhBao(f, dongGiaTri(chu, String(k.moiTruongKhac)), `ketQua[${i}] "${k?.ten}": moiTruongKhac "${k.moiTruongKhac}" không có kết quả ${k.da} mọc được; link "Xem ở …" dẫn tới nơi không ra đá này.`, 'bàn nuôi moiTruongKhac');
+      }
+    }
   });
   // Duyệt mọi tổ hợp nấc trên kệ (3^n): kết quả nào không bao giờ được chọn (một luật phía trên đã bắt hết) thì báo.
   const ke = mang(du.chat).map((c) => c?.ma).filter(Boolean);
@@ -570,6 +578,9 @@ for (const f of dsFile('moi-truong-nuoi', '.yaml')) {
       kq.forEach((k, i) => console.log(`  ${String(tới[i]).padStart(5)}  ${k?.ten}`));
       console.log(`  ${String(tong - tới.reduce((a, b) => a + b, 0)).padStart(5)}  (bài chưa ghi)`);
     }
+  }
+  else if (ke.length > 9) {
+    baoCanhBao(f, dongKhoa(chu, 'chat'), `Kệ có ${ke.length} chất (> 9, 3^${ke.length} tổ hợp): bỏ qua duyệt kết quả không tới được; kiểm tay thứ tự luật.`, 'bàn nuôi kệ > 9 chất');
   }
 }
 

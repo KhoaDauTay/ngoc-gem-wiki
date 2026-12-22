@@ -1,9 +1,17 @@
 // Chọn cảnh cho Bàn nuôi tinh thể: luôn dựng cảnh 2D ngay (nhẹ, chạy mọi máy), rồi thử nâng lên sân khấu 3D.
 // 3D chỉ nạp khi máy có WebGL2 và URL không có ?canh=2d; nạp lười để trang chọn nơi không tải three.js.
+// Mất context một lần trong phiên thì không thử 3D lại (nhớ trong module, không lưu storage).
 import type { Canh, KieuCanh } from './canh.ts';
 
+let daMat = false;
+
+/** Sân khấu 3D đã mất WebGL context trong phiên này (trang không thử 3D lại). */
+export function daMat3D(): boolean {
+  return daMat;
+}
+
 export function muon3D(): boolean {
-  if (typeof location === 'undefined') return false;
+  if (daMat || typeof location === 'undefined') return false;
   if (new URLSearchParams(location.search).get('canh') === '2d') return false;
   try {
     return !!document.createElement('canvas').getContext('webgl2');
@@ -12,12 +20,26 @@ export function muon3D(): boolean {
   }
 }
 
-/** Dựng sân khấu 3D trong `khung`. Trả null nếu không dựng được (lúc đó trang giữ cảnh 2D). */
-export async function thu3D(khung: HTMLElement, kieu: KieuCanh): Promise<Canh | null> {
-  if (!muon3D()) return null;
+export type TuyChonThu3D = {
+  /** Bỏ lượt dựng (lượt cũ dừng ngay, không gắn canvas). */
+  signal?: AbortSignal;
+  /** Mất context sau khi đã trả Canh: trang huỷ sân khấu, dựng lại 2D. */
+  khiMat?(): void;
+};
+
+/** Dựng sân khấu 3D trong `khung`. Trả null nếu không dựng được hay bị bỏ (lúc đó trang giữ cảnh 2D). */
+export async function thu3D(khung: HTMLElement, kieu: KieuCanh, tc: TuyChonThu3D = {}): Promise<Canh | null> {
+  if (!muon3D() || tc.signal?.aborted) return null;
   try {
     const m = await import('../3d/nuoi/index.ts');
-    return await m.taoSanKhauNuoi(khung, kieu);
+    if (tc.signal?.aborted || daMat) return null;
+    return await m.taoSanKhauNuoi(khung, kieu, {
+      signal: tc.signal,
+      khiMat: () => {
+        daMat = true;
+        tc.khiMat?.();
+      },
+    });
   } catch (e) {
     console.warn('[nuôi] không dựng được 3D, dùng 2D', e);
     return null;

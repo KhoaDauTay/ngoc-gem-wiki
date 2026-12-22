@@ -1,0 +1,139 @@
+ten: Hốc đá (geode) thạch anh
+nhanh: tu-nhien
+kieuCanh: pegmatit
+thuTu: 4
+mo: []
+moTa: 'Thạch anh mọc thành lớp tinh thể bên trong hốc đá rỗng. Màu của tinh thể tuỳ lượng sắt, nhôm trong tinh thể và bức xạ tự nhiên mà nó chịu. Bức xạ trên kệ không phải một chất mà là một điều kiện tự nhiên.'
+baiDoc:
+  discriminant: da
+  value: thach-anh-tim
+giaiDoan:
+  - ten: Hốc rỗng trong đá
+    moTa: 'Ở bang Rio Grande do Sul (Brazil), hốc thạch anh tím nằm trong những lớp dung nham của một vùng phun trào bazan rộng lớn. Hốc có khi lớn đến mức người đứng vừa bên trong.'
+    vaiTro: chuan-bi
+  - ten: Tinh thể mọc, rồi lên màu
+    moTa: 'Tinh thể thạch anh dạng lăng trụ sáu cạnh, đầu nhọn hình chóp, mọc thành lớp bên trong hốc. Khi tinh thể mọc, ion sắt hoá trị ba thay chỗ một số nguyên tử silic; lúc này đá gần như không màu. Màu tím chỉ hiện khi tinh thể chịu bức xạ ion hoá; trong tự nhiên, bức xạ đến từ phóng xạ tự nhiên.'
+    vaiTro: moc
+chat:
+  - ma: si
+    ten: Silic (thạch anh)
+    kyHieu: SiO₂
+    mau: '#e8e4dc'
+    macDinh: nhieu
+  - ma: fe
+    ten: Sắt
+    kyHieu: Fe³⁺
+    mau: '#a8642c'
+    macDinh: it
+  - ma: al
+    ten: Nhôm
+    kyHieu: Al
+    mau: '#b9c0c4'
+    macDinh: khong
+  - ma: buc-xa
+    ten: Bức xạ tự nhiên (điều kiện, không phải chất)
+    mau: '#d8c34a'
+    macDinh: it
+ketQua:
+  - ten: Không có gì kết tinh
+    mau: '#e6e2d8'
+    dang: khong
+    dieuKien:
+      - chat: si
+        nac: khong
+    giaiThich: 'Thạch anh là silic điôxit (SiO₂). Không có silic thì không có thạch anh mọc trên thành hốc.'
+    bai:
+      discriminant: da
+      value: thach-anh-tim
+  - ten: Thạch anh ám khói
+    mau: '#6b5a58'
+    dang: lang-tru-chop
+    dieuKien:
+      - chat: si
+        nac: co
+      - chat: fe
+        nac: co
+      - chat: al
+        nac: nhieu
+      - chat: buc-xa
+        nac: co
+    giaiThich: 'Thạch anh tím cần ít nhôm: nhiều nhôm thì đá ám khói, như thạch anh khói.'
+    bai:
+      discriminant: da
+      value: thach-anh-tim
+  - ten: Thạch anh tím
+    da: thach-anh-tim
+    mau: '#7b4fa0'
+    dang: lang-tru-chop
+    dieuKien:
+      - chat: si
+        nac: co
+      - chat: fe
+        nac: co
+      - chat: buc-xa
+        nac: co
+    giaiThich: 'Màu tím đến từ một lượng rất nhỏ sắt, khoảng 0,01–0,05% khối lượng. Khi tinh thể mọc, sắt hoá trị ba thay chỗ một số nguyên tử silic; bức xạ ion hoá biến chỗ sắt ấy thành tâm màu tím. Đá phải ít nhôm và không bị nóng quá 400–500 °C.'
+    dauHieu:
+      - Dải màu góc cạnh, tím đậm nhạt xen nhau theo mặt tinh thể
+      - Song tinh Brazil, hình xoắn Airy bốn nhánh dưới kính phân cực
+    bai:
+      discriminant: da
+      value: thach-anh-tim
+  - ten: Thạch anh khói
+    mau: '#6e5a48'
+    dang: lang-tru-chop
+    dieuKien:
+      - chat: si
+        nac: co
+      - chat: fe
+        nac: khong
+      - chat: al
+        nac: co
+      - chat: buc-xa
+        nac: co
+    giaiThich: 'Mọi tinh thể thạch anh khói đều có một ít nhôm thay chỗ silic. Riêng nhôm chưa đủ tạo màu: phóng xạ tự nhiên bứt một electron khỏi nguyên tử oxy cạnh ion nhôm, và khuyết tật đó cho màu khói. Bức xạ mạnh và nhiều nhôm có thể làm thạch anh đen hẳn.'
+    bai:
+      discriminant: da
+      value: thach-anh-khoi
+  - ten: Thạch anh gần như không màu (chứa sắt, chưa chịu bức xạ)
+    mau: '#e9e6ee'
+    dang: lang-tru-chop
+    dieuKien:
+      - chat: si
+        nac: co
+      - chat: fe
+        nac: co
+      - chat: buc-xa
+        nac: khong
+    giaiThich: 'Khi tinh thể mọc, sắt hoá trị ba thay chỗ một số nguyên tử silic, nhưng lúc này đá gần như không màu. Màu tím chỉ hiện khi tinh thể chịu bức xạ ion hoá.'
+    bai:
+      discriminant: da
+      value: thach-anh-tim
+  - ten: Thạch anh chưa có màu khói (chứa nhôm, chưa chịu bức xạ)
+    mau: '#ecebe8'
+    dang: lang-tru-chop
+    dieuKien:
+      - chat: si
+        nac: co
+      - chat: fe
+        nac: khong
+      - chat: al
+        nac: co
+      - chat: buc-xa
+        nac: khong
+    giaiThich: 'Riêng nhôm chưa đủ tạo màu khói: tinh thể còn phải bị chiếu xạ.'
+    bai:
+      discriminant: da
+      value: thach-anh-khoi
+nguon:
+  - sach: The Anahí Ametrine Mine, Bolivia – Gems & Gemology 30(1), 1994
+    tacGia: Vasconcelos P.M., Wenk H.-R., Rossman G.R.
+    trang: '20–22'
+  - sach: Russian Synthetic Ametrine – Gems & Gemology 35(2), 1999
+    tacGia: Balitsky V.S., Lu T., Rossman G.R., Makhina I.B., Mar'in A.A., Shigley J.E., Elen S., Dorogovin B.A.
+    trang: '122–123'
+  - sach: GIA Gem Encyclopedia – Amethyst (gia.edu/amethyst)
+    tacGia: Gemological Institute of America
+  - sach: 'An Update on Color in Gems. Part 2: Colors Involving Multiple Atoms and Color Centers – Gems & Gemology 24(1), 1988'
+    tacGia: Fritsch E., Rossman G.R.
+    trang: '3–15'
