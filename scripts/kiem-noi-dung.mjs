@@ -550,7 +550,9 @@ for (const f of dsFile('moi-truong-nuoi', '.yaml')) {
       if (!existsSync(fKhac)) baoLoi(f, dongGiaTri(chu, String(k.moiTruongKhac)), `ketQua[${i}] "${k?.ten}": môi trường "${k.moiTruongKhac}" không có.`);
       else if (k.da) {
         // Link "Xem ở …" phải dẫn tới nơi đá này thật sự mọc (kết quả cùng da, không khongMoc).
-        const khac = docYaml(fKhac).du;
+        // Đọc thẳng, không qua docYaml: file kia tự được kiểm riêng, khỏi báo lỗi YAML hai lần.
+        let khac = null;
+        try { khac = parse(readFileSync(fKhac, 'utf8')); } catch { /* lỗi YAML báo ở lượt của chính file đó */ }
         if (!mang(khac?.ketQua).some((x) => x?.da === k.da && !x?.khongMoc))
           baoCanhBao(f, dongGiaTri(chu, String(k.moiTruongKhac)), `ketQua[${i}] "${k?.ten}": moiTruongKhac "${k.moiTruongKhac}" không có kết quả ${k.da} mọc được; link "Xem ở …" dẫn tới nơi không ra đá này.`, 'bàn nuôi moiTruongKhac');
       }

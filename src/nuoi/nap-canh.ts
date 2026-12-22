@@ -4,6 +4,7 @@
 import type { Canh, KieuCanh, TrangThaiCanh } from './canh.ts';
 
 let daMat = false;
+let coWebgl2: boolean | null = null;
 
 /** Sân khấu 3D đã mất WebGL context trong phiên này (trang không thử 3D lại). */
 export function daMat3D(): boolean {
@@ -13,11 +14,17 @@ export function daMat3D(): boolean {
 export function muon3D(): boolean {
   if (daMat || typeof location === 'undefined') return false;
   if (new URLSearchParams(location.search).get('canh') === '2d') return false;
-  try {
-    return !!document.createElement('canvas').getContext('webgl2');
-  } catch {
-    return false;
+  // Thử WebGL2 một lần mỗi phiên: mỗi lần thử tạo một context, không nên lặp.
+  if (coWebgl2 === null) {
+    try {
+      const c = document.createElement('canvas').getContext('webgl2');
+      coWebgl2 = !!c;
+      c?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {
+      coWebgl2 = false;
+    }
   }
+  return coWebgl2;
 }
 
 export type TuyChonThu3D = {
