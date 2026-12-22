@@ -125,7 +125,7 @@ const dungCu: DungCuXuong = {
     let phong = PHONG_DAU;
     let mau: Mau[] = [];
     let mauChon = 'tu-nhien';
-    // ?mau=tong-hop|xu-ly (Bàn nuôi tinh thể): mở sẵn mẫu đầu tiên thuộc loại đó, chỉ lần đầu.
+    // ?mau=<id biến thể> (Bàn nuôi tinh thể) hoặc tong-hop|xu-ly: mở sẵn mẫu đó, chỉ lần đầu.
     let muonLoai = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('mau');
     let daChinhTay = false;
     let daHuy = false;
@@ -327,7 +327,7 @@ const dungCu: DungCuXuong = {
       const d = daHien();
       mau = cacMau(d, goc?.[d.slug] ?? null);
       if (muonLoai) {
-        const m = mau.find((x) => x.loai === muonLoai);
+        const m = mau.find((x) => x.id === muonLoai) ?? mau.find((x) => x.loai === muonLoai);
         if (m) mauChon = m.id;
         muonLoai = null;
       }

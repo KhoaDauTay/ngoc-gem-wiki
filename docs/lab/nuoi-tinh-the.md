@@ -87,3 +87,10 @@ Kệ: nguyên liệu thạch anh (SiO₂), nguyên liệu beryl (Be₃Al₂Si₆
 - **Màu sapphire trợ dung:** sắt + titan lấy từ câu về sapphire tự nhiên (`da/sapphire.mdoc:98`), cùng cách suy như `verneuil.yaml`. Bài chưa ghi chất tạo màu riêng của sapphire trợ dung.
 - **Schema:** không biểu diễn được "nhôm và magie cùng nấc" (tỷ lệ 1 : 1), nên spinel trợ dung là hai dòng cùng tên. Không có điều kiện ngoài chất (chiếu xạ, nhiệt độ).
 - **3D:** sân khấu 3D (mặc định khi không `?canh=2d`) vẽ pegmatit bằng khối đá có hốc như đá hoa; cảnh 3D riêng cho pegmatit, thuỷ nhiệt, trợ dung là việc của `src/3d/nuoi/`.
+
+## Vòng 3 (2026-12-22)
+
+- Khung: `vaiTro` giai đoạn, hợp đồng cảnh `src/nuoi/canh.ts`, `khongMoc`/`moiTruongKhac`, `kiem` duyệt mọi tổ hợp (`--bang-nuoi`).
+- 3D `src/3d/nuoi/` (kệ lọ, 5 bình chứa, tinh thể theo dạng), 3 môi trường mới, lối vào từ trang đá, Kho, trang mỏ, `kiem-ks` mở YAML bàn nuôi.
+- Review code (kính hiển vi mở đúng mẫu theo phương pháp, giữ cờ thử khi đổi nơi) và review khoa học (xem `decision.md`): đã sửa.
+- Vòng 4 (gợi ý): viết thêm câu có nguồn vào bài (danh sách trong `decision.md`) rồi thêm môi trường; giữ một sân khấu 3D khi đổi nơi thay vì dựng lại; huỷ sân khấu đang dựng khi đổi nơi nhanh; xem 3D trên điện thoại thật.

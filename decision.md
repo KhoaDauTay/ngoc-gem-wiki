@@ -4,6 +4,16 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-22 — Bàn nuôi tinh thể vòng 3 (chủ dự án: "làm hết, không cần duyệt")
+- **Khung:** giai đoạn có `vaiTro` (chuẩn bị, biến đổi, mọc, sau) thay cho cờ `moc`, cảnh vẽ theo vai trò nên thêm bớt giai đoạn vẫn đúng. Hợp đồng cảnh chung `src/nuoi/canh.ts` cho 2D và 3D; trang luôn dựng 2D trước rồi thử nâng lên 3D (`src/nuoi/nap-canh.ts`; `?canh=2d` hoặc máy không có WebGL2 thì giữ 2D).
+- **Kết quả hình thành nơi khác:** trường `khongMoc` (+ `moiTruongKhac`): bàn không vẽ tinh thể mọc, chỉ giải thích (vd. hồng ngọc nhiều sắt ở đá hoa, ngọc lục bảo trong hốc pegmatit).
+- **`kiem` duyệt mọi tổ hợp kệ** (3^n, tối đa 9 chất): kết quả không tổ hợp nào tới được là lỗi chặn build; `--bang-nuoi` in bảng tổ hợp cho người soát khoa học.
+- **3D:** dựng trên sân khấu Xưởng (`taoSanKhau`), kệ lọ có nhãn, 5 bình chứa, tinh thể theo dạng; chỉ vẽ liên tục khi đồng hồ chạy. PWA: trang nằm trong precache nên kéo thêm ~30 KB chunk 3D (có cả `san-khau` của Xưởng); giữ, để 3D chạy được khi mất mạng.
+- **Môi trường mới (chỉ câu đã có trong bài):** Hốc pegmatit granit (Thường Xuân, Thạch Khoán), Trợ dung, Thuỷ nhiệt. Bỏ thạch anh tím tự nhiên (bài chưa ghi chất tạo màu; chiếu xạ không phải chất trên kệ), beryl đỏ (mọc trong rhyolit), ngọc lục bảo/alexandrite trợ dung (bài chưa ghi nguyên liệu).
+- **Lối vào:** trang đá ("Xem đá này hình thành thế nào", "Xem đá này được nuôi trong phòng lab"), Kho (chip trong khung xem trước), trang mỏ (trường `mo` của môi trường). Kính hiển vi nhận `?mau=<id biến thể>` để mở đúng mẫu của phương pháp (Verneuil, trợ dung); không có mẫu khớp thì không hiện link.
+- **Review sửa:** "chút ít sắt" vẫn ra hồng ngọc ở Lục Yên (nghèo sắt ≠ không có sắt); spinel Verneuil tách theo tỷ lệ 1 : 1 và cần không sắt; bỏ Ramaura khỏi sapphire trợ dung; đồng hồ Lục Yên không còn chạy lùi tuổi; kệ phòng lab gọi "Nguyên liệu" (không chỉ Verneuil dùng bột).
+- **Cần viết thêm vào bài (có nguồn) trước khi lên bàn:** chất tạo màu thạch anh tím (`thach-anh-tim`), nguyên liệu và chất màu của ngọc lục bảo, alexandrite, sapphire tổng hợp (`phuong-phap-tong-hop-da-quy`), ngọc lục bảo ở đới phản ứng pegmatit với đá giàu crom (`da-quy-hinh-thanh-the-nao`), kiểm lại nguồn câu Ramaura ở `sapphire.mdoc`.
+
 ### 2026-12-22 — Bàn nuôi tinh thể (phòng lab hoá học), vòng 1–2
 - **Chủ dự án chốt:** tách hai nhánh Trong tự nhiên / Trong phòng lab; có đồng hồ kéo dài để xem quá trình hình thành; chỉ xem và thử, **không lưu** đá nuôi ra (không hồ sơ, không Lịch sử); làm theo vòng Req → Imple → Test → Review. Đề xuất: `docs/lab/nuoi-tinh-the-de-xuat.md`, yêu cầu từng vòng: `docs/lab/nuoi-tinh-the.md`.
 - **Agent tự quyết:**

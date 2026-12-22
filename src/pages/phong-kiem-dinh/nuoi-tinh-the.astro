@@ -5,9 +5,10 @@
 import { getCollection, getEntry } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { taoDuLieuGame } from '../../game/xuat-du-lieu';
-import { bienTheChoiDuoc, coTheLamDapAn } from '../../game/kiem-dinh';
+import { bienTheChoiDuoc, coTheLamDapAn, type DaGame } from '../../game/kiem-dinh';
 import { urlThu } from '../../game/lien-ket-url';
 import { urlXuong } from '../../xuong/khung';
+import { kieuBaoThe } from '../../game/ban';
 import { DUONG_DAN, NHANH_NUOI } from '../../lua-chon';
 import { tenHaiDong } from '../../ten-da';
 import '../../xuong/xuong.css';
@@ -17,6 +18,24 @@ async function bai(b: BaiRef): Promise<{ href: string; ten: string } | null> {
   if (!b?.value) return null;
   const e = await getEntry(b.discriminant, b.value);
   return e ? { href: `${DUONG_DAN[b.discriminant]}${b.value}/`, ten: e.data.ten as string } : null;
+}
+
+// Kính hiển vi ở nhánh lab: mở đúng mẫu tổng hợp của phương pháp đang xem (?mau=<id biến thể>), lọc theo tên biến thể.
+// Không có mẫu khớp phương pháp, có dấu vết soi được, thì không hiện link (khỏi mở mẫu của phương pháp khác).
+const TEN_PHUONG_PHAP: Partial<Record<string, RegExp>> = {
+  verneuil: /verneuil|nóng chảy|ngọn lửa/i,
+  'tro-dung': /trợ dung|flux/i,
+  'thuy-nhiet': /thuỷ nhiệt|thủy nhiệt|hydrothermal/i,
+};
+function linkMauTongHop(g: DaGame | undefined, slug: string, kieuCanh: string): string | null {
+  const re = TEN_PHUONG_PHAP[kieuCanh];
+  if (!g || !re) return null;
+  const b = (g.nguonGoc?.bienThe ?? []).find((x) => {
+    if (x.loai !== 'tong-hop' || !re.test(x.ten)) return false;
+    const dh = x.dauHieu.filter((y) => y.dungCu === 'kinhLup');
+    return dh.length > 0 && kieuBaoThe(dh.map((y) => y.chu), true).length > 0;
+  });
+  return b ? `${urlXuong('hien-vi', slug)}&mau=${encodeURIComponent(b.id)}` : null;
 }
 
 const dl = await taoDuLieuGame();
@@ -57,8 +76,7 @@ const nhung = await Promise.all(
           bai: await bai(k.bai as BaiRef),
           // Kính hiển vi: nhánh lab mở sẵn mẫu tổng hợp (?mau=tong-hop); không có mẫu tổng hợp soi được thì không hiện.
           hienVi: !d || k.khongMoc ? null
-            : m.data.nhanh === 'phong-lab'
-              ? (g?.nguonGoc?.bienThe ?? []).some((b) => b.loai === 'tong-hop' && b.dauHieu.some((x) => x.dungCu === 'kinhLup')) ? `${urlXuong('hien-vi', d.id)}&mau=tong-hop` : null
+            : m.data.nhanh === 'phong-lab' ? linkMauTongHop(g, d.id, m.data.kieuCanh)
               : urlXuong('hien-vi', d.id),
           khongMoc: k.khongMoc,
           moiTruongKhac: k.moiTruongKhac ? { slug: k.moiTruongKhac, ten: moiTruong.find((x) => x.id === k.moiTruongKhac)?.data.ten ?? k.moiTruongKhac } : null,
@@ -71,7 +89,7 @@ const nhung = await Promise.all(
 const theoNhanh = NHANH_NUOI.map((n) => ({ ...n, ds: nhung.filter((m) => m.nhanh === n.value) }));
 const MO_TA_NHANH: Record<string, string> = {
   'tu-nhien': 'Đá quý hình thành sâu trong lòng đất, qua thời gian địa chất rất dài. Xem đá mẹ có gì thì ra đá nào.',
-  'phong-lab': 'Phòng thí nghiệm làm ra đá tổng hợp nhanh hơn tự nhiên rất nhiều. Đổi bột nguyên liệu, xem ra đá nào.',
+  'phong-lab': 'Phòng thí nghiệm làm ra đá tổng hợp nhanh hơn tự nhiên rất nhiều. Đổi nguyên liệu, xem ra đá nào.',
 };
 ---
 <Base title="Bàn nuôi tinh thể — Phòng kiểm định — Ngọc" description="Xem đá quý hình thành trong tự nhiên và được nuôi trong phòng lab: đổi chất, chạy đồng hồ, xem tinh thể lớn dần.">
@@ -161,7 +179,7 @@ const MO_TA_NHANH: Record<string, string> = {
       </details>
     </div>
 
-    <p class="nt-luu-y">Đây là mô phỏng để học, chỉ tra theo những gì bài viết đã ghi. Trong tự nhiên quá trình này kéo dài theo thời gian địa chất; trong phòng thí nghiệm cần ngọn lửa oxy–hydro, nồi hấp áp suất cao và hoá chất nguy hiểm, không thể làm ở nhà. Bàn không lưu lại mẫu nào.</p>
+    <p class="nt-luu-y">Đây là mô phỏng để học, chỉ tra theo những gì bài viết đã ghi. Trong tự nhiên quá trình này kéo dài theo thời gian địa chất; trong phòng thí nghiệm cần ngọn lửa oxy–hydro, nồi bạch kim nóng chảy, nồi hấp áp suất cao và hoá chất nguy hiểm, không thể làm ở nhà. Bàn không lưu lại mẫu nào.</p>
   </div>
   <script type="application/json" id="nt-du-lieu" set:html={JSON.stringify(nhung).replace(/</g, '\\u003c')} />
 </Base>
@@ -292,7 +310,7 @@ const MO_TA_NHANH: Record<string, string> = {
 
   function veKe() {
     if (!mt) return;
-    $('[data-ke-tieu-de]').textContent = mt.nhanh === 'tu-nhien' ? 'Trong đá mẹ có' : 'Bột nguyên liệu';
+    $('[data-ke-tieu-de]').textContent = mt.nhanh === 'tu-nhien' ? 'Trong đá mẹ có' : 'Nguyên liệu';
     ke.replaceChildren();
     for (const c of mt.chat) {
       const li = document.createElement('li');
@@ -356,7 +374,7 @@ const MO_TA_NHANH: Record<string, string> = {
       k.thamDinh && k.dang !== 'khong' ? `<a href="${k.thamDinh}">Đặt lên bàn thẩm định</a>` : '',
     ].filter(Boolean).join('');
     ketNoi.innerHTML = `<h3 style="--gem:${esc(k.mau)}"><i></i>${tenDa}</h3>
-      ${mt?.nhanh === 'phong-lab' && k.da ? '<p class="nt-phu">Đá tổng hợp: cùng loại khoáng vật với đá tự nhiên, làm trong phòng thí nghiệm; tính chất có thể lệch chút ít.</p>' : ''}
+      ${mt?.nhanh === 'phong-lab' && k.dang !== 'khong' ? '<p class="nt-phu">Đá tổng hợp: cùng loại khoáng vật với đá tự nhiên, làm trong phòng thí nghiệm.</p>' : ''}
       <p>${esc(k.giaiThich)}</p>
       ${k.dauHieu.length ? `<p class="nt-phu" style="margin-top:0.5rem">Dấu vết bài ghi</p><ul>${k.dauHieu.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
       ${link ? `<p class="nt-ket-link">${link}</p>` : ''}`;
@@ -488,7 +506,12 @@ const MO_TA_NHANH: Record<string, string> = {
     if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
     const slug = a.dataset.mt ?? null;
-    history.pushState(null, '', slug ? `?mt=${slug}` : location.pathname);
+    // Giữ cờ thử (?canh=2d, ?bac=, ?debug=) khi đổi nơi.
+    const q = new URLSearchParams();
+    if (slug) q.set('mt', slug);
+    const cu = new URLSearchParams(location.search);
+    for (const k of ['canh', 'bac', 'debug']) { const v = cu.get(k); if (v) q.set(k, v); }
+    history.pushState(null, '', q.size ? `?${q}` : location.pathname);
     moMt(slug, null, null);
     window.scrollTo({ top: 0 });
     $<HTMLElement>(slug ? '[data-tieu-de-ban]' : '[data-tieu-de-chon]').focus({ preventScroll: true });

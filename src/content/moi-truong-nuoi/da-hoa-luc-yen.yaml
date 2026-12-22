@@ -14,12 +14,12 @@ giaiDoan:
     thoiGian: Proterozoi muộn – Cambri sớm
     vaiTro: chuan-bi
   - ten: Va chạm lục địa
-    moTa: 'Mảng Ấn Độ va vào mảng Á-Âu, các lớp đá bị nén và nung nóng, kết tinh lại thành đá hoa. Flo có lẽ giúp tách nhôm khỏi phần sét.'
-    thoiGian: 'Đại Tân sinh; đá hoa châu Á kết tinh lại khoảng 21–23 triệu năm trước'
+    moTa: 'Mảng Ấn Độ va vào mảng Á-Âu, các lớp đá bị nén và nung nóng, kết tinh lại thành đá hoa (có nơi khoảng 21–23 triệu năm trước). Flo có lẽ giúp tách nhôm khỏi phần sét.'
+    thoiGian: Đại Tân sinh
     vaiTro: bien-doi
   - ten: Kết tinh
     moTa: 'Nhôm kết tinh thành corundum; crom thay một phần nhôm thì cho hồng ngọc. Đá hoa quá nhiều magie thì thành spinel.'
-    thoiGian: 'Hồng ngọc kết tinh ở khoảng 620–670 °C; tuổi hồng ngọc đá hoa châu Á 40–5 triệu năm'
+    thoiGian: 'Khoảng 40–5 triệu năm trước, ở 620–670 °C (hồng ngọc đá hoa châu Á)'
     vaiTro: moc
   - ten: Xuống thung lũng karst
     moTa: 'Nước mưa hoà tan dần đá hoa. Hồng ngọc, spinel cứng và bền hơn nên ở lại, tích tụ thành sa khoáng.'
@@ -150,24 +150,6 @@ ketQua:
     bai:
       discriminant: da
       value: spinel
-  - ten: Hồng ngọc
-    da: hong-ngoc
-    mau: '#d0213f'
-    dang: tam-luc-giac
-    dieuKien:
-      - chat: al
-        nac: co
-      - chat: cr
-        nac: co
-      - chat: fe
-        nac: khong
-    giaiThich: 'Màu đỏ đến từ crom thay một phần nhôm trong tinh thể; crom càng nhiều, màu càng đậm. Đá hoa nghèo sắt nên hồng ngọc đỏ tươi, phát quang mạnh.'
-    dauHieu:
-      - Phát quang đỏ mạnh dưới tia cực tím
-      - 'Bao thể rắn như anhydrit, scapolit natri: dấu vết của lớp muối trong đá gốc'
-    bai:
-      discriminant: da
-      value: hong-ngoc
   - ten: Hồng ngọc đỏ sẫm (nhiều sắt)
     da: hong-ngoc
     mau: '#8e1f33'
@@ -179,10 +161,28 @@ ketQua:
       - chat: cr
         nac: co
       - chat: fe
-        nac: co
-    giaiThich: 'Đá hoa Lục Yên nghèo sắt nên bài chưa ghi hồng ngọc nhiều sắt ở đây. Hồng ngọc nhiều sắt, đỏ sẫm của Yên Bái nằm trong gneis ở Tân Hương – Trúc Lâu, thường chỉ đạt chất lượng cabochon; sắt làm phát quang yếu đi.'
+        nac: nhieu
+    giaiThich: 'Đá hoa Lục Yên nghèo sắt. Hồng ngọc nhiều sắt, đỏ sẫm của Yên Bái nằm trong gneis ở Tân Hương – Trúc Lâu, thường chỉ đạt chất lượng cabochon; sắt làm phát quang yếu đi.'
     dauHieu:
       - Phát quang đỏ yếu hơn
+    bai:
+      discriminant: da
+      value: hong-ngoc
+  - ten: Hồng ngọc
+    da: hong-ngoc
+    mau: '#d0213f'
+    dang: tam-luc-giac
+    dieuKien:
+      - chat: al
+        nac: co
+      - chat: cr
+        nac: co
+      - chat: co
+        nac: khong
+    giaiThich: 'Màu đỏ đến từ crom thay một phần nhôm trong tinh thể; crom càng nhiều, màu càng đậm. Đá hoa nghèo sắt nên hồng ngọc đỏ tươi, phát quang mạnh.'
+    dauHieu:
+      - Phát quang đỏ mạnh dưới tia cực tím
+      - 'Bao thể rắn như anhydrit, scapolit natri: dấu vết của lớp muối trong đá gốc'
     bai:
       discriminant: da
       value: hong-ngoc
@@ -199,7 +199,7 @@ ketQua:
         nac: co
       - chat: ti
         nac: co
-    giaiThich: 'Xanh lam của sapphire do sắt và titan cùng có mặt; chỉ vài phần trăm của một phần trăm hai nguyên tố này đã đủ tạo màu. Đá hoa nghèo sắt, nên sa khoáng Lục Yên có cho corundum xanh lam nhưng ít; bãi Bãi Chuối từng cho một ít sapphire xanh.'
+    giaiThich: 'Xanh lam của sapphire do sắt và titan cùng có mặt; chỉ vài phần trăm của một phần trăm hai nguyên tố này đã đủ tạo màu. Sa khoáng Lục Yên có cả corundum xanh lam; bãi sa khoáng Bãi Chuối từng cho một ít sapphire xanh.'
     bai:
       discriminant: da
       value: sapphire

@@ -77,7 +77,8 @@ const chon = (slug: string, them: string) => {
 
 test('đá hoa Lục Yên: các ca bài đã ghi', () => {
   assert.equal(chon('da-hoa-luc-yen', 'al2,cr1'), 'Hồng ngọc');
-  assert.equal(chon('da-hoa-luc-yen', 'al2,cr1,fe1'), 'Hồng ngọc đỏ sẫm (nhiều sắt)');
+  assert.equal(chon('da-hoa-luc-yen', 'al2,cr1,fe1'), 'Hồng ngọc', 'đá hoa nghèo sắt, không phải không có sắt');
+  assert.equal(chon('da-hoa-luc-yen', 'al2,cr1,fe2'), 'Hồng ngọc đỏ sẫm (nhiều sắt)');
   assert.equal(chon('da-hoa-luc-yen', 'al2,cr1,mg1'), 'Hồng ngọc', 'chút ít magie vẫn ra corundum');
   assert.equal(chon('da-hoa-luc-yen', 'al2,cr1,mg2'), 'Spinel đỏ');
   assert.equal(chon('da-hoa-luc-yen', 'al2,cr1,mg2,fe1'), 'Spinel cam đến tía');

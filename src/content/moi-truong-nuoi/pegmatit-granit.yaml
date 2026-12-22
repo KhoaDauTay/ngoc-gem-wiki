@@ -14,7 +14,7 @@ giaiDoan:
     moTa: 'Pegmatit là đá magma: phần dung dịch còn lại khi magma granit đông cứng.'
     vaiTro: chuan-bi
   - ten: Mạch xâm nhập
-    moTa: 'Pegmatit xâm nhập thành mạch, thấu kính cắt qua đá xung quanh. Ở Thường Xuân (Thanh Hoá), mạch dày từ 10–30 cm đến 4–5 m.'
+    moTa: 'Pegmatit xâm nhập thành mạch, thấu kính cắt qua đá xung quanh. Ở Thường Xuân (Thanh Hoá), mạch dày từ 10–30 cm đến 4–5 m; ở Thạch Khoán (Phú Thọ), thân pegmatit dạng mạch, thấu kính hoặc túi.'
     vaiTro: bien-doi
   - ten: Mọc trong hốc miarolit
     moTa: 'Hốc miarolit là lỗ trống còn lại khi pegmatit kết tinh. Trong hốc, tinh thể có chỗ để lớn thành khối to; thạch anh, fenspat mọc cùng beryl.'
@@ -52,7 +52,7 @@ ketQua:
     dieuKien:
       - chat: cr
         nac: co
-    giaiThich: 'Màu lục của ngọc lục bảo do crom, nhưng bài chưa ghi ngọc lục bảo trong hốc pegmatit. Ngọc lục bảo Colombia kết tinh từ nước nóng rất mặn rút berili, crom và vanadi từ đá phiến sét; ở Zambia hay Áo, nó hình thành trong đá phiến, ở đới phản ứng giữa hai loại đá. Việt Nam chưa ghi nhận mỏ ngọc lục bảo thương mại.'
+    giaiThich: 'Màu lục của ngọc lục bảo do crom, nhưng ngọc lục bảo không kết tinh trong hốc pegmatit như aquamarine. Ngọc lục bảo Colombia kết tinh từ nước nóng rất mặn rút berili, crom và vanadi từ đá phiến sét; ở Zambia hay Áo, nó hình thành trong đá phiến, ở đới phản ứng giữa hai loại đá. Việt Nam chưa ghi nhận mỏ ngọc lục bảo thương mại.'
     bai:
       discriminant: chuDe
       value: da-quy-hinh-thanh-the-nao

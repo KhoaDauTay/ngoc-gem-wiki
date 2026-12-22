@@ -82,5 +82,5 @@ export function moiTruongCuaMo<T extends MoiTruongVao>(ds: readonly T[], mo: str
 
 /** Chữ nút theo nhánh. */
 export function chuNutNuoi(nhanh: string): string {
-  return nhanh === 'phong-lab' ? 'Xem đá này được nuôi trong phòng lab' : 'Xem đá này hình thành';
+  return nhanh === 'phong-lab' ? 'Xem đá này được nuôi trong phòng lab' : 'Xem đá này hình thành thế nào';
 }
