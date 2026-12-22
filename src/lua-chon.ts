@@ -116,7 +116,7 @@ export const VAI_GIAI_DOAN = [
 ] as const;
 // Dạng tinh thể vẽ trên bàn: minh hoạ dạng quen, không phải hình đo thật.
 export const DANG_NUOI = [
-  { label: 'Tấm lục giác (hồng ngọc)', value: 'tam-luc-giac' },
+  { label: 'Tấm lục giác (hồng ngọc; song tinh giả lục giác của alexandrite)', value: 'tam-luc-giac' },
   { label: 'Thùng lục giác (sapphire)', value: 'thung-luc-giac' },
   { label: 'Bát diện (spinel)', value: 'bat-dien' },
   { label: 'Khối boule (Verneuil)', value: 'boule' },

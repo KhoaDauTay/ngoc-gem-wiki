@@ -143,7 +143,7 @@ test('vòng 4: hốc thạch anh, đới phản ứng, trợ dung có berili', (
   assert.equal(chon('hoc-thach-anh', 'si2,fe1,al2,buc-xa1'), 'Thạch anh ám khói');
   assert.equal(chon('hoc-thach-anh', 'si2,buc-xa1'), null);
   assert.equal(chon('doi-phan-ung', 'be1,cr1'), 'Ngọc lục bảo');
-  assert.equal(chon('doi-phan-ung', 'be2'), null, 'có berili mà không crom: bài chưa ghi');
+  assert.equal(chon('doi-phan-ung', 'be2'), 'Không thành ngọc lục bảo');
   assert.equal(chon('tro-dung', 'al2,be1,si1,cr1'), 'Ngọc lục bảo tổng hợp (trợ dung)');
   assert.equal(chon('tro-dung', 'al2,be1,cr1'), 'Alexandrite tổng hợp (trợ dung)');
   assert.equal(chon('tro-dung', 'al2,cr1'), 'Hồng ngọc tổng hợp (trợ dung)');

@@ -9,7 +9,7 @@ baiDoc:
   value: thach-anh-tim
 giaiDoan:
   - ten: Hốc rỗng trong đá
-    moTa: 'Ở bang Rio Grande do Sul (Brazil), hốc thạch anh tím nằm trong những lớp dung nham của một vùng phun trào bazan rộng lớn. Hốc có khi lớn đến mức người đứng vừa bên trong.'
+    moTa: 'Ở bang Rio Grande do Sul (Brazil), hốc thạch anh tím nằm trong dung nham đã đông thành bazan: có lẽ là những túi khí bị giữ lại khi dung nham nguội. Hốc thường nhỏ hơn 1 m, có hốc hơn 3 m.'
     vaiTro: chuan-bi
   - ten: Tinh thể mọc, rồi lên màu
     moTa: 'Tinh thể thạch anh dạng lăng trụ sáu cạnh, đầu nhọn hình chóp, mọc thành lớp bên trong hốc. Khi tinh thể mọc, ion sắt hoá trị ba thay chỗ một số nguyên tử silic; lúc này đá gần như không màu. Màu tím chỉ hiện khi tinh thể chịu bức xạ ion hoá; trong tự nhiên, bức xạ đến từ phóng xạ tự nhiên.'
@@ -126,6 +126,9 @@ ketQua:
       discriminant: da
       value: thach-anh-khoi
 nguon:
+  - sach: Amethyst Mining in Brazil – Gems & Gemology 24(4), 1988
+    tacGia: Epstein D.S.
+    trang: '222–223'
   - sach: The Anahí Ametrine Mine, Bolivia – Gems & Gemology 30(1), 1994
     tacGia: Vasconcelos P.M., Wenk H.-R., Rossman G.R.
     trang: '20–22'
