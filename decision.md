@@ -4,6 +4,11 @@ AI tự quyết những lựa chọn thường ngày trên dự án Ngọc và g
 
 ## Nhật ký
 
+### 2026-12-22 — Bàn nuôi: chọn hoá chất bằng lọ (chủ dự án: "nhiều nút phải bấm quá")
+- Hai agent UI/UX và Product Design soát, cùng khuyên: một nút hình lọ mỗi chất, bấm xoay vòng nấc; lọ 3D bấm được như lối tắt (không làm kéo lọ vào bình, không dùng vuốt: đụng cuộn trang). Bàn 7 chất còn 7 nút thay 21.
+- Số nấc tự suy từ dữ liệu: chất có điều kiện "chút ít"/"nhiều" thì 3 nấc, còn lại bật/tắt; designer không phải khai thêm. URL `them=` giữ định dạng cũ.
+- Đổi nấc thì chờ 800ms không bấm mới mọc lại; "Đặt sẵn" (sinh tự động, chỉ nói nấc, không lộ tên đá) đưa lên trên kệ, test bảo đảm mọi kết quả tới được bằng một lần bấm.
+
 ### 2026-12-22 — Bàn nuôi tinh thể vòng 4: viết câu có nguồn trước, rồi mới lên bàn
 - **Bài bổ sung (đã đọc toàn văn nguồn):** thạch anh tím (sắt + bức xạ ion hoá; ít nhôm; không quá 400–500 °C; hốc trong bazan ở Rio Grande do Sul) theo Balitsky 1999, Vasconcelos 1994, Epstein 1988; ngọc lục bảo ở đới phản ứng (Giuliani & Groat 2019); ngọc lục bảo, alexandrite, sapphire lam trợ dung (Schmetzer 2016, Schmetzer 1996, Kane 1982, Saeseaw 2020). Bỏ Ramaura khỏi sapphire (Ramaura chỉ làm hồng ngọc). Câu "thạch anh tím kết tinh muộn quanh lõi pegmatit" bị bỏ vì không nguồn nào đỡ.
 - **Môi trường mới:** Hốc thạch anh (ô "Bức xạ tự nhiên" ghi rõ là điều kiện, không phải chất; không có kệ "nhiệt sau khi mọc" vì nguồn ghi màu citrine tự nhiên chưa được nghiên cứu), Pegmatit gặp đá giàu crom. Trợ dung thêm berili, silic. Hai kiểu cảnh mới `hoc-bazan`, `doi-phan-ung` (2D và 3D) cho khớp chữ.

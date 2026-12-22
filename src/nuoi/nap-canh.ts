@@ -34,6 +34,8 @@ export type TuyChonThu3D = {
   khiMat?(): void;
   /** Trạng thái trang hiện giờ (nơi đang mở và trạng thái cảnh): sân khấu áp nó trước khi hiện, để không lộ cảnh trống. */
   layTrangThai?(): { kieu: KieuCanh; s: TrangThaiCanh } | null;
+  /** Chạm một lọ trên kệ 3D (mã chất, toạ độ client chỗ chạm): trang đổi nấc như bấm nút lọ. */
+  khiBamLo?(ma: string, diem?: { x: number; y: number }): void;
 };
 
 /** Dựng sân khấu 3D trong `khung`. Trả null nếu không dựng được hay bị bỏ (lúc đó trang giữ cảnh 2D). */
@@ -45,6 +47,7 @@ export async function thu3D(khung: HTMLElement, kieu: KieuCanh, tc: TuyChonThu3D
     return await m.taoSanKhauNuoi(khung, kieu, {
       signal: tc.signal,
       layTrangThai: tc.layTrangThai,
+      khiBamLo: tc.khiBamLo,
       khiMat: () => {
         daMat = true;
         tc.khiMat?.();

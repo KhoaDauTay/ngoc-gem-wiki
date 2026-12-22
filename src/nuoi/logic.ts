@@ -46,6 +46,113 @@ export function nacKe(n: Nac): Nac {
   return MUC_NAC[(SO_NAC[n] + 1) % MUC_NAC.length];
 }
 
+// ---------- Nấc của từng chất (suy từ bảng kết quả) ----------
+type CoDieuKien = { dieuKien?: readonly { chat: string; nac: DieuKienNac }[] | null };
+
+/** Nấc "có" của chất hai nấc: nấc mặc định nếu mặc định có chất, không thì "chút ít". */
+export function nacCo(c: Pick<ChatNuoi, 'macDinh'>): Nac {
+  return c.macDinh !== 'khong' ? c.macDinh : 'it';
+}
+
+/**
+ * Các nấc chọn được của mỗi chất: chất nào có điều kiện "chút ít" hay "nhiều" ở một kết quả thì ba nấc
+ * (không, chút ít, nhiều); còn lại hai nấc (không, có), nấc "có" theo nacCo.
+ */
+export function nacCuaChat(chat: readonly ChatNuoi[], ketQua: readonly CoDieuKien[]): Record<string, readonly Nac[]> {
+  const ba = new Set<string>();
+  for (const k of ketQua) for (const d of k.dieuKien ?? []) if (d.nac === 'it' || d.nac === 'nhieu') ba.add(d.chat);
+  return Object.fromEntries(chat.map((c) => [c.ma, ba.has(c.ma) ? MUC_NAC : (['khong', nacCo(c)] as const)]));
+}
+
+/** Vị trí của nấc trong danh sách nấc; nấc lạ (từ URL cũ, chất hai nấc) coi như nấc "có" trên cùng. */
+function viTriNac(n: Nac, ds: readonly Nac[]): number {
+  const i = ds.indexOf(n);
+  if (i >= 0) return i;
+  return n === 'khong' ? 0 : ds.length - 1;
+}
+
+/** Bấm vào lọ: xoay vòng nấc (không → chút ít → nhiều → không; hai nấc: không ↔ có). */
+export function nacXoay(n: Nac, ds: readonly Nac[]): Nac {
+  if (!ds.length) return n;
+  if (!ds.includes(n)) return n === 'khong' ? ds[Math.min(1, ds.length - 1)] : 'khong';
+  return ds[(ds.indexOf(n) + 1) % ds.length];
+}
+
+/** Phím mũi tên: tăng (+1) hay giảm (-1) một nấc, dừng ở hai đầu. Nấc lạ giữ nguyên khi tăng. */
+export function nacBuoc(n: Nac, ds: readonly Nac[], huong: 1 | -1): Nac {
+  if (!ds.length) return n;
+  const i = viTriNac(n, ds);
+  const j = Math.min(ds.length - 1, Math.max(0, i + huong));
+  return j === i ? n : ds[j];
+}
+
+/** Một cách đặt sẵn kệ: nấc từng chất, và chỉ số kết quả (trong bảng) mà cách đặt này cho ra. */
+export type DatSan = { ketQua: number; nac: Record<string, Nac> };
+
+/**
+ * Mỗi kết quả bài ghi một cách đặt sẵn chọn ra đúng kết quả đó (cái đầu khớp thắng, nên không chỉ đặt theo điều kiện
+ * của nó). Duyệt mọi tổ hợp nấc chọn được, lấy tổ hợp gần cách đặt "ngây thơ" nhất: chất có điều kiện thì theo điều kiện
+ * ("có" = chút ít, hay nấc "có" của chất hai nấc), chất khác thì không có. Kết quả không tới được thì bỏ (test bắt).
+ */
+export function cacDatSan(chat: readonly ChatNuoi[], ketQua: readonly CoDieuKien[]): DatSan[] {
+  const nacDs = nacCuaChat(chat, ketQua);
+  const bang = ketQua.map((k) => ({ dieuKien: [...(k.dieuKien ?? [])] }));
+  const ra: DatSan[] = [];
+  bang.forEach((k, i) => {
+    const ngay: Record<string, Nac> = Object.fromEntries(chat.map((c) => [c.ma, 'khong' as Nac]));
+    for (const d of k.dieuKien) {
+      const c = chat.find((x) => x.ma === d.chat);
+      if (c) ngay[d.chat] = d.nac === 'co' ? nacCo(c) : d.nac;
+    }
+    // Mỗi chất chỉ thử các nấc hợp điều kiện của chính kết quả này, nấc "ngây thơ" trước.
+    const thu = chat.map((c) => {
+      const dk = k.dieuKien.filter((d) => d.chat === c.ma);
+      const hop = (nacDs[c.ma] ?? MUC_NAC).filter((n) => dk.every((d) => khopNac(d.nac, n)));
+      return [ngay[c.ma], ...hop.filter((n) => n !== ngay[c.ma])];
+    });
+    const tot: { nac: Record<string, Nac> | null; diem: number } = { nac: null, diem: Infinity };
+    const dang: Record<string, Nac> = {};
+    const duyet = (j: number, diem: number) => {
+      if (diem >= tot.diem) return;
+      if (j === chat.length) {
+        if (chonKetQua(bang, dang) === k) { tot.nac = { ...dang }; tot.diem = diem; }
+        return;
+      }
+      for (const n of thu[j]) {
+        dang[chat[j].ma] = n;
+        duyet(j + 1, diem + (n === ngay[chat[j].ma] ? 0 : 1));
+      }
+    };
+    duyet(0, 0);
+    if (tot.nac) ra.push({ ketQua: i, nac: tot.nac });
+  });
+  return ra;
+}
+
+/**
+ * Lời của một cách đặt sẵn: chỉ nói nấc từng chất, không nói ra đá gì. Chất ba nấc nói nấc, chất hai nấc gom thành
+ * một cụm "có …": "Magie nhiều; có nhôm, crom".
+ */
+export function loiDatSan(nac: Readonly<Record<string, Nac>>, chat: readonly ChatNuoi[], nacDs: Readonly<Record<string, readonly Nac[]>>): string {
+  const ba: string[] = [];
+  const hai: string[] = [];
+  for (const c of chat) {
+    const n = nac[c.ma] ?? 'khong';
+    if (n === 'khong') continue;
+    const ten = c.ten.replace(/\s*\(.*\)$/, '').toLocaleLowerCase('vi');
+    if ((nacDs[c.ma]?.length ?? 3) < 3) hai.push(ten);
+    else ba.push(`${ten} ${TEN_NAC[n].toLocaleLowerCase('vi')}`);
+  }
+  const chu = [ba.join(', '), hai.length ? `có ${hai.join(', ')}` : ''].filter(Boolean).join('; ');
+  return chu ? chu.charAt(0).toLocaleUpperCase('vi') + chu.slice(1) : 'Bỏ hết các chất';
+}
+
+/** Chữ nấc hiện trên lọ: ba nấc theo TEN_NAC, hai nấc "Có" / "Không có". */
+export function tenNacLo(n: Nac, ds: readonly Nac[]): string {
+  if (ds.length < 3) return n === 'khong' ? TEN_NAC.khong : 'Có';
+  return TEN_NAC[n];
+}
+
 // ---------- Đồng hồ ----------
 /** Mỗi giai đoạn chiếm một phần bằng nhau của thanh thời gian t ∈ [0, 1]. */
 export function giaiDoanTai(t: number, n: number): { i: number; trong: number } {

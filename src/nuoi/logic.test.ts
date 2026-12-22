@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import {
-  buocDongHo, chonKetQua, docT, trangThaiTai, docThem, doLon, giaiDoanTai, khopNac, nacKe, nacMacDinh, vietThem,
+  buocDongHo, cacDatSan, chonKetQua, docT, trangThaiTai, docThem, doLon, giaiDoanTai, khopNac, loiDatSan, nacBuoc, nacCo,
+  nacCuaChat, nacKe, nacMacDinh, nacXoay, tenNacLo, vietThem,
   type ChatNuoi, type KetQuaNuoi, type Nac,
 } from './logic.ts';
 
@@ -153,4 +154,60 @@ test('vòng 4: hốc thạch anh, đới phản ứng, trợ dung có berili', (
   assert.equal(chon('tro-dung', 'al2,be1,cr1'), 'Alexandrite tổng hợp (trợ dung)');
   assert.equal(chon('tro-dung', 'al2,cr1'), 'Hồng ngọc tổng hợp (trợ dung)');
   assert.equal(chon('tro-dung', 'al2,be1,fe1,ti1'), null);
+});
+
+test('số nấc suy từ điều kiện: "chút ít"/"nhiều" thì ba nấc, còn lại hai nấc', () => {
+  const kq = [
+    { dieuKien: [{ chat: 'al', nac: 'nhieu' as const }, { chat: 'cr', nac: 'co' as const }] },
+    { dieuKien: [{ chat: 'mg', nac: 'khong' as const }] },
+  ];
+  const ds = nacCuaChat(CHAT, kq);
+  assert.deepEqual(ds.al, ['khong', 'it', 'nhieu']);
+  assert.deepEqual(ds.cr, ['khong', 'it'], 'cr chỉ có điều kiện "có": hai nấc, "có" = mặc định chút ít');
+  assert.deepEqual(ds.mg, ['khong', 'it'], 'mặc định không có: nấc "có" là chút ít');
+  assert.equal(nacCo({ macDinh: 'nhieu' }), 'nhieu');
+  assert.equal(nacCo({ macDinh: 'khong' }), 'it');
+  assert.equal(tenNacLo('it', ds.cr), 'Có');
+  assert.equal(tenNacLo('khong', ds.cr), 'Không có');
+  assert.equal(tenNacLo('it', ds.al), 'Chút ít');
+});
+
+test('xoay vòng và phím mũi tên: dừng ở hai đầu, nấc lạ trên chất hai nấc giữ để luật vẫn khớp', () => {
+  const ba = ['khong', 'it', 'nhieu'] as const;
+  const hai = ['khong', 'it'] as const;
+  assert.equal(nacXoay('khong', ba), 'it');
+  assert.equal(nacXoay('nhieu', ba), 'khong');
+  assert.equal(nacXoay('it', hai), 'khong');
+  assert.equal(nacXoay('khong', hai), 'it');
+  assert.equal(nacXoay('nhieu', hai), 'khong', 'nấc lạ: bấm là bỏ');
+  assert.equal(nacBuoc('nhieu', ba, 1), 'nhieu');
+  assert.equal(nacBuoc('khong', ba, -1), 'khong');
+  assert.equal(nacBuoc('it', ba, 1), 'nhieu');
+  assert.equal(nacBuoc('it', ba, -1), 'khong');
+  assert.equal(nacBuoc('nhieu', hai, 1), 'nhieu', 'nấc lạ: tăng thì giữ');
+  assert.equal(nacBuoc('nhieu', hai, -1), 'khong');
+  assert.equal(nacBuoc('khong', hai, 1), 'it');
+  // URL cũ vẫn mở: nấc lạ đọc nguyên.
+  assert.deepEqual(docThem('cr2', CHAT).cr, 'nhieu');
+});
+
+test('đặt sẵn: mỗi kết quả bài ghi tới được bằng một lần bấm, lời không nói tên đá', () => {
+  for (const [slug, f] of Object.entries(FILE)) {
+    const kq = f.ketQua.map((k) => ({ ...k, dieuKien: k.dieuKien ?? [] }));
+    const nacDs = nacCuaChat(f.chat, kq);
+    const ds = cacDatSan(f.chat, kq);
+    const khoa = new Set<string>();
+    kq.forEach((k, i) => {
+      const d = ds.find((x) => x.ketQua === i);
+      assert.ok(d, `${slug}: kết quả "${k.ten}" không có cách đặt sẵn nào chọn ra nó`);
+      assert.equal(chonKetQua(kq, d.nac), k, `${slug}: đặt sẵn của "${k.ten}" chọn nhầm`);
+      // Qua URL vẫn giữ đúng kết quả.
+      assert.equal(chonKetQua(kq, docThem(vietThem(d.nac, f.chat), f.chat)), k, `${slug}: "${k.ten}" qua URL`);
+      for (const c of f.chat) assert.ok(nacDs[c.ma].includes(d.nac[c.ma]), `${slug}: "${k.ten}" đặt ${c.ma} ở nấc không chọn được`);
+      khoa.add(vietThem(d.nac, f.chat));
+      const loi = loiDatSan(d.nac, f.chat, nacDs);
+      assert.ok(!loi.includes(k.ten), `${slug}: lời đặt sẵn lộ tên "${k.ten}"`);
+    });
+    assert.equal(khoa.size, kq.length, `${slug}: hai kết quả trùng một cách đặt`);
+  }
 });

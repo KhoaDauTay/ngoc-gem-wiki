@@ -123,6 +123,8 @@ const MO_TA_NHANH: Record<string, string> = {
         <div class="xg-cot-trai">
           <div class="nt-nhin" role="img" aria-labelledby="nt-thay" data-nhin>
             <svg class="nt-svg" data-canh aria-hidden="true"></svg>
+            <p class="nt-noi" aria-hidden="true" data-noi hidden></p>
+            <p class="nt-doi-chu" aria-hidden="true" data-doi-chu hidden></p>
           </div>
           <p class="xg-thay" id="nt-thay" data-thay aria-live="polite"></p>
 
@@ -158,6 +160,11 @@ const MO_TA_NHANH: Record<string, string> = {
         <div class="xg-cot-phai">
           <section class="nt-ke" aria-labelledby="nt-ke-tieu-de">
             <h2 id="nt-ke-tieu-de" data-ke-tieu-de>Kệ chất</h2>
+            <div class="nt-dat" role="group" aria-labelledby="nt-dat-tieu-de">
+              <h3 id="nt-dat-tieu-de">Đặt sẵn</h3>
+              <div class="nt-dat-ds" data-nen-thu></div>
+            </div>
+            <p class="nt-ke-huong" data-ke-huong>Bấm vào lọ để đổi lượng chất.</p>
             <ul class="nt-chat-ds" role="list" data-ke></ul>
           </section>
 
@@ -172,11 +179,6 @@ const MO_TA_NHANH: Record<string, string> = {
           </details>
         </div>
       </div>
-
-      <details class="xg-nen-thu">
-        <summary>Điều nên thử</summary>
-        <ul data-nen-thu></ul>
-      </details>
     </div>
 
     <p class="nt-luu-y">Đây là mô phỏng để học, chỉ tra theo những gì bài viết đã ghi. Trong tự nhiên quá trình này kéo dài theo thời gian địa chất; trong phòng thí nghiệm cần ngọn lửa oxy–hydro, nồi bạch kim nóng chảy, nồi hấp áp suất cao và hoá chất nguy hiểm, không thể làm ở nhà. Bàn không lưu lại mẫu nào.</p>
@@ -210,13 +212,44 @@ const MO_TA_NHANH: Record<string, string> = {
   .nt-toc { display: inline-flex; gap: 0.25rem; }
   .nt-tua { grid-column: 1 / -1; display: grid; gap: 0.2rem; font-size: 0.88rem; color: var(--phu); }
   .nt-tua input { width: 100%; min-height: 44px; accent-color: var(--lien-ket); }
-  .nt-chat-ds { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
-  .nt-chat { display: grid; gap: 0.3rem; }
-  .nt-chat-ten { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
-  .nt-chat-ten i { flex: none; width: 1.1rem; height: 1.4rem; border-radius: 3px 3px 5px 5px; border: 1px solid #13212a55; background: var(--lo, #ccc); }
-  .nt-chat-ten small { color: var(--phu); font-weight: 400; }
-  .nt-nac { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; }
-  .nt-nac .xg-nut { padding-inline: 0.4rem; }
+  .nt-nhin { position: relative; }
+  /* Nhãn nổi chỗ vừa chạm lọ 3D, và dòng "Thêm crom (chút ít)" ở chân cảnh: chỉ để nhìn (vùng #nt-thay đọc thành lời). */
+  .nt-noi, .nt-doi-chu {
+    position: absolute; z-index: 2; margin: 0; pointer-events: none; padding: 0.2rem 0.55rem; border-radius: 6px;
+    background: rgb(19 33 42 / 0.88); color: #fff; font: 500 0.85rem/1.35 var(--sans); transition: opacity 0.3s;
+  }
+  .nt-noi { transform: translate(-50%, calc(-100% - 10px)); white-space: nowrap; }
+  .nt-doi-chu { left: 0.6rem; bottom: 0.6rem; max-width: calc(100% - 1.2rem); }
+  .nt-noi[hidden], .nt-doi-chu[hidden] { display: none; }
+  .nt-noi[data-mo], .nt-doi-chu[data-mo] { opacity: 0; }
+  .nt-dat { margin: 0 0 0.75rem; }
+  .nt-dat h3 { margin: 0 0 0.35rem; font: 500 0.95rem/1.3 var(--sans); color: var(--phu); }
+  .nt-dat-ds { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .nt-dat-ds .xg-nut { font-weight: 400; border-color: var(--ke); }
+  .nt-dat-ds .nt-ve-dau { font-weight: 500; border-color: var(--muc); }
+  .nt-ke-huong { margin: 0 0 0.5rem; font-size: 0.88rem; line-height: 1.5; color: var(--phu); }
+  .nt-chat-ds { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); }
+  .nt-chat-ds li { display: flex; min-width: 0; }
+  .nt-lo { flex: 1; min-width: 0; justify-content: flex-start; gap: 0.6rem; padding: 0.4rem 0.6rem; border-color: var(--ke); }
+  .nt-lo:not([data-nac='khong']) { border-color: var(--muc); background: color-mix(in oklab, var(--lo) 10%, var(--nhan)); }
+  .nt-lo:hover { background: color-mix(in oklab, var(--lien-ket) 10%, var(--nhan)); }
+  /* Lọ nhỏ: nắp tối, thân trong, mức chất theo nấc (--muc-chat 0–1), màu chất --lo. */
+  .nt-lo-hinh {
+    flex: none; position: relative; width: 1.45rem; height: 2.1rem; box-sizing: border-box; overflow: hidden;
+    border: 1.5px solid #13212a99; border-top: 4px solid #13212a; border-radius: 3px 3px 6px 6px; background: #fff;
+  }
+  .nt-lo-hinh::after {
+    content: ''; position: absolute; inset: auto 0 0; height: calc(var(--muc-chat, 0) * 100%);
+    background: var(--lo, #ccc); box-shadow: inset 0 1px 0 #13212a40; transition: height 0.2s ease-out;
+  }
+  .nt-lo-chu { display: grid; min-width: 0; line-height: 1.3; }
+  .nt-lo-ten { overflow-wrap: anywhere; }
+  .nt-lo-ten small { color: var(--phu); font-weight: 400; }
+  .nt-lo-nac { font-size: 0.85rem; font-weight: 400; color: var(--phu); }
+  .nt-lo:not([data-nac='khong']) .nt-lo-nac { color: var(--muc); }
+  @media (prefers-reduced-motion: reduce) {
+    .nt-lo-hinh::after, .nt-noi, .nt-doi-chu { transition: none; }
+  }
   .nt-ket { padding: 0.85rem 0.9rem; background: #2b3a46; color: #fff; border-radius: 10px; }
   .nt-ket h2 { color: #fff; margin-bottom: 0.4rem; }
   .nt-ket h3 { margin: 0 0 0.35rem; font: 500 1.15rem/1.35 var(--serif); color: #fff; display: flex; gap: 0.5rem; align-items: center; }
@@ -240,8 +273,9 @@ const MO_TA_NHANH: Record<string, string> = {
   import { daMat3D, thu3D } from '../../nuoi/nap-canh';
   import type { Canh, KieuCanh, LoCanh, TrangThaiCanh } from '../../nuoi/canh';
   import {
-    buocDongHo, chonKetQua, docT, docThem, MUC_NAC, TEN_NAC, TOC_DO, trangThaiTai, vietThem,
-    type ChatNuoi, type DangNuoi, type DieuKienNac, type GiaiDoan, type MaTocDo, type Nac,
+    buocDongHo, cacDatSan, chonKetQua, docT, docThem, loiDatSan, nacBuoc, nacCuaChat, nacMacDinh, nacXoay, TEN_NAC,
+    tenNacLo, TOC_DO, trangThaiTai, vietThem,
+    type ChatNuoi, type DangNuoi, type DatSan, type DieuKienNac, type GiaiDoan, type MaTocDo, type Nac,
   } from '../../nuoi/logic';
 
   type Lk = { href: string; ten: string } | null;
@@ -285,6 +319,20 @@ const MO_TA_NHANH: Record<string, string> = {
   let raf = 0;
   let ketCu: Kq | null | undefined;
   let gdCu = -1;
+  /** Nấc chọn được của từng chất (suy từ bảng kết quả) và các cách đặt sẵn: tính lại khi đổi môi trường. */
+  let nacDs: Record<string, readonly Nac[]> = {};
+  let datSan: DatSan[] = [];
+  /** Chờ người dùng thôi bấm lọ rồi mới cho tinh thể mọc lại (đổi ba chất liền tay chỉ mọc một lần). */
+  const CHO_MOC_MS = 800;
+  let choMoc = 0;
+  /** Vùng #nt-thay đang giữ lời báo đổi chất: lần đổi giai đoạn kế (về giai đoạn đầu) không ghi đè. */
+  let giuThay = false;
+  const noi = $<HTMLElement>('[data-noi]');
+  const doiChu = $<HTMLElement>('[data-doi-chu]');
+  let henNoi = 0;
+  let henDoi = 0;
+  /** Mức chất của lọ nhỏ trong nút (0–1), cùng tỉ lệ với lọ 3D. */
+  const MUC_LO: Record<Nac, number> = { khong: 0, it: 0.3, nhieu: 0.85 };
 
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -312,35 +360,56 @@ const MO_TA_NHANH: Record<string, string> = {
     history.replaceState(null, '', `?${q}`);
   }
 
+  /** Tên chất bỏ phần trong ngoặc: "Nhôm (trong sét)" → "Nhôm". */
+  const tenNgan = (c: ChatNuoi) => c.ten.replace(/\s*\(.*\)$/, '');
+  const chuNac = (c: ChatNuoi, n: Nac) => tenNacLo(n, nacDs[c.ma] ?? []);
+
+  /** Đổi nút lọ tại chỗ (giữ focus): mức chất, chữ nấc, nhãn đọc. */
+  function veNut(b: HTMLButtonElement, c: ChatNuoi) {
+    const n = nac[c.ma] ?? 'khong';
+    b.dataset.nac = n;
+    b.style.setProperty('--muc-chat', String(MUC_LO[n] ?? 0.3));
+    const chu = chuNac(c, n);
+    b.querySelector('[data-nac-chu]')!.textContent = chu;
+    b.setAttribute('aria-label', `${c.ten}${c.kyHieu ? ` (${c.kyHieu})` : ''}: ${chu.toLocaleLowerCase('vi')}, bấm để đổi`);
+  }
+
   function veKe() {
     if (!mt) return;
     $('[data-ke-tieu-de]').textContent = mt.nhanh === 'tu-nhien' ? 'Trong đá mẹ có' : 'Nguyên liệu';
     ke.replaceChildren();
     for (const c of mt.chat) {
       const li = document.createElement('li');
-      li.className = 'nt-chat';
-      li.innerHTML = `<span class="nt-chat-ten" id="nt-c-${c.ma}"><i style="--lo:${esc(c.mau)}"></i>${esc(c.ten)}${c.kyHieu ? ` <small>${esc(c.kyHieu)}</small>` : ''}</span>
-        <div class="nt-nac" role="group" aria-labelledby="nt-c-${c.ma}">${MUC_NAC.map((n) => `<button type="button" class="xg-nut xg-nut-nho" data-chat="${c.ma}" data-nac="${n}" aria-pressed="${nac[c.ma] === n}">${TEN_NAC[n]}</button>`).join('')}</div>`;
+      li.innerHTML = `<button type="button" class="xg-nut nt-lo" data-chat="${esc(c.ma)}" style="--lo:${esc(c.mau)}">
+        <span class="nt-lo-hinh" aria-hidden="true"></span>
+        <span class="nt-lo-chu"><span class="nt-lo-ten">${esc(c.ten)}${c.kyHieu ? ` <small>${esc(c.kyHieu)}</small>` : ''}</span><span class="nt-lo-nac" data-nac-chu></span></span>
+      </button>`;
+      veNut(li.querySelector('button')!, c);
       ke.appendChild(li);
     }
   }
 
   function veNenThu() {
-    const ul = $<HTMLUListElement>('[data-nen-thu]');
-    ul.replaceChildren();
+    const ds = $<HTMLElement>('[data-nen-thu]');
+    ds.replaceChildren();
     if (!mt) return;
-    // Chỉ nói thử gì (nấc từng chất), không nói sẽ ra đá nào.
-    const daThay = new Set<string>();
-    for (const k of mt.ketQua) {
-      const dat: Record<string, Nac> = Object.fromEntries(mt.chat.map((c) => [c.ma, 'khong' as Nac]));
-      for (const d of k.dieuKien) dat[d.chat] = d.nac === 'co' ? 'it' : d.nac;
-      const chu = mt.chat.filter((c) => dat[c.ma] !== 'khong').map((c) => `${c.ten.replace(/\s*\(.*\)$/, '')} ${TEN_NAC[dat[c.ma]].toLocaleLowerCase('vi')}`).join(', ');
-      const khoa = vietThem(dat, mt.chat);
-      if (daThay.has(khoa)) continue;
-      daThay.add(khoa);
-      const li = document.createElement('li');
-      li.innerHTML = `<span>${esc(chu ? chu.charAt(0).toLocaleUpperCase('vi') + chu.slice(1) : 'Bỏ hết các chất')}.</span> <button type="button" class="xg-nut xg-nut-nho" data-dat="${khoa}">Đặt sẵn</button>`;
-      ul.appendChild(li);
+    // Mỗi kết quả bài ghi một nút; lời chỉ nói nấc từng chất, không nói sẽ ra đá nào.
+    const ve = document.createElement('button');
+    ve.type = 'button';
+    ve.className = 'xg-nut xg-nut-nho nt-ve-dau';
+    ve.dataset.dat = vietThem(nacMacDinh(mt.chat), mt.chat);
+    ve.dataset.loi = 'Về như đầu';
+    ve.textContent = 'Về như đầu';
+    ds.appendChild(ve);
+    for (const d of datSan) {
+      const khoa = vietThem(d.nac, mt.chat);
+      if (khoa === ve.dataset.dat) continue; // trùng kệ ban đầu: "Về như đầu" đã chọn ra kết quả này
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'xg-nut xg-nut-nho';
+      b.dataset.dat = khoa;
+      b.textContent = b.dataset.loi = loiDatSan(d.nac, mt.chat, nacDs);
+      ds.appendChild(b);
     }
   }
 
@@ -401,13 +470,16 @@ const MO_TA_NHANH: Record<string, string> = {
     tua.value = String(Math.round(t * 1000));
     tua.setAttribute('aria-valuetext', `Giai đoạn ${i + 1} trên ${n}: ${mt.giaiDoan[i].ten}`);
     if (i !== gdCu) {
+      // Vừa đổi chất: giữ lời báo, không để tên giai đoạn đầu đè ngay sau (các giai đoạn sau đọc như thường).
+      const giu = giuThay && gdCu === -1;
+      if (!giu) giuThay = false;
       gdCu = i;
       const g = mt.giaiDoan[i];
       $('[data-gd-so]').textContent = `${i + 1}/${n}`;
       $('[data-gd-ten]').textContent = g.ten;
       $('[data-gd-tg]').textContent = g.thoiGian ?? '';
       $('[data-gd-mota]').textContent = g.moTa ?? '';
-      thay.textContent = `Giai đoạn ${i + 1}: ${g.ten}.`;
+      if (!giu) thay.textContent = `Giai đoạn ${i + 1}: ${g.ten}.`;
     }
     const xong = t >= 1;
     if (k !== ketCu || xong !== (ketNoi.dataset.xong === '1')) {
@@ -439,11 +511,84 @@ const MO_TA_NHANH: Record<string, string> = {
 
   /** Đổi chất: tinh thể mọc lại từ đầu. Giảm chuyển động thì nhảy thẳng tới cuối. */
   function batDauLai() {
+    huyChoMoc();
     t = 0;
     gdCu = -1;
     if (giamChuyenDong.matches) { t = 1; capNhat(); datChay(false); return; }
     capNhat();
     datChay(true);
+  }
+
+  function huyChoMoc() {
+    if (choMoc) { clearTimeout(choMoc); choMoc = 0; }
+  }
+
+  /** Hiện chữ ngắn trên cảnh rồi mờ đi (giảm chuyển động: tắt ngay, không mờ dần). */
+  function hienChu(el: HTMLElement, chu: string, ms: number, hen: number): number {
+    clearTimeout(hen);
+    el.textContent = chu;
+    el.hidden = false;
+    delete el.dataset.mo;
+    return window.setTimeout(() => {
+      if (giamChuyenDong.matches) { el.hidden = true; return; }
+      el.dataset.mo = '';
+      window.setTimeout(() => { if (el.dataset.mo === '') el.hidden = true; }, 320);
+    }, ms);
+  }
+
+  /** "Thêm crom (chút ít)", "Bớt sắt (chút ít)", "Bỏ sắt". */
+  function chuDoi(c: ChatNuoi, cu: Nac, moi: Nac): string {
+    const ten = tenNgan(c).toLocaleLowerCase('vi');
+    if (moi === 'khong') return `Bỏ ${ten}`;
+    const hai = (nacDs[c.ma]?.length ?? 3) < 3;
+    const dong = cu === 'nhieu' && moi === 'it' ? 'Bớt' : 'Thêm';
+    return hai ? `Thêm ${ten}` : `${dong} ${ten} (${TEN_NAC[moi].toLocaleLowerCase('vi')})`;
+  }
+
+  /**
+   * Đổi nấc một chất (nút lọ, phím, chạm lọ 3D): mức lọ đổi ngay, đồng hồ dừng, tinh thể về 0; chờ người dùng thôi bấm
+   * (CHO_MOC_MS) rồi mới mọc lại từ đầu. `diem`: chỗ chạm trên màn (chạm lọ 3D) để đặt nhãn nổi.
+   */
+  function doiNac(ma: string, moi: Nac, diem?: { x: number; y: number }) {
+    if (!mt) return;
+    const c = mt.chat.find((x) => x.ma === ma);
+    if (!c) return;
+    const cu = nac[ma] ?? 'khong';
+    if (cu === moi) return;
+    nac[ma] = moi;
+    loCache = null;
+    const b = ke.querySelector<HTMLButtonElement>(`button[data-chat="${CSS.escape(ma)}"]`);
+    if (b) veNut(b, c);
+    huyChoMoc();
+    cancelAnimationFrame(raf);
+    chay = false;
+    t = 0;
+    gdCu = -1;
+    giuThay = true;
+    thay.textContent = `${tenNgan(c)}: ${chuNac(c, moi).toLocaleLowerCase('vi')}. Tinh thể mọc lại từ đầu.`;
+    capNhat();
+    datChay(false);
+    henDoi = hienChu(doiChu, chuDoi(c, cu, moi), 2000, henDoi);
+    if (diem) {
+      const r = nhin.getBoundingClientRect();
+      noi.style.left = `${Math.min(r.width - 40, Math.max(40, diem.x - r.left))}px`;
+      noi.style.top = `${Math.max(34, diem.y - r.top)}px`;
+      henNoi = hienChu(noi, `${c.kyHieu || tenNgan(c)} · ${chuNac(c, moi)}`, 1200, henNoi);
+    }
+    choMoc = window.setTimeout(() => { choMoc = 0; batDauLai(); }, CHO_MOC_MS);
+  }
+
+  /** Chạm lọ trên bàn 3D: cùng hàm với nút lọ. Sân khấu sống cả phiên: bỏ mã không có trên kệ đang mở. */
+  function khiBamLo(ma: string, diem?: { x: number; y: number }) {
+    if (!mt || ban.hidden) return;
+    const ds = nacDs[ma];
+    if (!ds) return;
+    doiNac(ma, nacXoay(nac[ma] ?? 'khong', ds), diem);
+  }
+
+  /** Lời hướng dẫn kệ: chỉ nhắc "trên bàn" khi có sân khấu 3D (2D không bày lọ). */
+  function veHuong() {
+    $('[data-ke-huong]').textContent = canh3d ? 'Bấm vào lọ, ở đây hay trên bàn, để đổi lượng chất.' : 'Bấm vào lọ để đổi lượng chất.';
   }
 
   /** Bỏ hẳn 3D (mất context): dừng lượt dựng, huỷ sân khấu, hiện lại svg 2D. */
@@ -453,6 +598,7 @@ const MO_TA_NHANH: Record<string, string> = {
     canh3d?.huy?.();
     canh3d = null;
     svg.style.display = '';
+    veHuong();
   }
 
   /** Mất WebGL context: không thử 3D lại trong phiên (nap-canh nhớ), dựng lại 2D trên svg cho môi trường đang mở. */
@@ -478,6 +624,7 @@ const MO_TA_NHANH: Record<string, string> = {
     void thu3D(nhin, kieu, {
       signal: ac.signal,
       khiMat: () => queueMicrotask(khiMat3D),
+      khiBamLo,
       layTrangThai: () => {
         if (!mt) return null;
         const { vai, trong, lon } = trangThaiTai(t, mt.giaiDoan);
@@ -488,6 +635,7 @@ const MO_TA_NHANH: Record<string, string> = {
       dung3D = null;
       if (!c) return;
       canh3d = c;
+      veHuong();
       if (mt && mt.kieuCanh !== kieu) {
         if (c.doiKieu) void c.doiKieu(mt.kieuCanh);
         else { bo3D(); mo3D(mt.kieuCanh); return; }
@@ -503,13 +651,18 @@ const MO_TA_NHANH: Record<string, string> = {
     vungChon.hidden = !!m;
     ban.hidden = !m;
     cancelAnimationFrame(raf);
+    huyChoMoc();
+    giuThay = false;
     chay = false;
     loCache = null;
+    noi.hidden = doiChu.hidden = true;
     // Trang chọn nơi: giữ sân khấu 3D (khung ẩn thì renderer không vẽ) để mở nơi sau khỏi dựng lại.
     if (!m) return;
     $('[data-ten-nhanh]').textContent = m.nhanh === 'tu-nhien' ? 'Trong tự nhiên' : 'Trong phòng lab';
     $('[data-ten-mt]').textContent = m.ten;
     nac = docThem(them, m.chat);
+    nacDs = nacCuaChat(m.chat, m.ketQua);
+    datSan = cacDatSan(m.chat, m.ketQua);
     t = docT(tq);
     gdCu = -1;
     ketCu = undefined;
@@ -524,29 +677,42 @@ const MO_TA_NHANH: Record<string, string> = {
     datChay(false);
   }
 
+  // Nút lọ: bấm (hay Enter, Space) xoay vòng nấc; mũi tên Lên/Phải tăng, Xuống/Trái giảm, dừng ở hai đầu.
   ke.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('button[data-chat]');
     if (!b || !mt) return;
-    nac[b.dataset.chat!] = b.dataset.nac as Nac;
-    loCache = null;
-    for (const x of ke.querySelectorAll<HTMLButtonElement>(`button[data-chat="${b.dataset.chat}"]`)) x.setAttribute('aria-pressed', String(x === b));
-    batDauLai();
+    const ma = b.dataset.chat!;
+    doiNac(ma, nacXoay(nac[ma] ?? 'khong', nacDs[ma] ?? []));
   });
+  ke.addEventListener('keydown', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-chat]');
+    if (!b || !mt || e.altKey || e.ctrlKey || e.metaKey) return;
+    const huong = e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowDown' || e.key === 'ArrowLeft' ? -1 : 0;
+    if (!huong) return;
+    e.preventDefault();
+    const ma = b.dataset.chat!;
+    doiNac(ma, nacBuoc(nac[ma] ?? 'khong', nacDs[ma] ?? [], huong));
+  });
+  // Đặt sẵn, Về như đầu: mọc lại ngay, không chờ.
   $('[data-nen-thu]').addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('button[data-dat]');
     if (!b || !mt) return;
     nac = docThem(b.dataset.dat!, mt.chat);
     loCache = null;
     veKe();
+    giuThay = true;
+    thay.textContent = `${b.dataset.loi ?? 'Đặt sẵn'}. Tinh thể mọc lại từ đầu.`;
     batDauLai();
-    ban.scrollIntoView({ behavior: giamChuyenDong.matches ? 'auto' : 'smooth', block: 'start' });
+    ghiUrl();
   });
   nutChay.addEventListener('click', () => {
+    huyChoMoc();
+    giuThay = false;
     if (t >= 1) { t = 0; capNhat(); }
     datChay(!chay);
   });
-  $('[data-lai]').addEventListener('click', () => { t = 0; gdCu = -1; capNhat(); datChay(false); });
-  tua.addEventListener('input', () => { t = Number(tua.value) / 1000; datChay(false, false); capNhat(); });
+  $('[data-lai]').addEventListener('click', () => { huyChoMoc(); giuThay = false; t = 0; gdCu = -1; capNhat(); datChay(false); });
+  tua.addEventListener('input', () => { huyChoMoc(); giuThay = false; t = Number(tua.value) / 1000; datChay(false, false); capNhat(); });
   tua.addEventListener('change', ghiUrl);
   document.querySelectorAll<HTMLButtonElement>('[data-toc]').forEach((b) =>
     b.addEventListener('click', () => {
@@ -571,7 +737,11 @@ const MO_TA_NHANH: Record<string, string> = {
     $<HTMLElement>(slug ? '[data-tieu-de-ban]' : '[data-tieu-de-chon]').focus({ preventScroll: true });
   });
   addEventListener('popstate', () => { const q = new URLSearchParams(location.search); moMt(q.get('mt'), q.get('them'), q.get('t')); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && chay) datChay(false); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    huyChoMoc();
+    if (chay) datChay(false);
+  });
 
   const q = new URLSearchParams(location.search);
   moMt(q.get('mt'), q.get('them'), q.get('t'));

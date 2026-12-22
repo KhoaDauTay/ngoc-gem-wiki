@@ -11,6 +11,9 @@
 // Khung sân khấu trong suốt (opacity 0) tới khi khung đầu vẽ xong: svg 2D bên dưới vẫn thấy trong lúc biên dịch.
 // Lỗi WebGL lúc dựng: ném lỗi (nap-canh.ts giữ 2D). Mất context: báo tc.khiMat; trang huỷ sân khấu và tự dựng lại 2D
 // trên svg của nó (svg chỉ có một chủ là trang).
+// Chạm lọ: nhận trên khung sân khấu (sân khấu bắt con trỏ vào khung khi kéo, nên pointerup tới khung). Chạm = ngón di
+// dưới 6 px và nhấc đúng con trỏ đã ấn; không đụng việc xoay máy quay. Trúng nhiều hộp thì lấy lọ có tâm gần điểm chạm
+// nhất trên màn hình. Canvas không nhận Tab: bàn phím dùng nút lọ DOM của trang.
 import * as THREE from 'three';
 import type { Bac, PhanCanh } from '../hop-dong';
 import type { Canh, KieuCanh, TrangThaiCanh } from '../../nuoi/canh.ts';
@@ -34,7 +37,12 @@ export type TuyChonNuoi = {
   khiMat?(): void;
   /** Trạng thái trang hiện giờ (nơi đang mở và trạng thái cảnh): sân khấu áp nó trước khi hiện, để không lộ cảnh trống. */
   layTrangThai?(): { kieu: KieuCanh; s: TrangThaiCanh } | null;
+  /** Người dùng chạm một lọ trên kệ 3D (mã chất); `diem`: toạ độ client chỗ chạm (đặt nhãn nổi). */
+  khiBamLo?(ma: string, diem?: { x: number; y: number }): void;
 };
+
+/** Ngón (hay chuột) di quá ngần này (px) thì là kéo xoay, không phải chạm. */
+const NGUONG_CHAM = 6;
 
 /**
  * Dọn mọi geometry, vật liệu, texture gắn trên vật liệu trong một nhóm (mỗi thứ một lần). `giu`: texture dùng chung,
@@ -181,6 +189,8 @@ export async function taoSanKhauNuoi(khung: HTMLElement, kieu: KieuCanh, tc: Tuy
 
     let daChuanBi = false;
     let bongCu = NaN;
+    /** Kệ lọ còn hoạt cảnh (mức chất, nhô) ở khung trước. */
+    let keDong = false;
     let chayCu = false;
     let daNapTrangThai = false;
     const ket: KetBinh = { x: 0, y: 0, z: 0, co: 0.5, neo: 'day', keoDai: false, sang: 0, nhiet: 0 };
@@ -191,7 +201,11 @@ export async function taoSanKhauNuoi(khung: HTMLElement, kieu: KieuCanh, tc: Tuy
         const q = sk.quyDao();
         if (Math.abs(q.ngang) > NGANG_TOI_DA) sk.datQuyDao({ ngang: Math.sign(q.ngang) * NGANG_TOI_DA });
         if (cuoi?.chay && !cuoi.tinh) binh.hoatCanh?.(dt, t);
-        return false;
+        // Lọ đang dâng/hạ hay nhô: giữ vòng vẽ; xong thì vẽ lại bóng một lần cho đúng hình nghỉ.
+        const loDong = ke.buoc(dt);
+        if (keDong && !loDong) { bongCu = chuKyBong(g); nc.yeuCauBong(); }
+        keDong = loDong;
+        return loDong;
       },
       sauVe() {
         if (daVeKhungDau) return;
@@ -217,7 +231,7 @@ export async function taoSanKhauNuoi(khung: HTMLElement, kieu: KieuCanh, tc: Tuy
     sk.them(phan);
 
     const ap = (s: TrangThaiCanh) => {
-      ke.capNhat(s.lo);
+      ke.capNhat(s.lo, s.tinh);
       binh.capNhat(s, SO_VAI[s.vai] ?? 0, ket);
       tinh.dat(s.dang, s.mau, s.lon, ket);
       denNong.intensity = ket.nhiet * 3.5;
@@ -233,6 +247,86 @@ export async function taoSanKhauNuoi(khung: HTMLElement, kieu: KieuCanh, tc: Tuy
         daChuanBi = true;
         void chuanBiCanh(nc.renderer, sk.canh, sk.may).catch(() => { /* biên dịch khi vẽ */ });
       }
+    };
+
+    // ---- Chạm lọ, rê chuột lên lọ ----
+    const ray = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const tam = new THREE.Vector3();
+    const dangHien = (o: THREE.Object3D | null) => {
+      for (; o; o = o.parent) if (!o.visible) return false;
+      return true;
+    };
+    /** Vật đặc che lọ: mesh đang hiện, không trong suốt, mặt trước (bỏ hạt, quầng, nước, kính, lòng nồi). */
+    const che = (o: THREE.Object3D) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !dangHien(o)) return false;
+      const vl = m.material as THREE.Material | THREE.Material[];
+      return !(Array.isArray(vl) ? vl : [vl]).some((x) => x.transparent || x.side === THREE.BackSide || !x.visible);
+    };
+    /** Lọ dưới điểm client (x, y): trúng nhiều hộp thì lấy lọ có tâm gần điểm nhất trên màn hình. */
+    const loTai = (x: number, y: number): string | null => {
+      const r = sk.canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return null;
+      ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, sk.may);
+      let ma: string | null = null;
+      let gan = Infinity;
+      // Lọ khuất sau bình chứa (xoay máy quay): chạm vào bình không đổi chất.
+      const vatChe = ray.intersectObject(binh.nhom, true).find((h) => che(h.object))?.distance ?? Infinity;
+      for (const h of ray.intersectObjects(ke.hopTrung() as THREE.Object3D[], false)) {
+        if (h.distance > vatChe) continue;
+        h.object.getWorldPosition(tam).project(sk.may);
+        const d = Math.hypot(((tam.x + 1) / 2) * r.width + r.left - x, ((1 - tam.y) / 2) * r.height + r.top - y);
+        if (d < gan) { gan = d; ma = String(h.object.userData.ma); }
+      }
+      return ma;
+    };
+    let cham: { id: number; x: number; y: number; di: number } | null = null;
+    let reMa: string | null = null;
+    const datRe = (ma: string | null) => {
+      if (ma === reMa) return;
+      reMa = ma;
+      ke.datRe(ma);
+      sk.canvas.style.cursor = ma ? 'pointer' : '';
+      sk.ve();
+    };
+    const xuongCham = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      // Ngón thứ hai chạm xuống khi ngón đầu chưa nhấc: là chụm, không phải chạm.
+      // (Chuột chỉ một con trỏ: lượt cũ lỡ mất pointerup thì bỏ, bắt đầu lượt mới.)
+      if (cham && e.pointerType !== 'mouse' && cham.id !== e.pointerId) { cham.di = Infinity; return; }
+      cham = { id: e.pointerId, x: e.clientX, y: e.clientY, di: 0 };
+    };
+    const diCham = (e: PointerEvent) => {
+      if (cham && e.pointerId === cham.id) cham.di = Math.max(cham.di, Math.hypot(e.clientX - cham.x, e.clientY - cham.y));
+      if (e.pointerType !== 'mouse' || daHuy || daMat) return;
+      // Đang kéo xoay: bỏ vòng sáng (con trỏ "nắm" của sân khấu hiện lại).
+      datRe(e.buttons ? null : loTai(e.clientX, e.clientY));
+    };
+    const lenCham = (e: PointerEvent) => {
+      const c = cham;
+      if (c && c.id !== e.pointerId) return; // ngón phụ nhấc: chờ ngón đầu
+      cham = null;
+      if (!c || c.di > NGUONG_CHAM || daHuy || daMat || !tc.khiBamLo) return;
+      const ma = loTai(e.clientX, e.clientY);
+      if (ma) tc.khiBamLo(ma, { x: e.clientX, y: e.clientY });
+    };
+    const huyCham = () => { cham = null; };
+    const roiCham = (e: PointerEvent) => { if (e.pointerType === 'mouse') datRe(null); };
+    const khungCham = sk.khung;
+    khungCham.addEventListener('pointerdown', xuongCham);
+    khungCham.addEventListener('pointermove', diCham);
+    khungCham.addEventListener('pointerup', lenCham);
+    khungCham.addEventListener('pointercancel', huyCham);
+    khungCham.addEventListener('pointerleave', roiCham);
+    const goCham = () => {
+      khungCham.removeEventListener('pointerdown', xuongCham);
+      khungCham.removeEventListener('pointermove', diCham);
+      khungCham.removeEventListener('pointerup', lenCham);
+      khungCham.removeEventListener('pointercancel', huyCham);
+      khungCham.removeEventListener('pointerleave', roiCham);
+      sk.canvas.style.cursor = '';
     };
 
     const canh: Canh = {
@@ -257,6 +351,7 @@ export async function taoSanKhauNuoi(khung: HTMLElement, kieu: KieuCanh, tc: Tuy
         if (daHuy) return;
         daHuy = true;
         ketThucCho();
+        goCham();
         try {
           tinh.huy();
           ke.huy();

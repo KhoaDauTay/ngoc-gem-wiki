@@ -2,6 +2,9 @@
 // hai bên bình chứa. Mức chất trong lọ theo nấc: 'khong' rỗng, 'it' thấp, 'nhieu' gần đầy; màu theo `mau` của chất.
 // Dựng lại cả kệ chỉ khi danh sách chất đổi (đổi môi trường thì trang dựng sân khấu mới, nên thường chỉ dựng một lần);
 // mỗi lần cập nhật chỉ đổi scale, visible, màu. Nhãn: một atlas chữ (veAtlasChu), một vật liệu cho mọi nhãn.
+// Chạm lọ: mỗi lọ một hộp trúng vô hình lớn hơn lọ (userData.ma), dùng chung geometry và vật liệu. Đổi nấc: mức chất
+// dâng/hạ ~200 ms và lọ nhô 0,05 đơn vị (buoc() trả true khi còn động); giảm chuyển động hay lần dựng đầu thì đổi ngay.
+// Rê chuột: một vòng sáng dựng sẵn chuyển sang lọ đang rê, chất trong lọ sáng nhẹ (emissive, không tạo vật liệu mới).
 import * as THREE from 'three';
 import { veAtlasChu, type AtlasChu } from '../nen/chu-canvas';
 import type { LoCanh } from '../../nuoi/canh.ts';
@@ -14,13 +17,29 @@ const MUC: Record<LoCanh['nac'], number> = { khong: 0, it: 0.13, nhieu: 0.44 };
 const X_TRONG = 1.5;
 const X_NGOAI = 3.05;
 
+const MS_MUC = 0.2;
+const MS_NHO = 0.28;
+const DO_NHO = 0.05;
+
 export type KeLo = {
   nhom: THREE.Group;
-  capNhat(lo: readonly LoCanh[]): void;
+  /** `tinh`: giảm chuyển động (đổi mức ngay, không nhô). */
+  capNhat(lo: readonly LoCanh[], tinh?: boolean): void;
+  /** Bước hoạt cảnh (mức chất, nhô); true khi còn động. */
+  buoc(dt: number): boolean;
+  /** Hộp trúng của các lọ (raycast), userData.ma = mã chất. */
+  hopTrung(): readonly THREE.Object3D[];
+  /** Lọ đang rê chuột (null = không lọ nào). */
+  datRe(ma: string | null): void;
   huy(): void;
 };
 
-type Lo = { ma: string; nhan: string; nhom: THREE.Group; chat: THREE.Mesh; vlChat: THREE.MeshStandardMaterial; hinhNhan: THREE.BufferGeometry; mau: string; nac: LoCanh['nac'] | '' };
+type Lo = {
+  ma: string; nhan: string; nhom: THREE.Group; chat: THREE.Mesh; vlChat: THREE.MeshStandardMaterial; hinhNhan: THREE.BufferGeometry;
+  hop: THREE.Mesh; mau: string; nac: LoCanh['nac'] | '';
+  /** Mức chất đang hiện và hoạt cảnh tới mức mới (p 0–1); nhô: tiến độ 0–1, -1 = không nhô. */
+  muc: number; tu: number; dich: number; p: number; nho: number; y0: number;
+};
 
 export function taoKeLo(khiVeLai: () => void): KeLo {
   const nhom = new THREE.Group();
@@ -41,6 +60,17 @@ export function taoKeLo(khiVeLai: () => void): KeLo {
   });
   const vlNap = new THREE.MeshStandardMaterial({ color: '#13212a', roughness: 0.55, metalness: 0.1 });
   const vlKhay = new THREE.MeshStandardMaterial({ color: '#52646b', roughness: 0.6, metalness: 0.2 });
+  // Hộp trúng: vô hình (không vẽ) nhưng raycast vẫn trúng; lớn hơn lọ để ngón tay dễ chạm.
+  const hinhHop = new THREE.BoxGeometry(0.62, 0.9, 0.62);
+  const vlHop = new THREE.MeshBasicMaterial({ visible: false });
+  // Vòng sáng dưới lọ đang rê chuột: một mesh, chuyển giữa các lọ.
+  const hinhVong = new THREE.RingGeometry(0.25, 0.3, 40);
+  hinhVong.rotateX(-Math.PI / 2);
+  const vlVong = new THREE.MeshBasicMaterial({ color: '#9fe3d2', transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false });
+  const vong = new THREE.Mesh(hinhVong, vlVong);
+  vong.position.y = 0.006;
+  vong.visible = false;
+  let re: Lo | null = null;
   let vlNhan: THREE.MeshStandardMaterial | null = null;
   let atlas: AtlasChu | null = null;
   const khay: THREE.Mesh[] = [];
@@ -55,7 +85,26 @@ export function taoKeLo(khiVeLai: () => void): KeLo {
 
   let ds: Lo[] = [];
 
+  function datReLo(l: Lo | null) {
+    if (re === l) return;
+    if (re) re.vlChat.emissive.setRGB(0, 0, 0);
+    re = l;
+    vong.removeFromParent();
+    vong.visible = !!l;
+    if (l) {
+      l.nhom.add(vong);
+      l.vlChat.emissive.set(l.mau).multiplyScalar(0.22);
+    }
+  }
+
+  /** Đặt mức chất (0–1 theo hình chất cao 1) lên mesh. */
+  function apMuc(l: Lo) {
+    l.chat.visible = l.muc > 0.002;
+    l.chat.scale.y = Math.max(0.001, l.muc);
+  }
+
   function donLo() {
+    datReLo(null);
     for (const l of ds) {
       l.nhom.removeFromParent();
       l.vlChat.dispose();
@@ -118,31 +167,80 @@ export function taoKeLo(khiVeLai: () => void): KeLo {
       a.needsUpdate = true;
       const nhan = new THREE.Mesh(hinhNhan, vlNhan!);
       nhan.position.set(0, 0.3, R_LO + 0.006);
-      g.add(chat, than, nap, nhan);
+      const hop = new THREE.Mesh(hinhHop, vlHop);
+      hop.position.y = 0.4;
+      hop.castShadow = false;
+      hop.visible = false; // không vẽ, Raycaster không xét visible
+      hop.userData.ma = l.ma;
+      g.add(chat, than, nap, nhan, hop);
       nhom.add(g);
-      ds.push({ ma: l.ma, nhan: l.kyHieu ?? l.ten, nhom: g, chat, vlChat, hinhNhan, mau: l.mau, nac: '' });
+      ds.push({ ma: l.ma, nhan: l.kyHieu ?? l.ten, nhom: g, chat, vlChat, hinhNhan, hop, mau: l.mau, nac: '', muc: 0, tu: 0, dich: 0, p: 1, nho: -1, y0: g.position.y });
     });
   }
 
   return {
     nhom,
-    capNhat(lo) {
+    capNhat(lo, tinh = false) {
       let khac = lo.length !== ds.length;
       for (let i = 0; !khac && i < lo.length; i++) khac = lo[i].ma !== ds[i].ma || (lo[i].kyHieu ?? lo[i].ten) !== ds[i].nhan;
       if (khac) dung(lo);
       for (let i = 0; i < ds.length; i++) {
         const d = ds[i], l = lo[i];
-        if (l.mau !== d.mau) { d.mau = l.mau; d.vlChat.color.set(l.mau); }
+        if (l.mau !== d.mau) {
+          d.mau = l.mau;
+          d.vlChat.color.set(l.mau);
+          if (re === d) d.vlChat.emissive.set(l.mau).multiplyScalar(0.22);
+        }
         if (l.nac !== d.nac) {
+          // Lần dựng đầu, giảm chuyển động: đổi ngay. Còn lại: dâng/hạ từ mức đang hiện, lọ nhô lên.
+          const ngay = d.nac === '' || tinh;
           d.nac = l.nac;
-          const m = MUC[l.nac] ?? 0;
-          d.chat.visible = m > 0;
-          d.chat.scale.y = Math.max(0.001, m);
+          d.dich = MUC[l.nac] ?? 0;
+          if (ngay) {
+            d.muc = d.tu = d.dich;
+            d.p = 1;
+            d.nho = -1;
+            d.nhom.position.y = d.y0;
+          } else {
+            d.tu = d.muc;
+            d.p = 0;
+            d.nho = 0;
+          }
+          apMuc(d);
         }
       }
     },
+    buoc(dt) {
+      let con = false;
+      const b = Math.max(0, Math.min(0.1, dt));
+      for (const d of ds) {
+        if (d.p < 1) {
+          d.p = Math.min(1, d.p + b / MS_MUC);
+          const e = 1 - (1 - d.p) * (1 - d.p);
+          d.muc = d.tu + (d.dich - d.tu) * e;
+          apMuc(d);
+          con ||= d.p < 1;
+        }
+        if (d.nho >= 0) {
+          d.nho = Math.min(1, d.nho + b / MS_NHO);
+          d.nhom.position.y = d.y0 + DO_NHO * Math.sin(Math.PI * d.nho);
+          if (d.nho >= 1) { d.nho = -1; d.nhom.position.y = d.y0; } else con = true;
+        }
+      }
+      return con;
+    },
+    hopTrung() {
+      return ds.map((d) => d.hop);
+    },
+    datRe(ma) {
+      datReLo(ma == null ? null : ds.find((d) => d.ma === ma) ?? null);
+    },
     huy() {
       donLo();
+      hinhHop.dispose();
+      vlHop.dispose();
+      hinhVong.dispose();
+      vlVong.dispose();
       nhom.removeFromParent();
       hinhThan.dispose();
       hinhChat.dispose();
