@@ -35,7 +35,7 @@ function tao(nen: NenKho | null, cu = new KhoGia(), them: Partial<Parameters<typ
   return { kho, cu, h };
 }
 
-test('di trú: lần nạp đầu chép localStorage sang, đánh dấu, giữ bản cũ; lần sau không chép lại', async () => {
+test('di trú: lần nạp đầu chép localStorage sang, đánh dấu, xoá bản cũ; lần sau không chép lại', async () => {
   const nen = new NenGia();
   const cu = new KhoGia();
   cu.setItem('ngoc-lich-su', '{"cu":1}');
@@ -47,11 +47,12 @@ test('di trú: lần nạp đầu chép localStorage sang, đánh dấu, giữ b
   assert.equal(nen.m.get('ngoc-lich-su'), '{"cu":1}');
   assert.equal(nen.m.has('ngoc-ho-so'), false, 'localStorage không có thì không chép gì');
   assert.deepEqual(nen.m.get(KHOA_DA_CHUYEN), KHOA);
-  assert.equal(cu.getItem('ngoc-lich-su'), '{"cu":1}', 'không xoá bản localStorage');
+  assert.equal(cu.getItem('ngoc-lich-su'), null, 'xoá bản localStorage sau khi chép');
+  assert.equal(cu.getItem('khac'), 'x', 'khoá không thuộc kho lớn giữ nguyên');
   assert.equal(kho.getItem('ngoc-lich-su'), '{"cu":1}');
   // Lần sau (trang khác): IndexedDB đã có bản mới hơn, localStorage còn bản cũ: không chép đè.
   nen.m.set('ngoc-lich-su', '{"moi":1}');
-  // Hồ sơ đã đánh dấu chuyển: localStorage có thêm cũng không chép (bản đó là bản cũ bỏ lại).
+  // Hồ sơ đã đánh dấu chuyển: localStorage có thêm cũng không chép (bản cũ bỏ lại), và bị xoá.
   cu.setItem('ngoc-ho-so', '{"cu":2}');
   const ghiTruoc = nen.lanGhi;
   const b = tao(nen, cu).kho;
@@ -59,6 +60,7 @@ test('di trú: lần nạp đầu chép localStorage sang, đánh dấu, giữ b
   assert.equal(b.getItem('ngoc-lich-su'), '{"moi":1}');
   assert.equal(b.getItem('ngoc-ho-so'), null);
   assert.equal(nen.lanGhi, ghiTruoc, 'không ghi gì khi đã chuyển');
+  assert.equal(cu.getItem('ngoc-ho-so'), null);
 });
 
 test('gộp ghi: nhiều lần setItem liền nhau thành một lần ghi IndexedDB, RAM đổi ngay', async () => {

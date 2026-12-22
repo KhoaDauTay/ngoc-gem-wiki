@@ -2,7 +2,8 @@
 // trần ~5 MB của localStorage (docs/nang-cap/thu-vien.md, Đợt B). API đồng bộ kiểu Storage để chỗ gọi cũ không đổi:
 // đọc từ bản trong RAM, ghi vào RAM ngay rồi ghi IndexedDB sau (gộp các lần ghi gần nhau thành một giao dịch).
 // napKho() nạp một lần lúc khởi động; trang đọc lịch sử lúc tải chờ nó trước khi vẽ phần phụ thuộc.
-// Lần nạp đầu chép dữ liệu cũ từ localStorage sang và đánh dấu đã chuyển; bản localStorage giữ nguyên để quay lại được.
+// Lần nạp đầu chép dữ liệu cũ từ localStorage sang và đánh dấu đã chuyển. Nạp IndexedDB xong thì xoá bản localStorage của
+// các khoá lớn (từ 2026-12-22; trước đó giữ lại để quay về được): bản đó không còn được đọc, chỉ chiếm chỗ.
 // Không có IndexedDB (node test, trình duyệt chặn, lỗi hay quá lâu khi mở) thì đọc/ghi thẳng localStorage như trước.
 // Nhiều tab: ghi xong báo qua BroadcastChannel, tab kia đọc lại khoá đó; tab được xem lại (visibilitychange) cũng đọc lại.
 import { createStore, delMany, getMany, setMany } from 'idb-keyval';
@@ -131,7 +132,7 @@ export function taoKhoLon(tc: TuyChonKho): KhoLon {
       tc.khoa.forEach((k, i) => {
         let v = typeof gt[i] === 'string' ? (gt[i] as string) : null;
         if (v === null && !daChuyen.has(k)) {
-          // Di trú một lần: chép bản localStorage sang. Không xoá bản cũ.
+          // Di trú một lần: chép bản localStorage sang (xoá bản cũ sau khi nạp xong).
           let c: string | null = null;
           try { c = docCu()?.getItem(k) ?? null; } catch { c = null; }
           if (c !== null) { v = c; chuyen.push([k, c]); }
@@ -148,6 +149,11 @@ export function taoKhoLon(tc: TuyChonKho): KhoLon {
         if (r !== null && v !== null && f) ram.set(k, f(v, r));
       }
       cheDo = 'idb';
+      // Mọi khoá lớn đã nằm trong IndexedDB: bỏ bản localStorage cũ (kể cả bản ghi lúc từng phải về localStorage).
+      const c = docCu();
+      if (c) for (const k of tc.khoa) {
+        try { if (c.getItem(k) !== null) c.removeItem(k); } catch { /* bị chặn: để đó */ }
+      }
       if (ban.size) void ghiNgay();
     } catch {
       // Không mở được IndexedDB: về localStorage, đổ những gì đã ghi trong lúc chờ.
