@@ -9,16 +9,16 @@ baiDoc:
 giaiDoan:
   - ten: Rắc bột
     moTa: 'Bột nhôm oxit tinh khiết, trộn chút oxit tạo màu, rơi xuống qua ngọn lửa oxy–hydro.'
-    moc: false
+    vaiTro: chuan-bi
   - ten: Giọt nóng chảy
     moTa: 'Bột nóng chảy thành giọt, rơi xuống một bệ.'
-    moc: false
+    vaiTro: bien-doi
   - ten: Boule dài ra
     moTa: 'Bệ được hạ dần, giọt đông lại nối tiếp nhau thành một khối dài gọi là boule. Tinh thể lớn ở áp suất khí quyển nên giữ lại bọt khí; các lớp nối tiếp để lại vân cong.'
-    moc: true
+    vaiTro: moc
   - ten: Boule đông hẳn
     moTa: 'Tắt lửa, boule đông hẳn, sẵn sàng đem cắt mài.'
-    moc: false
+    vaiTro: sau
 chat:
   - ma: al
     ten: Nhôm oxit

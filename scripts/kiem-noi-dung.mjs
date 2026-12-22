@@ -537,14 +537,39 @@ for (const f of dsFile('moi-truong-nuoi', '.yaml')) {
   kiemBai(du.baiDoc, 'baiDoc');
   const ma = new Set(mang(du.chat).map((c) => c?.ma));
   if (ma.size !== mang(du.chat).length) baoLoi(f, dongKhoa(chu, 'chat'), 'Kệ chất có mã trùng nhau.');
-  if (!mang(du.giaiDoan).some((g) => g?.moc)) baoLoi(f, dongKhoa(chu, 'giaiDoan'), 'Cần ít nhất một giai đoạn có "Tinh thể mọc".');
+  if (!mang(du.giaiDoan).some((g) => g?.vaiTro === 'moc')) baoLoi(f, dongKhoa(chu, 'giaiDoan'), 'Cần ít nhất một giai đoạn có vai trò "Tinh thể mọc".');
   mang(du.ketQua).forEach((k, i) => {
     if (k?.da) kiemSlug(f, chu, k.da, 'da', `ketQua[${i}].da`);
     kiemBai(k?.bai, `ketQua[${i}].bai`);
     for (const d of mang(k?.dieuKien)) {
       if (!ma.has(d?.chat)) baoLoi(f, dongGiaTri(chu, String(d?.chat)), `ketQua[${i}] "${k?.ten}": mã chất "${d?.chat}" không có trên kệ.`);
     }
+    if (k?.moiTruongKhac && !existsSync(join(ND, 'moi-truong-nuoi', `${k.moiTruongKhac}.yaml`)))
+      baoLoi(f, dongGiaTri(chu, String(k.moiTruongKhac)), `ketQua[${i}] "${k?.ten}": môi trường "${k.moiTruongKhac}" không có.`);
   });
+  // Duyệt mọi tổ hợp nấc trên kệ (3^n): kết quả nào không bao giờ được chọn (một luật phía trên đã bắt hết) thì báo.
+  const ke = mang(du.chat).map((c) => c?.ma).filter(Boolean);
+  const kq = mang(du.ketQua);
+  if (ke.length && ke.length <= 9) {
+    const tới = new Array(kq.length).fill(0);
+    const khop = (n, dk) => (dk === 'co' ? n !== 'khong' : n === dk);
+    const tong = 3 ** ke.length;
+    for (let x = 0; x < tong; x++) {
+      let y = x;
+      const nac = {};
+      for (const m of ke) { nac[m] = ['khong', 'it', 'nhieu'][y % 3]; y = Math.floor(y / 3); }
+      const i = kq.findIndex((k) => mang(k?.dieuKien).every((d) => khop(nac[d?.chat] ?? 'khong', d?.nac)));
+      if (i >= 0) tới[i]++;
+    }
+    kq.forEach((k, i) => {
+      if (!tới[i]) baoLoi(f, dongGiaTri(chu, String(k?.ten)), `ketQua[${i}] "${k?.ten}": không tổ hợp nào tới được (luật phía trên đã bắt hết). Đổi thứ tự hoặc điều kiện.`);
+    });
+    if (process.argv.includes('--bang-nuoi')) {
+      console.log(`\n${tuongDoi(f)}: ${tong} tổ hợp`);
+      kq.forEach((k, i) => console.log(`  ${String(tới[i]).padStart(5)}  ${k?.ten}`));
+      console.log(`  ${String(tong - tới.reduce((a, b) => a + b, 0)).padStart(5)}  (bài chưa ghi)`);
+    }
+  }
 }
 
 for (const f of dsFile('thu-vien', '.yaml')) {

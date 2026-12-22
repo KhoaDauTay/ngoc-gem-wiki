@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { config, fields, collection, singleton } from '@keystatic/core';
 import { wrapper, block, mark } from '@keystatic/core/content-components';
 import { DANH_MUC as XUONG } from './src/xuong/hop-dong';
-import { KIEU_CAT, LOAI_CHU_DE, LOAI_ANH, HE_TINH_THE, MAU_SAC, LOAI_CHU_THICH, LOAI_BAI, NHOM_THUAT_NGU, KIEU_MO, NHANH_NUOI, KIEU_CANH_NUOI, DANG_NUOI, NAC_NUOI, DIEU_KIEN_NAC } from './src/lua-chon';
+import { KIEU_CAT, LOAI_CHU_DE, LOAI_ANH, HE_TINH_THE, MAU_SAC, LOAI_CHU_THICH, LOAI_BAI, NHOM_THUAT_NGU, KIEU_MO, NHANH_NUOI, KIEU_CANH_NUOI, DANG_NUOI, NAC_NUOI, DIEU_KIEN_NAC, VAI_GIAI_DOAN } from './src/lua-chon';
 
 // Đổi trường ở đây thì sửa cả src/content.config.ts (Zod) và markdoc.config.mjs (khối chèn).
 
@@ -415,9 +415,9 @@ export default config({
             ten: fields.text({ label: 'Tên giai đoạn', validation: { length: { min: 1 } } }),
             moTa: fields.text({ label: 'Chuyện gì xảy ra', multiline: true, description: '1–2 câu, chỉ ý đã có trong bài' }),
             thoiGian: fields.text({ label: 'Thời gian', description: 'Chỉ ghi khi bài có, ví dụ "kỷ Cambri" hay "620–670 °C". Để trống nếu không.' }),
-            moc: fields.checkbox({ label: 'Tinh thể mọc trong giai đoạn này' }),
+            vaiTro: fields.select({ label: 'Vai trò', description: 'Cảnh vẽ theo vai trò. Cần ít nhất một giai đoạn "Tinh thể mọc".', options: opts(VAI_GIAI_DOAN), defaultValue: 'chuan-bi' }),
           }),
-          { label: 'Các giai đoạn (đồng hồ chạy lần lượt)', description: 'Kiểu cảnh hiện có vẽ theo 4 giai đoạn: chuẩn bị, nung nén (hay nóng chảy), mọc, sau khi mọc.', validation: { length: { min: 1 } }, itemLabel: (p) => p.fields.ten.value || 'Giai đoạn mới' }
+          { label: 'Các giai đoạn (đồng hồ chạy lần lượt)', validation: { length: { min: 1 } }, itemLabel: (p) => p.fields.ten.value || 'Giai đoạn mới' }
         ),
         chat: fields.array(
           fields.object({
@@ -435,6 +435,8 @@ export default config({
             da: fields.relationship({ label: 'Đá (để trống nếu không ra đá)', collection: 'da' }),
             mau: fields.text({ label: 'Màu tinh thể (mã hex)', defaultValue: '#d9dedc', validation: { pattern: { regex: /^#[0-9A-Fa-f]{6}$/, message: 'Nhập dạng #RRGGBB' } } }),
             dang: fields.select({ label: 'Dạng vẽ trên bàn', options: opts(DANG_NUOI), defaultValue: 'tam-luc-giac' }),
+            khongMoc: fields.checkbox({ label: 'Không hình thành ở môi trường này', description: 'Bật khi bài ghi đá này hình thành ở nơi khác: bàn không vẽ tinh thể mọc, chỉ giải thích và chỉ sang môi trường kia.' }),
+            moiTruongKhac: fields.relationship({ label: 'Môi trường nên xem thay (tuỳ chọn)', collection: 'moiTruongNuoi' }),
             dieuKien: fields.array(
               fields.object({
                 chat: fields.text({ label: 'Mã chất', validation: { length: { min: 1 }, pattern: { regex: /^[a-z0-9-]+$/, message: 'Chỉ dùng chữ thường không dấu, số và gạch ngang' } } }),

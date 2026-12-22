@@ -102,7 +102,17 @@ export const NHANH_NUOI = [
 // Kiểu cảnh 2D/3D đã có code vẽ. Thêm kiểu mới phải viết thêm cảnh (src/nuoi/canh-2d.ts).
 export const KIEU_CANH_NUOI = [
   { label: 'Khối đá hoa (biến chất)', value: 'da-hoa' },
+  { label: 'Hốc pegmatit', value: 'pegmatit' },
   { label: 'Ngọn lửa Verneuil', value: 'verneuil' },
+  { label: 'Nồi hấp thuỷ nhiệt', value: 'thuy-nhiet' },
+  { label: 'Nồi bạch kim (trợ dung)', value: 'tro-dung' },
+] as const;
+// Vai trò của một giai đoạn: cảnh vẽ theo vai trò, không theo thứ tự, nên thêm bớt giai đoạn vẫn vẽ đúng.
+export const VAI_GIAI_DOAN = [
+  { label: 'Chuẩn bị (đá mẹ, nguyên liệu)', value: 'chuan-bi' },
+  { label: 'Biến đổi (nung, nén, nóng chảy, hoà tan)', value: 'bien-doi' },
+  { label: 'Tinh thể mọc', value: 'moc' },
+  { label: 'Sau khi mọc (nguội, phong hoá, lộ ra)', value: 'sau' },
 ] as const;
 // Dạng tinh thể vẽ trên bàn: minh hoạ dạng quen, không phải hình đo thật.
 export const DANG_NUOI = [
@@ -110,6 +120,8 @@ export const DANG_NUOI = [
   { label: 'Thùng lục giác (sapphire)', value: 'thung-luc-giac' },
   { label: 'Bát diện (spinel)', value: 'bat-dien' },
   { label: 'Khối boule (Verneuil)', value: 'boule' },
+  { label: 'Lăng trụ lục giác (beryl)', value: 'lang-tru-luc-giac' },
+  { label: 'Lăng trụ có chóp (thạch anh)', value: 'lang-tru-chop' },
   { label: 'Không có tinh thể', value: 'khong' },
 ] as const;
 // Nấc của một chất trên kệ. Điều kiện của kết quả: "có" = chút ít hoặc nhiều.

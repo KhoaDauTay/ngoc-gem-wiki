@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import {
-  buocDongHo, chonKetQua, docT, docThem, doLon, giaiDoanTai, khopNac, nacKe, nacMacDinh, vietThem,
+  buocDongHo, chonKetQua, docT, trangThaiTai, docThem, doLon, giaiDoanTai, khopNac, nacKe, nacMacDinh, vietThem,
   type ChatNuoi, type KetQuaNuoi, type Nac,
 } from './logic.ts';
 
@@ -40,7 +40,7 @@ test('URL: đọc, viết, mã lạ bị bỏ, thiếu tham số thì lấy mặ
 });
 
 test('đồng hồ: giai đoạn, độ lớn chỉ tăng trong giai đoạn mọc, không NaN', () => {
-  const gd = [{ moc: false }, { moc: false }, { moc: true }, { moc: false }];
+  const gd = (['chuan-bi', 'bien-doi', 'moc', 'sau'] as const).map((vaiTro) => ({ vaiTro }));
   assert.deepEqual(giaiDoanTai(0, 4), { i: 0, trong: 0 });
   assert.equal(giaiDoanTai(1, 4).i, 3);
   assert.equal(giaiDoanTai(0.6, 4).i, 2);
@@ -57,6 +57,8 @@ test('đồng hồ: giai đoạn, độ lớn chỉ tăng trong giai đoạn m�
   }
   assert.equal(doLon(NaN, gd), 0);
   assert.equal(doLon(0.5, []), 0);
+  assert.deepEqual(trangThaiTai(0.6, gd).vai, 'moc');
+  assert.equal(trangThaiTai(0.1, [...gd, { vaiTro: 'sau' as const }]).vai, 'chuan-bi');
   assert.equal(buocDongHo(0.5, NaN, 1), 0.5);
   assert.equal(buocDongHo(0.99, 10, 4), 1);
   assert.ok(buocDongHo(0, 1, 0.25) < buocDongHo(0, 1, 1));
@@ -64,7 +66,7 @@ test('đồng hồ: giai đoạn, độ lớn chỉ tăng trong giai đoạn m�
 
 // ---------- Dữ liệu thật trong src/content/moi-truong-nuoi ----------
 const THU_MUC = new URL('../content/moi-truong-nuoi/', import.meta.url);
-type File = { ten: string; chat: ChatNuoi[]; ketQua: (KetQuaNuoi & { dauHieu?: string[] })[]; giaiDoan: { moc?: boolean }[] };
+type File = { ten: string; chat: ChatNuoi[]; ketQua: (KetQuaNuoi & { dauHieu?: string[] })[]; giaiDoan: { vaiTro?: string }[] };
 const FILE: Record<string, File> = Object.fromEntries(
   readdirSync(THU_MUC).filter((f) => f.endsWith('.yaml')).map((f) => [f.replace(/\.yaml$/, ''), parse(readFileSync(new URL(f, THU_MUC), 'utf8')) as File]),
 );
@@ -101,6 +103,6 @@ test('mọi file: mã chất trong điều kiện có trên kệ, mặc định 
     const ma = new Set(f.chat.map((c) => c.ma));
     for (const k of f.ketQua) for (const d of k.dieuKien ?? []) assert.ok(ma.has(d.chat), `${slug}: ${k.ten} dùng mã ${d.chat}`);
     assert.ok(chonKetQua(f.ketQua.map((k) => ({ ...k, dieuKien: k.dieuKien ?? [], dauHieu: [] })), nacMacDinh(f.chat)), `${slug}: kệ mặc định phải ra kết quả`);
-    assert.ok(f.giaiDoan.some((g) => g.moc), `${slug}: cần một giai đoạn mọc`);
+    assert.ok(f.giaiDoan.some((g) => g.vaiTro === 'moc'), `${slug}: cần một giai đoạn mọc`);
   }
 });

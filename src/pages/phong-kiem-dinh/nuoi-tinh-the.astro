@@ -40,7 +40,7 @@ const nhung = await Promise.all(
         const g = k.da ? game.get(k.da) : undefined;
         // Bàn thẩm định: chỉ đá chơi được; nhánh phòng lab mở thẳng mẫu tổng hợp nếu ca có biến thể tổng hợp chơi được.
         let thamDinh: string | null = null;
-        if (g && coTheLamDapAn(g)) {
+        if (g && coTheLamDapAn(g) && !k.khongMoc) {
           const bt = bienTheChoiDuoc(g);
           // Phòng lab: chỉ khi bàn có mẫu tổng hợp chơi được, kẻo mở nhầm viên tự nhiên.
           if (m.data.nhanh === 'phong-lab') thamDinh = bt.some((b) => b.loai === 'tong-hop') ? `${urlThu(g.slug)}&nguon=tong-hop` : null;
@@ -55,7 +55,13 @@ const nhung = await Promise.all(
           dauHieu: k.dauHieu,
           da: d ? { slug: d.id, ...tenHaiDong(d.data), href: `/da/${d.id}/` } : null,
           bai: await bai(k.bai as BaiRef),
-          hienVi: d ? urlXuong('hien-vi', d.id) : null,
+          // Kính hiển vi: nhánh lab mở sẵn mẫu tổng hợp (?mau=tong-hop); không có mẫu tổng hợp soi được thì không hiện.
+          hienVi: !d || k.khongMoc ? null
+            : m.data.nhanh === 'phong-lab'
+              ? (g?.nguonGoc?.bienThe ?? []).some((b) => b.loai === 'tong-hop' && b.dauHieu.some((x) => x.dungCu === 'kinhLup')) ? `${urlXuong('hien-vi', d.id)}&mau=tong-hop` : null
+              : urlXuong('hien-vi', d.id),
+          khongMoc: k.khongMoc,
+          moiTruongKhac: k.moiTruongKhac ? { slug: k.moiTruongKhac, ten: moiTruong.find((x) => x.id === k.moiTruongKhac)?.data.ten ?? k.moiTruongKhac } : null,
           thamDinh,
         };
       }),
@@ -97,8 +103,8 @@ const MO_TA_NHANH: Record<string, string> = {
       <p class="nt-dang" tabindex="-1" data-tieu-de-ban><span><span data-ten-nhanh></span>: <strong data-ten-mt></strong></span> <a href="?" data-doi>Đổi nơi</a></p>
       <div class="xg-san">
         <div class="xg-cot-trai">
-          <div class="nt-nhin">
-            <svg class="nt-svg" data-canh role="img" aria-labelledby="nt-thay"></svg>
+          <div class="nt-nhin" role="img" aria-labelledby="nt-thay" data-nhin>
+            <svg class="nt-svg" data-canh aria-hidden="true"></svg>
           </div>
           <p class="xg-thay" id="nt-thay" data-thay aria-live="polite"></p>
 
@@ -212,9 +218,11 @@ const MO_TA_NHANH: Record<string, string> = {
 </style>
 
 <script>
-  import { taoCanh, type Canh } from '../../nuoi/canh-2d';
+  import { taoCanh } from '../../nuoi/canh-2d';
+  import { thu3D } from '../../nuoi/nap-canh';
+  import type { Canh, KieuCanh, LoCanh } from '../../nuoi/canh';
   import {
-    buocDongHo, chonKetQua, docT, docThem, doLon, giaiDoanTai, MUC_NAC, TEN_NAC, TOC_DO, vietThem,
+    buocDongHo, chonKetQua, docT, docThem, MUC_NAC, TEN_NAC, TOC_DO, trangThaiTai, vietThem,
     type ChatNuoi, type DangNuoi, type DieuKienNac, type GiaiDoan, type MaTocDo, type Nac,
   } from '../../nuoi/logic';
 
@@ -222,9 +230,10 @@ const MO_TA_NHANH: Record<string, string> = {
   type Kq = {
     ten: string; mau: string; dang: DangNuoi; dieuKien: { chat: string; nac: DieuKienNac }[]; giaiThich: string; dauHieu: string[];
     da: { slug: string; chinh: string; phu?: string; href: string } | null; bai: Lk; hienVi: string | null; thamDinh: string | null;
+    khongMoc: boolean; moiTruongKhac: { slug: string; ten: string } | null;
   };
   type Mt = {
-    slug: string; ten: string; nhanh: 'tu-nhien' | 'phong-lab'; kieuCanh: 'da-hoa' | 'verneuil'; moTa: string; baiDoc: Lk;
+    slug: string; ten: string; nhanh: 'tu-nhien' | 'phong-lab'; kieuCanh: KieuCanh; moTa: string; baiDoc: Lk;
     giaiDoan: GiaiDoan[]; chat: ChatNuoi[]; ketQua: Kq[];
   };
 
@@ -243,6 +252,9 @@ const MO_TA_NHANH: Record<string, string> = {
 
   let mt: Mt | null = null;
   let canh: Canh | null = null;
+  let canh3d: Canh | null = null;
+  let luotMo = 0; // đổi nơi nhanh: bỏ sân khấu 3D nạp xong muộn của lượt trước
+  const nhin = $<HTMLElement>('[data-nhin]');
   let nac: Record<string, Nac> = {};
   let t = 0;
   let chay = false;
@@ -328,6 +340,13 @@ const MO_TA_NHANH: Record<string, string> = {
       return;
     }
     const tenDa = k.da ? `<a href="${k.da.href}">${esc(k.ten)}</a>` : esc(k.ten);
+    if (k.khongMoc) {
+      ketNoi.innerHTML = `<h3 style="--gem:${esc(k.mau)}"><i></i>${tenDa}</h3>
+        <p class="nt-phu">Không hình thành ở môi trường này.</p>
+        <p>${esc(k.giaiThich)}</p>
+        <p class="nt-ket-link">${k.moiTruongKhac ? `<a href="?mt=${encodeURIComponent(k.moiTruongKhac.slug)}" data-mt="${esc(k.moiTruongKhac.slug)}">Xem ở ${esc(k.moiTruongKhac.ten)}</a>` : ''}${k.bai ? `<a href="${k.bai.href}">Đọc bài ${esc(k.bai.ten)}</a>` : ''}</p>`;
+      return;
+    }
     const link = [
       k.bai ? `<a href="${k.bai.href}">Đọc bài ${esc(k.bai.ten)}</a>` : '',
       k.hienVi && k.dang !== 'khong' ? `<a href="${k.hienVi}">Soi dưới kính hiển vi</a>` : '',
@@ -343,10 +362,12 @@ const MO_TA_NHANH: Record<string, string> = {
   function capNhat() {
     if (!mt || !canh) return;
     const n = mt.giaiDoan.length;
-    const { i, trong } = giaiDoanTai(t, n);
-    const lon = doLon(t, mt.giaiDoan);
+    const { i, vai, trong, lon: lonGoc } = trangThaiTai(t, mt.giaiDoan);
     const k = ketQua();
-    canh.capNhat({ t, gd: i, trong, lon, dang: k?.dang ?? null, mau: k?.mau ?? null, tinh: giamChuyenDong.matches });
+    const lo: LoCanh[] = mt.chat.map((c) => ({ ma: c.ma, ten: c.ten, kyHieu: c.kyHieu, mau: c.mau, nac: nac[c.ma] ?? 'khong' }));
+    // Kết quả bài ghi là không hình thành ở đây: không vẽ tinh thể mọc.
+    const lon = k?.khongMoc ? 0 : lonGoc;
+    (canh3d ?? canh).capNhat({ t, vai, trong, lon, dang: k?.dang ?? null, mau: k?.mau ?? null, chay, tinh: giamChuyenDong.matches, lo });
     kim.setAttribute('transform', `rotate(${(t * 360).toFixed(1)} 32 32)`);
     tua.value = String(Math.round(t * 1000));
     tua.setAttribute('aria-valuetext', `Giai đoạn ${i + 1} trên ${n}: ${mt.giaiDoan[i].ten}`);
@@ -364,7 +385,7 @@ const MO_TA_NHANH: Record<string, string> = {
       ketCu = k;
       ketNoi.dataset.xong = xong ? '1' : '0';
       veKet(k, xong);
-      if (xong) thay.textContent = k ? `Xong: ${k.ten}.` : 'Xong: bài chưa ghi kết quả cho hỗn hợp này.';
+      if (xong) thay.textContent = !k ? 'Xong: bài chưa ghi kết quả cho hỗn hợp này.' : k.khongMoc ? `Xong: ${k.ten} không hình thành ở đây.` : `Xong: ${k.ten}.`;
     }
   }
 
@@ -374,6 +395,7 @@ const MO_TA_NHANH: Record<string, string> = {
     cancelAnimationFrame(raf);
     if (chay) { khungCu = performance.now(); raf = requestAnimationFrame(vong); }
     else if (ghi) ghiUrl();
+    if (canh3d) capNhat(); // sân khấu 3D chỉ giữ vòng vẽ khi đồng hồ chạy: báo cho nó biết
   }
 
   function vong(bay: number) {
@@ -402,7 +424,7 @@ const MO_TA_NHANH: Record<string, string> = {
     ban.hidden = !m;
     cancelAnimationFrame(raf);
     chay = false;
-    if (!m) return;
+    if (!m) { luotMo++; canh3d?.huy?.(); canh3d = null; return; }
     $('[data-ten-nhanh]').textContent = m.nhanh === 'tu-nhien' ? 'Trong tự nhiên' : 'Trong phòng lab';
     $('[data-ten-mt]').textContent = m.ten;
     nac = docThem(them, m.chat);
@@ -410,6 +432,17 @@ const MO_TA_NHANH: Record<string, string> = {
     gdCu = -1;
     ketCu = undefined;
     canh = taoCanh(svg, m.kieuCanh);
+    canh3d?.huy?.();
+    canh3d = null;
+    svg.style.display = "";
+    const luot = ++luotMo;
+    void thu3D(nhin, m.kieuCanh).then((c) => {
+      if (!c) return;
+      if (luot !== luotMo) { c.huy?.(); return; }
+      canh3d = c;
+      svg.style.display = "none";
+      capNhat();
+    });
     veVach(m.giaiDoan.length);
     veKe();
     veNenThu();

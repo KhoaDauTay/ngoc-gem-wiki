@@ -1,21 +1,12 @@
 // Cảnh 2D (SVG) của Bàn nuôi tinh thể: dựng khung một lần theo kiểu cảnh, mỗi khung hình chỉ đổi thuộc tính.
 // Hình tinh thể là minh hoạ dạng quen, không phải hình đo thật. Không cấp phát phần tử trong lúc chạy.
-import type { DangNuoi } from './logic.ts';
+import type { DangNuoi, VaiGiaiDoan } from './logic.ts';
+import type { Canh, KieuCanh, TrangThaiCanh } from './canh.ts';
 
-export type KieuCanh = 'da-hoa' | 'verneuil';
-export type TrangThaiCanh = {
-  /** 0–1 trên thanh thời gian. */
-  t: number;
-  /** Chỉ số giai đoạn và phần đã qua trong giai đoạn đó. */
-  gd: number;
-  trong: number;
-  /** Độ lớn tinh thể 0–1. */
-  lon: number;
-  dang: DangNuoi | null;
-  mau: string | null;
-  /** Tắt hiệu ứng nhấp nháy, hạt rơi (giảm chuyển động). */
-  tinh: boolean;
-};
+export type { Canh, KieuCanh, TrangThaiCanh };
+/** Cảnh vẽ theo vai trò giai đoạn; quy về chỉ số 0–3 của bốn vai. */
+const SO_VAI: Record<VaiGiaiDoan, number> = { 'chuan-bi': 0, 'bien-doi': 1, moc: 2, sau: 3 };
+const coSo = (s: TrangThaiCanh) => ({ ...s, gd: SO_VAI[s.vai] ?? 0 });
 
 const NS = 'http://www.w3.org/2000/svg';
 const W = 400;
@@ -81,7 +72,6 @@ export function phaMau(hex: string, k: number): string {
   return `#${kenh.join('')}`;
 }
 
-export type Canh = { capNhat(s: TrangThaiCanh): void };
 
 export function taoCanh(svg: SVGSVGElement, kieu: KieuCanh): Canh {
   svg.replaceChildren();
@@ -135,7 +125,8 @@ export function taoCanh(svg: SVGSVGElement, kieu: KieuCanh): Canh {
     svg.appendChild(gTinh);
 
     return {
-      capNhat(s) {
+      capNhat(s0) {
+        const s = coSo(s0);
         // Giai đoạn 0: biển trên lớp đá vôi; 1: nén, nung; 2: tinh thể mọc trong hốc; 3: karst, tinh thể nằm trong sỏi.
         const nen = s.gd === 0 ? 1 - s.trong : 0;
         bien.setAttribute('height', String(so(70 + 30 * nen)));
@@ -187,7 +178,8 @@ export function taoCanh(svg: SVGSVGElement, kieu: KieuCanh): Canh {
   let nhip = 0;
 
   return {
-    capNhat(s) {
+    capNhat(s0) {
+      const s = coSo(s0);
       nhip += s.tinh ? 0 : 1;
       const tat = s.gd >= 3; // nguội: tắt lửa
       const lay = s.tinh ? 0 : Math.sin(nhip * 0.35) * 2;

@@ -1,7 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { HE_TINH_THE, MAU_SAC, LOAI_CHU_DE, KIEU_CAT, LOAI_BAI, NHOM_THUAT_NGU, KIEU_MO, NHANH_NUOI, KIEU_CANH_NUOI, DANG_NUOI, NAC_NUOI, DIEU_KIEN_NAC } from './lua-chon';
+import { HE_TINH_THE, MAU_SAC, LOAI_CHU_DE, KIEU_CAT, LOAI_BAI, NHOM_THUAT_NGU, KIEU_MO, NHANH_NUOI, KIEU_CANH_NUOI, DANG_NUOI, NAC_NUOI, DIEU_KIEN_NAC, VAI_GIAI_DOAN } from './lua-chon';
 
 // Phải khớp schema trong keystatic.config.ts. Ô chọn dùng enum từ src/lua-chon.ts:
 // giá trị lệch (ví dụ "Lục phương" thay vì "Sáu phương") làm build lỗi thay vì làm hỏng form soạn bài.
@@ -156,7 +156,7 @@ const moiTruongNuoi = defineCollection({
     moTa: z.string().optional(),
     baiDoc: z.object({ discriminant: enumTu(LOAI_BAI), value: z.string().nullish() }).nullish(),
     giaiDoan: z
-      .array(z.object({ ten: z.string(), moTa: z.string().optional(), thoiGian: z.string().optional(), moc: z.boolean().default(false) }))
+      .array(z.object({ ten: z.string(), moTa: z.string().optional(), thoiGian: z.string().optional(), vaiTro: enumTu(VAI_GIAI_DOAN).default('chuan-bi') }))
       .min(1),
     chat: z
       .array(z.object({ ma: maChat, ten: z.string(), kyHieu: z.string().optional(), mau: hex.default('#9aa5a8'), macDinh: enumTu(NAC_NUOI).default('khong') }))
@@ -169,6 +169,9 @@ const moiTruongNuoi = defineCollection({
           mau: hex.default('#d9dedc'),
           dang: enumTu(DANG_NUOI).default('tam-luc-giac'),
           dieuKien: z.array(z.object({ chat: maChat, nac: enumTu(DIEU_KIEN_NAC) })).default([]),
+          // Kết quả bài ghi là KHÔNG hình thành ở môi trường này (vd. hồng ngọc nhiều sắt ở đá hoa nghèo sắt): không vẽ tinh thể mọc.
+          khongMoc: z.boolean().default(false),
+          moiTruongKhac: z.string().nullish(),
           giaiThich: z.string(),
           dauHieu: z.array(z.string()).default([]),
           bai: z.object({ discriminant: enumTu(LOAI_BAI), value: z.string().nullish() }).nullish(),

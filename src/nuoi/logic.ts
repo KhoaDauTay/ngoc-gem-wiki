@@ -3,15 +3,18 @@
 
 export type Nac = 'khong' | 'it' | 'nhieu';
 export type DieuKienNac = Nac | 'co';
-export type DangNuoi = 'tam-luc-giac' | 'thung-luc-giac' | 'bat-dien' | 'boule' | 'khong';
+export type DangNuoi = 'tam-luc-giac' | 'thung-luc-giac' | 'bat-dien' | 'boule' | 'lang-tru-luc-giac' | 'lang-tru-chop' | 'khong';
+export type VaiGiaiDoan = 'chuan-bi' | 'bien-doi' | 'moc' | 'sau';
 
 export type ChatNuoi = { ma: string; ten: string; kyHieu?: string; mau: string; macDinh: Nac };
-export type GiaiDoan = { ten: string; moTa?: string; thoiGian?: string; moc: boolean };
+export type GiaiDoan = { ten: string; moTa?: string; thoiGian?: string; vaiTro: VaiGiaiDoan };
 export type KetQuaNuoi = {
   ten: string;
   da?: string | null;
   mau: string;
   dang: DangNuoi;
+  /** Bài ghi đá này không hình thành ở môi trường đang xem: không vẽ tinh thể mọc. */
+  khongMoc?: boolean;
   dieuKien: { chat: string; nac: DieuKienNac }[];
   giaiThich: string;
   dauHieu: string[];
@@ -53,15 +56,21 @@ export function giaiDoanTai(t: number, n: number): { i: number; trong: number } 
 }
 
 /** Độ lớn tinh thể 0–1: chỉ tăng trong các giai đoạn "mọc", êm ở đầu và cuối, giữ nguyên sau đó. */
-export function doLon(t: number, giaiDoan: readonly Pick<GiaiDoan, 'moc'>[]): number {
+export function doLon(t: number, giaiDoan: readonly Pick<GiaiDoan, 'vaiTro'>[]): number {
   const n = giaiDoan.length;
   if (!n) return 0;
-  const moc = giaiDoan.map((g, i) => (g.moc ? i : -1)).filter((i) => i >= 0);
+  const moc = giaiDoan.map((g, i) => (g.vaiTro === 'moc' ? i : -1)).filter((i) => i >= 0);
   if (!moc.length) return kep(t) >= 1 ? 1 : 0;
   const x = kep(t) * n;
   let xong = 0;
   for (const i of moc) xong += kep(x - i);
   return muot(xong / moc.length);
+}
+
+/** Mọi thứ cảnh cần ở thời điểm t: giai đoạn (chỉ số, vai trò, phần đã qua), độ lớn tinh thể. */
+export function trangThaiTai(t: number, giaiDoan: readonly Pick<GiaiDoan, 'vaiTro'>[]): { i: number; vai: VaiGiaiDoan; trong: number; lon: number } {
+  const { i, trong } = giaiDoanTai(t, giaiDoan.length);
+  return { i, vai: giaiDoan[i]?.vaiTro ?? 'chuan-bi', trong, lon: doLon(t, giaiDoan) };
 }
 
 /** Tốc độ đồng hồ: số giây để chạy hết thanh ở tốc độ thường; chậm thì kéo dài gấp bốn. */

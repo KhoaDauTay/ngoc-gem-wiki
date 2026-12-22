@@ -10,19 +10,19 @@ giaiDoan:
   - ten: Đá vôi đáy biển
     moTa: 'Đá vôi lắng đọng trên thềm lục địa nông, lẫn sét và chất hữu cơ, xen những lớp muối kết tủa khi nước biển bốc hơi.'
     thoiGian: Proterozoi muộn – Cambri sớm
-    moc: false
+    vaiTro: chuan-bi
   - ten: Va chạm lục địa
     moTa: 'Mảng Ấn Độ va vào mảng Á-Âu, các lớp đá bị nén và nung nóng, kết tinh lại thành đá hoa. Flo có lẽ giúp tách nhôm khỏi phần sét.'
     thoiGian: 'Đại Tân sinh; đá hoa châu Á kết tinh lại khoảng 21–23 triệu năm trước'
-    moc: false
+    vaiTro: bien-doi
   - ten: Kết tinh
     moTa: 'Nhôm kết tinh thành corundum; crom thay một phần nhôm thì cho hồng ngọc. Đá hoa quá nhiều magie thì thành spinel.'
     thoiGian: 'Hồng ngọc kết tinh ở khoảng 620–670 °C; tuổi hồng ngọc đá hoa châu Á 40–5 triệu năm'
-    moc: true
+    vaiTro: moc
   - ten: Xuống thung lũng karst
     moTa: 'Nước mưa hoà tan dần đá hoa. Hồng ngọc, spinel cứng và bền hơn nên ở lại, tích tụ thành sa khoáng.'
     thoiGian: Hiện nay
-    moc: false
+    vaiTro: sau
 chat:
   - ma: al
     ten: Nhôm (trong sét)
@@ -170,6 +170,7 @@ ketQua:
     da: hong-ngoc
     mau: '#8e1f33'
     dang: tam-luc-giac
+    khongMoc: true
     dieuKien:
       - chat: al
         nac: co
