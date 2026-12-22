@@ -32,6 +32,8 @@ export type TuyChonNuoi = {
   signal?: AbortSignal;
   /** Mất WebGL context (lúc dựng hay sau khi đã trả Canh). Bên gọi huỷ sân khấu và dùng 2D. */
   khiMat?(): void;
+  /** Trạng thái trang hiện giờ (nơi đang mở và trạng thái cảnh): sân khấu áp nó trước khi hiện, để không lộ cảnh trống. */
+  layTrangThai?(): { kieu: KieuCanh; s: TrangThaiCanh } | null;
 };
 
 /**
@@ -48,6 +50,8 @@ function donNhom(goc: THREE.Object3D, giu?: ReadonlySet<THREE.Texture>) {
     if (Array.isArray(mat)) mat.forEach((x) => vl.add(x));
     else if (mat) vl.add(mat);
     if ((o as THREE.Light).isLight) (o as THREE.Light).dispose();
+    // InstancedMesh giữ buffer instanceMatrix trên GPU: chỉ xoá khi chính mesh phát dispose.
+    if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose();
   });
   const tex = new Set<THREE.Texture>();
   for (const m of vl) {
@@ -178,6 +182,7 @@ export async function taoSanKhauNuoi(khung: HTMLElement, kieu: KieuCanh, tc: Tuy
     let daChuanBi = false;
     let bongCu = NaN;
     let chayCu = false;
+    let daNapTrangThai = false;
     const ket: KetBinh = { x: 0, y: 0, z: 0, co: 0.5, neo: 'day', keoDai: false, sang: 0, nhiet: 0 };
 
     const phan: PhanCanh = {
@@ -190,6 +195,17 @@ export async function taoSanKhauNuoi(khung: HTMLElement, kieu: KieuCanh, tc: Tuy
       },
       sauVe() {
         if (daVeKhungDau) return;
+        // Khung đầu: áp trạng thái thật của trang (đúng nơi, có kệ, có tinh thể) rồi chờ thêm một khung mới hiện,
+        // kẻo 2D nhảy sang 3D trống.
+        if (!daNapTrangThai) {
+          daNapTrangThai = true;
+          const tt = tc.layTrangThai?.();
+          if (tt) {
+            if (tt.kieu !== kieuHien) canh.doiKieu?.(tt.kieu);
+            canh.capNhat(tt.s);
+            return;
+          }
+        }
         daVeKhungDau = true;
         sk.khung.style.opacity = '';
         sk.khung.style.pointerEvents = '';
@@ -234,8 +250,8 @@ export async function taoSanKhauNuoi(khung: HTMLElement, kieu: KieuCanh, tc: Tuy
         datBinh(binh);
         daChuanBi = false;
         bongCu = NaN;
-        if (cuoi) ap(cuoi);
-        else sk.ve();
+        // Trạng thái cũ là của nơi trước: chỉ vẽ lại, trang gọi capNhat ngay sau.
+        sk.ve();
       },
       huy() {
         if (daHuy) return;

@@ -1,7 +1,7 @@
 // Chọn cảnh cho Bàn nuôi tinh thể: luôn dựng cảnh 2D ngay (nhẹ, chạy mọi máy), rồi thử nâng lên sân khấu 3D.
 // 3D chỉ nạp khi máy có WebGL2 và URL không có ?canh=2d; nạp lười để trang chọn nơi không tải three.js.
 // Mất context một lần trong phiên thì không thử 3D lại (nhớ trong module, không lưu storage).
-import type { Canh, KieuCanh } from './canh.ts';
+import type { Canh, KieuCanh, TrangThaiCanh } from './canh.ts';
 
 let daMat = false;
 
@@ -25,6 +25,8 @@ export type TuyChonThu3D = {
   signal?: AbortSignal;
   /** Mất context sau khi đã trả Canh: trang huỷ sân khấu, dựng lại 2D. */
   khiMat?(): void;
+  /** Trạng thái trang hiện giờ (nơi đang mở và trạng thái cảnh): sân khấu áp nó trước khi hiện, để không lộ cảnh trống. */
+  layTrangThai?(): { kieu: KieuCanh; s: TrangThaiCanh } | null;
 };
 
 /** Dựng sân khấu 3D trong `khung`. Trả null nếu không dựng được hay bị bỏ (lúc đó trang giữ cảnh 2D). */
@@ -35,6 +37,7 @@ export async function thu3D(khung: HTMLElement, kieu: KieuCanh, tc: TuyChonThu3D
     if (tc.signal?.aborted || daMat) return null;
     return await m.taoSanKhauNuoi(khung, kieu, {
       signal: tc.signal,
+      layTrangThai: tc.layTrangThai,
       khiMat: () => {
         daMat = true;
         tc.khiMat?.();

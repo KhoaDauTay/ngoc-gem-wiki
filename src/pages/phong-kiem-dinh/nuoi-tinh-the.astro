@@ -238,7 +238,7 @@ const MO_TA_NHANH: Record<string, string> = {
 <script>
   import { taoCanh } from '../../nuoi/canh-2d';
   import { daMat3D, thu3D } from '../../nuoi/nap-canh';
-  import type { Canh, KieuCanh, LoCanh } from '../../nuoi/canh';
+  import type { Canh, KieuCanh, LoCanh, TrangThaiCanh } from '../../nuoi/canh';
   import {
     buocDongHo, chonKetQua, docT, docThem, MUC_NAC, TEN_NAC, TOC_DO, trangThaiTai, vietThem,
     type ChatNuoi, type DangNuoi, type DieuKienNac, type GiaiDoan, type MaTocDo, type Nac,
@@ -384,15 +384,19 @@ const MO_TA_NHANH: Record<string, string> = {
       ${link ? `<p class="nt-ket-link">${link}</p>` : ''}`;
   }
 
+  function trangThaiCanh(vai: TrangThaiCanh['vai'], trong: number, lonGoc: number, k: Kq | null): TrangThaiCanh {
+    const lo = (loCache ??= mt!.chat.map((c) => ({ ma: c.ma, ten: c.ten, kyHieu: c.kyHieu, mau: c.mau, nac: nac[c.ma] ?? 'khong' })));
+    // Kết quả bài ghi là không hình thành ở đây: không vẽ tinh thể mọc.
+    const lon = k?.khongMoc ? 0 : lonGoc;
+    return { t, vai, trong, lon, dang: k?.dang ?? null, mau: k?.mau ?? null, chay, tinh: giamChuyenDong.matches, lo };
+  }
+
   function capNhat() {
     if (!mt || !canh) return;
     const n = mt.giaiDoan.length;
     const { i, vai, trong, lon: lonGoc } = trangThaiTai(t, mt.giaiDoan);
     const k = ketQua();
-    const lo = (loCache ??= mt.chat.map((c) => ({ ma: c.ma, ten: c.ten, kyHieu: c.kyHieu, mau: c.mau, nac: nac[c.ma] ?? 'khong' })));
-    // Kết quả bài ghi là không hình thành ở đây: không vẽ tinh thể mọc.
-    const lon = k?.khongMoc ? 0 : lonGoc;
-    (canh3d ?? canh).capNhat({ t, vai, trong, lon, dang: k?.dang ?? null, mau: k?.mau ?? null, chay, tinh: giamChuyenDong.matches, lo });
+    (canh3d ?? canh).capNhat(trangThaiCanh(vai, trong, lonGoc, k));
     kim.setAttribute('transform', `rotate(${(t * 360).toFixed(1)} 32 32)`);
     tua.value = String(Math.round(t * 1000));
     tua.setAttribute('aria-valuetext', `Giai đoạn ${i + 1} trên ${n}: ${mt.giaiDoan[i].ten}`);
@@ -471,7 +475,15 @@ const MO_TA_NHANH: Record<string, string> = {
     if (dung3D) return; // đang dựng: xong thì đổi sang môi trường đang mở
     const ac = new AbortController();
     dung3D = ac;
-    void thu3D(nhin, kieu, { signal: ac.signal, khiMat: () => queueMicrotask(khiMat3D) }).then((c) => {
+    void thu3D(nhin, kieu, {
+      signal: ac.signal,
+      khiMat: () => queueMicrotask(khiMat3D),
+      layTrangThai: () => {
+        if (!mt) return null;
+        const { vai, trong, lon } = trangThaiTai(t, mt.giaiDoan);
+        return { kieu: mt.kieuCanh, s: trangThaiCanh(vai, trong, lon, ketQua()) };
+      },
+    }).then((c) => {
       if (dung3D !== ac) { c?.huy?.(); return; }
       dung3D = null;
       if (!c) return;
